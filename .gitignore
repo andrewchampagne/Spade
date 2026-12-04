@@ -9,3 +9,5 @@ playwright-report/
 .env.*
 .claude/settings.local.json
 src-tauri/target/
+# The user's original sample-pack zips (their contents live in assets/source/)
+/*.zip

@@ -24,6 +24,7 @@ The user now wants it **simple and sleek**, built in 4 phases. Each phase is a f
 
 ### Decisions taken in this session (from the user)
 - **Bedrock io:** the user will place its graphics in `Spade_v2/assets/source/bedrock/`. We recolor and edit them so the game is its own.
+  - **Amended by the user (2026-12-03, after Phase 1): bedrock io is dropped.** SPADE takes influence from and uses the user's sample packs, unpacked in `assets/source/` (`docs/ART_SOURCES.md`, `docs/reference/ORIGINAL_PROMPT.md` §7).
 - **Void hand: "just 3 void bosses".** Read as a **4-card Void hand**: Bishop, Cultist and Horror in a hidden random order, then the God of Spades. *(If the user meant six bosses, only the VOID stream's scope changes.)*
 - **Phase 3:** **8 parallel streams.**
 - **Save:** in memory, as the user said. A localStorage adapter sits behind `?save=local` for testing, and a later login swaps the adapter. *Consequence:* with the in-memory default, every page reload is a fresh profile, so the RULES card shows again. That is expected until login exists.
@@ -46,7 +47,7 @@ Written into `D:\ProductionLevelProducts\Spade_v2` at the end of the planning co
 | `docs/reference/DEMO_FACTS.md` | Copied from v1 (demo numbers, already extracted). |
 | `docs/reference/V1_LESSONS.md` | New, about 3 KB: what went wrong and the anti-goals (see the end of this plan). |
 | `data/boons.csv` | Copied from v1 (13 boons). |
-| `assets/source/bedrock/README.md` | "Drop bedrock io files and their LICENSE here." |
+| `assets/source/bedrock/README.md` | "Drop bedrock io files and their LICENSE here." *(Replaced by `assets/source/README.md` and the sample packs.)* |
 
 ---
 
@@ -392,7 +393,7 @@ Spade_v2/
   - Console API: `window.__SPADE__` (state, clearLevel, giveBoon, teleport…)
 
 ### Art pipeline (small: about 800 lines of tools in total)
-1. **Bedrock io imports.** `tools/remap.ts` maps each imported sprite onto the target biome or character palette, then gives it an edit pass (silhouette and accessory changes). Nothing ships unaltered, and every import gets a provenance row in `docs/ART_SOURCES.md` (source → output → changes → license).
+1. **Sample-pack imports** (was "bedrock io"; amended by the user 2026-12-03). `tools/remap.ts` maps each imported sprite onto the target biome or character palette, then gives it an edit pass (silhouette and accessory changes). Nothing ships unaltered, and every import gets a provenance row in `docs/ART_SOURCES.md` (source → output → changes → license).
 2. **Hand-authored sprites.** Palette-indexed text grids in TypeScript, compiled to PNG atlases by `npm run art:build`. `npm run art:sheet <id>` writes a ×4 review PNG.
 3. **Generated where code does best:**
    - tilesets: a 47-blob painter fed with palette ramps;

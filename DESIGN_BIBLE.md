@@ -17,7 +17,7 @@ The game's design in one place: intent plus **starting values**. Written in Phas
 | VOID | §4.6, §7.1, §12.6, §14.2, §15, §16 |
 | BAZAAR | §4.5, §7, §8, §9, §10, §11, §12.6 |
 | UIAUDIO | §4.2–§4.4, §8.1, §9.4, §16, §17 |
-| Phase 4 | All, with §11 for balance |
+| Phase 4 | All |
 
 ---
 
@@ -65,7 +65,7 @@ The game's design in one place: intent plus **starting values**. Written in Phas
 - Dithering only on backgrounds, light pools and the table post. No runtime rotation or scaling of sprites (integer flips only; VFX excepted).
 - Presentation: 3–4 parallax layers, foreground silhouettes at ≈ 1.3× scroll, fog, a darkness layer with dithered light pools (MULTIPLY), additive glows, ambient particles.
 
-**Original IP.** Hollow Knight and Hades are tonal references only: never copy their characters, names, layouts, sprites or music. bedrock io art is always remapped and edited (`docs/ART_SOURCES.md`).
+**Original IP.** Hollow Knight and Hades are tonal references only: never copy their characters, names, layouts, sprites or music. **Art comes from the user's sample packs** (influence and use, `docs/ART_SOURCES.md`): remapped and edited, or redrawn at our sizes.
 
 ---
 
@@ -753,7 +753,7 @@ Pixel UI on the 640×360 grid. Ink panels with gilt 9-slice frames, parchment te
 
 ## Appendix A: requirements traceability
 
-Every sentence of `docs/reference/ORIGINAL_PROMPT.md` §1–§6 → its §. P*n* = sentence *n* of the prompt (§1).
+Every sentence of `docs/reference/ORIGINAL_PROMPT.md` §1–§7 → its §. P*n* = sentence *n* of the prompt (§1).
 
 | Sentences | Requirement (abridged) | Where |
 |---|---|---|
@@ -773,13 +773,14 @@ Every sentence of `docs/reference/ORIGINAL_PROMPT.md` §1–§6 → its §. P*n*
 | P39–P40 | Higher numbers harder; enemy HP +50% every 18 levels | §6, §11.2, §4.5 |
 | P41–P43 | Platformer feel; every level card-shaped; scenery and movement; unique enemies | §3, §5, §12, §13 |
 | P44–P45 | J/Q/K minibosses (a bit weaker); the face sets the mechanic, the biome is cosmetic + a twist | §14 |
-| P46, P48, P56 | Plan extra; desktop, "the best choice", clean; process | §0, master plan |
+| P46, P48, P56 | Plan extra; desktop, "the best choice"; process | §0 |
 | P49–P50 | Normal movement; Q/E recharging boons, R Ra; standard dash; double jump on Space | §2.2, §8.2 |
 | P52–P53 | Mysterious anti-hero; enemies easy to see, large and small | §2.1, §12.7, §13.1 |
 | P54–P55 | Holo cards (2–10, 20%) change the weapon; a quick, mystical slot reel | §4.5, §7.3 |
 | §2 | 16/32-bit art; mimic the shuffle; 4 phases; context in files | §0, §4.2, `CLAUDE.md` |
-| §3 | Simple and sleek; bedrock io altered, "its own"; 2 smallest, 11 full; HK but darker | §1, `ART_SOURCES.md`, §5.1 |
-| §4 | Answers: bedrock, 4-card Void, 8 streams, engine, Fūjin | §0, §4.6, §8.2, Phase 3 briefs |
+| §3 | Simple and sleek; altered art, "its own"; 2 smallest, 11 full; HK but darker | §1, §5.1 |
+| §4 | Answers: 4-card Void, 8 streams, engine, Fūjin | §0, §4.6, §8.2 |
 | §5 | HK/Hades music and SFX; levels full; the progress rule | §16, §5.3, `CLAUDE.md` |
 | §6 | Branches; fun, simple, pretty, smooth | `ARCHITECTURE.md` §12, §1.2 |
-| v1 24–29 | Four core files; plan everything | The repo root |
+| §7 | Use and take influence from the sample packs, not bedrock io | §1.3, `ART_SOURCES.md` |
+| v1 24–29 | Four core files | Repo root |

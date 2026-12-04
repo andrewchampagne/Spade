@@ -7,6 +7,7 @@ Every Jack, Queen and King is a miniboss fight on its card: **the face sets the 
 
 ## 2. Read list (§s only)
 - `CLAUDE.md`, your Handoff, this brief.
+- `docs/ART_SOURCES.md` §1–§2: the user's sample packs (in `assets/source/`), which you take influence from and use; §3 is where your provenance rows go.
 - DESIGN_BIBLE §0–§3, **§7.1**, **§12** (the four suits' moods and palettes; §12.7), **§13.1** (minion roles), **§14** (all), §11.2 (fight lengths), §16 (cue names), §17.2 (boss bar).
 - ARCHITECTURE §1–§4 (seams: faces, VFX), §5 (level format), §8.
 - Skills: `boss-design`, `spade-pixel-art`, `card-level-authoring`, `spade-playtest`.

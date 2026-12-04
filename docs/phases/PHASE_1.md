@@ -60,6 +60,7 @@
 After every task: the checks pass → tick it in `PROGRESS.md` → rewrite the Handoff → commit on `main`.
 
 ### P1-T01: Repo, references, bedrock inventory, two questions
+*(Done. After Phase 1 the user replaced bedrock io with their sample packs: see `docs/ART_SOURCES.md`.)*
 - `git init -b main` and set `core.autocrlf false`. Add a `.gitattributes` with `* text=auto eol=lf` plus binary rules for images, audio and fonts. Add a `.gitignore` (node_modules, dist, artifacts, test-results).
 - Read §1.
 - **Take an inventory of `assets/source/bedrock/`:**
