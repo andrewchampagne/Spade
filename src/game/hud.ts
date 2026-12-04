@@ -103,7 +103,7 @@ export function syncHud(run: RunState | null, sim: LevelSim | null): void {
 }
 
 /** The level banner (1.5 s): "IV ♣ · The Ambush", with the biome under it. */
-export function levelBanner(card: CardId, levelName: string): void {
+export function levelBanner(card: CardId, levelName: string, ms?: number): void {
   const c = parseCard(card);
-  showBanner(levelName ? `${cardLabel(card)} · ${levelName}` : cardLabel(card), c.suit ? SUIT_BIOME[c.suit] : undefined);
+  showBanner(levelName ? `${cardLabel(card)} · ${levelName}` : cardLabel(card), c.suit ? SUIT_BIOME[c.suit] : undefined, ms);
 }

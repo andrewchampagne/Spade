@@ -650,6 +650,34 @@ export class TableScene {
     this.after(0.9, () => onDone?.());
   }
 
+  /**
+   * A run is over (P2-T12): every card in `order` arcs back into one squared stack, its own face repainted (the
+   * miniatures baked on the discards go, holo rolls change with the new deck). Hidden cards rise from under the felt.
+   */
+  gatherAll(order: readonly CardId[], done?: () => void): void {
+    this.clearActive();
+    this.tweens.length = 0;
+    this.mode = 'busy';
+    for (let i = 0; i < this.ids.length; i++) this.paintThumb(i);
+    audio.play('table.gather');
+    const n = order.length;
+    order.forEach((id, k) => {
+      const i = this.indexOf(id);
+      this.show(i);
+      this.physics.setMode(i, 'script');
+      const from = this.currentPose(i);
+      const slot = n - 1 - k;
+      const to = this.physics.stackPose(slot, LAYOUT.deck);
+      this.addTween({ i, from, to, delay: (slot / n) * 0.5, dur: 0.5, arc: 3 + this.rng.next() * 2, roll: 0, bendPeak: 0.01, ease: easeInOut });
+    });
+    this.after(1.05, () => {
+      this.setStack(order);
+      this.mode = 'idle';
+      audio.play('table.snap');
+      done?.();
+    });
+  }
+
   // ---------------------------------------------------------------- tweens and timers
 
   private addTween(t: Omit<Tween, 't'>): void {

@@ -195,4 +195,17 @@ export const FLOW = {
   nextCard: secs(0.35),
   deathToSummary: secs(1.6),
   spaceHoldScale: 3,
+  /** The dive starts this long after the reveal: the first draw, then the auto-flips (DEMO_FACTS Timings). */
+  diveDelayFirst: secs(0.9),
+  diveDelay: secs(0.45),
+  /** The title banner: the first draw, then the auto-flips (ms; DEMO_FACTS Timings). */
+  titleFirstMs: 1700,
+  titleAutoMs: 1300,
+  /** The miniature beat inside the dive delay: the face dithers into the level's miniature (§4.2, ARCH §6.1). */
+  miniature: secs(0.25),
+  /** The holo sweep plays before the Prism Reel opens (§4.5: 0.5 s). */
+  holoSweep: secs(0.5),
+  /** Void stub (§4.6): the four face-down cards are dealt this far apart; the flip of each Void card. */
+  voidDealEach: secs(0.3),
+  voidFlip: secs(0.62),
 } as const;

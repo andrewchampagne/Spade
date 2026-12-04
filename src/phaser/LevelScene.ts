@@ -35,7 +35,12 @@ export interface LevelSceneData {
   readonly shake: () => number;
   /** Sim events for the view, drained by the game each frame. */
   readonly events: () => SimEvent[];
+  /** Start on the "whole card" camera for the dive's camera ease (ARCHITECTURE §6.4); the flow drives `intro`. */
+  readonly intro?: boolean;
 }
+
+/** ARCHITECTURE §6.4: the camera ease's curve (ease-out cubic). */
+const easeOut3 = (t: number): number => 1 - Math.pow(1 - t, 3);
 
 /** Mixes a hex colour toward white by (1 − darkness): the MULTIPLY layer's fill. */
 function darkFill(ambient: string, darkness: number): number {
@@ -49,6 +54,11 @@ export class LevelScene extends Phaser.Scene {
   alpha = 0;
   look: -1 | 0 | 1 = 0;
   frames = 0;
+  /**
+   * The camera ease (ARCHITECTURE §6.4), set by the flow: 0 = the whole card, 1 = gameplay (zoom 1 on Nil); null when
+   * no ease runs. Non-integer zoom only while it is below 1 (a transition effect).
+   */
+  intro: number | null = null;
   private d!: LevelSceneData;
   private rig!: CameraRig;
   private nil!: NilView;
@@ -69,6 +79,7 @@ export class LevelScene extends Phaser.Scene {
   create(data: LevelSceneData): void {
     this.d = data;
     this.frames = 0;
+    this.intro = data.intro && !data.overview ? 0 : null;
     const { sim, pal } = data;
     const level = sim.level;
     const { w: W, h: H } = level;
@@ -119,7 +130,7 @@ export class LevelScene extends Phaser.Scene {
     if (data.darkness > 0 && !data.overview) {
       this.fill = darkFill(data.ambient, data.darkness);
       this.lightKey = makeLightDisc(this, NIL_LIGHT);
-      this.light = this.add.renderTexture(0, 0, VIEW_W, VIEW_H).setOrigin(0).setScrollFactor(0).setDepth(90).setBlendMode(Phaser.BlendModes.MULTIPLY);
+      this.light = this.add.renderTexture(VIEW_W / 2, VIEW_H / 2, VIEW_W, VIEW_H).setOrigin(0.5).setScrollFactor(0).setDepth(90).setBlendMode(Phaser.BlendModes.MULTIPLY);
     }
     this.boxes = data.hitboxes ? this.add.graphics().setDepth(130) : undefined;
 
@@ -160,6 +171,19 @@ export class LevelScene extends Phaser.Scene {
       default:
         return null;
     }
+  }
+
+  /** The camera ease: from the whole card (centred, contained) to the gameplay scroll `sx, sy` at zoom 1. */
+  private easeCamera(sx: number, sy: number, t: number): void {
+    const cam = this.cameras.main;
+    const W = this.d.sim.level.w * TS;
+    const H = this.d.sim.level.h * TS;
+    const whole = Math.min(VIEW_W / (W + 2 * TS), VIEW_H / (H + 2 * TS));
+    const e = easeOut3(Math.max(0, t));
+    // The view's extent (1 / zoom) eases evenly; the centre slides from the card's middle onto Nil.
+    const zoom = 1 / (1 / whole + (1 - 1 / whole) * e);
+    cam.setZoom(zoom);
+    cam.centerOn(W / 2 + (sx + VIEW_W / 2 - W / 2) * e, H / 2 + (sy + VIEW_H / 2 - H / 2) * e);
   }
 
   /** Nil's interpolated centre x / feet y in px. */
@@ -217,13 +241,20 @@ export class LevelScene extends Phaser.Scene {
       if (snapCamera) this.rig.snap(this.target());
       this.rig.update(this.target(), dt);
       const s = this.rig.scroll(this.d.shake());
-      cam.setScroll(s.x, s.y);
+      if (this.intro !== null && this.intro < 1) this.easeCamera(s.x, s.y, this.intro);
+      else {
+        if (cam.zoom !== 1) cam.setZoom(1);
+        cam.setScroll(s.x, s.y);
+      }
     }
 
     // Light layer: darkness everywhere, Nil's dithered self-light around the mask.
     if (this.light) {
-      const lx = Math.round(pos.x - cam.scrollX - NIL_LIGHT);
-      const ly = Math.round(pos.feet - MASK_Y - cam.scrollY - NIL_LIGHT);
+      // World → screen (zoom is 1 in play; the camera ease scales about the view's centre), the darkness fading in.
+      const z = cam.zoom;
+      const lx = Math.round((pos.x - cam.scrollX - VIEW_W / 2) * z + VIEW_W / 2 - NIL_LIGHT);
+      const ly = Math.round((pos.feet - MASK_Y - cam.scrollY - VIEW_H / 2) * z + VIEW_H / 2 - NIL_LIGHT);
+      this.light.setScale(1 / z).setAlpha(this.intro === null ? 1 : easeOut3(Math.min(1, this.intro)));
       this.light.clear();
       this.light.fill(this.fill);
       this.light.draw(this.lightKey, lx, ly);

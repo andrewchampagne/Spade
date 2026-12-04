@@ -4,7 +4,7 @@
  * (`runStreams`) so the state stays serialisable.
  */
 import { RngStreams } from '../core/rng.ts';
-import type { BoonId, CardId, RunState, WeaponId } from '../schema/index.ts';
+import type { BoonId, CardId, DeckState, RunState, WeaponId } from '../schema/index.ts';
 import { countsTowardN } from './cards.ts';
 import { drawCard, insertRules, newDeck, rollVoidOrder, tierOf } from './deck/deck.ts';
 import { DECK, HEARTS } from './tuning.ts';
@@ -18,6 +18,8 @@ export interface NewRunOptions {
   hearts?: number;
   gold?: number;
   tier?: 1 | 2 | 3;
+  /** The deck the table already shuffled (the run starts at the first draw, §4.1); default: a fresh deck. */
+  deck?: DeckState;
 }
 
 export function runStreams(seed: number): RngStreams {
@@ -25,7 +27,7 @@ export function runStreams(seed: number): RngStreams {
 }
 
 export function newRun(seed: number, streams: RngStreams, opts: NewRunOptions = {}): RunState {
-  const deck = newDeck(streams);
+  const deck = opts.deck ?? newDeck(streams);
   if (opts.rules) insertRules(deck);
   const maxHearts = HEARTS.start;
   return {
