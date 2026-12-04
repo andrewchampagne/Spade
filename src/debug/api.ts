@@ -1,0 +1,57 @@
+/**
+ * `window.__SPADE__` (ARCHITECTURE §10): dev or `?debug`. Playwright drives e2e runs through it.
+ * P2-T01 ships the skeleton; each later task fills its entries in (`stub` names the task that does).
+ */
+import type { Flags } from './flags.ts';
+
+export interface SpadeDebugApi {
+  /** A plain snapshot of the game for tests and the console. */
+  state(): unknown;
+  clearLevel(): void;
+  giveBoon(id: string): void;
+  setWeapon(id: string): void;
+  teleport(x: number, y: number): void;
+  god(on: boolean): void;
+  gold(n: number): void;
+  hearts(n: number): void;
+  killAll(): void;
+  goto(cardId: string): void;
+  seed(): number;
+  /** Advance exactly n sim ticks (works while paused). */
+  step(n: number): void;
+  /** Resolves when boot has finished. */
+  ready: Promise<void>;
+  /** The parsed URL flags. */
+  flags: Flags;
+}
+
+declare global {
+  interface Window {
+    __SPADE__?: SpadeDebugApi;
+  }
+}
+
+const stub = (name: string, task: string) => (): void => console.warn(`[__SPADE__] ${name}() arrives in ${task}`);
+
+export function installDebugApi(flags: Flags): { api: SpadeDebugApi; resolveReady: () => void } {
+  let resolveReady = (): void => {};
+  const ready = new Promise<void>((r) => (resolveReady = r));
+  const api: SpadeDebugApi = {
+    state: () => ({}),
+    clearLevel: stub('clearLevel', 'P2-T08'),
+    giveBoon: stub('giveBoon', 'P2-T10'),
+    setWeapon: stub('setWeapon', 'P2-T06'),
+    teleport: stub('teleport', 'P2-T04'),
+    god: stub('god', 'P2-T05'),
+    gold: stub('gold', 'P2-T02'),
+    hearts: stub('hearts', 'P2-T05'),
+    killAll: stub('killAll', 'P2-T07'),
+    goto: stub('goto', 'P2-T12'),
+    seed: () => 0,
+    step: stub('step', 'P2-T01'),
+    ready,
+    flags,
+  };
+  if (import.meta.env.DEV || flags.debug) window.__SPADE__ = api;
+  return { api, resolveReady };
+}

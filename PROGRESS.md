@@ -8,13 +8,13 @@ The living status of the build. **Start every session at the Handoff block.**
 
 | Field | Value |
 |---|---|
-| **Current phase / part** | **Phase 2, not started.** Phase 1 is done, signed off by the user and merged into `main` (`--no-ff` merge of `p1/plan`). |
-| **Last completed task** | **P1 follow-up (after sign-off): art source change.** The user replaced bedrock io with **their sample packs**: take influence from them and use them. Unpacked untouched into `assets/source/` (5 packs); inventory, licenses and suggested uses in `docs/ART_SOURCES.md`; bible, architecture, briefs, skill and master plan updated. Phase 1 delivered: scaffold + schemas, `DESIGN_BIBLE.md`, `ARCHITECTURE.md`, `docs/BIOME_KIT.md`, 6 skills, the Phase 2/3/4 briefs, the palette sheet. |
-| **Next task** | **P2-T01 · App shell** (`docs/phases/PHASE_2.md` §3). First: `git checkout main`, confirm `git log --oneline` shows the P1-T10 merge, then `git checkout -b p2/slice`. |
-| **In-flight state** | None. `main` is clean; `p1/plan` and `p1/sample-packs` are kept as history (don't commit to them). The original zips in the repo root are git-ignored (`/*.zip`); `assets/source/` holds their contents. |
-| **How to verify** | `npm run typecheck`, `npm run lint`, `npm test` (4 tests), `npm run dev` → blank 640×360 felt stage at http://127.0.0.1:5190. Sizes: `wc -c CLAUDE.md DESIGN_BIBLE.md ARCHITECTURE.md docs/phases/*.md .claude/skills/*/SKILL.md`. |
-| **Gotchas** | (1) v1 and the demo are **read-only**. (2) Never stop ports 5173 / 5180. (3) Caps are KiB by `wc -c`; the bible is at 59.9 KiB, so edits there must stay tight. (4) Git Bash: multi-file heredocs and backslash-escaped backticks get mangled; use the Write tool. (5) **Branches** (the user): work on `p2/slice`, merge to `main` at the gate, never push. (6) Fun first (BIBLE §1.2): play it, don't just test it. (7) **Art = the user's sample packs** in `assets/source/` (never edit them; remap or redraw into `assets/<pack>/`; skip Warped, TinyRPG, sunny-*). |
-| **Open questions for the user** | *Pixel Fantasy Caves* has no license file in its zip: ask the user to confirm its terms before shipping art made from it (the other four packs are CC0 or public domain). |
+| **Current phase / part** | **Phase 2, part 1** (a playable 4♣), on branch **`p2/slice`** (created from `main` after the P1 merges). |
+| **Last completed task** | **P2-T01 · App shell.** Canvas stack in `#stage`: three placeholder (`src/table/placeholder.ts`, felt + 1-px gilt hairline) → Phaser (`src/phaser/game.ts`, asleep, stepped by our loop; a `StubScene` until LevelScene) → `#ui` (Preact, 640×360 scaled by `transform`, `src/ui/root.tsx` + `app.css`). Ported `src/core/{loop,rng,events,input}.ts` (rng + v1's `peekRemix`; bindings per BIBLE §2.2). `src/debug/flags.ts` (all ARCH §10 flags, typed, unknown warn), `src/debug/api.ts` (`__SPADE__` skeleton, stubs name their task), `src/ui/store.ts` (§4.4 signals + `actions`), `src/game/flow.ts` (FSM states, legal edges, stub handlers). `tests/unit/shell.test.ts`. |
+| **Next task** | **P2-T02 · Sim core** (`docs/phases/PHASE_2.md` §3): `src/sim/cards.ts`, `src/sim/deck/` (port the demo's deck + v1's `previewRiffleCut`), `run.ts`, `boons.ts`, `wares.ts`, `shop.ts`, `tuning.ts`, economy helpers, and the tests listed there. |
+| **In-flight state** | None; P2-T01 committed on `p2/slice`. `artifacts/t01-check.mjs` (git-ignored) is a throwaway Playwright check (tps, stepping, ×2/×3 snaps) until P2-T15's `snap`. |
+| **How to verify** | `npm run typecheck`, `lint`, `test` (12 tests). `npm run dev` → http://127.0.0.1:5190/?debug (felt, caption, tick/fps overlay; F3 toggles it in dev); `?debug&card=4C` → the Phaser stub card, "step N" counting. Headless: `node artifacts/t01-check.mjs` with the dev server up (120 tps; "[phaser] asleep and stepped by FixedLoop: OK"). |
+| **Gotchas** | (1) v1 and the demo are **read-only**. (2) Never stop ports 5173 / 5180. (3) Caps are KiB by `wc -c`; the bible is at 59.9 KiB. (4) Git Bash: use the Write tool for multi-line files. (5) Branch `p2/slice`, never push. (6) Fun first: play it. (7) Art = the sample packs in `assets/source/` (never edit them). (8) **Phaser calls `postBoot` before `loop.start()`**: sleep the loop in a microtask (done in `game.ts`). (9) The Browser pane may be hidden (RAF throttled to ~1 fps): measure with Playwright headless (Edge + SwiftShader) instead. |
+| **Open questions for the user** | *Pixel Fantasy Caves* has no license file: ask the user before shipping art made from it (raise at P2-T09). |
 
 ## Phases
 
@@ -22,7 +22,7 @@ The living status of the build. **Start every session at the Handoff block.**
 |---|---|---|---|
 | P0: planning handoff | Done (2026-12-03) | (the planning conversation) | — |
 | P1: planning and architecture | **Done** (2026-12-03), signed off by the user, merged into `main` | `docs/phases/PHASE_1.md` | This file |
-| P2: core vertical slice | Not started (branch `p2/slice`) | `docs/phases/PHASE_2.md` | This file |
+| P2: core vertical slice | **In progress** (branch `p2/slice`), part 1 | `docs/phases/PHASE_2.md` | This file |
 | P3: 8 parallel streams (CLUBS, SPADES, DIAMONDS, HEARTS, COURT, VOID, BAZAAR, UIAUDIO) | Not started; after P2's playtest gate and the `slice` tag | `docs/phases/PHASE_3_<STREAM>.md` | `progress/P3-<STREAM>.md` (P2-T17 creates them) |
 | P4: integration and polish | Not started (branch `p4/integrate`) | `docs/phases/PHASE_4.md` | This file |
 
@@ -42,7 +42,7 @@ The living status of the build. **Start every session at the Handoff block.**
 
 ### Phase 2 (details and done-checks: `docs/phases/PHASE_2.md` §3; branch `p2/slice`)
 Part 1, a playable 4♣:
-- [ ] **P2-T01:** app shell (canvas stack, loop, input, Preact root, flags, FSM stubs; Phaser asleep + stepped)
+- [x] **P2-T01:** app shell (canvas stack, loop, input, Preact root, flags, FSM stubs; Phaser asleep + stepped)
 - [ ] **P2-T02:** sim core (cards, deck, run, boons, wares, shop logic, tuning) + tests
 - [ ] **P2-T03:** platformer port, level builder, graybox, registry + core pack, `levels:check`, `levels:preview`
 - [ ] **P2-T04:** Phaser LevelScene (tiles, camera, light layer, interpolate-then-snap)
@@ -116,6 +116,7 @@ None yet.
 | 2026-12-03 | **The user signed off on Phase 1** (the spec summary and `docs/art/palettes.png`): "Sign off". `p1/plan` merged into `main` | P1-T10 |
 | 2026-12-03 | **Art source: the user's sample packs, not bedrock io** (the user: "take influence and use from the sample packs i provided and not bedrock.io"). Ansimuz *Legacy Collection*, *Gothicvania Cemetery*, *Explosion Pack 1* (CC0), *Free Pixel Effects Pack* (public domain), *Pixel Fantasy Caves* (no license in the zip: ask before shipping). Unpacked untouched into `assets/source/<pack>/` (macOS junk removed) so worktrees get them; root zips git-ignored. Use = remap to our palettes + edit; influence = redraw at our sizes with the pack as reference; off-style sets (Warped sci-fi, TinyRPG top-down, sunny-*) unused. Palettes unchanged; a ramp tweak needs the user's OK | ORIGINAL_PROMPT §7, `docs/ART_SOURCES.md` |
 | 2026-12-03 | Architecture calls: our `FixedLoop` owns the clock and steps Phaser (`game.loop.sleep()` + `game.step`), P2-T04 verifies; one `LevelScene` restarted per level; atlases auto-discovered from `assets/*/atlas/*.json`; grids are `assets/<pack>/grids/*.grid.ts`; camera zoom ≠ 1 only during the dive ease; no mid-run resume | ARCHITECTURE §3, §6, §8 |
+| 2026-12-03 | **P2-T01:** Phaser 3.90 runs asleep and is stepped by our `FixedLoop` (`game.step(now, dt)` once per level frame), verified headless: the ARCH §3 plan holds, no fallback. Phaser calls `postBoot` before `loop.start()`, so the sleep goes in a microtask. Input actions renamed for v2: `potion` (key 1 only), `status` (Tab); K added to dash (BIBLE §2.2). The pointer is reported in grid px. `store.debug` added (the tick/fps overlay, `?debug` or F3 in dev) | `src/phaser/game.ts`, `src/core/input.ts`, `src/ui/store.ts` |
 
 ## Phase 3 stream requests (Phase 4 copies them here when it merges each stream)
 
@@ -129,3 +130,4 @@ None yet.
 | 0 | 2026-12-03 | P0 planning | Studied v1 (spec bloat, no playable level after 6 sessions), the demo's shuffle scene, and the boons CSV. "bedrock io" was not found on disk or the web; the user will supply it. The user answered 3 questions (bedrock, Void hand, 8 streams). Wrote the master plan (approved) and the handoff package. Next: P1-T01. |
 | 1 | 2026-12-03 | P1 part 1 | The user asked for branches and for "fun to play … simple, visually pleasing … simple and smooth". Answers: Fūjin; 4-card Void hand. Built P1-T01…T09 on `p1/plan`: scaffold (pins install, purity lint), schemas, bible (fun-first pillar), architecture, 6 skills, 10 briefs, palette sheet (a label bug caught by looking). P1-T10: cold reads as Phase 2 (18 findings) and HEARTS (19): 35 real, all fixed; 2 false (stale injected CLAUDE.md). The user signed off; merged `p1/plan` into `main`. Next: P2-T01 on `p2/slice`. |
 | 2 | 2026-12-03 | P1 follow-up | The user switched the art source from bedrock io to their 5 zipped sample packs. Inventoried them (licenses read: 4 CC0/public domain, Caves has none), unpacked into `assets/source/`, rewrote `docs/ART_SOURCES.md` (inventory + what-could-become-what), recorded their words (ORIGINAL_PROMPT §7), updated the bible, architecture, CLAUDE.md, pixel-art skill, Phase 2 brief, the 8 stream briefs and the master plan. Branch `p1/sample-packs`, merged into `main`. Next: P2-T01. |
+| 3 | 2026-12-03 | P2 part 1 | Branch `p2/slice`. P2-T01 app shell: canvas stack, ported loop/rng/events/input, flags, `__SPADE__`, store, flow FSM stubs; Phaser asleep + stepped verified (postBoot gotcha fixed). Next: P2-T02. |
