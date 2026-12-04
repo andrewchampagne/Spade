@@ -1,0 +1,109 @@
+/**
+ * The level camera (DESIGN_BIBLE §3.2): critically damped follow (0.12 s horizontal, 0.18 s vertical),
+ * 2.5-tile look-ahead eased over 0.5 s, a ±1.5-tile vertical dead zone with the grounded target 2 tiles above
+ * the feet, look up/down after holding W/S still for 0.4 s, at most 3 tiles past the card frame, small cards
+ * centred, trauma shake. Plain TS on px; it runs in real (visual) time and never touches the sim.
+ */
+const T = 16;
+
+export const CAMERA = {
+  smoothX: 0.12,
+  smoothY: 0.18,
+  lookAhead: 2.5 * T,
+  lookAheadSmooth: 0.25,
+  deadZoneY: 1.5 * T,
+  groundedLift: 2 * T,
+  lookHold: 0.4,
+  lookPan: 4 * T,
+  pastFrame: 3 * T,
+  shakePx: 4,
+  traumaDecay: 1.6,
+} as const;
+
+/** Unity-style SmoothDamp: a critically damped spring reaching the target in about `smooth` seconds. */
+function smoothDamp(cur: number, target: number, vel: { v: number }, smooth: number, dt: number): number {
+  const omega = 2 / Math.max(1e-4, smooth);
+  const x = omega * dt;
+  const exp = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
+  const change = cur - target;
+  const temp = (vel.v + omega * change) * dt;
+  vel.v = (vel.v - omega * temp) * exp;
+  return target + (change + temp) * exp;
+}
+
+export interface CameraTarget {
+  /** Nil's centre x and feet y (px). */
+  readonly x: number;
+  readonly feet: number;
+  readonly facing: 1 | -1;
+  readonly grounded: boolean;
+  /** −1 holding W, +1 holding S, 0 neither (only counts while standing still). */
+  readonly look: -1 | 0 | 1;
+  readonly still: boolean;
+}
+
+export class CameraRig {
+  /** The view's centre (px). */
+  cx = 0;
+  cy = 0;
+  private vx = { v: 0 };
+  private vy = { v: 0 };
+  private ahead = 0;
+  private aheadV = { v: 0 };
+  private targetY = 0;
+  private lookTime = 0;
+  private lookOff = 0;
+  private lookV = { v: 0 };
+  trauma = 0;
+  private t = 0;
+
+  constructor(
+    private readonly viewW: number,
+    private readonly viewH: number,
+    /** The card in px (frame included). */
+    private readonly cardW: number,
+    private readonly cardH: number,
+  ) {}
+
+  /** Jumps straight to the target (level start, teleports). */
+  snap(t: CameraTarget): void {
+    this.cx = t.x;
+    this.targetY = t.feet - CAMERA.groundedLift;
+    this.cy = this.targetY;
+    this.vx.v = this.vy.v = 0;
+    this.ahead = 0;
+  }
+
+  addTrauma(amount: number): void {
+    this.trauma = Math.min(1, this.trauma + amount);
+  }
+
+  update(t: CameraTarget, dt: number): void {
+    this.t += dt;
+    // Vertical: grounded → 2 tiles above the feet; airborne → only leave the dead zone.
+    const want = t.feet - CAMERA.groundedLift;
+    if (t.grounded) this.targetY = want;
+    else if (want - this.targetY > CAMERA.deadZoneY) this.targetY = want - CAMERA.deadZoneY;
+    else if (this.targetY - want > CAMERA.deadZoneY) this.targetY = want + CAMERA.deadZoneY;
+    // Look up/down after a still hold.
+    this.lookTime = t.look !== 0 && t.still && t.grounded ? this.lookTime + dt : 0;
+    const lookGoal = this.lookTime >= CAMERA.lookHold ? t.look * CAMERA.lookPan : 0;
+    this.lookOff = smoothDamp(this.lookOff, lookGoal, this.lookV, 0.2, dt);
+    this.ahead = smoothDamp(this.ahead, t.facing * CAMERA.lookAhead, this.aheadV, CAMERA.lookAheadSmooth, dt);
+    this.cx = smoothDamp(this.cx, t.x + this.ahead, this.vx, CAMERA.smoothX, dt);
+    this.cy = smoothDamp(this.cy, this.targetY + this.lookOff, this.vy, CAMERA.smoothY, dt);
+    this.trauma = Math.max(0, this.trauma - CAMERA.traumaDecay * dt);
+  }
+
+  /** The top-left scroll (whole px), clamped to the card plus 3 tiles; a card smaller than the view is centred. */
+  scroll(shakeScale: number): { x: number; y: number } {
+    const axis = (c: number, view: number, card: number): number => {
+      if (card + 2 * CAMERA.pastFrame <= view) return (card - view) / 2;
+      return Math.min(Math.max(c - view / 2, -CAMERA.pastFrame), card + CAMERA.pastFrame - view);
+    };
+    const s = this.trauma * this.trauma * CAMERA.shakePx * shakeScale;
+    const sx = s * Math.sin(this.t * 61.7 + 1.3) ;
+    const sy = s * Math.sin(this.t * 53.3 + 4.1);
+    return { x: Math.round(axis(this.cx, this.viewW, this.cardW) + sx), y: Math.round(axis(this.cy, this.viewH, this.cardH) + sy) };
+  }
+}

@@ -2,6 +2,7 @@
  * `window.__SPADE__` (ARCHITECTURE §10): dev or `?debug`. Playwright drives e2e runs through it.
  * P2-T01 ships the skeleton; each later task fills its entries in (`stub` names the task that does).
  */
+import type { Action } from '../core/input.ts';
 import type { Flags } from './flags.ts';
 
 export interface SpadeDebugApi {
@@ -19,6 +20,8 @@ export interface SpadeDebugApi {
   seed(): number;
   /** Advance exactly n sim ticks (works while paused). */
   step(n: number): void;
+  /** Scripted input (held actions) replacing the devices; null hands control back. Playwright drives play with it. */
+  input(actions: Partial<Record<Action, boolean>> | null): void;
   /** Resolves when boot has finished. */
   ready: Promise<void>;
   /** The parsed URL flags. */
@@ -49,6 +52,7 @@ export function installDebugApi(flags: Flags): { api: SpadeDebugApi; resolveRead
     goto: stub('goto', 'P2-T12'),
     seed: () => 0,
     step: stub('step', 'P2-T01'),
+    input: stub('input', 'P2-T04'),
     ready,
     flags,
   };

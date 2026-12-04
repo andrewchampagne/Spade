@@ -85,7 +85,7 @@ export function makeGraybox(card: CardInfo): LevelDef {
     grid,
     legend: {},
     test: true,
-    ...(card.suit ? {} : { biome: 'graybox' }),
+    ...(card.suit ? {} : { biome: card.kind === 'void' || card.kind === 'god' ? 'void' : 'graybox' }),
     notes: 'Generated fallback (ARCHITECTURE §4.3).',
   };
 }

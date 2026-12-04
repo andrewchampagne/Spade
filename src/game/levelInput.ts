@@ -1,0 +1,29 @@
+/**
+ * Device actions → the sim's `PlayerInput` (DESIGN_BIBLE §2.2), once per tick. Glue: reads the input
+ * snapshot and the camera (for Zeus's cursor aim, in tiles).
+ */
+import type { InputSnapshot } from '../core/input.ts';
+import type { PlayerInput } from '../sim/platformer/controller.ts';
+
+const TILE = 16;
+
+export function toPlayerInput(snap: InputSnapshot, cameraX: number, cameraY: number): PlayerInput {
+  const a = snap.actions;
+  return {
+    left: a.left.held,
+    right: a.right.held,
+    up: a.up.held,
+    down: a.down.held,
+    jumpPressed: a.jump.pressed,
+    jumpHeld: a.jump.held,
+    attackPressed: a.attack.pressed,
+    dashPressed: a.dash.pressed,
+    interactPressed: a.interact.pressed,
+    abilityQ: a.abilityQ.pressed,
+    abilityE: a.abilityE.pressed,
+    abilityR: a.abilityR.pressed,
+    potion: a.potion.pressed ? 1 : 0,
+    aimX: (cameraX + snap.pointerX) / TILE,
+    aimY: (cameraY + snap.pointerY) / TILE,
+  };
+}

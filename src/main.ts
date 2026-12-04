@@ -1,22 +1,29 @@
 /**
  * Boot (ARCHITECTURE §3, §7): the canvas stack (three → Phaser → #ui), the fixed 120 Hz loop, input,
- * the Preact root, URL flags, `window.__SPADE__` and the flow FSM. One world simulates at a time.
+ * the Preact root, URL flags, `window.__SPADE__` and the flow FSM. One world simulates at a time:
+ * `table` (three renders) or `level` (the level sim ticks, Phaser renders).
  */
 import '@fontsource/jacquarda-bastarda-9/400.css';
 import '@fontsource/pixelify-sans/400.css';
 import '@fontsource/silkscreen/400.css';
+import { registry } from './content/packs.ts';
 import { Input } from './core/input.ts';
 import { FixedLoop } from './core/loop.ts';
 import { seedFromEntropy } from './core/rng.ts';
 import { attachScaler } from './core/scaler.ts';
 import { installDebugApi } from './debug/api.ts';
 import { flags } from './debug/flags.ts';
-import type { WeaponId } from './schema/index.ts';
+import { Flow } from './game/flow.ts';
+import { toPlayerInput } from './game/levelInput.ts';
+import { bootPhaser, type LevelView } from './phaser/game.ts';
+import { levelLook } from './phaser/levelLook.ts';
+import type { CardId, SimEvent, WeaponId } from './schema/index.ts';
 import { isBoonId } from './sim/boons.ts';
+import { parseCard } from './sim/cards.ts';
+import { buildLevel } from './sim/level/build.ts';
+import { createLevelSim, type LevelSim } from './sim/level/sim.ts';
 import { newRun, runStreams } from './sim/run.ts';
 import { grantBoon } from './sim/shop.ts';
-import { Flow } from './game/flow.ts';
-import { bootPhaser, type LevelView } from './phaser/game.ts';
 import { createTablePlaceholder } from './table/placeholder.ts';
 import { mountUi, scaleUi } from './ui/root.tsx';
 import { store } from './ui/store.ts';
@@ -62,19 +69,37 @@ async function boot(): Promise<void> {
 
   let mode: Mode = 'table';
   let stepped = true; // false if Phaser could not be stepped (fallback: its own RAF, logged)
+  let sim: LevelSim | null = null;
+  let viewEvents: SimEvent[] = [];
   const setMode = (m: Mode): void => {
     mode = m;
     table.canvas.style.visibility = m === 'table' ? 'visible' : 'hidden';
     view.canvas.style.visibility = m === 'level' ? 'visible' : 'hidden';
   };
 
+  /** Builds a card's level and starts its sim and scene (P2-T12 wraps this in the dive). */
+  const playCard = (id: CardId): void => {
+    const card = parseCard(id);
+    const def = registry.level(id);
+    const built = buildLevel(def, card);
+    const biomeDef = registry.biome(built.biome);
+    sim = createLevelSim(built, run, registry, (seed ^ Math.imul(run.n + 1, 0x9e3779b1)) >>> 0);
+    viewEvents = [];
+    const look = levelLook(built.biome, biomeDef);
+    view.start({
+      sim, biome: built.biome, ...look, overview: flags.overview, hitboxes: flags.hitboxes,
+      shake: () => store.settings.value.shake,
+      events: () => viewEvents.splice(0, viewEvents.length),
+    });
+    setMode('level');
+  };
+
   /** ARCHITECTURE §3: verify that a slept Phaser loop advances one frame per `game.step()`. */
   const verifyStepped = (): void => {
-    view.step(performance.now(), 1000 / 60); // processes the queued scene start
-    const before = view.stubUpdates();
-    view.step(performance.now(), 1000 / 60);
-    const ok = !view.game.loop.running && view.stubUpdates() === before + 1;
-    if (ok) {
+    view.render(0, 0, performance.now(), 1000 / 60); // processes the queued scene start
+    const before = view.scene.frames;
+    view.render(0, 0, performance.now(), 1000 / 60);
+    if (!view.game.loop.running && view.scene.frames === before + 1) {
       console.info('[phaser] asleep and stepped by FixedLoop: OK');
     } else {
       stepped = false;
@@ -88,15 +113,24 @@ async function boot(): Promise<void> {
 
   const loop = new FixedLoop({
     tick: () => {
-      input.sample();
+      const snap = input.sample();
       flow.tick();
+      if (mode === 'level' && sim && !sim.result) {
+        const cam = view.scene.cameras?.main;
+        sim.step(toPlayerInput(snap, cam?.scrollX ?? 0, cam?.scrollY ?? 0));
+        viewEvents.push(...sim.drainEvents());
+      }
     },
-    render: (_alpha, realDt, nowMs) => {
+    render: (alpha, realDt, nowMs) => {
       if (mode === 'table') table.render();
-      else if (stepped) view.step(nowMs, realDt * 1000);
+      else if (stepped) {
+        const a = input.snapshot.actions;
+        view.render(alpha, a.up.held ? -1 : a.down.held ? 1 : 0, nowMs, realDt * 1000);
+      }
       if (debugOn && nowMs - lastDebug > 250) {
         lastDebug = nowMs;
-        store.debug.value = { tick: loop.ticks, tps: loop.tps, fps: loop.fps, mode, scale, note: flags.card ? `card ${flags.card}` : '' };
+        const note = sim ? `${sim.level.card.id} seals ${sim.state.objective.sealsLeft}${sim.result ? ` ${sim.result}` : ''}` : '';
+        store.debug.value = { tick: loop.ticks, tps: loop.tps, fps: loop.fps, mode, scale, note };
       }
     },
   });
@@ -115,13 +149,29 @@ async function boot(): Promise<void> {
     run.gold = Math.max(0, Math.round(n));
   };
   api.step = (n) => loop.step(n);
-  api.state = () => ({ flow: flow.current, mode, ticks: loop.ticks, tps: loop.tps, fps: loop.fps, seed, card: flags.card, phaserStepped: stepped, phaserUpdates: view.stubUpdates(), run: { n: run.n, hearts: run.hearts, gold: run.gold, boons: [...run.boons], weapon: run.weapon, top: run.deck.draw.slice(0, 3) } });
+  api.teleport = (x, y) => sim?.teleport(x, y);
+  api.clearLevel = () => sim?.clearSeals();
+  api.input = (actions) => {
+    input.override = actions;
+  };
+  api.state = () => {
+    const p = sim?.state.player;
+    return {
+      flow: flow.current, mode, ticks: loop.ticks, tps: loop.tps, fps: loop.fps, seed, card: flags.card, phaserStepped: stepped,
+      phaserFrames: view.scene.frames,
+      run: { n: run.n, hearts: run.hearts, gold: run.gold, boons: [...run.boons], weapon: run.weapon, top: run.deck.draw.slice(0, 3) },
+      level: sim && p ? {
+        card: sim.level.card.id, tick: sim.state.tick, result: sim.result, sealsLeft: sim.state.objective.sealsLeft, exitOpen: sim.state.objective.exitOpen,
+        player: { x: (p.x + p.w / 2) / 32 - 2, feet: (p.y + p.h) / 32 - 2, vx: p.vx, vy: p.vy, grounded: p.grounded, facing: p.facing },
+        camera: { x: view.scene.cameras.main.scrollX, y: view.scene.cameras.main.scrollY },
+      } : null,
+    };
+  };
 
   if (flags.card) {
     // Skip the table (ARCHITECTURE §10): straight into the level. P2-T12 replaces this with the real dive.
     flow.go('DIVE_IN');
-    setMode('level');
-    view.showStub(flags.card);
+    playCard(flags.card as CardId);
     verifyStepped();
     flow.go('LEVEL_PLAY');
   } else {
