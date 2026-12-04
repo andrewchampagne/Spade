@@ -30,6 +30,8 @@ const cue = (id: string, layers: readonly CueLayer[], o: Partial<Omit<CueDef, 'i
 });
 /** Table cues: the demo's recipes, +3 dB so they sit over the table song. */
 const T = 1.4;
+/** ≈ −5 dB: the hit, kill and hurt stacks measured hot against the ♣ theme in level play (P2-T14 hook-up). */
+const HOT = 0.56;
 /** The same recipe under another id (sim event names that differ from the bible's). */
 const alias = (id: string, of: CueDef): CueDef => ({ ...of, id });
 
@@ -102,7 +104,7 @@ const SLASH = cue('player.slash', [
   noise(5200, 0.11, 0.18, { attack: 0.004, q: 0.9, freqEnd: 1820 }),
   noise(1200, 0.08, 0.06, { q: 0.7, freqEnd: 500 }),
 ], { jitter: 0.08 }, 2.2);
-const HIT = cue('player.hit', hitStack(1), { jitter: 0.06 });
+const HIT = cue('player.hit', hitStack(1), { jitter: 0.06 }, HOT);
 const DOUBLE_JUMP = cue('player.double-jump', [
   noise(1400, 0.14, 0.1, { q: 0.6, freqEnd: 3400 }),
   tone('triangle', 660, 0.14, 0.06, { freqEnd: 1100 }),
@@ -135,7 +137,7 @@ const PLAYER: CueDef[] = [
     tone('sine', 1567, 0.6, 0.07, { at: 0.01 }),
     tone('sine', 2960, 0.45, 0.04, { at: 0.01 }),
     tone('sine', 1200, 0.25, 0.05, { at: 0.03, freqEnd: 2400 }),
-  ], { jitter: 0.04, duck: [6, 0.25] }, 0.8),
+  ], { jitter: 0.04, duck: [6, 0.25] }, 0.8 * HOT),
   cue('player.pogo', [
     tone('sine', 1320, 0.12, 0.12, { freqEnd: 1850 }),
     noise(4000, 0.05, 0.08, { q: 2 }),
@@ -146,7 +148,7 @@ const PLAYER: CueDef[] = [
     noise(900, 0.15, 0.25, { q: 0.6 }),
     tone('sine', 90, 0.25, 0.55, { freqEnd: 40 }),
     noise(5000, 0.2, 0.1, { filter: 'highpass' }),
-  ], { duck: [6, 0.3] }),
+  ], { duck: [6, 0.3] }, HOT),
   cue('player.death', [
     noise(2400, 0.05, 0.12, { q: 1, repeat: { times: 14, every: 0.025 } }),
     tone('triangle', 196, 0.9, 0.2, { freqEnd: 98 }),
