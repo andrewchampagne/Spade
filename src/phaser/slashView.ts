@@ -10,11 +10,11 @@ import type { WeaponState } from '../sim/level/combat.ts';
 import type { PlayerState } from '../sim/platformer/controller.ts';
 
 const KEY = 'fx-slash-edge';
-const W = 64;
-const H = 64;
+const W = 80;
+const H = 80;
 /** Nil's feet in the texture. */
-const OX = 32;
-const OY = 48;
+const OX = 40;
+const OY = 56;
 const FRAMES = 4;
 const DEG = Math.PI / 180;
 
@@ -29,11 +29,12 @@ interface Arc {
 }
 
 const ARCS: Record<string, Arc> = {
-  side1: { cx: 1, cy: -15, r: 21, a0: -115, a1: 35, t: 6 },
-  side2: { cx: 1, cy: -11, r: 21, a0: 110, a1: -35, t: 6 },
-  side3: { cx: -1, cy: -14, r: 25, a0: -85, a1: 85, t: 7 },
-  up: { cx: 0, cy: -24, r: 17, a0: 185, a1: 355, t: 6 },
-  down: { cx: 0, cy: -4, r: 17, a0: -5, a1: 185, t: 6 },
+  // P2-T16.1: radii ~18% up with the hitboxes in content/core/weapons.ts (redrawn bigger, never scaled at runtime).
+  side1: { cx: 1, cy: -17, r: 25, a0: -115, a1: 35, t: 7 },
+  side2: { cx: 1, cy: -12, r: 25, a0: 110, a1: -35, t: 7 },
+  side3: { cx: -1, cy: -15, r: 30, a0: -85, a1: 85, t: 8 },
+  up: { cx: 0, cy: -28, r: 20, a0: 185, a1: 355, t: 7 },
+  down: { cx: 0, cy: -4, r: 20, a0: -5, a1: 185, t: 7 },
 };
 const CLIPS = Object.keys(ARCS);
 /** Visible part of the sweep per frame: [from, to] in 0–1 of the arc. */
