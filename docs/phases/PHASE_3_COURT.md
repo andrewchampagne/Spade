@@ -27,6 +27,7 @@ Every Jack, Queen and King is a miniboss fight on its card: **the face sets the 
 - [ ] Each reskins by suit (biome tileset by id) and places its suit hazard (BIBLE §14.6)
 
 **Brains** (`src/content/court/bosses/`):
+- One `BossDef` per face (`knave`, `matriarch`, `sovereign`) with four `variants` whose ids come from `COURT_VARIANTS` in `src/content/roster.ts` (`src/schema/boss.ts`)
 - [ ] Knave: Lunge, Feint (card-daggers), phase-2 Afterimages (BIBLE §14.3)
 - [ ] Matriarch: 3 Wards and immunity, stun window, reform timing per cycle, bullet fan, denial zones, crawler summons (§14.4)
 - [ ] Sovereign: Ground Slam, Overhead Cleave, Royal Decree, armoured front, pogo-able crown ×1.5, phase-2 arena change (§14.5)
@@ -39,7 +40,7 @@ Every Jack, Queen and King is a miniboss fight on its card: **the face sets the 
 
 **Faces and sound:**
 - [ ] 12 card-face portraits (126×176, `ViewPack.faces` for `J*`, `Q*`, `K*` painting per suit)
-- [ ] Cues `boss.<id>.*` (tells, impacts, roar, defeat) for the three kits
+- [ ] Cues `boss.<face>.*` (tells, impacts, roar, defeat), with per-variant overrides `boss.<variant>.*` where a twist needs its own sound
 - [ ] Unit tests per kit: windups ≥ 54 ticks with glints, no repeats, phase thresholds, the Matriarch's immunity, the Sovereign's front block; fight length measured with the base kit at tiers 1 and 3
 
 ## 6. Order of work

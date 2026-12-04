@@ -27,7 +27,7 @@ const NO_PRESENTATION_PACKAGES = {
 };
 
 const NO_VIEW_PATHS = {
-  group: ['**/table/**', '**/level/**', '**/ui/**', '**/audio/**', '**/game/**', '**/debug/**', '**/*.view', '**/*.view.ts', '**/*.view.tsx'],
+  group: ['**/table/**', '**/phaser/**', '**/ui/**', '**/audio/**', '**/game/**', '**/debug/**', '**/*.view', '**/*.view.ts', '**/*.view.tsx'],
   message: 'Pure code must not import view code (type-only imports are fine).',
   allowTypeImports: true,
 };

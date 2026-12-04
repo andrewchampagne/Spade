@@ -7,14 +7,16 @@ Make ♠ **Pale Firmament** a finished biome: overcast, eerie white cloud terrai
 
 ## 2. Read list (§s only)
 - `CLAUDE.md`, your progress file's Handoff, this brief.
-- DESIGN_BIBLE §0–§3, **§5, §6** (sizes, seals, setups, budgets), **§11**, **§12.1, §12.3, §12.7** (your biome, readability), **§13.1, §13.3** (roles, your roster), §16.3 (cue names).
-- ARCHITECTURE §1–§4 (stack, ownership, loop, contracts), **§5** (level format, validator, preview), **§8** (art pipeline).
-- Skills: `card-level-authoring`, `spade-pixel-art`, `boss-design` (for the Elite), `spade-playtest`. Palettes: `SPADES` in `src/content/palettes.ts`.
+- DESIGN_BIBLE §0–§3, **§5, §6** (sizes, seals, setups, budgets), **§11**, **§12.1, §12.3, §12.7** (your biome, readability), **§12.6** (universal colours), **§13.1, §13.3, §13.6** (roles, your roster, the reference enemy), §16.3 (cue names).
+- **`docs/BIOME_KIT.md` (all)**: the kit format, skins, hazard actors, enemy defaults, pursuit, sanctum skin.
+- ARCHITECTURE §1–§4 (stack, ownership, loop, contracts), **§5** (level format, validator, preview), **§7** (layers), **§8** (art pipeline), §10–§11 (flags, tests).
+- Skills, when you reach their work: `card-level-authoring`, `spade-pixel-art`, `boss-design` (for the Elite), `spade-playtest`. Palettes: `SPADES` in `src/content/palettes.ts`.
 
 ## 3. What Phase 2 provides
 - A playable framework at the `slice` tag: Nil with the full kit, the Edge, the actor API (`src/schema/actor.ts`), the objective kit (seals, exit, arenas and waves, Pip-Bearers, nests, the pursuit threat), every movement mechanic in the sim (dissolving clouds and the rest), the interactables, the HUD, audio, the table and the flow.
 - For you specifically: graybox ♠ cards through the fallbacks, the dissolve/updraft mechanics and the rising-threat kit with placeholder visuals.
 - Fallbacks: any missing level is a graybox of the right size with N seals; any missing enemy is a role placeholder. Your cards are playable before you start (`?card=2S`).
+- `src/content/roster.ts` already lists your enemy and hazard ids (placeholders get the right role and size); `tests/helpers/actor.ts` runs a brain headless for tests.
 - Tools: `levels:check`, `levels:preview`, `art:build`, `art:sheet`, `remap`, `snap`.
 
 ## 4. Owned folders and port
@@ -24,9 +26,10 @@ Make ♠ **Pale Firmament** a finished biome: overcast, eerie white cloud terrai
 **Biome kit** (`BiomeDef` id `S`, registered in `src/content/spades/index.ts`):
 - [ ] 47-blob tileset from your ramps (readable top edge, darker interior), backwall, the gilt frame read against it
 - [ ] 3–4 parallax layers + foreground silhouettes (≈ 1.3× scroll), fogged toward your fog colour
-- [ ] Edge decor, ≥ 6 prop types (clusters), ambient particles, background life
+- [ ] Edge decor, ≥ 6 prop types (the named ones plus your own), ambient particles, background life (BIOME_KIT §3)
 - [ ] Light setup (darkness, light colours, pools) per BIBLE §12.3
-- [ ] Visuals for every mechanic: dissolving clouds, updrafts, pogo bells (a `hazard` actor with `pogo`, never dies), ink mire
+- [ ] Skins (`BiomeDef.skins`, BIOME_KIT §2) for the framework pieces and every mechanic: dissolving clouds, updrafts, pogo bells (a `hazard` actor with `pogo`, never dies), ink mire
+- [ ] Hazard actor: the pogo `bell` (BIOME_KIT §4)
 - [ ] Rank-7 threat visuals: Collapsing Cloudbank, from above; nest pod; Pip-Bearer seal-carrier look
 
 **Enemies** (one file each in `src/content/spades/enemies/`, brain + view; sheet + glow; cues `enemy.<id>.*`):
@@ -37,7 +40,7 @@ Make ♠ **Pale Firmament** a finished biome: overcast, eerie white cloud terrai
 - [ ] Bell Warden (warden, 6)
 - [ ] Scythebearer (brute, 8)
 - [ ] Hollow Reaper (elite, 10)
-- [ ] Each: unit tests (windup ≥ 54 ticks with a glint event, its twist, determinism); sheet reviewed
+- [ ] Each: unit tests with `tests/helpers/actor.ts` (every attack's windup ≥ 54 ticks with a glint event, its twist, determinism); sheet reviewed
 
 **Levels** (`src/content/spades/levels/<n>S.ts`):
 - [ ] 2S
@@ -51,7 +54,7 @@ Make ♠ **Pale Firmament** a finished biome: overcast, eerie white cloud terrai
 - [ ] 10S
 - [ ] Each: `levels:check` green, preview opened, played start to finish within its target time
 
-**Ace sanctum skin:** a ♠ backdrop set and props for a cloud temple with pearl columns, plus a `fountain-basin-S` prop (BAZAAR's fountain looks it up by id).
+**Ace sanctum skin** (BIOME_KIT §7): a `sanctum-S` biome and props for a cloud temple with pearl columns, plus a 48×32 `fountain-basin-S` prop (BAZAAR's fountain looks both up by id).
 
 ## 6. Order of work (prove the look first, then breadth)
 1. Biome kit on a graybox card: tiles, backdrops, light. Snap it; judge it against BIBLE §12.3 and the pixel-art checklist before going on.

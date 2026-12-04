@@ -24,7 +24,7 @@ export interface RunState {
   readonly seed: number;
   /** The deck. */
   deck: DeckState;
-  /** Playing cards drawn so far (RULES excluded); sets the tier. */
+  /** Playing cards drawn so far (RULES and Void cards excluded); `tier = floor((n − 1) / 18)`. `?tier=2` starts with n = 18. */
   n: number;
   /** Current hearts. */
   hearts: number;

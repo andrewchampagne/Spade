@@ -15,23 +15,41 @@ import type { WeaponDef } from './items.ts';
 /** The ten packs: the framework's own, plus one per Phase 3 stream. */
 export type PackId = 'core' | 'clubs' | 'spades' | 'diamonds' | 'hearts' | 'court' | 'void' | 'bazaar' | 'uiaudio';
 
-/** A biome's look and sound (DESIGN_BIBLE §12). Ids: 'C', 'S', 'D', 'H', 'void', 'shop', 'sanctum', 'rules'. */
+/**
+ * Framework pieces a biome can skin with its own sheet (key = an atlas sheet, e.g. 'hearts-crumble').
+ * Unskinned slots use the core look tinted by the biome's ramps. Kit format: `docs/BIOME_KIT.md`.
+ */
+export type SkinSlot =
+  | 'oneway' | 'spikes' | 'crumble' | 'breakable' | 'liquid' | 'vine' | 'bounce' | 'updraft' | 'bridge' | 'gate'
+  | 'seal' | 'nest' | 'bearer' | 'urn' | 'exit' | 'threat' | 'gust' | 'rope' | 'glowbloom' | 'lantern'
+  | 'decorTop' | 'decorBottom' | 'decorSide';
+
+/**
+ * A biome's look and sound (DESIGN_BIBLE §12, `docs/BIOME_KIT.md`). Ids: 'C', 'S', 'D', 'H' (suits),
+ * 'sanctum-C' … 'sanctum-H' (each suit's Ace skin), 'void', 'shop', 'rules', 'graybox'.
+ */
 export interface BiomeDef {
   /** Biome id. */
   readonly id: string;
   /** Display name, e.g. "Lanternroot Hollows". */
   readonly name: string;
-  /** Named colour ramps, darkest first (hex '#rrggbb'). */
+  /** Named colour ramps, darkest first (hex '#rrggbb'); copied from `src/content/palettes.ts`. */
   readonly ramps: Readonly<Record<string, readonly string[]>>;
-  /** Tileset id (a 47-blob atlas, painted or remapped). */
+  /** Fog colour that parallax layers fade toward. */
+  readonly fog: string;
+  /** Tileset sheet key (a 47-blob atlas built by `art:build`). */
   readonly tileset: string;
-  /** Parallax layers, far to near; scroll is the parallax factor (foreground ≈ 1.3). */
+  /** Parallax layers (sheet keys), far to near; scroll is the parallax factor (foreground ≈ 1.3). */
   readonly backdrops: readonly { readonly id: string; readonly scroll: number }[];
-  /** Ambient particle preset id (spores, ash, embers, petals). */
-  readonly particles?: string;
-  /** Darkness layer: ambient colour and how dark (0 none … 1 black). */
-  readonly light: { readonly ambient: string; readonly darkness: number };
-  /** Song ids. */
+  /** Ambient particle presets (framework): 'spores' 'drips' 'feathers' 'motes' 'petals' 'embers' 'snow' 'ash' 'void-motes'. */
+  readonly particles?: readonly string[];
+  /** Darkness layer: the colour it multiplies toward (default: the darkest colour of the first ramp), its strength (0–1) and light colours. */
+  readonly light: { readonly ambient?: string; readonly darkness: number; readonly colors: readonly string[] };
+  /** Crumble/dissolve timing for '-' (ticks): delay after Nil or a grounded actor first stands on it, time gone. */
+  readonly crumble?: { readonly delay: number; readonly gone: number };
+  /** Framework pieces drawn with this biome's sheets. */
+  readonly skins?: Readonly<Partial<Record<SkinSlot, string>>>;
+  /** Song ids, registered by UIAUDIO: '<suit-name>.explore' and '<suit-name>.combat' (e.g. 'hearts.explore'). */
   readonly songs: { readonly explore: string; readonly combat?: string };
   /** The suit's rank-7 threat defaults. */
   readonly pursuit?: PursuitDef;

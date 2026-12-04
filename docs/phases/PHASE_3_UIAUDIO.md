@@ -29,6 +29,7 @@ Make SPADE look and sound finished: the **final HUD**, menus and settings, the r
 - [ ] **RULES**: the tutorial level (portrait, 23×33 interior: tablets, dummy, 2 seals, no death) and its face (`rules-face` overlay + face painter)
 
 **Music** (songs by id, BIBLE §16.2):
+Biome songs register as `<suit-name>.explore` and `<suit-name>.combat` (`clubs.explore` …); the others under their own id.
 - [ ] `table`
 - [ ] `clubs`
 - [ ] `spades`

@@ -7,14 +7,16 @@ Make ♣ **Lanternroot Hollows** a finished biome: a near-black cave with cyan b
 
 ## 2. Read list (§s only)
 - `CLAUDE.md`, your progress file's Handoff, this brief.
-- DESIGN_BIBLE §0–§3, **§5, §6** (sizes, seals, setups, budgets), **§11**, **§12.1, §12.2, §12.7** (your biome, readability), **§13.1, §13.2** (roles, your roster), §16.3 (cue names).
-- ARCHITECTURE §1–§4 (stack, ownership, loop, contracts), **§5** (level format, validator, preview), **§8** (art pipeline).
-- Skills: `card-level-authoring`, `spade-pixel-art`, `boss-design` (for the Elite), `spade-playtest`. Palettes: `CLUBS` in `src/content/palettes.ts`.
+- DESIGN_BIBLE §0–§3, **§5, §6** (sizes, seals, setups, budgets), **§11**, **§12.1, §12.2, §12.7** (your biome, readability), **§12.6** (universal colours), **§13.1, §13.2, §13.6** (roles, your roster, the reference enemy), §16.3 (cue names).
+- **`docs/BIOME_KIT.md` (all)**: the kit format, skins, hazard actors, enemy defaults, pursuit, sanctum skin.
+- ARCHITECTURE §1–§4 (stack, ownership, loop, contracts), **§5** (level format, validator, preview), **§7** (layers), **§8** (art pipeline), §10–§11 (flags, tests).
+- Skills, when you reach their work: `card-level-authoring`, `spade-pixel-art`, `boss-design` (for the Elite), `spade-playtest`. Palettes: `CLUBS` in `src/content/palettes.ts`.
 
 ## 3. What Phase 2 provides
 - A playable framework at the `slice` tag: Nil with the full kit, the Edge, the actor API (`src/schema/actor.ts`), the objective kit (seals, exit, arenas and waves, Pip-Bearers, nests, the pursuit threat), every movement mechanic in the sim (glowbloom light-bridges and the rest), the interactables, the HUD, audio, the table and the flow.
 - For you specifically: the ♣ biome kit v1, **4♣ "The Ambush"** and the **Lantern Monk**, all in the `core` pack. You take them over by registering the same ids in `clubs` (overrides are allowed for `core` ids): polish them to your final look rather than starting over.
 - Fallbacks: any missing level is a graybox of the right size with N seals; any missing enemy is a role placeholder. Your cards are playable before you start (`?card=2C`).
+- `src/content/roster.ts` already lists your enemy and hazard ids (placeholders get the right role and size); `tests/helpers/actor.ts` runs a brain headless for tests.
 - Tools: `levels:check`, `levels:preview`, `art:build`, `art:sheet`, `remap`, `snap`.
 
 ## 4. Owned folders and port
@@ -24,9 +26,10 @@ Make ♣ **Lanternroot Hollows** a finished biome: a near-black cave with cyan b
 **Biome kit** (`BiomeDef` id `C`, registered in `src/content/clubs/index.ts`):
 - [ ] 47-blob tileset from your ramps (readable top edge, darker interior), backwall, the gilt frame read against it
 - [ ] 3–4 parallax layers + foreground silhouettes (≈ 1.3× scroll), fogged toward your fog colour
-- [ ] Edge decor, ≥ 6 prop types (clusters), ambient particles, background life
+- [ ] Edge decor, ≥ 6 prop types (the named ones plus your own), ambient particles, background life (BIOME_KIT §3)
 - [ ] Light setup (darkness, light colours, pools) per BIBLE §12.2
-- [ ] Visuals for every mechanic: glowbloom light-bridges, bounce mushrooms, lanterns (light sources), falling stalactites (a `hazard` actor), black water
+- [ ] Skins (`BiomeDef.skins`, BIOME_KIT §2) for the framework pieces and every mechanic: glowbloom light-bridges, bounce mushrooms, lanterns (light sources), falling stalactites (a `hazard` actor), black water
+- [ ] Hazard actor: falling `stalactite` (BIOME_KIT §4)
 - [ ] Rank-7 threat visuals: Rising Dark, from below; nest pod; Pip-Bearer seal-carrier look
 
 **Enemies** (one file each in `src/content/clubs/enemies/`, brain + view; sheet + glow; cues `enemy.<id>.*`):
@@ -37,7 +40,7 @@ Make ♣ **Lanternroot Hollows** a finished biome: a near-black cave with cyan b
 - [ ] Candlewarden (warden, 6)
 - [ ] Quartz Hulk (brute, 8)
 - [ ] Lantern Revenant (elite, 10)
-- [ ] Each: unit tests (windup ≥ 54 ticks with a glint event, its twist, determinism); sheet reviewed
+- [ ] Each: unit tests with `tests/helpers/actor.ts` (every attack's windup ≥ 54 ticks with a glint event, its twist, determinism); sheet reviewed
 
 **Levels** (`src/content/clubs/levels/<n>C.ts`):
 - [ ] 2C
@@ -51,7 +54,7 @@ Make ♣ **Lanternroot Hollows** a finished biome: a near-black cave with cyan b
 - [ ] 10C
 - [ ] Each: `levels:check` green, preview opened, played start to finish within its target time
 
-**Ace sanctum skin:** a ♣ backdrop set and props for a crystal grotto with a glowing pool, plus a `fountain-basin-C` prop (BAZAAR's fountain looks it up by id).
+**Ace sanctum skin** (BIOME_KIT §7): a `sanctum-C` biome and props for a crystal grotto with a glowing pool, plus a 48×32 `fountain-basin-C` prop (BAZAAR's fountain looks both up by id).
 
 ## 6. Order of work (prove the look first, then breadth)
 1. Biome kit on a graybox card: tiles, backdrops, light. Snap it; judge it against BIBLE §12.2 and the pixel-art checklist before going on.

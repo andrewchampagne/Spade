@@ -26,7 +26,7 @@ description: How to make and review SPADE's 16-bit pixel art — the 640×360 gr
 
 ## Budgets
 - Colours: enemies ≤ 12, Nil and bosses ≤ 16, outline included.
-- Frames (master plan): Nil idle 6, run 8, jump/fall 2+2, 4 attack sets × 3–4, hurt 1, dash 3, drop-in 6, death 8. Enemies idle 2–4, move 4–6, windup 2, attack 2–3, hurt 1, death 4.
+- Frames: Nil per BIBLE §2.1 (each weapon's attack clips live in its `nilSheet`). Enemies idle 2–4, move 4–6, windup 2, attack 2–3, hurt 1, death 4.
 - Smallest readable feature 2 px (a glinting eye may be 1 px).
 
 ## Making art

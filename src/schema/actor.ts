@@ -40,8 +40,10 @@ export interface ActorView {
   readonly anims: Readonly<Record<string, AnimSpec>>;
   /** Sprite offset from the body's bottom-centre, in px. */
   readonly origin?: { readonly x: number; readonly y: number };
-  /** Emissive accent drawn additively (eyes, lantern, blade). Every enemy has this or `rim` (readability rule). */
+  /** Emissive accent drawn additively (eyes, lantern, blade); radius in px. Every enemy has this or `rim` (readability rule). */
   readonly glow?: { readonly color: string; readonly radius: number; readonly flicker?: boolean };
+  /** A hole in the darkness layer that follows the actor (lanterns, glowing creatures); radius in tiles. */
+  readonly light?: { readonly color: string; readonly radius: number; readonly flicker?: boolean };
   /** Rim-light colour against dark backdrops. */
   readonly rim?: string;
 }
@@ -90,15 +92,29 @@ export interface ProjectileSpec {
   readonly homing?: number;
   /** Returns to its owner after this many ticks (the Scythe Acolyte's boomerang). */
   readonly returnAfter?: number;
+  /** On hitting a one-way platform, that platform span burns (a hazard) for this many ticks (the Ember Wyvern). */
+  readonly ignite?: number;
+  /** On impact, leaves a light pool of this radius (tiles) for `ticks` (the Lantern Monk's orb). */
+  readonly impactLight?: { readonly radius: number; readonly ticks: number; readonly color: string };
 }
 
-/** Something the sim tells the view (sound, effects, camera). The view never feeds back into the sim. */
+/**
+ * Something the sim tells the view (sound, effects, camera, light). The view never feeds back into the sim.
+ * Light is presentation only: darkness never changes gameplay, so lights travel as events and `ActorView.light`.
+ */
 export type SimEvent =
   | { readonly kind: 'cue'; readonly id: string; readonly x?: number; readonly y?: number }
   | { readonly kind: 'vfx'; readonly id: string; readonly x: number; readonly y: number; readonly dir?: number }
-  | { readonly kind: 'shake'; readonly amount: number; readonly ticks: number }
+  /** Adds trauma (0–1) to the camera's trauma model (DESIGN_BIBLE §3.2). */
+  | { readonly kind: 'shake'; readonly trauma: number }
   | { readonly kind: 'glint'; readonly actor: number }
-  | { readonly kind: 'hitstop'; readonly ticks: number };
+  | { readonly kind: 'hitstop'; readonly ticks: number }
+  /** A temporary light pool (tiles, ticks): glowbloom, Glowmite pulse. */
+  | { readonly kind: 'light'; readonly x: number; readonly y: number; readonly radius: number; readonly ticks: number; readonly color: string }
+  /** Every light in view goes out for `ticks` except emissive eyes (Lights Out). */
+  | { readonly kind: 'lightsOut'; readonly ticks: number }
+  /** Nil's self-light radius (tiles) for `ticks` (the Candlewarden's flare). */
+  | { readonly kind: 'playerLight'; readonly radius: number; readonly ticks: number };
 
 /** Read-only facts about Nil that brains may use. */
 export interface PlayerView {
@@ -170,6 +186,13 @@ export interface ActorContext {
   attackBox(self: Actor<unknown>, box: PxBox, hearts: number): void;
   /** Fires a projectile. */
   shoot(spec: ProjectileSpec): void;
+  /**
+   * Pushes Nil without damage: adds (vx, vy) tiles/s to Nil's velocity for `ticks` (wind blasts, shield shoves).
+   * "Pushes N tiles" in the bible means vx = N / (ticks / 120). Nil keeps control.
+   */
+  push(vx: number, vy: number, ticks: number): void;
+  /** The gust acceleration (tiles/s², signed x) at a point right now; 0 when calm (Harpy dives with the wind). */
+  windAt(x: number, y: number): number;
   /** Spawns another enemy by id (summons, nests). */
   spawn(enemyId: string, x: number, y: number): void;
   /** Tells the view something happened. A windup must emit a 'glint' (readability rule). */

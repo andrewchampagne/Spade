@@ -12,7 +12,7 @@ The game's design in one place: intent plus **starting values**. Written in Phas
 |---|---|
 | Phase 2 | All |
 | Every Phase 3 stream | §0–§3, plus its own below |
-| CLUBS, SPADES, DIAMONDS, HEARTS | §5, §6, §11, §12 (own suit + shared rules), §13 (rules + own suit), §16.3 cue names |
+| CLUBS, SPADES, DIAMONDS, HEARTS | §5, §6, §11, §12 (own suit + shared), §13 (rules, own suit, §13.6), §16.3; `docs/BIOME_KIT.md` |
 | COURT | §7.1, §12.6, §13.1, §14, §16, §17.2 |
 | VOID | §4.6, §7.1, §12.6, §14.2, §15, §16 |
 | BAZAAR | §4.5, §7, §8, §9, §10, §11, §12.6 |
@@ -61,7 +61,7 @@ The game's design in one place: intent plus **starting values**. Written in Phas
 
 - 16 px tiles; 1-bit sprite alpha (blending only for lights, glow, fog, particles, haze).
 - Selective 1-px outlines in the sprite's own darkest colour, never pure black on lit sprites.
-- Enemies ≤ 12 colours; Nil and bosses ≤ 16 (outline included). Smallest feature 2 px (glinting eyes may be 1).
+- Enemies ≤ 12 colours; Nil, Elites and bosses ≤ 16 (outline included). Smallest feature 2 px (glinting eyes may be 1).
 - Dithering only on backgrounds, light pools and the table post. No runtime rotation or scaling of sprites (integer flips only; VFX excepted).
 - Presentation: 3–4 parallax layers, foreground silhouettes at ≈ 1.3× scroll, fog, a darkness layer with dithered light pools (MULTIPLY), additive glows, ambient particles.
 
@@ -82,7 +82,6 @@ A misprinted card with no suit and no rank, crawling back into the Dealer's deck
 **Animations:** idle 6 (140 ms), run 8 (one cycle per 2 tiles), jump rise 2, apex 2, fall 3, land 2 (dust puff), double jump 4 (gilt card-flash), dash 3 (+3 ink afterimages), attack side ×3 sets / up / down: 3–4 frames each locked to sim ticks, per weapon; hurt 1 + white flash; death 8 (shatters into card shards); drop-in 6 (falls from card dust); interact 3; drink 4; cast Q/E/R 3/2/3.
 
 ### 2.2 Controls
-All gameplay reads actions, never raw keys.
 
 | Action | Keys |
 |---|---|
@@ -229,10 +228,10 @@ After the 54th discard the table, candles and room dissolve into a violet starfi
 
 Number cards are portrait. **J, Q, K, Void and God:** the full card 50×70 dealt sideways, so **landscape 70×50** (interior 66×46). **Ace sanctum** portrait 31×43; **Joker shop** landscape 54×38; **RULES** portrait 27×37. The interior is the size minus the 2-tile frame on each side.
 
-Rank 2 fits on one screen, floating on the felt; a full card is about 1.25 × 3 screens.
+Rank 2 fits on one screen; a full card is ≈ 1.25 × 3 screens.
 
 ### 5.2 The card shape (generated; authors write only the interior)
-- **Frame:** 2 tiles of gilt ornament with rounded corners (radius grows with size; the builder forces the corner cells solid).
+- **Frame:** 2 tiles of gilt ornament; its rounded corners are drawn inside the frame band.
 - **Corner indices:** the rank and suit as carved monuments. **Top-left index = Nil's drop-in nook. Bottom-right index = the exit portal** (rotated 180°, like a real card). Each nook is 3×4 interior tiles the builder stamps clear; authors leave them `.`.
 - Shared layouts: Aces, Jokers and each court face use one layout across suits, reskinned per suit: 36 unique number levels + 3 courts, 1 sanctum, 1 shop, 1 tutorial, 3 Void, 1 God.
 
@@ -304,7 +303,7 @@ Seals and exit (§5.4), pursuit (§6.3), plus:
 | ♦ | Wildfire | below | A wall of crimson flame through the trees |
 | ♥ | Rockslide | above | An avalanche of rock and snow |
 
-Speed 0.9 tiles/s after a 2 s grace from the first seal. Touching the front: 1 heart, respawn at the last safe ground ≥ 4 tiles ahead of it (if none, the front recedes 6 tiles). **When the last seal breaks the threat recedes over 2 s**, opening the way to the exit. Routes never dead-end.
+It starts 8 tiles behind Nil after a 2 s grace, moves 0.9 tiles/s, and **never covers an unbroken seal** (it stops 4 tiles short). Touching it: 1 heart, respawn at the last safe ground ≥ 4 tiles ahead (if none, it recedes 6 tiles). **When the last seal breaks it recedes over 2 s.** Routes never dead-end.
 
 ---
 
@@ -472,7 +471,7 @@ Layers: a dark treeline against crimson dusk; ruined castle walls with banners; 
 ### 12.5 ♥ Ember Peaks: sunset sliding into violet dusk; flyers silhouetted against the sky
 `HEARTS`: sky (dusk violet → sunset gold), rock, violet (silhouettes), snow, teal (flyers), ember, wood. **Darkness 0.3.**
 
-Layers: the sunset gradient with violet ranges; cliffs with rope bridges and prayer flags; violet rock silhouettes in front. Props: prayer-flag poles, nests, braziers. Particles: rising embers, a little snow.
+Layers: the sunset gradient with violet ranges; cliffs with rope bridges and prayer flags; violet rock silhouettes in front. Props: prayer-flag poles, eyries, braziers. Particles: rising embers, a little snow.
 
 | Mechanic | Glyph / entity | Rule |
 |---|---|---|
@@ -521,7 +520,7 @@ All in `src/content/palettes.ts`:
 - HP × tier. Contact damage 1. States: idle, aware, attack(s), hurt, death. **Aware** when Nil is in sight within 6 tiles (crawlers), 10 (others), 14 (Elites); loses interest after 4 s unseen and returns home.
 - Enemies never respawn in a level and never walk off ledges unless designed to.
 - Animations: idle 2–4, move 4–6, windup 2, attack 2–3, hurt 1, death 4 (master plan budget).
-- Each suit mixes sizes: at least 2 S, 3 M and 1 L, plus the Elite.
+- Each suit mixes sizes: at least 2 S, 3 M and 1 L, plus the Elite. Defaults for numbers a row leaves out, hazard actors and Elites: `docs/BIOME_KIT.md` §4–§5.
 
 ### 13.2 ♣ Lanternroot Hollows (light creatures)
 
@@ -563,7 +562,7 @@ All in `src/content/palettes.ts`:
 
 | Role | Enemy (`id`) | Size px | Moves | Twist / counterplay |
 |---|---|---|---|---|
-| Crawler | Cragling (`cragling`) | S 16×14 | Hops 2 tiles toward Nil every 1.0 s; headbutt on landing | Its landing triggers crumbling ledges |
+| Crawler | Cragling (`cragling`) | S 16×14 | Every 1.0 s: 0.45 s crouch glint → hops 2 tiles toward Nil (stops at ledges), headbutt on landing | Its landing triggers crumbling ledges |
 | Flitter | Harpy (`harpy`) | S 16×16 | Hovers. Dive-bomb: 0.5 s screech → 13 tiles/s dive → 1.0 s grounded (punish) | Dives faster with a gust |
 | Ranged | Ember Wyvern (`ember-wyvern`) | M 32×24 | Hovers 5–9 tiles. Fireball: 0.6 s throat glow → 9 tiles/s straight | Fireballs set rope bridges burning 2 s |
 | Sentinel | Bellows Totem (`bellows-totem`) | M 24×36 | Every 3 s: 0.6 s inhale → a wind blast along a line, pushes 6 tiles, no damage | Placed where there is room to recover |
@@ -583,7 +582,7 @@ All in `src/content/palettes.ts`:
 | Twist | The orb bursts into a pool of light (radius 3, 2 s; harmless) |
 | Interrupt | A hit during the windup cancels the throw; cooldown resets to 1.2 s |
 | Pogo / death | Its hood is a pogo target / the lantern shatters into 6 cyan motes |
-| Anims / cues | idle 4, walk 6, windup 3, throw 2, recover 2, hurt 1, death 6 · `enemy.lantern-monk.tell / attack / impact / hurt / die` |
+| Anims / cues | idle 4, move 6, windup 2, attack 2, recover 2, hurt 1, death 4 · `enemy.lantern-monk.tell / attack / impact / hurt / die` |
 
 ---
 
@@ -703,7 +702,7 @@ Hollow Knight melancholy for exploring (sparse plucks, soft pads, music-box bell
 | `court` | suit key, 7/8, 120 | One driving theme, re-voiced per suit |
 | `void` / `god` | C♯ phrygian, 4/4, 60 / D minor, 76→100 | Organ pad and drone / the Dealer motif escalating per phase |
 
-- Biome songs have an explore and a combat layer: combat fades in over 1.5 s when an aware enemy is within 12 tiles, out over 4 s after.
+- Biome songs register as `<id>.explore` and `<id>.combat` (`clubs.explore`): combat fades in over 1.5 s when an aware enemy is within 12 tiles, out over 4 s after.
 - **Motifs:** Nil, a 4-note "deal" (1, ♭3, 2, 5: three quick, one held); the Dealer, a slow 5, 4, ♭3, 1; Motley, a waltz with chromatic grace notes.
 
 ### 16.3 SFX

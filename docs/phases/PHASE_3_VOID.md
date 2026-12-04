@@ -21,7 +21,7 @@ The run's finale. After the 54th card the table dissolves into a violet starfiel
 
 ## 5. Deliverables
 - [ ] Table sequences `void.deal` (dissolve, the Dealer rises, 4 cards fanned) and `god.reveal` (ViewPack.sequences)
-- [ ] Void biome kit (`BiomeDef` `void`): black cards edged in gold, violet void-fire, floating card debris, starfield parallax, light
+- [ ] Void biome kit (`BiomeDef` `void`, in the `docs/BIOME_KIT.md` format): black cards edged in gold, violet void-fire, floating card debris, starfield parallax, light
 - [ ] Arenas `V-BISHOP`, `V-CULTIST`, `V-HORROR`, `GOD` (landscape 66×46 interiors)
 - [ ] **Void Bishop**: censer smoke, Litany rings with gaps, Pillars of Judgment, Excommunicate; phase 2 healing choir wisps
 - [ ] **Void Cultist**: candle blinks, dagger fan, Tether, Ritual (interrupt with 60 damage); phase 2 doubled blinks and a Ritual every cycle

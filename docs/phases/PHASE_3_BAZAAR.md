@@ -26,7 +26,7 @@ Everything you buy, win, drink or swing that isn't the Edge: **Motley's carnival
 - [ ] `fortune` overlay: 3 reels landing on the given result at 1.6 / 2.2 / 2.8 s, tease slip, fanfare or kazoo, the faces
 - [ ] `prism-reel` overlay: a single mystical reel in a floating prism (≈ 2.4 s), landing on the given weapon; the old weapon shatters into card shards
 
-**Weapons** (`WeaponDef` + hooks + Nil's attack frames per weapon + slash VFX + icons; BIBLE §7.2):
+**Weapons** (`WeaponDef` + hooks + `view.nilSheet` (Nil's attack clips for the weapon, matching his core sheet) + slash VFX + icons; BIBLE §7.2):
 - [ ] ♣ Lantern Maul (stagger, shield break, charged slam and shockwave, air plunge)
 - [ ] ♦ Glasswing Darts (3-dart fan, close flick, dart bounce)
 - [ ] ♥ Ardent Rapier (4-hit chain, lunge finisher, Ardor healing)
@@ -37,7 +37,7 @@ Everything you buy, win, drink or swing that isn't the Edge: **Motley's carnival
 - [ ] 5 ware icons (24×24 medallions)
 
 **Ace sanctum** (`A*`, portrait 27×39 interior):
-- [ ] symmetric layout, god-rays, fountain centre-bottom (looks up `fountain-basin-<suit>` by id, generic fallback), chest on a dais
+- [ ] symmetric layout, god-rays, fountain centre-bottom; the layout uses biome `sanctum-<suit>` and prop `fountain-basin-<suit>` by id (fallbacks: the suit biome, a generic basin), chest on a dais
 - [ ] fountain and chest art, drain animation
 - [ ] cues `sanctum.fountain.gulp` (+ choir swell) and `sanctum.fountain.sip` (wimpy slurp + deflating whistle), chest open
 

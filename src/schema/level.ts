@@ -34,18 +34,31 @@ export type EntityProps = Readonly<Record<string, number | string | boolean>>;
 export type LegendEntry = string | { readonly id: string; readonly props?: EntityProps };
 
 /**
- * One placed entity. Ids are global and kebab-case: framework kit ('seal', 'urn', 'nest', 'pip-bearer',
- * 'chest', 'fountain', 'pedestal', 'secret'), enemies ('glowmite'), props ('mushroom-cluster').
- * A missing id resolves to a fallback (ARCHITECTURE §4.3).
+ * Framework entities (built in Phase 2; streams skin them through `BiomeDef.skins`, never re-implement them).
+ * Props in brackets. Zone entities (*) use (x, y) as their top-left cell and `w`, `h` in tiles.
+ * - `seal` · `nest` · `urn` · `dummy` · `glowbloom` [bridge: the '+' group it lights is the nearest]
+ * - `lantern` (a light) · `rope` [length 3–6] · `gust`* [w, h, dir ±1, period ticks, phase ticks]
+ * - `pedestal` [ware: WareId | altar: 1|2] · `fortune` · `fountain` · `chest` · `tablet` [text]
+ * Any enemy placement may carry `bearer: true` (a Pip-Bearer: it carries one seal; ARCHITECTURE §4.3),
+ * `role` (for an id not registered yet: picks the placeholder and threat cost), and `ceiling: true`
+ * (hangs from the solid tile above its cell: stalactite, rockfall).
+ */
+export type FrameworkEntityId =
+  | 'seal' | 'nest' | 'urn' | 'dummy' | 'glowbloom' | 'lantern' | 'rope' | 'gust'
+  | 'pedestal' | 'fortune' | 'fountain' | 'chest' | 'tablet';
+
+/**
+ * One placed entity: a framework entity, an enemy ('glowmite'), a hazard actor ('rockfall') or a prop.
+ * Ids are global and kebab-case. A missing id resolves to a fallback (ARCHITECTURE §4.3).
  */
 export interface EntityPlacement {
   /** Registered entity id. */
   readonly id: string;
-  /** Interior tile column (the entity's bottom-centre stands on this tile). */
+  /** Interior column of the cell the entity occupies (its bottom-centre is this cell's bottom-centre). */
   readonly x: number;
-  /** Interior tile row. */
+  /** Interior row of that cell: an **air** cell; a grounded entity stands on the solid tile at y + 1. */
   readonly y: number;
-  /** Optional parameters (facing, patrol length, wave index…). */
+  /** Optional parameters (facing, patrol length, bearer, role, ceiling, zone size…). */
   readonly props?: EntityProps;
 }
 
@@ -53,10 +66,12 @@ export interface EntityPlacement {
 export interface SpawnSpec {
   /** Enemy id. */
   readonly enemy: string;
-  /** Interior tile column. */
+  /** Interior column (same cell convention as `EntityPlacement`). */
   readonly x: number;
-  /** Interior tile row. */
+  /** Interior row of the air cell it appears in. */
   readonly y: number;
+  /** Role for an id not registered yet (placeholder and threat cost). */
+  readonly role?: string;
   /** Ticks after the wave starts (120 per second). Default 0. */
   readonly delay?: number;
 }
@@ -117,4 +132,6 @@ export interface LevelDef {
   readonly biome?: string;
   /** Free notes for authors and reviewers: the route, the secret, the intended feel. */
   readonly notes?: string;
+  /** Generated graybox or test level: `levels:check` skips the budget, role and setup checks (shape, seals, reachability still apply). */
+  readonly test?: boolean;
 }

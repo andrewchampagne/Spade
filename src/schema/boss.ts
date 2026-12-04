@@ -50,9 +50,13 @@ export interface BossBrain<S> {
   onHit?(self: Actor<S>, hit: HitInfo, ctx: ActorContext): number;
 }
 
-/** One boss. Courts: one def per face with 4 suit variants via `variants`. */
+/**
+ * One boss. Courts: **one def per face** (`knave`, `matriarch`, `sovereign`) with 4 suit `variants`
+ * (`lamplit-knave` …, DESIGN_BIBLE §14.6). Void: `v-bishop`, `v-cultist`, `v-horror`; the God: `god`.
+ * Cues: `boss.<variantId>.*` falls back to `boss.<id>.*`. Elites are not bosses: they are `EnemyDef`s.
+ */
 export interface BossDef<S = unknown> {
-  /** Global id, e.g. 'jack', 'v-bishop', 'god'. */
+  /** Global id: 'knave', 'matriarch', 'sovereign', 'v-bishop', 'v-cultist', 'v-horror', 'god'. */
   readonly id: string;
   /** Display name, e.g. "The Knave". */
   readonly name: string;
@@ -80,12 +84,14 @@ export interface BossDef<S = unknown> {
   readonly brain: BossBrain<S>;
   /** Look. */
   readonly view: ActorView;
-  /** Courts: the suit's cosmetic variant and its one twist (DESIGN_BIBLE §14.4). */
+  /** Courts: the suit's cosmetic variant and its one twist (DESIGN_BIBLE §14.6). */
   readonly variants?: Readonly<Partial<Record<Suit, BossVariant>>>;
 }
 
 /** A court's suit variant: mostly cosmetic, plus one signature twist the brain reads. */
 export interface BossVariant {
+  /** Per-card id, e.g. 'lamplit-knave' (cues, title card, faces). */
+  readonly id: string;
   /** e.g. "The Lamplit Knave". */
   readonly name: string;
   /** View override (sheet, glow). */

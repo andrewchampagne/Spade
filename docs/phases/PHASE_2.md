@@ -1,6 +1,6 @@
 # Phase 2: core vertical slice (the brief)
 
-**One Max session, likely 2–3 parts.** Branch **`p2/slice`** (create it from `main` at the start; the user asked for branches). The user may stop at about 60% context: keep `PROGRESS.md`'s Handoff current after every task.
+**One Max session, likely 2–3 parts.** Branch **`p2/slice`**: create it from `main` at the start, after checking that `main` holds Phase 1's merge (`git log --oneline main` shows `P1-T10`); the user asked for branches. The user may stop at about 60% context: keep `PROGRESS.md`'s Handoff current after every task.
 
 **Goal.** The game's spine, playable and pretty: the card table, one real level (**4♣ "The Ambush"**), Nil with the full move kit, the Edge, one real enemy (**the Lantern Monk**), every boon, the objective kit, the flow from shuffle to discard, the HUD, audio, and the tools. Every other card plays as a graybox through the fallbacks, so Phase 3's eight streams can work in parallel on a frozen framework.
 
@@ -8,7 +8,7 @@
 
 **Fun first (BIBLE §1.2).** The user's Phase 1 note: "fun to play … simple, visually pleasing visuals … mechanics simple and smooth". After T05, T06 and T09, *play it for a few minutes* and fix what feels off before moving on.
 
-## 1. Read first (≈ 100 KB)
+## 1. Read first (≈ 115 KB; open schema files and `docs/BIOME_KIT.md` when a task needs them)
 1. `CLAUDE.md`, then `PROGRESS.md`'s Handoff.
 2. This brief.
 3. `ARCHITECTURE.md` (all; it is your build plan) and `DESIGN_BIBLE.md` (all; skim §12–§15 content tables, read §0–§8 closely).
@@ -35,11 +35,11 @@ Work: `src/sim/cards.ts` (parse CardIds, `CardInfo`), `src/sim/deck/` (port: bui
 Done: unit tests ported (deck, rng) + new (tiers at n = 1/18/19/36/37/54, Norns order and exclusions, Loki keeps 54, holo ≈ 20% over 10k seeds, boon prices average exactly 200, Fool's Fortune price computed). Green.
 
 **P2-T03 · Platformer sim, level builder, validator.**
-Work: port `controller.ts`, `collide.ts`, `tilemap.ts` (pure, unchanged feel); `src/sim/level/build.ts` (ARCH §5.3: size, frame, rounded corners, nooks, glyphs → `TileMap`, 47-blob masks, backwall mask, pip spots); the **graybox generator** (ARCH §4.3); `src/content/registry.ts` + `packs.ts` + the `core` pack; `tools/levels-check.ts` (ARCH §5.4, including the base-kit BFS) and `tools/levels-preview.ts` (ARCH §5.5).
-Done: controller unit tests (jump apex ≈ 4.2 tiles, coyote, buffer, determinism hash); builder tests (sizes for every kind, nooks clear, corner cells solid); `levels:check` passes every graybox (all 54 + RULES + Void) and fails a deliberately broken fixture; a graybox preview PNG opened.
+Work: port `controller.ts`, `collide.ts`, `tilemap.ts` (feel constants unchanged; ARCH §13); `src/sim/level/build.ts` and `pips.ts` from the demo's `src/levels/` (ARCH §5.3: size, frame, nooks, glyphs → `TileMap`, 47-blob masks, backwall mask, pip spots); the **graybox generator** (`test: true` levels, ARCH §4.3); `src/content/registry.ts` + `packs.ts` + the `core` pack, using `src/content/roster.ts` for unregistered ids; `src/sim/level/validate.ts` ported from the demo's macro validator and `tools/levels-check.ts` around it (ARCH §5.4); `tools/levels-preview.ts` (ARCH §5.5).
+Done: controller unit tests (jump apex ≈ 4.2 tiles, coyote, buffer, determinism hash); builder tests (sizes for every kind, nooks clear, entity cell convention); `levels:check` passes every graybox (all 54 + RULES + Void; budget and setup checks skipped for `test` levels) and fails a deliberately broken fixture; a graybox preview PNG opened.
 
 **P2-T04 · Phaser LevelScene.**
-Work: `src/level/LevelScene.ts` per ARCH §4.2 and §7.3: tile layers from `BuiltLevel` (flat-colour placeholder atlas), the frame, camera (BIBLE §3.2), parallax stubs, the light layer (darkness + dithered pools, MULTIPLY), actor sprites by uid with interpolate-then-snap; Nil as a placeholder box; the `level` mode of the loop; `?overview`, `?hitboxes`.
+Work: `src/phaser/LevelScene.ts` per ARCH §4.2 and §7.3: tile layers from `BuiltLevel` (flat-colour placeholder atlas), the frame, camera (BIBLE §3.2), parallax stubs, the light layer (darkness + dithered pools, MULTIPLY), actor sprites by uid with interpolate-then-snap; Nil as a placeholder box; the `level` mode of the loop; `?overview`, `?hitboxes`.
 Done: `?card=4C` (graybox) is playable as a box: run, jump, fall, camera follows, frame visible, 60 fps. Snap opened.
 
 **P2-T05 · Nil.**
@@ -51,7 +51,7 @@ Work: the weapon runtime driven by `WeaponDef` (+ hooks); the Edge (BIBLE §7.2)
 Done: unit tests (chain timing 34 ticks, chain reset 0.35 s, damage pipeline order and rounding, one hit per target per swing, pogo ≥ base on surfaces); hitting the dummy feels punchy (hit-stop + shake + spark + sound placeholder).
 
 **P2-T07 · Enemy framework and the Lantern Monk.**
-Work: `src/sim/level/actors.ts` (brains per `src/schema/actor.ts`, integrate/collide, aware/lose-interest, contact damage, tier HP, knockback, death + gold), projectiles, the placeholder enemy per role (fallback), the shared boss state machine skeleton; **the Lantern Monk in full** (BIBLE §13.6) in `src/content/core/` (CLUBS polishes it later), with its sprite sheet and light-orb pool.
+Work: `src/sim/level/actors.ts` (brains per `src/schema/actor.ts`, integrate/collide, aware/lose-interest, contact damage, tier HP, knockback, death + gold), projectiles, the placeholder enemy per role (fallback), the shared boss state machine skeleton, light events (ARCH §4.2), **`tests/helpers/actor.ts`** (a fake `ActorContext`, a run-N-ticks harness and a state hash: the streams' enemy tests use it); **the Lantern Monk in full** (BIBLE §13.6) in `src/content/core/` (CLUBS polishes it later), with its sprite sheet and light-orb pool.
 Done: Monk unit tests (72-tick windup with a glint event, interrupt resets cooldown to 1.2 s, keeps 5–8 tiles, determinism); in a graybox the Monk lobs, the orb lights the dark, you can pogo its hood; sheet reviewed.
 
 **P2-T08 · Objective kit.**

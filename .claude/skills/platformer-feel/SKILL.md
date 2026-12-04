@@ -5,7 +5,7 @@ description: Nil's movement and hit feel in SPADE's fixed-tick, Celeste-style pu
 
 # Platformer feel
 
-The demo's controller and `FEEL` constants, ported unchanged; Phaser only draws. Fun first (BIBLE §1.2): forgiving inputs, juicy hits, nothing floaty. BIBLE = `DESIGN_BIBLE.md`, ARCH = `ARCHITECTURE.md`.
+The demo's controller, its `FEEL` constants unchanged, extended with vines, ropes, gusts, pushes and the gravity flip; Phaser only draws. Fun first (BIBLE §1.2): forgiving inputs, juicy hits, nothing floaty. BIBLE = `DESIGN_BIBLE.md`, ARCH = `ARCHITECTURE.md`.
 
 ## Read first
 - BIBLE §2.2 (controls), **§3 (movement constants, camera, hearts and hazards, feedback, the base-kit rule)**, §7 (weapon chains, per-weapon pogo), §8.2 (Hermes, Iris, Fūjin), §12 (your biome's traversal mechanics).

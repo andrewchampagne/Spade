@@ -69,8 +69,12 @@ export interface WeaponDef {
   readonly charge?: { readonly ticks: number; readonly swing: SwingDef };
   /** Behaviour hooks. */
   readonly hooks?: WeaponHooks;
-  /** Look: Nil's attack clips for this weapon and the slash VFX sheet. */
-  readonly view: { readonly slashSheet: string; readonly icon: string };
+  /**
+   * Look: `nilSheet` holds Nil's attack clips for this weapon (side1–3/4, up, down, charge), drawn by the
+   * weapon's owner (core for the Edge, BAZAAR for the others); `slashSheet` the slash VFX; `icon` 16×16.
+   * A missing weapon id falls back to the Edge's data and sheets, tinted by the weapon's suit.
+   */
+  readonly view: { readonly nilSheet: string; readonly slashSheet: string; readonly icon: string };
 }
 
 /** The 13 boons (data/boons.csv; Yasuo renamed Fūjin by the user, 2026-12-03). */

@@ -9,3 +9,4 @@ export type * from './boss.ts';
 export type * from './items.ts';
 export type * from './run.ts';
 export type * from './pack.ts';
+export type * from './art.ts';
