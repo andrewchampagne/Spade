@@ -181,10 +181,16 @@ export interface ActorContext {
   readonly tick: number;
   /** The level's seeded stream for actors. */
   readonly rng: Rng;
-  /** Nil, read-only. */
+  /** Nil, read-only (centre x, feet y: the same full-grid tile space as `Actor.x/y`). */
   readonly player: PlayerView;
-  /** Is this tile solid right now? (interior tile coordinates; out of bounds = solid) */
+  /**
+   * Is this tile solid right now? Tile coordinates are **full-grid** (frame included), the space `Actor.x/y`,
+   * `player` and `spawn` use, so `ctx.solid(Math.floor(self.x), Math.floor(self.y))` is the tile under the feet.
+   * Out of bounds = solid.
+   */
   solid(tx: number, ty: number): boolean;
+  /** Can an actor stand on this tile: solid, or a one-way top (ledge checks for patrols). Full-grid tiles. */
+  ground(tx: number, ty: number): boolean;
   /** Clear line of sight between two points (tiles)? */
   sightClear(x0: number, y0: number, x1: number, y1: number): boolean;
   /** Deals damage to Nil this tick if `box` (relative to the actor) overlaps Nil's hurtbox. */

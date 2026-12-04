@@ -9,6 +9,7 @@ import type { BiomeDef, SimEvent } from '../schema/index.ts';
 import { SUB } from '../sim/platformer/collide.ts';
 import { T } from '../sim/platformer/tilemap.ts';
 import type { LevelSim } from '../sim/level/sim.ts';
+import { ActorView } from './actorView.ts';
 import { CameraRig } from './camera.ts';
 import { DummyView } from './dummyView.ts';
 import { NilView } from './nilView.ts';
@@ -71,6 +72,8 @@ export class LevelScene extends Phaser.Scene {
   private fx!: Fx;
   private slash!: SlashView;
   private dummies!: DummyView;
+  private actors!: ActorView;
+  private tileVersion = 0;
   private seals: Phaser.GameObjects.Image[] = [];
   private exitGlow!: Phaser.GameObjects.Rectangle;
   private mech!: Phaser.Tilemaps.TilemapLayer;
@@ -143,6 +146,8 @@ export class LevelScene extends Phaser.Scene {
     this.fx = new Fx(this);
     this.slash = new SlashView(this);
     this.dummies = new DummyView(this);
+    this.actors = new ActorView(this, this.fx);
+    this.tileVersion = 0;
 
     // Light layer (90): screen-space, MULTIPLY.
     this.light = undefined;
@@ -233,7 +238,7 @@ export class LevelScene extends Phaser.Scene {
       else if (ev.kind === 'vfx') {
         playVfx(this.fx, ev.id, ev.x, ev.y, ev.dir ?? 1);
         if (ev.id === 'nil.respawn') snapCamera = true;
-      } else if (ev.kind === 'light') this.biome?.addPool(ev.x, ev.y, ev.radius, ev.ticks, ev.color);
+      } else if (ev.kind === 'glint' || ev.kind === 'light' || ev.kind === 'lightsOut') this.actors.event(ev, sim.state.actors);
     }
 
     // Nil: interpolate, then snap.
@@ -241,9 +246,14 @@ export class LevelScene extends Phaser.Scene {
     this.nil.update(sim.state.nil, p, Math.round(pos.x), Math.round(pos.feet), dt);
     this.slash.update(sim.state.weapon, p, Math.round(pos.x), Math.round(pos.feet), sim.state.hitstop);
     this.dummies.update(sim.state.dummies);
+    this.actors.update(sim.state.actors, sim.state.projectiles, sim.state.hitstop > 0 ? 1 : this.alpha, dt);
     this.fx.update(dt);
 
-    // Tiles and seals that change.
+    // Tiles and seals that change (P2-T07: cells an actor changed with `setTile` join the refresh list).
+    if (sim.state.tileVersion !== this.tileVersion) {
+      this.tileVersion = sim.state.tileVersion;
+      for (const [x, y] of sim.state.tileEdits) if (!this.dynamicTiles.some(([a, b]) => a === x && b === y)) this.dynamicTiles.push([x, y]);
+    }
     for (const [x, y] of this.dynamicTiles) {
       const f = this.mechFrame(x, y, sim.level.map.get(x, y));
       const cur = this.mech.getTileAt(x, y)?.index ?? -1;
@@ -281,6 +291,7 @@ export class LevelScene extends Phaser.Scene {
       this.light.fill(this.fill);
       for (const l of this.biome?.pools(this.frames) ?? []) this.light.draw(l.key, Math.round(l.x - cam.scrollX - l.r), Math.round(l.y - cam.scrollY - l.r), 1, l.tint);
       this.light.draw(this.lightKey, lx, ly);
+      this.actors.drawLights(this.light, cam, (r) => makeLightDisc(this, r));
     }
 
     // Hitboxes.
