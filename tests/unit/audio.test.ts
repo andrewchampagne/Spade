@@ -56,6 +56,15 @@ describe('audio registry: family fallback (ARCH §4.3)', () => {
     for (const id of emitted) expect(r.cue(id), id).not.toBeNull();
   });
 
+  it('the interactables, mechanics, boons, respawn, revive and abandon are not silent (P2-T16.0)', () => {
+    const r = audioReg();
+    const emitted = [
+      'shop.buy', 'shop.kazoo', 'reel.pull', 'sanctum.chest', 'level.tablet', 'level.vine', 'level.rope', 'level.flip',
+      'boon.achilles', 'boon.sealed', 'player.hazard', 'player.revive', 'player.hurt.heavy', 'run.death-sting',
+    ];
+    for (const id of emitted) expect(r.cue(id), id).not.toBeNull();
+  });
+
   it('an override file beats a synth cue of the same id', () => {
     const files = overrideFiles({ '/assets/uiaudio/audio/player.jump.ogg': '/x/jump.ogg', '/assets/core/README.md': 'no' });
     expect([...files]).toEqual([['player.jump', '/x/jump.ogg']]);

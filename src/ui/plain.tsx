@@ -3,7 +3,7 @@
  * before UIAUDIO and BAZAAR make them fancy. Each reads its typed data (`src/ui/registry.ts`) and the store;
  * UI → game only through `actions`.
  */
-import { useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { BoonId, Settings } from '../schema/index.ts';
 import { cardName } from '../sim/cards.ts';
 import { badgeUrl } from './icons.ts';
@@ -369,32 +369,62 @@ function Tablet(props: OverlayProps<TabletData>) {
 
 // ── BAZAAR's plain overlays ────────────────────────────────────────────────────────────────────────────────
 
+/** Screen margin (grid px) a shop tooltip keeps; above a pedestal it also stays under the HUD's top rows (≤ 49 px). */
+const TIP_MARGIN = 4;
+const TIP_HUD = 52;
+
+/**
+ * Places an anchored tooltip: centred over the pedestal, above its `top` (clear of the F cap and Nil), clamped
+ * on screen; under its `bottom` when there is no room above. Whole pixels; measured after layout, set in place.
+ */
+function placeTip(el: HTMLElement, at: NonNullable<ShopTooltipData['at']>): void {
+  const w = el.offsetWidth;
+  const h = el.offsetHeight;
+  const left = Math.max(TIP_MARGIN, Math.min(640 - TIP_MARGIN - w, Math.round(at.x - w / 2)));
+  const above = at.top - h;
+  const top = above >= TIP_HUD ? above : Math.min(360 - TIP_MARGIN - h, at.bottom);
+  el.style.left = `${left}px`;
+  el.style.top = `${top}px`;
+}
+
 function ShopTooltip(props: OverlayProps<ShopTooltipData>) {
   const d = props.data;
+  const ref = useRef<HTMLDivElement>(null);
+  const at = d?.at;
+  useLayoutEffect(() => {
+    if (ref.current && at) placeTip(ref.current, at);
+  });
   if (!d) return null;
   const icon = d.kind === 'boon' ? `boon-${d.id}` : `ware-${d.id}`;
-  return (
-    <div class="screen shop-tip">
-      <Panel class="tooltip">
-        <div class="tooltip-head">
-          <Icon id={icon} />
-          <span class="f-title">{d.name}</span>
-        </div>
-        <div class="f-body tooltip-body">{d.rule}</div>
-        <div class="tooltip-foot">
-          {d.unavailable ? (
-            <span class="f-caps sold">{d.unavailable}</span>
-          ) : (
-            <>
-              <Icon id="coin" />
-              <span class={`f-caps price ${d.affordable ? '' : 'poor'}`}>{d.price}</span>
-              <span class="tooltip-spacer" />
-              <Prompt k="F" label="Buy" />
-            </>
-          )}
-        </div>
-      </Panel>
+  const panel = (
+    <Panel class="tooltip">
+      <div class="tooltip-head">
+        <Icon id={icon} />
+        <span class="f-title">{d.name}</span>
+      </div>
+      <div class="f-body tooltip-body">{d.rule}</div>
+      <div class="tooltip-foot">
+        {d.unavailable ? (
+          <span class="f-caps sold">{d.unavailable}</span>
+        ) : (
+          <>
+            <Icon id="coin" />
+            <span class={`f-caps price ${d.affordable ? '' : 'poor'}`}>{d.price}</span>
+            <span class="tooltip-spacer" />
+            <Prompt k="F" label="Buy" />
+          </>
+        )}
+      </div>
+    </Panel>
+  );
+  return at ? (
+    <div class="screen shop-tip anchored">
+      <div class="tip-anchor" ref={ref}>
+        {panel}
+      </div>
     </div>
+  ) : (
+    <div class="screen shop-tip">{panel}</div>
   );
 }
 

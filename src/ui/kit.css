@@ -136,11 +136,11 @@ img.pip { display: inline-block; vertical-align: baseline; }
 .banner { text-align: center; color: var(--gilt-bright); }
 .banner-title { display: flex; align-items: center; justify-content: center; gap: 8px; text-shadow: 1px 1px 0 var(--gilt-dark); white-space: nowrap; }
 .banner-label { display: inline-block; }
-.banner-label img.pip { margin: 0 3px; }
+.banner-label img.pip { margin: 0 3px; filter: drop-shadow(1px 1px 0 var(--gilt-dark)); }
+/* The gilt hairline spans the title (and 8 px past each end), however long the name. */
 .banner-rule {
-  width: 200px;
   height: 1px;
-  margin: 4px auto 3px;
+  margin: 4px -8px 3px;
   background: var(--gilt);
   box-shadow: 0 1px 0 var(--ink);
 }

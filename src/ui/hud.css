@@ -75,5 +75,7 @@
 
 /* Banner, toasts and floaters share the HUD layer. */
 .ui-banner { position: absolute; left: 0; right: 0; top: 84px; display: flex; justify-content: center; pointer-events: none; }
+/* On the table the band sits higher, clear of the deck top (P2-T16.0). */
+.ui-banner.table { top: 36px; }
 .ui-toasts { position: absolute; left: 0; right: 0; bottom: 48px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .ui-floaters { position: absolute; inset: 0; pointer-events: none; }
