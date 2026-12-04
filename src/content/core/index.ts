@@ -11,6 +11,7 @@ import { CORE_WEAPONS } from './weapons.ts';
 import { LANTERN_MONK } from './lanternMonk.ts';
 import { TEST_BOSS_DEF } from './testBoss.ts';
 import SHOWCASE from './levels/JKL99.ts';
+import LEVEL_4C from './levels/4C.ts';
 
 /** Neutral ramps for graybox levels (the card's suit tints them in the view). */
 export const GRAYBOX_BIOME: BiomeDef = {
@@ -34,7 +35,8 @@ const core: ContentPack = {
   enemies: [LANTERN_MONK as EnemyDef<never>],
   bosses: [TEST_BOSS_DEF as BossDef<never>],
   // P2-T08: the mechanics showcase at `?card=JKL99` (a Joker number no run reaches).
-  levels: [SHOWCASE],
+  // P2-T09: 4♣ "The Ambush", the slice level (CLUBS takes it over in Phase 3).
+  levels: [SHOWCASE, LEVEL_4C],
 };
 
 export default core;
