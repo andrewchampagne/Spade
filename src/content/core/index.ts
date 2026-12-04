@@ -6,6 +6,7 @@
 import type { BiomeDef, ContentPack } from '../../schema/index.ts';
 import { CORE_CUES } from './cues.ts';
 import { CORE_SONGS } from './songs.ts';
+import { CORE_WEAPONS } from './weapons.ts';
 
 /** Neutral ramps for graybox levels (the card's suit tints them in the view). */
 export const GRAYBOX_BIOME: BiomeDef = {
@@ -24,6 +25,7 @@ const core: ContentPack = {
   biomes: [GRAYBOX_BIOME],
   cues: CORE_CUES,
   songs: CORE_SONGS,
+  weapons: CORE_WEAPONS,
 };
 
 export default core;

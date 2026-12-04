@@ -157,10 +157,10 @@ interface Candle {
 function makeCandle(rng: Rng, height: number, radius: number, lightIntensity: number, flamePx: [number, number]): Candle {
   const g = new THREE.Group();
   const C = TABLE_COLORS.candle;
-  const wax = new THREE.Mesh(
-    new THREE.CylinderGeometry(radius * 0.96, radius, height, 24, 1),
-    new THREE.MeshStandardMaterial({ color: C.wax, roughness: 0.55, emissive: 0x5a2a0a, emissiveIntensity: 0.45 }),
-  );
+  const side = new THREE.MeshStandardMaterial({ color: C.wax, roughness: 0.55, emissive: 0x5a2a0a, emissiveIntensity: 0.45 });
+  // The top is a dim melted pool: lit from 2 cm away by its own flame, a wax-white cap blew out into a bloom ball.
+  const pool = new THREE.MeshStandardMaterial({ color: new THREE.Color(C.wax).multiplyScalar(0.12), roughness: 1, emissive: 0x5a2a0a, emissiveIntensity: 0.3 });
+  const wax = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.96, radius, height, 24, 1), [side, pool, side]);
   wax.position.y = height / 2;
   wax.castShadow = true;
   g.add(wax);
@@ -386,7 +386,7 @@ export function buildParlor(seed = 7, shadowSize = 2048): Parlor {
   const candles = [
     makeCandle(rng, 12, 1.5, 1300, [9, 19]),
     makeCandle(rng, 8, 1.3, 900, [7, 17]),
-    makeCandle(rng, 7, 1.4, 650, [9, 19]),
+    makeCandle(rng, 10, 1.4, 850, [9, 19]),
   ];
   candles[0]!.group.position.set(-20, 0, -24);
   candles[1]!.group.position.set(19, 0, -27);

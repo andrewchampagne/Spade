@@ -4,14 +4,19 @@
  * Potion and Death Defiance, action poses (interact, drink, casts), and the clip + frame the view draws.
  * Movement itself is the controller's; this wraps it. Pure: it talks to the view only through `SimEvent`s.
  *
- * Seams for later tasks: `hurt()` is what P2-T07's `ctx.attackBox` calls; `pose()` plays interact (P2-T08) and the
- * casts (P2-T10); the side-chain index (`chain`) and `env.pogoProbe` are P2-T06's to replace with the weapon runtime.
+ * The weapon (`combat.ts`, P2-T06) runs around the controller: `pre()` buffers presses and starts swings, the
+ * controller's `pogoProbe` asks it, `post()` resolves hits; the attack clips follow its swing.
+ *
+ * Seams for later tasks: `hurt()` is what P2-T07's `ctx.attackBox` calls (through `LevelSim.attackNil`); `pose()`
+ * plays interact (P2-T08) and the casts (P2-T10).
  */
-import type { RunState, SimEvent } from '../../schema/index.ts';
+import type { Rng, RunState, SimEvent, WeaponDef } from '../../schema/index.ts';
 import { SUB } from '../platformer/collide.ts';
 import { DT, knockback, NO_INPUT, stepPlayer, touchesHazard, type ControllerEnv, type MoveMods, type PlayerInput, type PlayerState } from '../platformer/controller.ts';
 import { T, type TileMap } from '../platformer/tilemap.ts';
 import { FEEL, NIL, NIL_ATTACK_FRAMES, NIL_CLIPS, NIL_RUN_CYCLE_TILES } from '../tuning.ts';
+import { createWeapon, type WeaponRuntime } from './combat.ts';
+import type { HitRegistry } from './hits.ts';
 
 export type NilPhase = 'dropin' | 'play' | 'respawn' | 'dead';
 export type NilClip = keyof typeof NIL_CLIPS;
@@ -35,10 +40,6 @@ export interface NilState {
   god: boolean;
   /** True while nothing can hurt Nil (brains read it). */
   invulnerable: boolean;
-  /** Side-chain index 0–2 (the Edge's high, low, wide). P2-T06's weapon runtime replaces it. */
-  chain: number;
-  /** Tick of the last swing (for the chain reset). */
-  lastSwing: number;
   /** Ground distance run (tiles) since the run started: drives the run cycle. */
   runDist: number;
   /** Ticks since landing, since the double jump. */
@@ -57,6 +58,11 @@ export interface NilHost {
   readonly run: RunState;
   readonly player: PlayerState;
   readonly mods: MoveMods;
+  /** The hittable registry (the weapon strikes what is in it). */
+  readonly hits: HitRegistry;
+  /** Nil's weapon (the run's, else the Edge) and the level's combat stream. */
+  readonly weapon: WeaponDef;
+  readonly rng: Rng;
   /** The level tick (for the chain timer). */
   tick(): number;
   event(e: SimEvent): void;
@@ -68,6 +74,8 @@ export interface NilHost {
 
 export interface Nil {
   readonly state: NilState;
+  /** The weapon runtime (its `state.swing` drives the attack clips). */
+  readonly weapon: WeaponRuntime;
   /** One tick (the level sim calls this instead of `stepPlayer`). */
   step(input: PlayerInput): void;
   /**
@@ -105,7 +113,7 @@ export function createNil(host: NilHost): Nil {
   const { map, run, player: p, mods } = host;
   const s: NilState = {
     phase: 'dropin', phaseTick: 0, clip: 'dropin', frame: 0, clipTick: 0, flash: 0, invuln: 0, god: false, invulnerable: true,
-    chain: 0, lastSwing: -1e9, runDist: 0, landTick: 1e9, airJumpTick: 1e9, dropLand: false, pose: null, safeX: p.x, safeY: p.y,
+    runDist: 0, landTick: 1e9, airJumpTick: 1e9, dropLand: false, pose: null, safeX: p.x, safeY: p.y,
   };
   const cue = (id: string): void => host.event({ kind: 'cue', id, ...pos(p) });
   const vfx = (id: string, dir?: number): void => host.event({ kind: 'vfx', id, ...pos(p), ...(dir !== undefined ? { dir } : {}) });
@@ -128,23 +136,12 @@ export function createNil(host: NilHost): Nil {
         vfx('nil.dust');
         break;
       case 'dash':
+        weapon.cancel(true);
         cue('player.dash');
         vfx('nil.dash', p.dashDir);
         break;
-      case 'slash:side': {
-        const t = host.tick();
-        s.chain = t - s.lastSwing <= FEEL.attackTicks + NIL.chainReset ? (s.chain + 1) % NIL.chainLength : 0;
-        s.lastSwing = t;
-        cue(`player.slash.${s.chain + 1}`);
-        break;
-      }
-      case 'slash:up':
-      case 'slash:down':
-        s.lastSwing = -1e9;
-        s.chain = 0;
-        cue(`player.slash.${ev.slice(6)}`);
-        break;
       case 'pogo':
+        weapon.onPogo();
         cue('player.pogo');
         break;
       case 'bounce':
@@ -152,7 +149,8 @@ export function createNil(host: NilHost): Nil {
         break;
     }
   };
-  const env: ControllerEnv = { map, mods, emit: onMove };
+  const weapon = createWeapon({ map, player: p, mods, run, hits: host.hits, rng: host.rng, def: host.weapon, tick: host.tick, event: host.event });
+  const env: ControllerEnv = { map, mods, emit: onMove, pogoProbe: () => weapon.pogoProbe() };
 
   const isInvulnerable = (): boolean => s.god || s.invuln > 0 || p.iframes > 0 || s.phase !== 'play';
 
@@ -200,7 +198,7 @@ export function createNil(host: NilHost): Nil {
     p.vx = p.vy = 0;
     p.knock = 0;
     p.dashTicks = 0;
-    p.attackActive = 0;
+    weapon.cancel();
     p.grounded = true;
     p.iframes = FEEL.iframesTicks;
     host.snapPrev();
@@ -219,12 +217,13 @@ export function createNil(host: NilHost): Nil {
       const t = FEEL.dashTicks - p.dashTicks;
       return ['dash', t < 3 ? 0 : p.dashTicks > 4 ? 1 : 2];
     }
-    if (p.attackCooldown > 0) {
-      const total = Math.max(8, Math.round(FEEL.attackTicks / mods.attackSpeed));
-      const f = (total - p.attackCooldown) / total;
+    const sw = weapon.state.swing;
+    if (sw) {
+      const f = sw.tick / sw.total;
       let frame = 0;
       for (let i = 0; i < NIL_ATTACK_FRAMES.length; i++) if (f >= NIL_ATTACK_FRAMES[i]!) frame = i;
-      const clip: NilClip = p.attackDir === 'up' ? 'up' : p.attackDir === 'down' ? 'down' : (`side${s.chain + 1}` as NilClip);
+      // Chains longer than Nil's three side clips (the Rapier's four) reuse them in turn.
+      const clip: NilClip = sw.kind === 'side' ? (`side${(sw.index % 3) + 1}` as NilClip) : sw.kind;
       return [clip, frame];
     }
     if (s.pose) return [s.pose.clip, Math.min(NIL_CLIPS[s.pose.clip].frames - 1, Math.floor((s.pose.tick * NIL_CLIPS[s.pose.clip].frames) / s.pose.len))];
@@ -268,9 +267,13 @@ export function createNil(host: NilHost): Nil {
       s.pose = { clip: 'drink', tick: 0, len: clipLen('drink') };
       cue('player.drink');
     }
-    stepPlayer(p, input, env);
+    const canAct = p.knock === 0 && p.dashTicks === 0;
+    const inp = weapon.pre(input, canAct);
+    if (weapon.state.swing?.tick === 0) s.pose = null; // a swing cancels an action pose
+    stepPlayer(p, inp, env);
+    weapon.post();
     if (p.grounded && Math.abs(p.vx) > 0.5) s.runDist += Math.abs(p.vx) * DT;
-    if (s.dropLand && (Math.abs(p.vx) > 0.5 || !p.grounded || p.attackCooldown > 0 || s.phaseTick >= NIL.dropInLandTicks)) s.dropLand = false;
+    if (s.dropLand && (Math.abs(p.vx) > 0.5 || !p.grounded || weapon.state.swing !== null || s.phaseTick >= NIL.dropInLandTicks)) s.dropLand = false;
     // Hazards: a heart (unless invulnerable), then the fade and the respawn at the last safe ground.
     if (touchesHazard(map, p) || p.y > map.h * SUB) {
       const alive = isInvulnerable() ? true : damage(NIL.hazardHearts);
@@ -289,6 +292,7 @@ export function createNil(host: NilHost): Nil {
 
   return {
     state: s,
+    weapon,
     step(input) {
       if (s.flash > 0) s.flash--;
       if (s.invuln > 0) s.invuln--;
@@ -335,6 +339,7 @@ export function createNil(host: NilHost): Nil {
     },
     hurt(hearts, fromX) {
       if (isInvulnerable()) return false;
+      weapon.cancel();
       if (damage(hearts)) knockback(p, fromX);
       s.invulnerable = isInvulnerable();
       return true;

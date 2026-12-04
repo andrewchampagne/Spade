@@ -23,6 +23,10 @@ export interface SpadeDebugApi {
   /** Jumps straight into a card's level, like `?card` (P2-T12). */
   goto(cardId: string): void;
   seed(): number;
+  /** Pauses the fixed loop (rendering continues, VFX stop); `step(n)` still advances. For frame-exact snaps (P2-T06). */
+  freeze?(on: boolean): void;
+  /** Drops a training dummy `dx` tiles (default 2) in front of Nil, standing at his feet (P2-T06). */
+  dummy?(dx?: number): void;
   /** Advance exactly n sim ticks (works while paused). */
   step(n: number): void;
   /** Scripted input (held actions) replacing the devices; null hands control back. Playwright drives play with it. */

@@ -110,6 +110,62 @@ export function blankFace(g: CanvasRenderingContext2D, stock: string = FACE_COLO
 const STAR = ['....#....', '...###...', '#########', '.#######.', '..#####..', '..##.##..', '.##...##.'];
 
 /**
+ * The corner ranks: bold 12×19 glyphs (3 px strokes) that survive the table's minification, built from 4×7 skeletons
+ * on 3 px columns and rows of 3·2·3·3·3·2·3 px. The "1" of "10" is 2 columns wide, so "10" fits beside the pips.
+ */
+const RANK_GLYPHS: Readonly<Record<string, readonly string[]>> = {
+  '0': ['.##.', '#..#', '#..#', '#..#', '#..#', '#..#', '.##.'],
+  '1': ['.#', '##', '.#', '.#', '.#', '.#', '.#'],
+  '2': ['.##.', '#..#', '...#', '..#.', '.#..', '#...', '####'],
+  '3': ['###.', '...#', '...#', '.##.', '...#', '...#', '###.'],
+  '4': ['#..#', '#..#', '#..#', '####', '...#', '...#', '...#'],
+  '5': ['####', '#...', '###.', '...#', '...#', '#..#', '.##.'],
+  '6': ['.##.', '#...', '#...', '###.', '#..#', '#..#', '.##.'],
+  '7': ['####', '...#', '...#', '..#.', '..#.', '.#..', '.#..'],
+  '8': ['.##.', '#..#', '#..#', '.##.', '#..#', '#..#', '.##.'],
+  '9': ['.##.', '#..#', '#..#', '.###', '...#', '...#', '.##.'],
+  J: ['..##', '...#', '...#', '...#', '...#', '#..#', '.##.'],
+  Q: ['.##.', '#..#', '#..#', '#..#', '#..#', '#.#.', '.#.#'],
+  K: ['#..#', '#..#', '#.#.', '##..', '#.#.', '#..#', '#..#'],
+  A: ['.##.', '#..#', '#..#', '####', '#..#', '#..#', '#..#'],
+};
+const GLYPH_ROWS = [3, 2, 3, 3, 3, 2, 3];
+const glyphCol = (_i: number): number => 3;
+const GLYPH_GAP = 2;
+const RANK_H = GLYPH_ROWS.reduce((a, b) => a + b, 0);
+
+function glyphWidth(sk: readonly string[]): number {
+  let w = 0;
+  for (let i = 0; i < sk[0]!.length; i++) w += glyphCol(i);
+  return w;
+}
+
+/** Draws `text` in rank glyphs, centred on `cx`, top at `top`; returns false if a character has no glyph. */
+function rankText(g: CanvasRenderingContext2D, text: string, cx: number, top: number, color: string): boolean {
+  const sks = [...text].map((ch) => RANK_GLYPHS[ch]);
+  if (sks.some((s) => !s)) return false;
+  const total = sks.reduce((a, s) => a + glyphWidth(s!), 0) + GLYPH_GAP * (sks.length - 1);
+  let x0 = Math.round(cx - total / 2);
+  g.fillStyle = color;
+  for (const sk of sks as (readonly string[])[]) {
+    let y = top;
+    sk.forEach((row, r) => {
+      let x = x0;
+      [...row].forEach((ch, c) => {
+        if (ch === '#') g.fillRect(x, y, glyphCol(c), GLYPH_ROWS[r]!);
+        x += glyphCol(c);
+      });
+      y += GLYPH_ROWS[r]!;
+    });
+    x0 += glyphWidth(sk) + GLYPH_GAP;
+  }
+  return true;
+}
+
+/** The corner index's layout (face px): rank glyphs from y 8, then the pip. */
+const INDEX = { cx: 16, top: 8, pip: 13 } as const;
+
+/**
  * The corner indices: the rank over a small pip (or the Jokers' star) top-left, and the same turned 180° bottom-right.
  * Drawn once into a scratch, then composited twice (a turn by π maps whole pixels onto whole pixels).
  */
@@ -123,8 +179,10 @@ function cornerIndex(g: CanvasRenderingContext2D, label: string | null, suit: Su
     s.fillStyle = color;
     STAR.forEach((row, y) => [...row].forEach((ch, x) => ch === '#' && s.fillRect(6 + x * 2, 9 + y * 2, 2, 2)));
   } else {
-    pixelText(s, label, 16, 22, color, { font: 'body', scale: 2, align: 'center', spacing: label.length > 1 ? -2 : 0 });
-    if (suit) pip(s, suit, 16, 31, 9, color);
+    if (!rankText(s, label, INDEX.cx, INDEX.top, color)) {
+      pixelText(s, label, INDEX.cx, 22, color, { font: 'body', scale: 2, align: 'center', spacing: label.length > 1 ? -2 : 0 });
+    }
+    if (suit) pip(s, suit, INDEX.cx, INDEX.top + RANK_H + 3 + (INDEX.pip - 1) / 2, INDEX.pip, color);
   }
   g.imageSmoothingEnabled = false;
   g.drawImage(scratch, 0, 0);

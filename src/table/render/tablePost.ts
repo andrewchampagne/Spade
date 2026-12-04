@@ -24,7 +24,7 @@ export const TABLE_POST = {
 
 /** The demo's "table" LUT as lift / gamma / gain with split-toning, evaluated on sRGB colour. */
 export const TABLE_GRADE = {
-  lift: [0.0, 0.004, 0.02], gamma: [1.0, 1.0, 0.98], gain: [1.03, 0.99, 0.94],
+  lift: [0.0, 0.0, 0.016], gamma: [1.0, 0.87, 1.0], gain: [1.02, 0.88, 0.97],
   shadowTint: [0.2, 0.25, 0.6], highlightTint: [1.0, 0.8, 0.55], split: 0.08, saturation: 1.05,
 } as const;
 

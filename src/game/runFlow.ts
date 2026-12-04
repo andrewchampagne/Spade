@@ -33,11 +33,10 @@ import { hasSequence, playSequence } from '../table/sequences.ts';
 import { showBanner, store } from '../ui/store.ts';
 import { playSimEvents } from './audioBridge.ts';
 import type { Flow } from './flow.ts';
-import { levelBanner } from './hud.ts';
 import { toPlayerInput } from './levelInput.ts';
 import { buildSummary, WEAPON_NAMES } from './menus.ts';
 import { ditherFaces, paintMiniature } from './miniature.ts';
-import type { RunCtx, TableFlow } from './tableFlow.ts';
+import { revealTitle, type RunCtx, type TableFlow } from './tableFlow.ts';
 import { LevelFrame, Portal, setDissolve } from './transition.ts';
 import { VoidHand } from './voidHand.ts';
 
@@ -200,7 +199,7 @@ export class RunFlow {
     this.d.view.render(0, 0, performance.now(), 1000 / 60);
     this.stepping = true;
     audio.music(songFor(card));
-    levelBanner(card, this.prepared!.name);
+    showBanner(revealTitle(card));
     this.d.flow.go('LEVEL_PLAY', true);
   }
 
@@ -257,8 +256,7 @@ export class RunFlow {
         if (!this.revealed) return;
         if (!this.prepared) {
           const card = this.run.deck.current!;
-          this.prepare(card, true);
-          levelBanner(card, this.prepared!.name, this.first ? FLOW.titleFirstMs : FLOW.titleAutoMs);
+          this.prepare(card, true); // the title banner is the table's (`revealTitle`, on 'revealed')
         }
         const t = step();
         if (this.holo && t >= FLOW.holoSweep / TICK_HZ) go('PRISM_REEL');
@@ -427,7 +425,7 @@ export class RunFlow {
         if (!this.prepared) {
           const card = this.run.deck.current!;
           this.prepare(card, true);
-          levelBanner(card, this.prepared!.name, FLOW.titleFirstMs);
+          showBanner(revealTitle(card), undefined, FLOW.titleFirstMs);
           // SEAM (T07/T08): the Void and God arenas spawn their boss here, through the level's entities or the
           // shared boss state machine; until then they are graybox arenas whose exit is open.
         }

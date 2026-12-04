@@ -11,6 +11,11 @@ import { boxesOverlap, SUB } from '../platformer/collide.ts';
 import { BASE_MODS, createPlayer, teleport, type MoveMods, type PlayerInput, type PlayerState } from '../platformer/controller.ts';
 import { FRAME, type BuiltLevel } from './build.ts';
 import { createNil, type NilState, type PoseClip } from './nil.ts';
+import { EDGE } from '../../content/core/weapons.ts';
+import type { WeaponState } from './combat.ts';
+import { addDummy, tickDummies, type DummyState } from './dummy.ts';
+import { HitRegistry, overlaps, playerBox, type TileBox } from './hits.ts';
+import { registerSeals } from './seals.ts';
 
 export interface ObjectiveState {
   /** Seals still standing (bearers and nests included). */
@@ -32,6 +37,10 @@ export interface LevelState {
   objective: ObjectiveState;
   /** Hit-stop ticks left: the sim is frozen (DESIGN_BIBLE §3.3; ARCHITECTURE §3). */
   hitstop: number;
+  /** Nil's weapon: the current swing (kind, chain index, tick), the buffer, counters (P2-T06). */
+  readonly weapon: WeaponState;
+  /** Training dummies (P2-T06). */
+  readonly dummies: readonly DummyState[];
 }
 
 export interface LevelSim {
@@ -52,6 +61,19 @@ export interface LevelSim {
   teleport(x: number, y: number): void;
   /** A hash of the sim state (the determinism test). */
   hash(): number;
+  /**
+   * The hittable registry (P2-T06): P2-T07 registers actors, P2-T08 urns, walls, nests and bearers. Uids from `hits.uid()`.
+   */
+  readonly hits: HitRegistry;
+  /**
+   * An enemy attack on Nil (P2-T07's `ctx.attackBox`, projectiles, contact): if `box` (full-grid tiles) overlaps Nil's
+   * hurtbox, he takes `hearts` (heavy 2) with knockback away from `fromX`. Returns true if it hurt him.
+   */
+  attackNil(box: TileBox, hearts: number, fromX: number): boolean;
+  /** Nil's live weapon hitbox (full-grid tiles), or null (the `?hitboxes` overlay). */
+  attackBox(): TileBox | null;
+  /** Debug and tests: a training dummy standing on (x, feet), interior tiles. */
+  spawnDummy(x: number, y: number): void;
 }
 
 /** Movement mods from the run's boons (Hermes, Iris, Fūjin; DESIGN_BIBLE §8.2). Fenrir's attack speed lands in T06. */
@@ -65,7 +87,7 @@ export function moveModsFor(run: RunState): MoveMods {
   };
 }
 
-export function createLevelSim(level: BuiltLevel, run: RunState, _reg: Registry, seed: number): LevelSim {
+export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, seed: number): LevelSim {
   const streams = new RngStreams(seed);
   const _rng: Rng = streams.get(`level:${level.card.id}`);
   void _rng;
@@ -77,17 +99,24 @@ export function createLevelSim(level: BuiltLevel, run: RunState, _reg: Registry,
   let result: LevelSim['result'] = null;
   let tick = 0;
   let hitstop = 0;
+  const hits = new HitRegistry();
+  const dummies: DummyState[] = [];
+  const pushEvent = (e: SimEvent): void => {
+    if (e.kind === 'hitstop') hitstop = Math.max(hitstop, e.ticks);
+    events.push(e);
+  };
 
   const nil = createNil({
     map: level.map,
     run,
     player,
     mods,
+    hits,
+    // ARCHITECTURE §4.3: a weapon id nobody registered plays as the Edge (the view tints it by its suit).
+    weapon: reg.weapon(run.weapon) ?? reg.weapon('edge') ?? EDGE,
+    rng: streams.get(`combat:${level.card.id}`),
     tick: () => tick,
-    event(e) {
-      if (e.kind === 'hitstop') hitstop = Math.max(hitstop, e.ticks);
-      events.push(e);
-    },
+    event: pushEvent,
     snapPrev() {
       prev.x = player.x;
       prev.y = player.y;
@@ -109,6 +138,8 @@ export function createLevelSim(level: BuiltLevel, run: RunState, _reg: Registry,
     get hitstop() {
       return hitstop;
     },
+    weapon: nil.weapon.state,
+    dummies,
   };
 
   const openExit = (): void => {
@@ -116,6 +147,9 @@ export function createLevelSim(level: BuiltLevel, run: RunState, _reg: Registry,
     state.objective.exitOpen = true;
     events.push({ kind: 'cue', id: 'level.exit-open' });
   };
+  const sealUids = registerSeals({ level, hits, standing: sealsStanding, objective: state.objective, event: pushEvent, openExit });
+  for (const e of level.entities) if (e.id === 'dummy' && e.from !== 'wave') addDummy(hits, dummies, e.x + 0.5, e.y + 1);
+  const hurtbox: TileBox = { x0: 0, y0: 0, x1: 0, y1: 0 };
 
   // Presses that land during hit-stop are delivered on the first tick after it (forgiving inputs, BIBLE §1.2).
   const held = { jump: false, attack: false, dash: false };
@@ -133,6 +167,9 @@ export function createLevelSim(level: BuiltLevel, run: RunState, _reg: Registry,
         held.jump ||= input.jumpPressed;
         held.attack ||= input.attackPressed;
         held.dash ||= input.dashPressed;
+        // Frozen means frozen: no interpolation wobble between the last two ticks while stopped.
+        prev.x = player.x;
+        prev.y = player.y;
         return;
       }
       const inp: PlayerInput = held.jump || held.attack || held.dash
@@ -142,6 +179,7 @@ export function createLevelSim(level: BuiltLevel, run: RunState, _reg: Registry,
       prev.x = player.x;
       prev.y = player.y;
       nil.step(inp);
+      tickDummies(dummies);
       level.map.tick(() => false);
       const e = level.exit;
       const x0 = player.x / SUB;
@@ -161,6 +199,7 @@ export function createLevelSim(level: BuiltLevel, run: RunState, _reg: Registry,
       nil.state.god = on;
     },
     clearSeals() {
+      for (const uid of sealUids) if (uid >= 0) hits.remove(uid);
       sealsStanding.fill(false);
       state.objective.sealsLeft = 0;
       openExit();
@@ -174,8 +213,18 @@ export function createLevelSim(level: BuiltLevel, run: RunState, _reg: Registry,
       const n = nil.state;
       return hashString(
         `${tick}|${player.x}|${player.y}|${player.vx.toFixed(6)}|${player.vy.toFixed(6)}|${state.objective.sealsLeft}|${result}|` +
-          `${run.hearts}|${n.phase}|${n.clip}|${n.frame}|${n.safeX},${n.safeY}|${hitstop}`,
+          `${run.hearts}|${n.phase}|${n.clip}|${n.frame}|${n.safeX},${n.safeY}|${hitstop}|` +
+          `${nil.weapon.state.swings},${nil.weapon.state.hitsLanded},${nil.weapon.state.chain}|${dummies.map((d) => d.total).join(',')}`,
       );
+    },
+    hits,
+    attackNil(box, hearts, fromX) {
+      if (nil.state.phase !== 'play' || !overlaps(box, playerBox(player, hurtbox))) return false;
+      return nil.hurt(hearts, fromX);
+    },
+    attackBox: () => nil.weapon.activeBox(),
+    spawnDummy(x, y) {
+      addDummy(hits, dummies, x + FRAME, y + FRAME);
     },
   };
 }

@@ -52,6 +52,8 @@ export interface BurstOpts {
 export class Fx {
   private bits: Bit[] = [];
   private cards: Card[] = [];
+  private stars: { x: number; y: number; r: number; color: number; t: number; max: number }[] = [];
+  private rings: { x: number; y: number; r0: number; r1: number; color: number; t: number; max: number }[] = [];
   readonly gfx: Phaser.GameObjects.Graphics;
 
   constructor(scene: Phaser.Scene) {
@@ -103,11 +105,50 @@ export class Fx {
       gfx.lineStyle(1, k < 0.5 ? 0xf0d38a : 0xc9a352, 1);
       gfx.strokeRect(Math.round(c.x - w / 2) + 0.5, Math.round(c.y - h / 2) + 0.5, w - 1, h - 1);
     }
+    // Impact stars: a whole-pixel cross that shrinks in two steps (a hit's "pop").
+    this.stars = this.stars.filter((s) => (s.t += dt) < s.max);
+    for (const s of this.stars) {
+      const r = s.t < s.max / 2 ? s.r : Math.max(1, s.r - 2);
+      const x = Math.round(s.x);
+      const y = Math.round(s.y);
+      gfx.fillStyle(s.color, 1);
+      gfx.fillRect(x - r, y, 2 * r + 1, 1);
+      gfx.fillRect(x, y - r, 1, 2 * r + 1);
+      if (s.t < s.max / 2) {
+        gfx.fillStyle(0xffffff, 1);
+        gfx.fillRect(x - 1, y - 1, 3, 3);
+      }
+    }
+    // Rings: a 1-px circle outline growing from r0 to r1 (the last seal).
+    this.rings = this.rings.filter((g) => (g.t += dt) < g.max);
+    for (const g of this.rings) {
+      const k = g.t / g.max;
+      const r = Math.round(g.r0 + (g.r1 - g.r0) * Math.sqrt(k));
+      if (k > 0.7 && Math.floor(g.t * 30) % 2 === 0) continue;
+      gfx.fillStyle(g.color, 1);
+      const n = Math.max(12, Math.round(r * 6));
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2;
+        gfx.fillRect(Math.round(g.x + Math.cos(a) * r), Math.round(g.y + Math.sin(a) * r), 1, 1);
+      }
+    }
+  }
+
+  /** An impact star of arm length `r` px (P2-T06 hit sparks). */
+  star(x: number, y: number, r: number, color: number, max = 0.09): void {
+    this.stars.push({ x, y, r, color, t: 0, max });
+  }
+
+  /** A growing 1-px ring. */
+  ring(x: number, y: number, r0: number, r1: number, color: number, max: number): void {
+    this.rings.push({ x, y, r0, r1, color, t: 0, max });
   }
 
   clear(): void {
     this.bits = [];
     this.cards = [];
+    this.stars = [];
+    this.rings = [];
     this.gfx.clear();
   }
 }
@@ -164,3 +205,34 @@ registerVfx('nil.shatter', (fx, x, y) => {
 registerVfx('nil.defy', (fx, x, y) =>
   fx.burst(x, y - 12, { n: 32, colors: [NIL_PAL.gilt, NIL_PAL.giltHi], speed: [70, 110], life: [0.25, 0.4], drag: 2 }),
 );
+
+// ---- Combat (P2-T06, DESIGN_BIBLE §3.3, §1.2 rule 6): hit sparks along the swing, the clang, the crit, seal breaks.
+const HIT_PAL = { white: 0xffffff, glint: 0xfff4c8, gilt: 0xf0d38a, steel: 0xb8c4e8, cyan: 0xa8fff0, bone: 0xb7a888, ember: 0xff8a3a };
+
+/** A spark burst flying along `angle`, plus the impact star. */
+const spark = (fx: Fx, x: number, y: number, angle: number): void => {
+  fx.star(x, y, 4, HIT_PAL.gilt);
+  fx.burst(x, y, { n: 9, colors: [HIT_PAL.white, HIT_PAL.glint, HIT_PAL.steel], speed: [90, 190], angle, spread: 1.3, life: [0.07, 0.17], drag: 7, sizes: [[2, 1], [1, 1], [1, 2]] });
+  fx.burst(x, y, { n: 4, colors: [HIT_PAL.gilt], speed: [30, 70], angle: angle + Math.PI, spread: 1.6, life: [0.08, 0.14], drag: 5 });
+};
+registerVfx('hit.spark', (fx, x, y, dir) => spark(fx, x, y, dir > 0 ? 0 : Math.PI));
+registerVfx('hit.spark.up', (fx, x, y) => spark(fx, x, y, -Math.PI / 2));
+registerVfx('hit.spark.down', (fx, x, y) => spark(fx, x, y, Math.PI / 2));
+registerVfx('hit.clang', (fx, x, y, dir) => {
+  fx.star(x, y, 3, HIT_PAL.ember, 0.07);
+  fx.burst(x, y, { n: 12, colors: [HIT_PAL.ember, HIT_PAL.gilt, HIT_PAL.white], speed: [70, 150], angle: dir > 0 ? Math.PI : 0, spread: 2.2, life: [0.1, 0.2], g: 300, drag: 3 });
+});
+registerVfx('hit.crit', (fx, x, y) => {
+  fx.star(x, y, 7, HIT_PAL.gilt, 0.14);
+  fx.burst(x, y, { n: 18, colors: [HIT_PAL.gilt, HIT_PAL.glint], speed: [60, 140], life: [0.15, 0.3], drag: 4, sizes: [[2, 2], [1, 1]] });
+});
+registerVfx('seal.break', (fx, x, y) => {
+  fx.star(x, y, 5, HIT_PAL.cyan, 0.12);
+  fx.burst(x, y, { n: 18, colors: [HIT_PAL.cyan, HIT_PAL.bone, HIT_PAL.white], speed: [50, 130], angle: -Math.PI / 2, spread: Math.PI * 1.4, life: [0.25, 0.5], g: 320, drag: 1, sizes: [[2, 1], [1, 2], [2, 2]] });
+});
+registerVfx('seal.break.last', (fx, x, y) => {
+  fx.star(x, y, 8, HIT_PAL.gilt, 0.2);
+  fx.ring(x, y, 4, 34, HIT_PAL.gilt, 0.45);
+  fx.ring(x, y, 2, 20, HIT_PAL.cyan, 0.3);
+  fx.burst(x, y, { n: 34, colors: [HIT_PAL.cyan, HIT_PAL.gilt, HIT_PAL.glint, HIT_PAL.bone], speed: [60, 170], life: [0.3, 0.7], g: 200, drag: 1, sizes: [[2, 1], [1, 2], [2, 2]] });
+});

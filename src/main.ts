@@ -171,7 +171,18 @@ async function boot(): Promise<void> {
     if (ctx.run) ctx.run.gold = Math.max(0, Math.round(n));
   };
   api.step = (n) => loop.step(n);
+  api.freeze = (on) => {
+    loop.paused = on; // frame-exact snaps: step(n) still advances
+  };
   api.teleport = (x, y) => runFlow.sim?.teleport(x, y);
+  api.setWeapon = (id) => {
+    if (ctx.run) ctx.run.weapon = id as typeof ctx.run.weapon; // from the next level (P2-T06)
+  };
+  api.dummy = (dx = 2) => {
+    const sim = runFlow.sim;
+    const p = sim?.state.player;
+    if (sim && p) sim.spawnDummy((p.x + p.w / 2) / 32 - 2 + dx * p.facing, (p.y + p.h) / 32 - 2);
+  };
   api.clearLevel = () => runFlow.sim?.clearSeals();
   api.god = (on) => {
     godMode = on;
