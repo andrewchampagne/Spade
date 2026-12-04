@@ -22,6 +22,8 @@ export type AbilityKey = 'q' | 'e' | 'r';
 /** The boon behind each key (§2.2, §8.2). */
 export const ABILITY_BOON: Readonly<Record<AbilityKey, BoonId>> = { q: 'valkyrie', e: 'zeus', r: 'ra' };
 const KEYS: readonly AbilityKey[] = ['q', 'e', 'r'];
+/** Light pools the abilities cast (presentation only, `light` events). */
+const LIGHT = { gilt: '#f0d38a', bolt: '#a8fff0' } as const;
 
 /** Valkyrie's sword: its impact area is fixed at the cast (full-grid tiles). */
 export interface SwordState {
@@ -232,6 +234,7 @@ export function createBoons(host: BoonHost): BoonRuntime {
         }
       }
       ev({ kind: 'vfx', id: first ? 'boon.valkyrie.impact' : 'boon.valkyrie.strike', x: w.x, y: w.y });
+      if (first) ev({ kind: 'light', x: w.x, y: w.y - 1.5, radius: 5, ticks: V.gap * (V.strikes - 1) + 48, color: LIGHT.gilt });
       ev({ kind: 'shake', trauma: first ? 0.55 : killed ? COMBAT.killTrauma : 0.2 });
       if (first || killed) ev({ kind: 'hitstop', ticks: first ? 6 : 8 });
     }
@@ -280,6 +283,7 @@ export function createBoons(host: BoonHost): BoonRuntime {
     const r = strike(h, Z.damage, nilX());
     b.hits++;
     ev({ kind: 'vfx', id: 'boon.zeus.hit', x: c.x, y: c.y, dir: b.hits });
+    ev({ kind: 'light', x: c.x, y: c.y, radius: 3, ticks: 30, color: LIGHT.bolt });
     ev({ kind: 'shake', trauma: r.killed ? COMBAT.killTrauma : 0.3 });
     ev({ kind: 'hitstop', ticks: r.killed ? COMBAT.killHitstop : 4 });
     b.next = b.hits < Z.hits && !r.killed ? Z.gap : -1;
@@ -356,12 +360,14 @@ export function createBoons(host: BoonHost): BoonRuntime {
     host.pose('castR');
     ev({ kind: 'cue', id: 'ability.ra', x: nilX(), y: feet() });
     ev({ kind: 'vfx', id: 'boon.ra.windup', x: nilX(), y: feet() });
+    ev({ kind: 'playerLight', radius: 7, ticks: BOON.ra.windup + 60 });
   };
 
   const raBlast = (): void => {
     const pct = host.card.kind === 'void' || host.card.kind === 'god' ? BOON.ra.void : BOON.ra.court;
     const x = nilX();
     ev({ kind: 'vfx', id: 'boon.ra.blast', x, y: feet() - 1 });
+    ev({ kind: 'light', x, y: feet() - 2, radius: 16, ticks: 120, color: LIGHT.gilt });
     for (const h of [...host.targets()]) {
       const c = centre(h.box());
       const boss = h.boss ?? false;

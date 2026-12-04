@@ -10,6 +10,7 @@ import { SUB } from '../sim/platformer/collide.ts';
 import { T } from '../sim/platformer/tilemap.ts';
 import type { LevelSim } from '../sim/level/sim.ts';
 import { ActorView } from './actorView.ts';
+import { BoonView } from './boonView.ts';
 import { CameraRig } from './camera.ts';
 import { DummyView } from './dummyView.ts';
 import { NilView } from './nilView.ts';
@@ -73,6 +74,7 @@ export class LevelScene extends Phaser.Scene {
   private slash!: SlashView;
   private dummies!: DummyView;
   private actors!: ActorView;
+  private boons!: BoonView;
   private tileVersion = 0;
   private seals: Phaser.GameObjects.Image[] = [];
   private exitGlow!: Phaser.GameObjects.Rectangle;
@@ -147,6 +149,7 @@ export class LevelScene extends Phaser.Scene {
     this.slash = new SlashView(this);
     this.dummies = new DummyView(this);
     this.actors = new ActorView(this, this.fx);
+    this.boons = new BoonView(this);
     this.tileVersion = 0;
 
     // Light layer (90): screen-space, MULTIPLY.
@@ -247,6 +250,7 @@ export class LevelScene extends Phaser.Scene {
     this.slash.update(sim.state.weapon, p, Math.round(pos.x), Math.round(pos.feet), sim.state.hitstop);
     this.dummies.update(sim.state.dummies);
     this.actors.update(sim.state.actors, sim.state.projectiles, sim.state.hitstop > 0 ? 1 : this.alpha, dt);
+    this.boons.update(sim.boons.state, Math.round(pos.x), Math.round(pos.feet), dt);
     this.fx.update(dt);
 
     // Tiles and seals that change (P2-T07: cells an actor changed with `setTile` join the refresh list).
