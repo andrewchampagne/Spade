@@ -111,7 +111,8 @@ img.pip { display: inline-block; vertical-align: baseline; }
 /* ── Icon slot ── */
 .slot { position: relative; }
 .slot > img.px { position: absolute; left: 0; top: 0; }
-.slot.unclaimed > img.px:first-child, .slot.spent > img.px:first-child { opacity: 0.55; }
+.slot.unclaimed > img.px:first-child { filter: brightness(0.7); }
+.slot.spent > img.px:first-child, .slot.sealed > img.px:first-child { filter: brightness(0.45); }
 .slot.flash::after {
   content: '';
   position: absolute;
@@ -120,15 +121,7 @@ img.pip { display: inline-block; vertical-align: baseline; }
   animation: slot-flash 0.36s steps(3) forwards;
 }
 @keyframes slot-flash { from { opacity: 1; } to { opacity: 0; } }
-.slot-seal {
-  position: absolute;
-  left: 4px;
-  top: 7px;
-  width: 8px;
-  height: 8px;
-  background: var(--heart);
-  box-shadow: inset -1px -1px 0 #6a0f24, inset 1px 1px 0 var(--danger);
-}
+.slot > img.slot-seal { left: 4px; top: 7px; }
 .slot-label { position: absolute; left: 0; right: 0; top: 7px; text-align: center; color: var(--parch); text-shadow: 1px 1px 0 var(--ink); }
 .slot-count { position: absolute; right: -6px; top: -2px; color: var(--parch); text-shadow: 1px 1px 0 var(--ink); }
 .slot-key { position: absolute; bottom: -6px; display: flex; }

@@ -188,6 +188,13 @@ export function installMenus(h: MenuHooks): { input(snap: InputSnapshot): void }
   };
 
   applySettings({});
+  // The browser leaves fullscreen on its own (Esc, F11): keep the toggle honest.
+  if (typeof document !== 'undefined') {
+    document.addEventListener('fullscreenchange', () => {
+      const on = !!document.fullscreenElement;
+      if (store.settings.value.fullscreen !== on) store.settings.value = { ...store.settings.value, fullscreen: on };
+    });
+  }
 
   return {
     input(snap) {

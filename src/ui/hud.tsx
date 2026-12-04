@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { AbilityKey, AbilitySlot, HudState } from './store.ts';
 import { store } from './store.ts';
 import { badgeUrl } from './icons.ts';
-import { Bar, Chip, Icon, IconSlot } from './kit.tsx';
+import { Bar, Chip, Icon, IconSlot, KeyCap } from './kit.tsx';
 import './hud.css';
 
 /** The boon on each ability key (DESIGN_BIBLE §8.2). */
@@ -61,12 +61,12 @@ function SealArrow(props: { angle: number }) {
 function AbilityCard(props: { k: AbilityKey; slot: AbilitySlot }) {
   const { k, slot } = props;
   const icon = slot.state === 'unclaimed' ? 'card-back' : `slot-${ABILITY_BOON[k]}`;
-  const label = slot.state === 'cooling' || slot.state === 'sealed' ? String(slot.secs) : undefined;
+  const label = slot.state === 'cooling' ? String(slot.secs) : undefined;
   return (
     <IconSlot
       icon={icon}
       k={k.toUpperCase()}
-      cooldown={slot.state === 'cooling' || slot.state === 'sealed' ? slot.cooldown : slot.state === 'spent' ? 1 : 0}
+      cooldown={slot.state === 'cooling' ? slot.cooldown : 0}
       state={slot.state}
       {...(label ? { label } : {})}
     />
@@ -129,11 +129,15 @@ export function Hud() {
           <AbilityCard key={k} k={k} slot={h.cooldowns[k]} />
         ))}
         {h.potions > 0 ? (
-          <div class="hud-potion">
-            <IconSlot icon="potion" k="1" {...(h.potions > 1 ? { count: h.potions } : {})} />
+          <div class="hud-frame hud-potion" title="Invincibility Potion">
+            <Icon id="ware-invincibility-potion" />
+            {h.potions > 1 ? <span class="f-caps hud-frame-count">{h.potions}</span> : null}
+            <div class="hud-frame-key">
+              <KeyCap k="1" />
+            </div>
           </div>
         ) : null}
-        <div class="hud-weapon">
+        <div class="hud-frame hud-weapon">
           <Icon id={`weapon-${h.weapon}`} />
         </div>
       </div>

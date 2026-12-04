@@ -123,6 +123,16 @@ const POTION = grid([
   'kAAAaak',
   '.kaaak.',
 ]);
+/** A red wax seal with a spade pressed in: a Q/E/R card sealed by the Void Bishop. */
+const WAX_SEAL = grid([
+  '..rrr..',
+  '.rRRrr.',
+  'rRrdrrd',
+  'rrdddrd',
+  'rrrdrrd',
+  '.rrdrd.',
+  '..ddd..',
+]);
 const TIER_ON = grid(['.Y.', 'YGg', '.g.']);
 const TIER_OFF = grid(['.m.', 'mpm', '.m.']);
 
@@ -570,6 +580,7 @@ export const ICONS: Readonly<Record<string, IconGrid>> = (() => {
     coin: COIN,
     'death-defiance': DEATH_DEFIANCE,
     potion: POTION,
+    'wax-seal': WAX_SEAL,
     'tier-on': TIER_ON,
     'tier-off': TIER_OFF,
     'card-back': CARD_BACK,

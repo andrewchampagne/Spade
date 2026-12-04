@@ -235,7 +235,7 @@ function sweepUrl(w: number, h: number, frac: number): string {
   c.width = w;
   c.height = h;
   const g = c.getContext('2d')!;
-  g.fillStyle = 'rgba(13,10,16,0.78)';
+  g.fillStyle = 'rgba(13,10,16,0.62)';
   const cx = w / 2;
   const cy = h / 2;
   const limit = (step / 48) * Math.PI * 2;
@@ -284,8 +284,8 @@ export function IconSlot(props: {
   return (
     <div class={`slot ${state} ${flash ? 'flash' : ''}`} style={{ width: `${w}px`, height: `${h}px` }} title={props.title}>
       <Icon id={props.icon} />
-      {cd > 0 && state !== 'unclaimed' ? <img class="px slot-sweep" src={sweepUrl(w, h, cd)} width={w} height={h} alt="" /> : null}
-      {state === 'sealed' ? <div class="slot-seal" /> : null}
+      {cd > 0 && state === 'cooling' ? <img class="px slot-sweep" src={sweepUrl(w, h, cd)} width={w} height={h} alt="" /> : null}
+      {state === 'sealed' ? <Icon id="wax-seal" class="slot-seal" /> : null}
       {props.label ? <div class="slot-label f-caps">{props.label}</div> : null}
       {props.count !== undefined ? <div class="slot-count f-caps">{props.count}</div> : null}
       {props.k ? (

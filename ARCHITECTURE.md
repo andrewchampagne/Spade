@@ -143,8 +143,8 @@ The FSM is plain data + handlers; `flow.ts` exposes `state` as a signal for the 
 ### 4.4 The UI store (`src/ui/store.ts`, frozen)
 Preact signals; the game writes, the UI reads:
 - `flow` (the FSM state), `prompt` (caption, sub, buttons), `hud` (hearts, maxHearts, gold, card, n, tier, potions, deathDefiance, weapon, boons, cooldowns, objective chip, seal arrow), `bossBar` (name, hp, max, phases) or null, `banner`, `toasts`, `floaters`, `overlay` (`{ id, data } | null`), `settings`, `paused`.
-- UI → game through `actions` (`riffle`, `wash`, `gather`, `draw`, `pause`, `resume`, `abandon`, `continue`, `toggleStatus`, `setSettings(partial)`, `buy(id)`, `closeOverlay()`), set by the game at boot. Components never import game modules.
-- The UI root is a 640×360 CSS-px div scaled by `transform: scale(s)` with the integer scale, so fonts render at native size then scale crisply. Starting native sizes (v1's measurements; P2-T13 verifies): Jacquarda Bastarda 9 at 13 px, Pixelify Sans 11 px, Silkscreen 8 px, or whole multiples.
+- UI → game through `actions` (`riffle`, `wash`, `gather`, `draw`, `pause`, `resume`, `abandon`, `continue`, `toggleStatus`, `openSettings`, `setSettings(partial)`, `buy(id)`, `closeOverlay()`), set by the game at boot. Components never import game modules. The game raises `showBanner`, `toast`, `floater` (they expire themselves).
+- The UI root is a 640×360 CSS-px div scaled by `transform: scale(s)` with the integer scale. Native sizes (P2-T13 measured): Silkscreen 8 px and Jacquarda Bastarda 9 at 13 px sit on the pixel grid (and whole multiples); Pixelify Sans fits no size exactly (11 px, body copy only). Text passes the `#px-crisp` alpha-threshold filter (Chromium antialiases glyph edges even at whole scales). Icons: palette-indexed grids, `src/ui/icons.ts`.
 
 ### 4.5 The Phase 3 seams
 | Seam | Registry (frozen) | Who registers | Ids |

@@ -41,13 +41,22 @@
 
 /* Bottom-left: Q/E/R cards, the potion, the weapon. */
 .hud-bl { position: absolute; left: 8px; bottom: 14px; display: flex; align-items: flex-end; gap: 4px; }
-.hud-potion { margin-left: 4px; padding-bottom: 2px; }
-.hud-weapon {
-  margin-left: 6px;
-  padding: 2px;
-  box-shadow: inset 0 0 0 1px var(--gilt-dark);
+/* 20×20 frames (inner 18): a 12 px icon sits 3 px in, a 16 px one 1 px in, always on whole pixels. */
+.hud-frame {
+  position: relative;
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--gilt-dark);
   background: var(--ink-2);
 }
+.hud-potion { margin-left: 4px; }
+.hud-weapon { margin-left: 4px; }
+.hud-frame-key { position: absolute; left: 3px; bottom: -7px; }
+.hud-frame-count { position: absolute; right: -4px; top: -4px; }
 
 /* Bottom-right: owned boons, 12×16, 7 per row (rows grow upward). */
 .hud-br {

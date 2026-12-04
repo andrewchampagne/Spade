@@ -13,13 +13,13 @@
 .pause-seed { margin-top: 3px; text-align: center; color: var(--mauve); }
 
 /* Settings */
-.settings-panel { width: 232px; }
+.settings-panel { width: 248px; }
 .settings-rows { display: flex; flex-direction: column; gap: 3px; }
 .settings-row { display: flex; align-items: center; gap: 6px; height: 11px; padding: 0 2px; color: var(--parch-dim); pointer-events: auto; }
 .settings-row.hot { color: var(--gilt-bright); }
 .settings-row.hot::before { content: ''; position: absolute; margin-left: -6px; width: 2px; height: 4px; background: var(--gilt-bright); }
-.settings-label { width: 98px; }
-.settings-value { width: 30px; text-align: right; color: var(--parch); }
+.settings-label { width: 98px; flex: none; }
+.settings-value { width: 30px; flex: none; text-align: right; color: var(--parch); }
 .settings-back { margin-top: 6px; display: flex; justify-content: center; }
 
 /* Run status */
