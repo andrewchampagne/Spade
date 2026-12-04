@@ -183,7 +183,11 @@ async function boot(): Promise<void> {
     const p = sim?.state.player;
     if (sim && p) sim.spawnDummy((p.x + p.w / 2) / 32 - 2 + dx * p.facing, (p.y + p.h) / 32 - 2);
   };
-  api.clearLevel = () => runFlow.sim?.clearSeals();
+  // Debug clear: every enemy dies (a boss goes to its defeat, which opens its exit) and every seal breaks.
+  api.clearLevel = () => {
+    runFlow.sim?.killAll();
+    runFlow.sim?.clearSeals();
+  };
   // P2-T07: spawn an enemy or boss by id `dx` tiles in front of Nil (unregistered ids play as placeholders / the test boss).
   api.spawn = (id, dx = 4) => {
     const s = runFlow.sim;
