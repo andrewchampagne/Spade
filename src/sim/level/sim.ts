@@ -8,7 +8,7 @@ import type { Registry } from '../../content/registry.ts';
 import { RngStreams, hashString, type Rng } from '../../core/rng.ts';
 import type { RunState, SimEvent } from '../../schema/index.ts';
 import { boxesOverlap, SUB } from '../platformer/collide.ts';
-import { BASE_MODS, createPlayer, pushPlayer, teleport, type MoveMods, type PlayerInput, type PlayerState } from '../platformer/controller.ts';
+import { BASE_MODS, createPlayer, teleport, type MoveMods, type PlayerInput, type PlayerState } from '../platformer/controller.ts';
 import { FRAME, type BuiltLevel } from './build.ts';
 import { createNil, type NilState, type PoseClip } from './nil.ts';
 import { EDGE } from '../../content/core/weapons.ts';
@@ -16,6 +16,18 @@ import type { WeaponState } from './combat.ts';
 import { addDummy, tickDummies, type DummyState } from './dummy.ts';
 import { HitRegistry, overlaps, playerBox, type TileBox } from './hits.ts';
 import { registerSeals } from './seals.ts';
+import { ActorSystem, type ActorRecord, type BossBarState } from './actors.ts';
+import type { Projectile } from './projectiles.ts';
+import type { CardInfo, EntityProps, PlayerView } from '../../schema/index.ts';
+import { moveX, moveY } from '../platformer/collide.ts';
+import { DT } from '../platformer/controller.ts';
+
+/** The boss a court, Void or God card fights (ARCHITECTURE §4.3; unregistered ids play as the test boss), or null. */
+export function bossIdFor(card: CardInfo): string | null {
+  if (card.kind === 'face') return card.rank === 'J' ? 'knave' : card.rank === 'Q' ? 'matriarch' : 'sovereign';
+  if (card.kind === 'void' || card.kind === 'god') return card.id.toLowerCase();
+  return null;
+}
 import { createMechanics, type Mechanics, type MechanicsState } from './mechanics.ts';
 import { createInteractions, type InteractState, type Interactions } from './interact.ts';
 
@@ -43,6 +55,15 @@ export interface LevelState {
   readonly weapon: WeaponState;
   /** Training dummies (P2-T06). */
   readonly dummies: readonly DummyState[];
+  /** Live enemies, hazard actors and bosses (P2-T07; the view keys sprites by `uid`). */
+  readonly actors: readonly ActorRecord[];
+  /** Live projectiles (P2-T07). */
+  readonly projectiles: readonly Projectile[];
+  /** The live boss's bar (P2-T07; `store.bossBar` reads it), or null. */
+  readonly boss: BossBarState | null;
+  /** Bumped when `ActorContext.setTile` changes a cell; `tileEdits` lists the cells (the view refreshes them). */
+  readonly tileVersion: number;
+  readonly tileEdits: readonly (readonly [number, number])[];
   /** Ropes, glowblooms, gusts, tile edits, gravity (P2-T08, `mechanics.ts`). */
   readonly mechanics: MechanicsState;
   /** Interactables on F and the focused one (P2-T08, `interact.ts`). */
@@ -80,13 +101,22 @@ export interface LevelSim {
   attackBox(): TileBox | null;
   /** Debug and tests: a training dummy standing on (x, feet), interior tiles. */
   spawnDummy(x: number, y: number): void;
-  /** The level's mechanics (P2-T08): `windAt`, `setTile`, `flipGravity` back the `ActorContext` seams of the same names. */
+  /**
+   * P2-T07: spawns an enemy or boss by id standing on (x, feet), **interior** tiles (arena waves, nests and debug
+   * use it; unregistered ids play as placeholders or the test boss). Returns the actor, or null.
+   */
+  spawn(id: string, x: number, y: number, props?: EntityProps): ActorRecord | null;
+  /** Debug: every live enemy dies (bosses go to their defeat). */
+  killAll(): void;
+  /** The actor runtime (P2-T08 nests and bearers, P2-T10 targeting: `actors.list`, `hits`). */
+  readonly actors: ActorSystem;
+  /** The level's mechanics (P2-T08): gusts (`windAt`), ropes, glowblooms, gravity (`flipGravity`). */
   readonly mechanics: Mechanics;
   /** Interactables (P2-T08): the focused one's prompt and shop tooltip, for the UI. */
   readonly interactions: Interactions;
-  /** `ctx.push`: pushes Nil (vx, vy tiles/s for `ticks`) without damage; he keeps control. */
+  /** `ctx.push` from outside an actor: pushes Nil (vx, vy tiles/s for `ticks`) without damage; he keeps control. */
   push(vx: number, vy: number, ticks: number): void;
-  /** `ctx.flipGravity`: the God's Flip (DESIGN_BIBLE §15.2). */
+  /** `ctx.flipGravity` from outside an actor: the God's Flip (DESIGN_BIBLE §15.2) for Nil and every actor. */
   flipGravity(inverted: boolean): void;
 }
 
@@ -158,6 +188,21 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
     },
     weapon: nil.weapon.state,
     dummies,
+    get actors() {
+      return actors.list;
+    },
+    get projectiles() {
+      return actors.projectiles.list;
+    },
+    get boss() {
+      return actors.bossBar();
+    },
+    get tileVersion() {
+      return actors.tileVersion;
+    },
+    get tileEdits() {
+      return actors.edited;
+    },
     mechanics: mech.state,
     get interact() {
       return interactions.state;
@@ -165,7 +210,8 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
   };
 
   const openExit = (): void => {
-    if (state.objective.exitOpen) return;
+    // A live boss keeps the exit sealed until it falls (§14.1).
+    if (state.objective.exitOpen || actors.boss()) return;
     state.objective.exitOpen = true;
     events.push({ kind: 'cue', id: 'level.exit-open' });
   };
@@ -173,6 +219,52 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
   const sealUids = registerSeals({ level, hits, standing: sealsStanding, objective: state.objective, event: pushEvent, openExit });
   for (const e of level.entities) if (e.id === 'dummy' && e.from !== 'wave') addDummy(hits, dummies, e.x + 0.5, e.y + 1);
   const hurtbox: TileBox = { x0: 0, y0: 0, x1: 0, y1: 0 };
+  const attackNil = (box: TileBox, hearts: number, fromX: number): boolean => {
+    if (nil.state.phase !== 'play' || !overlaps(box, playerBox(player, hurtbox))) return false;
+    return nil.hurt(hearts, fromX);
+  };
+
+  // P2-T07: actors. Pushes on Nil (wind, shoves, the roar) add velocity for a few ticks; he keeps control.
+  const pushes: { vx: number; vy: number; ticks: number }[] = [];
+  const view: { -readonly [K in keyof PlayerView]: PlayerView[K] } = { x: 0, y: 0, vx: 0, vy: 0, onGround: false, facing: 1, invulnerable: false };
+  const actors = new ActorSystem({
+    map: level.map, reg, run, hits, rng: streams.get(`actors:${level.card.id}`),
+    tick: () => tick,
+    player() {
+      view.x = (player.x + player.w / 2) / SUB;
+      view.y = (player.y + player.h) / SUB;
+      view.vx = player.vx;
+      view.vy = player.vy;
+      view.onGround = player.grounded;
+      view.facing = player.facing;
+      view.invulnerable = nil.state.invulnerable;
+      return view;
+    },
+    event: pushEvent,
+    attackNil,
+    pushNil: (vx, vy, ticks) => void pushes.push({ vx, vy, ticks }),
+    // P2-T08: gusts blow actors too; an actor's `ctx.flipGravity` (the God) flips Nil.
+    windAt: (x, y) => mech.windAt(x, y),
+    flipNil: (inv) => mech.flipGravity(inv),
+    bossDefeated() {
+      if (state.objective.sealsLeft === 0) openExit();
+    },
+  });
+  // Placed enemies, hazard actors and bosses (any legend letter or `entities` row whose id is an enemy or boss).
+  for (const e of level.entities) {
+    if (e.from === 'wave') continue;
+    const kind = reg.entityInfo(e.id, e.props).kind;
+    if (kind === 'enemy' || kind === 'boss') actors.spawn(e.id, e.x + 0.5, e.y + 1, e.props);
+  }
+  // Courts, the Void and the God fight their boss: placed by the level, else spawned on the arena floor (the hook).
+  const bossId = bossIdFor(level.card);
+  if (bossId && !actors.boss()) {
+    const bx = Math.floor(FRAME + level.iw * 0.68);
+    let by = FRAME + Math.floor(level.ih / 2);
+    while (by < level.h - 1 && !level.map.solid(bx, by)) by++;
+    actors.spawn(bossId, bx + 0.5, by);
+  }
+  if (actors.boss()) state.objective.exitOpen = false;
 
   // Presses that land during hit-stop are delivered on the first tick after it (forgiving inputs, BIBLE §1.2).
   const held = { jump: false, attack: false, dash: false };
@@ -205,6 +297,15 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
       tickDummies(dummies);
       interactions.step(inp.interactPressed ?? false, nil.state.phase === 'play');
       mech.step(tick, nil.state.phase === 'play');
+      actors.tick();
+      for (let i = pushes.length - 1; i >= 0; i--) {
+        const p = pushes[i]!;
+        if (nil.state.phase === 'play') {
+          moveX(level.map, player, p.vx * DT * SUB);
+          moveY(level.map, player, p.vy * DT * SUB, false, 0, 0, player.grav);
+        }
+        if (--p.ticks <= 0) pushes.splice(i, 1);
+      }
       level.map.tick(mech.occupied);
       const e = level.exit;
       const x0 = player.x / SUB;
@@ -240,23 +341,31 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
         `${tick}|${player.x}|${player.y}|${player.vx.toFixed(6)}|${player.vy.toFixed(6)}|${state.objective.sealsLeft}|${result}|` +
           `${run.hearts}|${n.phase}|${n.clip}|${n.frame}|${n.safeX},${n.safeY}|${hitstop}|` +
           `${nil.weapon.state.swings},${nil.weapon.state.hitsLanded},${nil.weapon.state.chain}|${dummies.map((d) => d.total).join(',')}|` +
+          `${run.gold}|${actors.hashString()}|` +
           `${player.grav},${player.vine},${player.rope},${player.windVx.toFixed(4)}|${mech.state.ropes.map((r) => r.theta.toFixed(4)).join(',')}`,
       );
     },
     hits,
-    attackNil(box, hearts, fromX) {
-      if (nil.state.phase !== 'play' || !overlaps(box, playerBox(player, hurtbox))) return false;
-      return nil.hurt(hearts, fromX);
-    },
+    attackNil,
     attackBox: () => nil.weapon.activeBox(),
     spawnDummy(x, y) {
       addDummy(hits, dummies, x + FRAME, y + FRAME);
     },
+    spawn: (id, x, y, props) => {
+      const a = actors.spawn(id, x + FRAME, y + FRAME, props ?? {});
+      if (a?.kind === 'boss') state.objective.exitOpen = false;
+      return a;
+    },
+    killAll: () => actors.killAll(),
+    actors,
     mechanics: mech,
     interactions,
     push(vx, vy, ticks) {
-      pushPlayer(player, vx, vy, ticks);
+      pushes.push({ vx, vy, ticks });
     },
-    flipGravity: (inverted) => mech.flipGravity(inverted),
+    flipGravity(inverted) {
+      mech.flipGravity(inverted);
+      actors.inverted = inverted;
+    },
   };
 }

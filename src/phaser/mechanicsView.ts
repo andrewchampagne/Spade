@@ -1,7 +1,7 @@
 /**
  * Plain placeholder looks for the P2-T08 mechanics and interactables (the view only; it reads the sim): ropes,
  * gust streaks (sparse while telegraphing, dense while blowing), glowblooms (lit, blinking in their last second),
- * timed tile edits, and the interactables (pedestal, Fool's Fortune, fountain, chest, tablet) with an F key cap over
+ * and the interactables (pedestal, Fool's Fortune, fountain, chest, tablet) with an F key cap over
  * the focused one. Streams replace these by skin key (`BiomeDef.skins`: rope, gust, glowbloom) and BAZAAR's props;
  * everything is whole-pixel rects, no rotation or scaling (hard rule 3).
  */
@@ -9,7 +9,6 @@ import type Phaser from 'phaser';
 import type { LevelSim } from '../sim/level/sim.ts';
 import type { Interactable } from '../sim/level/interact.ts';
 import { ropeEnd } from '../sim/platformer/rope.ts';
-import { T } from '../sim/platformer/tilemap.ts';
 import { MECHANICS } from '../sim/tuning.ts';
 import type { TilePalette } from './placeholderArt.ts';
 
@@ -45,10 +44,8 @@ export class MechanicsView {
 
   update(frame: number): void {
     const { state } = this.sim;
-    // Interactables and edits: redrawn only when something about them changes.
-    const run = this.sim.state.interact.list.map((i) => `${i.used ? 1 : 0}${this.pedestalShown(i) ? 1 : 0}`).join('');
-    const edits = state.mechanics.edits.map((e) => `${e.x},${e.y}`).join(';');
-    const key = `${run}|${edits}`;
+    // Interactables: redrawn only when one changes.
+    const key = this.sim.state.interact.list.map((i) => `${i.used ? 1 : 0}${this.pedestalShown(i) ? 1 : 0}`).join('');
     if (key !== this.stillKey) {
       this.stillKey = key;
       this.drawStill();
@@ -125,17 +122,6 @@ export class MechanicsView {
   private drawStill(): void {
     const g = this.still;
     g.clear();
-    const map = this.sim.level.map;
-    for (const e of this.sim.state.mechanics.edits) {
-      const t = map.get(e.x, e.y);
-      const x = e.x * TS;
-      const y = e.y * TS;
-      if (t === T.Spike) {
-        g.fillStyle(0xff5468, 1);
-        for (let k = 0; k < 4; k++) g.fillRect(x + 1 + k * 4, y + 8, 2, 8).fillRect(x + 1 + k * 4 + 0, y + 6, 1, 2);
-      } else if (t === T.Solid || t === T.OneWay) g.fillStyle(STONE[2], 1).fillRect(x, y, TS, t === T.OneWay ? 3 : TS);
-      else if (t !== T.Empty) g.fillStyle(this.accent, 0.6).fillRect(x + 2, y + 2, TS - 4, TS - 4);
-    }
     for (const i of this.sim.state.interact.list) this.drawInteractable(g, i);
   }
 

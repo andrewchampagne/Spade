@@ -11,7 +11,15 @@ export interface LevelLook {
   readonly pal: TilePalette;
   readonly darkness: number;
   readonly ambient: string;
+  /** The registered biome (real sheets by key: tileset, `<…>-mech`, backdrops, skins); absent → placeholders. */
+  readonly def?: BiomeDef;
 }
+
+/**
+ * The mechanics + backwall sheet that goes with a biome's tileset: `<prefix>-tiles` → `<prefix>-mech`
+ * (`TilesetSpec.mech`, painted by `art:build`). The scene falls back to the placeholder when it isn't loaded.
+ */
+export const mechSheet = (def: BiomeDef): string => def.tileset.replace(/-tiles$/, '-mech');
 
 const r = (p: { ramps: Readonly<Record<string, readonly string[]>> }, name: string): readonly string[] => p.ramps[name] ?? ['#2c2a34'];
 
@@ -38,6 +46,7 @@ export function levelLook(biome: string, def: BiomeDef | undefined): LevelLook {
       pal: { back: ramps[0] ?? GRAYBOX.pal.back, rock: ramps[1] ?? GRAYBOX.pal.rock, accent: def.light.colors[0] ?? '#c9a352', hazard: '#ff5468', liquid: '#2f6fd0' },
       darkness: def.light.darkness,
       ambient: def.light.ambient ?? ramps[0]?.[0] ?? '#0d0a10',
+      def,
     };
   }
   return SUIT_LOOK[biome] ?? GRAYBOX;

@@ -88,7 +88,7 @@ describe('validator (ARCHITECTURE §5.4)', () => {
     grid[14] = '..m..P.z...';
     const r = check(def(grid, { test: true }));
     expect(r.errors).toEqual([]);
-    expect(r.warnings.join()).toMatch(/lantern-monk.*placeholder/);
+    expect(r.warnings.join()).not.toMatch(/lantern-monk/); // core registers the Monk since P2-T07
     expect(r.warnings.join()).toMatch(/zorp.*inert/);
   });
 

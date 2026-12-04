@@ -27,6 +27,10 @@ export interface SpadeDebugApi {
   freeze?(on: boolean): void;
   /** Drops a training dummy `dx` tiles (default 2) in front of Nil, standing at his feet (P2-T06). */
   dummy?(dx?: number): void;
+  /** Spawns an enemy or boss by id `dx` tiles (default 4) in front of Nil, at his feet; returns its uid (P2-T07). */
+  spawn?(id: string, dx?: number): number | null;
+  /** The God's Flip on Nil and every actor (P2-T08); `flip()` toggles. */
+  flip?(on?: boolean): void;
   /** Advance exactly n sim ticks (works while paused). */
   step(n: number): void;
   /** Scripted input (held actions) replacing the devices; null hands control back. Playwright drives play with it. */

@@ -1,0 +1,34 @@
+{
+ "frames": {
+  "layer": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 1920,
+    "h": 480
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 1920,
+    "h": 480
+   },
+   "sourceSize": {
+    "w": 1920,
+    "h": 480
+   }
+  }
+ },
+ "meta": {
+  "app": "spade art:build (kit)",
+  "image": "core-clubs-mid.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 1920,
+   "h": 480
+  },
+  "scale": "1"
+ }
+}

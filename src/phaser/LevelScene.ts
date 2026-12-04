@@ -5,17 +5,20 @@
  * per level.
  */
 import Phaser from 'phaser';
-import type { SimEvent } from '../schema/index.ts';
+import type { BiomeDef, SimEvent } from '../schema/index.ts';
 import { SUB } from '../sim/platformer/collide.ts';
 import { T } from '../sim/platformer/tilemap.ts';
 import type { LevelSim } from '../sim/level/sim.ts';
+import { ActorView } from './actorView.ts';
 import { CameraRig } from './camera.ts';
 import { DummyView } from './dummyView.ts';
 import { MechanicsView } from './mechanicsView.ts';
 import { NilView } from './nilView.ts';
 import { SlashView } from './slashView.ts';
 import { Fx, playVfx } from './vfx.ts';
-import { makeFrame, makeLightDisc, makeMechSheet, makeNilBox, makeSeal, makeTileset, MECH, type TilePalette } from './placeholderArt.ts';
+import { backwallFrame, makeFrame, makeLightDisc, makeMechSheet, makeNilBox, makeSeal, makeTileset, MECH, type TilePalette } from './placeholderArt.ts';
+import { BiomeView } from './biomeView.ts';
+import { mechSheet } from './levelLook.ts';
 
 const TS = 16;
 const VIEW_W = 640;
@@ -32,6 +35,8 @@ export interface LevelSceneData {
   /** Darkness layer: 0 = none; ambient colour it multiplies toward. */
   readonly darkness: number;
   readonly ambient: string;
+  /** The registered biome: its real sheets replace the placeholders by key (`levelLook.ts`, `biomeView.ts`). */
+  readonly def?: BiomeDef;
   readonly overview: boolean;
   readonly hitboxes: boolean;
   /** 0–1, the Shake setting. */
@@ -68,6 +73,8 @@ export class LevelScene extends Phaser.Scene {
   private fx!: Fx;
   private slash!: SlashView;
   private dummies!: DummyView;
+  private actors!: ActorView;
+  private tileVersion = 0;
   private mechanics!: MechanicsView;
   private seals: Phaser.GameObjects.Image[] = [];
   private exitGlow!: Phaser.GameObjects.Rectangle;
@@ -77,6 +84,7 @@ export class LevelScene extends Phaser.Scene {
   private lightKey = '';
   private fill = 0xffffff;
   private boxes?: Phaser.GameObjects.Graphics;
+  private biome?: BiomeView;
 
   constructor() {
     super('level');
@@ -91,12 +99,15 @@ export class LevelScene extends Phaser.Scene {
     const { w: W, h: H } = level;
     this.cameras.main.setBackgroundColor('#121a3a');
 
-    // Textures (cached by key across restarts).
-    const tilesKey = `ph-tiles-${data.biome}`;
-    const mechKey = `ph-mech-${data.biome}`;
+    // Textures (cached by key across restarts): the biome's atlases when loaded, else placeholders.
+    const def = data.def;
+    const realTiles = def && this.textures.exists(def.tileset) ? def.tileset : null;
+    const realMech = def && this.textures.exists(mechSheet(def)) ? mechSheet(def) : null;
+    const tilesKey = realTiles ?? `ph-tiles-${data.biome}`;
+    const mechKey = realMech ?? `ph-mech-${data.biome}`;
     const frameKey = `ph-frame-${W}x${H}`;
-    makeTileset(this, tilesKey, pal);
-    makeMechSheet(this, mechKey, pal);
+    if (!realTiles) makeTileset(this, tilesKey, pal);
+    if (!realMech) makeMechSheet(this, mechKey, pal);
     makeFrame(this, frameKey, W, H);
     makeNilBox(this, 'ph-nil');
     makeSeal(this, 'ph-seal');
@@ -109,10 +120,14 @@ export class LevelScene extends Phaser.Scene {
     const terrain = map.createBlankLayer('terrain', tiles)!.setDepth(40);
     this.mech = map.createBlankLayer('mech', mechTiles)!.setDepth(41);
     this.dynamicTiles = [];
+    // The backwall also goes under terrain edges and mechanics next to it, so jagged tile outlines show wall, not sky.
+    const walled = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < W && y < H && level.backwall[y * W + x] === 1;
     for (let y = 0; y < H; y++)
       for (let x = 0; x < W; x++) {
         const i = y * W + x;
-        if (level.backwall[i]) back.putTileAt(1 + ((x * 7 + y * 13) % 5 === 0 ? MECH.backwallAlt : MECH.backwall), x, y);
+        const t0 = level.map.get(x, y);
+        const under = t0 !== T.Empty && t0 !== T.Frame && (walled(x - 1, y) || walled(x + 1, y) || walled(x, y - 1) || walled(x, y + 1));
+        if (level.backwall[i] || under) back.putTileAt(1 + backwallFrame(x, y), x, y);
         const b = level.blob[i]!;
         if (b !== 255) terrain.putTileAt(1 + b, x, y);
         const t = level.map.get(x, y);
@@ -121,6 +136,7 @@ export class LevelScene extends Phaser.Scene {
         if (t === T.Crumble || t === T.Gate || t === T.Bridge || t === T.Breakable) this.dynamicTiles.push([x, y]);
       }
     this.add.image(0, 0, frameKey).setOrigin(0).setDepth(42);
+    this.biome = def ? new BiomeView(this, level, def) : undefined;
 
     // Seals and the exit.
     this.seals = level.seals.map((s) => this.add.image(s.x * TS + TS / 2, (s.y + 1) * TS, 'ph-seal', 'whole').setOrigin(0.5, 1).setDepth(50));
@@ -132,6 +148,8 @@ export class LevelScene extends Phaser.Scene {
     this.fx = new Fx(this);
     this.slash = new SlashView(this);
     this.dummies = new DummyView(this);
+    this.actors = new ActorView(this, this.fx);
+    this.tileVersion = 0;
     this.mechanics = new MechanicsView(this, sim, pal);
 
     // Light layer (90): screen-space, MULTIPLY.
@@ -223,7 +241,7 @@ export class LevelScene extends Phaser.Scene {
       else if (ev.kind === 'vfx') {
         playVfx(this.fx, ev.id, ev.x, ev.y, ev.dir ?? 1);
         if (ev.id === 'nil.respawn') snapCamera = true;
-      }
+      } else if (ev.kind === 'glint' || ev.kind === 'light' || ev.kind === 'lightsOut') this.actors.event(ev, sim.state.actors);
     }
 
     // Nil: interpolate, then snap.
@@ -231,10 +249,15 @@ export class LevelScene extends Phaser.Scene {
     this.nil.update(sim.state.nil, p, Math.round(pos.x), Math.round(pos.feet), dt);
     this.slash.update(sim.state.weapon, p, Math.round(pos.x), Math.round(pos.feet), sim.state.hitstop);
     this.dummies.update(sim.state.dummies);
+    this.actors.update(sim.state.actors, sim.state.projectiles, sim.state.hitstop > 0 ? 1 : this.alpha, dt);
     this.mechanics.update(this.frames);
     this.fx.update(dt);
 
-    // Tiles and seals that change.
+    // Tiles and seals that change (P2-T07: cells an actor changed with `setTile` join the refresh list).
+    if (sim.state.tileVersion !== this.tileVersion) {
+      this.tileVersion = sim.state.tileVersion;
+      for (const [x, y] of sim.state.tileEdits) if (!this.dynamicTiles.some(([a, b]) => a === x && b === y)) this.dynamicTiles.push([x, y]);
+    }
     for (const [x, y] of this.dynamicTiles) {
       const f = this.mechFrame(x, y, sim.level.map.get(x, y));
       const cur = this.mech.getTileAt(x, y)?.index ?? -1;
@@ -259,6 +282,7 @@ export class LevelScene extends Phaser.Scene {
         cam.setScroll(s.x, s.y);
       }
     }
+    this.biome?.update(this.frames, dt);
 
     // Light layer: darkness everywhere, Nil's dithered self-light around the mask.
     if (this.light) {
@@ -269,7 +293,9 @@ export class LevelScene extends Phaser.Scene {
       this.light.setScale(1 / z).setAlpha(this.intro === null ? 1 : easeOut3(Math.min(1, this.intro)));
       this.light.clear();
       this.light.fill(this.fill);
+      for (const l of this.biome?.pools(this.frames) ?? []) this.light.draw(l.key, Math.round(l.x - cam.scrollX - l.r), Math.round(l.y - cam.scrollY - l.r), 1, l.tint);
       this.light.draw(this.lightKey, lx, ly);
+      this.actors.drawLights(this.light, cam, (r) => makeLightDisc(this, r));
     }
 
     // Hitboxes.

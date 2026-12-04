@@ -9,7 +9,7 @@ import { RngStreams } from '../../src/core/rng.ts';
 import type { RunState, SimEvent } from '../../src/schema/index.ts';
 import { parseCard } from '../../src/sim/cards.ts';
 import { tierOf } from '../../src/sim/deck/deck.ts';
-import { buildLevel, FRAME } from '../../src/sim/level/build.ts';
+import { buildLevel } from '../../src/sim/level/build.ts';
 import { createLevelSim, type LevelSim } from '../../src/sim/level/sim.ts';
 import { validateLevel } from '../../src/sim/level/validate.ts';
 import { SUB } from '../../src/sim/platformer/collide.ts';
@@ -297,17 +297,31 @@ describe("the God's Flip (DESIGN_BIBLE §15.2)", () => {
     expect(feet(p)).toBe(20);
   });
 
+  it('inverted, Nil hangs from a one-way plank at its drawn (top) edge', () => {
+    const map = room(20);
+    for (let x = 8; x < 13; x++) map.set(x, 12, T.OneWay);
+    const env = { map, mods: BASE_MODS };
+    const p = createPlayer(10.5, 20);
+    settle(p, env, 10);
+    setGravity(p, env, true);
+    settle(p, env, 120);
+    expect(p.grounded).toBe(true);
+    expect(p.y / SUB).toBe(12);
+  });
+
   it('the level sim flips Nil and reports it for the actors', () => {
     const sim = showcase();
     sim.flipGravity(true);
     expect(sim.state.mechanics.gravity).toBe(-1);
     expect(sim.state.player.grav).toBe(-1);
+    expect(sim.actors.inverted).toBe(true);
     sim.flipGravity(false);
     expect(sim.state.player.grav).toBe(1);
+    expect(sim.actors.inverted).toBe(false);
   });
 });
 
-describe('light-bridges and timed tiles (DESIGN_BIBLE §12.2, ctx.setTile)', () => {
+describe('light-bridges (DESIGN_BIBLE §12.2)', () => {
   it('striking the glowbloom lights its bridge for 6 s, with a light event; it goes dark after', () => {
     const sim = showcase();
     const b = sim.state.mechanics.blooms[0]!;
@@ -324,18 +338,6 @@ describe('light-bridges and timed tiles (DESIGN_BIBLE §12.2, ctx.setTile)', () 
     expect(sim.level.map.oneWay(bx, by)).toBe(true);
     sim.mechanics.step(0, true);
     expect(sim.level.map.oneWay(bx, by)).toBe(false);
-  });
-
-  it('setTile changes a tile and restores it after its ticks', () => {
-    const sim = showcase();
-    const m = sim.level.map;
-    sim.mechanics.setTile(10, 20, '^', 30);
-    expect(m.get(10 + FRAME, 20 + FRAME)).toBe(T.Spike);
-    for (let t = 0; t < 29; t++) sim.mechanics.step(t, true);
-    expect(m.get(10 + FRAME, 20 + FRAME)).toBe(T.Spike);
-    sim.mechanics.step(0, true);
-    expect(m.get(10 + FRAME, 20 + FRAME)).toBe(T.Empty);
-    expect(sim.state.mechanics.edits.length).toBe(0);
   });
 });
 

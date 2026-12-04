@@ -1,7 +1,7 @@
 /**
  * The level's traversal mechanics (DESIGN_BIBLE §12, §15.2; ARCHITECTURE §4.3; P2-T08): glowblooms and their
- * light-bridges, gust zones, ropes, the biome's crumble timing, timed tile edits (`setTile`, the `ctx.setTile`
- * seam) and the God's gravity flip (`flipGravity`, the `ctx.flipGravity` seam). Vines, bounce pads, updrafts and
+ * light-bridges, gust zones (`windAt`, the `ctx.windAt` seam), ropes, the biome's crumble timing and the God's
+ * gravity flip (`flipGravity`, Nil's side of `ctx.flipGravity`; `ctx.setTile` is the actor runtime's). Vines, bounce pads, updrafts and
  * one-ways are tiles the controller reads directly. Streams skin these through `BiomeDef.skins`; they never
  * re-implement them. Pure: the view reads `state`, sound and light travel as events.
  */
@@ -10,9 +10,9 @@ import type { SimEvent } from '../../schema/index.ts';
 import { SUB } from '../platformer/collide.ts';
 import { GRAVITY, setGravity, type ControllerEnv, type MoveMods, type PlayerState } from '../platformer/controller.ts';
 import { createRope, settleRope, type RopeState } from '../platformer/rope.ts';
-import { T, type TileMap } from '../platformer/tilemap.ts';
+import type { TileMap } from '../platformer/tilemap.ts';
 import { MECHANICS, TICK_HZ } from '../tuning.ts';
-import { FRAME, GLYPH_TILE, type BuiltLevel } from './build.ts';
+import type { BuiltLevel } from './build.ts';
 import type { HitRegistry } from './hits.ts';
 
 const DT = 1 / TICK_HZ;
@@ -47,21 +47,10 @@ export interface GustState {
   t: number;
 }
 
-export interface TileEdit {
-  readonly x: number;
-  readonly y: number;
-  /** Ticks until it restores; −1 = for the rest of the level. */
-  ticks: number;
-  readonly was: T;
-  readonly wasState: number;
-}
-
 export interface MechanicsState {
   readonly ropes: RopeState[];
   readonly blooms: readonly BloomState[];
   readonly gusts: readonly GustState[];
-  /** Tiles changed by `setTile` that are still changed (the view redraws them). */
-  readonly edits: TileEdit[];
   /** 1 = down, −1 = inverted (Nil and every grounded actor; the actor runtime reads it). */
   gravity: 1 | -1;
 }
@@ -79,12 +68,10 @@ export interface Mechanics {
   readonly state: MechanicsState;
   /** The gust acceleration (tiles/s², signed x) at a full-grid point right now (`ctx.windAt`). */
   windAt(x: number, y: number): number;
-  /** One tick (after Nil's): bloom timers, gust phases, free ropes, timed tile edits. */
+  /** One tick (after Nil's): bloom timers, gust phases, free ropes. */
   step(tick: number, nilInPlay: boolean): void;
   /** Crumble respawn guard: is a body on this cell? */
   occupied(x: number, y: number): boolean;
-  /** `ctx.setTile`: interior tile → terrain glyph, restored after `ticks` (omit = for good). */
-  setTile(tx: number, ty: number, glyph: string, ticks?: number): void;
   /** `ctx.flipGravity` (the God's Flip, §15.2). */
   flipGravity(inverted: boolean): void;
 }
@@ -155,14 +142,8 @@ export function createMechanics(host: MechanicsHost): Mechanics {
     });
   }
 
-  const state: MechanicsState = { ropes, blooms, gusts, edits: [], gravity: 1 };
+  const state: MechanicsState = { ropes, blooms, gusts, gravity: 1 };
   const env: ControllerEnv = { map, mods: host.mods, ropes };
-
-  const restore = (e: TileEdit): void => {
-    map.set(e.x, e.y, e.was);
-    map.state[map.idx(e.x, e.y)] = e.wasState;
-    if (e.was === T.Spike) map.computeSpikeDirs();
-  };
 
   return {
     state,
@@ -189,33 +170,10 @@ export function createMechanics(host: MechanicsHost): Mechanics {
       }
       if (!nilInPlay) player.vine = -1;
       for (const r of ropes) settleRope(r, GRAVITY, DT);
-      for (let i = state.edits.length - 1; i >= 0; i--) {
-        const e = state.edits[i]!;
-        if (e.ticks > 0 && --e.ticks === 0) {
-          restore(e);
-          state.edits.splice(i, 1);
-        }
-      }
     },
     occupied(x, y) {
       const p = player;
       return p.x < (x + 1) * SUB && p.x + p.w > x * SUB && p.y < (y + 1) * SUB && p.y + p.h > y * SUB;
-    },
-    setTile(tx, ty, glyph, ticks) {
-      const x = tx + FRAME;
-      const y = ty + FRAME;
-      const t = GLYPH_TILE[glyph];
-      if (t === undefined || !map.inBounds(x, y) || map.get(x, y) === T.Frame) return;
-      const i = map.idx(x, y);
-      const prev = state.edits.findIndex((e) => e.x === x && e.y === y);
-      // A second edit on the same cell keeps the original to restore.
-      const was = prev >= 0 ? state.edits[prev]!.was : (map.tiles[i] as T);
-      const wasState = prev >= 0 ? state.edits[prev]!.wasState : map.state[i]!;
-      if (prev >= 0) state.edits.splice(prev, 1);
-      map.set(x, y, t);
-      map.state[i] = 0;
-      if (t === T.Spike || was === T.Spike) map.computeSpikeDirs();
-      state.edits.push({ x, y, ticks: ticks === undefined ? -1 : Math.max(1, Math.round(ticks)), was, wasState });
     },
     flipGravity(inverted) {
       const g: 1 | -1 = inverted ? -1 : 1;

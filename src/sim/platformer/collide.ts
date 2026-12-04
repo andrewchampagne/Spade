@@ -38,10 +38,13 @@ export function oneWayBelow(map: TileMap, x: number, y: number, w: number, h: nu
   return false;
 }
 
-/** A one-way surface directly over the body's head (head exactly on the tile's bottom): the floor when gravity is inverted. */
+/**
+ * A one-way surface at the body's head, the floor when gravity is inverted: the plank is drawn along the tile's top
+ * edge, so Nil hangs from that edge (head exactly on the top of a one-way tile), mirroring how he stands on it.
+ */
 export function oneWayAbove(map: TileMap, x: number, y: number, w: number): boolean {
   if (y % SUB !== 0) return false;
-  const ty = y / SUB - 1;
+  const ty = y / SUB;
   const x0 = Math.floor(x / SUB);
   const x1 = Math.floor((x + w - 1) / SUB);
   for (let tx = x0; tx <= x1; tx++) if (map.oneWay(tx, ty)) return true;

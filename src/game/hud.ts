@@ -87,6 +87,7 @@ let last: HudState | null = null;
  * Gains pop floaters by the counters: gold "+9" right of the purse, hearts "+5" right of the hearts.
  */
 export function syncHud(run: RunState | null, sim: LevelSim | null): void {
+  syncBossBar(run ? sim : null);
   if (!run) {
     if (store.hud.value) store.hud.value = null;
     last = null;
@@ -106,4 +107,16 @@ export function syncHud(run: RunState | null, sim: LevelSim | null): void {
 export function levelBanner(card: CardId, levelName: string, ms?: number): void {
   const c = parseCard(card);
   showBanner(levelName ? `${cardLabel(card)} · ${levelName}` : cardLabel(card), c.suit ? SUIT_BIOME[c.suit] : undefined, ms);
+}
+
+/** P2-T07: mirrors the live boss (`sim.state.boss`) into `store.bossBar` (the wide bar gets its phase notches). */
+function syncBossBar(sim: LevelSim | null): void {
+  const b = sim?.state.boss ?? null;
+  const cur = store.bossBar.value;
+  if (!b) {
+    if (cur) store.bossBar.value = null;
+    return;
+  }
+  if (cur && cur.hp === b.hp && cur.name === b.name && cur.max === b.max) return;
+  store.bossBar.value = { name: b.name, hp: b.hp, max: b.max, phases: b.bar === 'wide' ? b.notches : [] };
 }
