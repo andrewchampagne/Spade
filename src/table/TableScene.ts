@@ -371,7 +371,7 @@ export class TableScene {
     let a = top.length;
     let b = bottom.length;
     const n = r.order.length;
-    audio.play('table.riffle');
+    audio.play('table.riffle.burst');
     result.drops.forEach((d, k) => {
       const id = d === 'T' ? top[--a]! : bottom[--b]!;
       const i = this.indexOf(id);

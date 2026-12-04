@@ -13,10 +13,12 @@ import type { RngStreams } from '../core/rng.ts';
 import { GRID_H, GRID_W } from '../core/scaler.ts';
 import type { CardId, RunState } from '../schema/index.ts';
 import { insertRules, isHolo, previewRiffleCut, shuffle } from '../sim/deck/deck.ts';
+import { registry } from '../content/packs.ts';
+import { cardLabel, cardName } from '../sim/cards.ts';
 import { drawNext } from '../sim/run.ts';
-import { FLOW } from '../sim/tuning.ts';
+import { FLOW, TICK_HZ } from '../sim/tuning.ts';
 import type { TableView } from '../table/index.ts';
-import { actions, store, type FlowState, type PromptState } from '../ui/store.ts';
+import { actions, showBanner, store, type FlowState, type PromptState } from '../ui/store.ts';
 import type { Flow } from './flow.ts';
 
 export type TableAction = 'riffle' | 'wash' | 'gather' | 'draw';
@@ -72,6 +74,19 @@ export interface TableFlow {
   revealed(): Promise<{ id: CardId; holo: boolean }>;
   /** The last revealed card, or null. */
   readonly current: CardId | null;
+}
+
+/** "IV ♣ · The Ambush"; a graybox shows the card's name ("IV ♣ · Four of Clubs"); RULES and Jokers their label. */
+export function revealTitle(id: CardId): string {
+  const label = cardLabel(id);
+  let name = cardName(id);
+  try {
+    const def = registry.level(id);
+    if (!def.test) name = def.name;
+  } catch {
+    // An unregistered id: the card's name.
+  }
+  return name && name !== label ? `${label} · ${name}` : label;
 }
 
 export function wireTableFlow(d: TableFlowDeps): TableFlow {
@@ -144,6 +159,8 @@ export function wireTableFlow(d: TableFlowDeps): TableFlow {
       audio.play('run.start');
     }
   });
+  // The revealed card's title (DESIGN_BIBLE §4.2 "banner", §17.2 "IV ♣ · The Ambush").
+  scene.events.on('revealed', ({ id }) => showBanner(revealTitle(id), undefined, (FLOW.banner / TICK_HZ) * 1000));
   scene.events.on('revealed', (r) => {
     current = r.id;
     const w = waiters;
