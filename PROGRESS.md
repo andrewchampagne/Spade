@@ -1,0 +1,84 @@
+# SPADE v2: progress
+
+The living status of the build. **Start every session at the Handoff block.**
+- In Phase 3, each stream keeps its own `progress/P3-<STREAM>.md` and does not edit this file. Phase 4 folds those files back in here.
+- The protocol (the user's rule, verbatim) is in `CLAUDE.md`. Short version: after every task, the checks pass, then tick, rewrite the Handoff, commit. The Handoff stays current even mid-phase.
+
+## Handoff (rewrite after every completed task)
+
+| Field | Value |
+|---|---|
+| **Current phase / part** | **Phase 1, not started.** The planning conversation (Phase 0, 2026-12-03) wrote the handoff package and nothing else. |
+| **Last completed task** | Phase 0: the handoff package. `CLAUDE.md` (bootstrap), this file, `docs/MASTER_PLAN.md` (approved by the user), `docs/phases/PHASE_1.md`, `docs/KICKOFFS.md`, `docs/reference/` (ORIGINAL_PROMPT, SHUFFLE_SCENE, DEMO_FACTS, V1_LESSONS, v1/ORIGINAL_PROMPT_V1), `data/boons.csv` (byte-identical to v1's), `assets/source/bedrock/README.md`. |
+| **Next task** | **P1-T01 · Repo, references, bedrock inventory, two questions** (`docs/phases/PHASE_1.md` §3). |
+| **In-flight state** | None. **Not a git repo yet:** P1-T01 runs `git init -b main`. `assets/source/bedrock/` may still hold only its README; the user said they will add the bedrock io graphics. |
+| **How to verify** | Nothing to run yet. After P1-T02: `npm run typecheck`, `npm run lint`, `npm test`, `npm run dev` (port 5190). |
+| **Gotchas** | (1) v1 (`D:\ProductionLevelProducts\Spade`) and the demo (`C:\dev\Spade`) are **read-only**. (2) The demo's dev server may hold port 5173: don't stop it. (3) v1's bible is 152 KB: Grep it and read sections, never the whole file. (4) In Bash, never put Markdown backticks inside double quotes: write long scripts to a file first. |
+| **Open questions for the user** | Asked in P1-T01: (a) rename "Boon of Yasuo" to "Boon of Fūjin"? (b) confirm the 4-card Void hand. Asked in P1-T10: sign-off on the spec summary and the palette sheet. |
+
+## Phases
+
+| Phase | State | Brief | Progress |
+|---|---|---|---|
+| P0: planning handoff | Done (2026-12-03) | (the planning conversation) | — |
+| P1: planning and architecture | Not started | `docs/phases/PHASE_1.md` | This file |
+| P2: core vertical slice | Not started | `docs/phases/PHASE_2.md` (Phase 1 writes it) | This file |
+| P3: 8 parallel streams (CLUBS, SPADES, DIAMONDS, HEARTS, COURT, VOID, BAZAAR, UIAUDIO) | Not started; begins after P2's playtest gate and the `slice` tag | `docs/phases/PHASE_3_<STREAM>.md` (Phase 1 writes them) | `progress/P3-<STREAM>.md` (Phase 2 creates them) |
+| P4: integration and polish | Not started | `docs/phases/PHASE_4.md` (Phase 1 writes it) | This file |
+
+## Task checklists
+
+### Phase 1 (details and done-checks: `docs/phases/PHASE_1.md` §3)
+- [ ] **P1-T01:** repo, references, bedrock inventory (`docs/ART_SOURCES.md`), the two questions
+- [ ] **P1-T02:** scaffold (exact pins, scripts, configs, purity lint, folder tree) and `src/schema/*.ts`
+- [ ] **P1-T03:** `DESIGN_BIBLE.md` (60 KB or less, Appendix A traceability)
+- [ ] **P1-T04:** `ARCHITECTURE.md` (35 KB or less, porting map, gotchas)
+- [ ] **P1-T05:** 6 project skills and `.claude/launch.json`
+- [ ] **P1-T06:** `docs/phases/PHASE_2.md`
+- [ ] **P1-T07:** the eight `docs/phases/PHASE_3_<STREAM>.md`
+- [ ] **P1-T08:** `docs/phases/PHASE_4.md`
+- [ ] **P1-T09:** final `CLAUDE.md`, this file, `docs/KICKOFFS.md`, the palette sheet
+- [ ] **P1-T10:** cold reads, fixes, the user's sign-off; Handoff → P2-T01
+
+### Phase 2
+Phase 1 writes this checklist; the starting list is in `docs/MASTER_PLAN.md`, P2-T01 … P2-T17.
+
+### Phase 4
+Phase 1 writes this checklist; the starting list is in `docs/MASTER_PLAN.md`, P4-T01 … P4-T11.
+
+## Known bugs
+
+None yet.
+
+| # | Found | Bug | Where | State |
+|---|---|---|---|---|
+
+## Decisions and deviations
+
+| Date | Decision | Where |
+|---|---|---|
+| 2026-12-03 | v2 replaces v1. **Simple and sleek**; v1 and the demo are read-only references | `docs/MASTER_PLAN.md`, `docs/reference/V1_LESSONS.md` |
+| 2026-12-03 | Stack: TS + Vite; three.js + Rapier (table, ported from the demo); **Phaser 3.90.0 as the level view**; our own pure-TS 120 Hz sim (the demo's controller, ported); Preact UI; Web Audio; Tauri in Phase 4 | MASTER_PLAN §1 |
+| 2026-12-03 | Look: 16-bit art discipline with 32-bit-era presentation, on **one 640×360 grid**, integer-scaled (exact at 720p, 1080p, 1440p and 4K) | MASTER_PLAN §2 |
+| 2026-12-03 | Level sizes: rank 2 is the smallest card (15×21 tiles), rank 11 (the Jack; Queens and Kings too) is the full card (50×70); `k = 3 + 7(r−2)/9`, size `5k × 7k`. Courts are dealt sideways and play at 70×50. The user asked for "2 smallest, 11 full" | MASTER_PLAN §3 |
+| 2026-12-03 | Controls: F interacts, 1 drinks the Invincibility potion (v1's mapping), W/S aims up and down attacks; Q/E/R, Space and Shift as the user asked | MASTER_PLAN §9 |
+| 2026-12-03 | Cold read of the Phase 0 package by a fresh agent: 15 findings, all fixed (port-list gaps, dev-tool pins, court size wording, Phase 3 seams and UIAUDIO ownership, the purity-lint convention, CardIds, controls, stale DEMO_FACTS notes) | `docs/MASTER_PLAN.md`, `docs/phases/PHASE_1.md` |
+| 2026-12-03 | Every number card: break N pip seals (N = rank) to open the exit at the bottom-right corner index. Nil drops in at the top-left index | MASTER_PLAN §3, §5 |
+| 2026-12-03 | Void hand = **4 cards**: Bishop, Cultist, Horror (hidden random order), then the God of Spades. From the user's answer "just 3 void bosses"; P1-T01 confirms | MASTER_PLAN §8 |
+| 2026-12-03 | Phase 3 = **8 streams**: CLUBS, SPADES, DIAMONDS, HEARTS, COURT, VOID, BAZAAR, UIAUDIO (the user's choice) | MASTER_PLAN, Phase 3 |
+| 2026-12-03 | Graphics: the user will add bedrock io's files to `assets/source/bedrock/`; they are remapped and edited, never shipped unaltered, with provenance in `docs/ART_SOURCES.md` | MASTER_PLAN, art pipeline |
+| 2026-12-03 | Save: in memory, as the user said; localStorage behind `?save=local` | MASTER_PLAN, decisions |
+| 2026-12-03 | Four weapons in total: the Edge (♠, the starting weapon), Lantern Maul (♣), Glasswing Darts (♦), Ardent Rapier (♥). A holo card's Prism Reel always lands on one of the other three | MASTER_PLAN §9 |
+| 2026-12-03 | The four core files live at the **repo root**, as the user named them in v1: `CLAUDE.md`, `PROGRESS.md`, `DESIGN_BIBLE.md`, `ARCHITECTURE.md` | MASTER_PLAN, Phase 0 |
+| 2026-12-03 | Once a number is in code, the code is its source of truth; tuning changes are logged here, not re-edited into the bible | MASTER_PLAN, "Numbers" |
+
+## Phase 3 stream requests (Phase 4 copies them here when it merges each stream)
+
+| # | Stream | Need | Priority | Applied in | State |
+|---|---|---|---|---|---|
+
+## Session log
+
+| # | Date | Phase / part | Summary |
+|---|---|---|---|
+| 0 | 2026-12-03 | P0 planning | Studied v1 (spec bloat, no playable level after 6 sessions), the demo's shuffle scene, and the boons CSV. "bedrock io" was not found on disk or the web; the user will supply it. The user answered 3 questions (bedrock, Void hand, 8 streams). Wrote the master plan (approved) and the handoff package. Next: P1-T01. |
