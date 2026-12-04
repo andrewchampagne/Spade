@@ -10,6 +10,7 @@ import { CORE_SONGS } from './songs.ts';
 import { CORE_WEAPONS } from './weapons.ts';
 import { LANTERN_MONK } from './lanternMonk.ts';
 import { TEST_BOSS_DEF } from './testBoss.ts';
+import SHOWCASE from './levels/JKL99.ts';
 
 /** Neutral ramps for graybox levels (the card's suit tints them in the view). */
 export const GRAYBOX_BIOME: BiomeDef = {
@@ -32,6 +33,8 @@ const core: ContentPack = {
   // P2-T07: the reference enemy (CLUBS may override the id) and the boss fallback.
   enemies: [LANTERN_MONK as EnemyDef<never>],
   bosses: [TEST_BOSS_DEF as BossDef<never>],
+  // P2-T08: the mechanics showcase at `?card=JKL99` (a Joker number no run reaches).
+  levels: [SHOWCASE],
 };
 
 export default core;

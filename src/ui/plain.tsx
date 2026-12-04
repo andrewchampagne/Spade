@@ -9,7 +9,7 @@ import { cardName } from '../sim/cards.ts';
 import { badgeUrl } from './icons.ts';
 import { CardButton, CardTitle, Icon, KeyCap, Panel, Prompt, Slider, SuitText, Toggle, useMenuNav } from './kit.tsx';
 import type {
-  FortuneData, OverlayId, OverlayProps, PrismReelData, ShopTooltipData, StatusData, SummaryData, TitleCardData,
+  FortuneData, OverlayId, OverlayProps, PrismReelData, ShopTooltipData, StatusData, SummaryData, TabletData, TitleCardData,
 } from './registry.ts';
 import { Hud } from './hud.tsx';
 import { actions, store } from './store.ts';
@@ -347,6 +347,26 @@ function Credits(props: OverlayProps) {
   );
 }
 
+// ── Tablet (P2-T08) ─────────────────────────────────────────────────────────────────────────────────────────
+
+function Tablet(props: OverlayProps<TabletData>) {
+  useMenuNav(1, () => props.close());
+  const d = props.data;
+  if (!d) return null;
+  return (
+    <div class="screen dim">
+      <Panel class="tablet-panel">
+        {d.title ? <div class="screen-title f-title2">{d.title}</div> : null}
+        {d.title ? <div class="screen-rule" /> : null}
+        <div class="f-body tablet-text">{d.text}</div>
+        <div class="screen-foot">
+          <Prompt k="F" label="Close" />
+        </div>
+      </Panel>
+    </div>
+  );
+}
+
 // ── BAZAAR's plain overlays ────────────────────────────────────────────────────────────────────────────────
 
 function ShopTooltip(props: OverlayProps<ShopTooltipData>) {
@@ -436,6 +456,7 @@ export const PLAIN: Readonly<Record<OverlayId, (p: OverlayProps<never>) => unkno
   'rules-face': RulesFace,
   status: Status,
   credits: Credits,
+  tablet: Tablet,
   'shop.tooltip': ShopTooltip,
   fortune: Fortune,
   'prism-reel': PrismReel,

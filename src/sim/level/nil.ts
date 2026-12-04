@@ -16,6 +16,7 @@ import { DT, knockback, NO_INPUT, stepPlayer, touchesHazard, type ControllerEnv,
 import { T, type TileMap } from '../platformer/tilemap.ts';
 import { FEEL, NIL, NIL_ATTACK_FRAMES, NIL_CLIPS, NIL_RUN_CYCLE_TILES } from '../tuning.ts';
 import { createWeapon, type WeaponRuntime } from './combat.ts';
+import type { RopeState } from '../platformer/rope.ts';
 import type { HitRegistry } from './hits.ts';
 
 export type NilPhase = 'dropin' | 'play' | 'respawn' | 'dead';
@@ -70,6 +71,9 @@ export interface NilHost {
   snapPrev(): void;
   /** Hearts gone and no Death Defiance: the death has played out. */
   died(): void;
+  /** P2-T08 mechanics for the controller: the level's ropes and its gust field. */
+  readonly ropes?: RopeState[];
+  windAt?(x: number, y: number): number;
 }
 
 export interface Nil {
@@ -147,10 +151,20 @@ export function createNil(host: NilHost): Nil {
       case 'bounce':
         cue('level.bounce');
         break;
+      case 'vine':
+        cue('level.vine');
+        break;
+      case 'rope':
+        cue('level.rope');
+        break;
     }
   };
   const weapon = createWeapon({ map, player: p, mods, run, hits: host.hits, rng: host.rng, def: host.weapon, tick: host.tick, event: host.event });
-  const env: ControllerEnv = { map, mods, emit: onMove, pogoProbe: () => weapon.pogoProbe() };
+  const env: ControllerEnv = {
+    map, mods, emit: onMove, pogoProbe: () => weapon.pogoProbe(),
+    ...(host.ropes ? { ropes: host.ropes } : {}),
+    ...(host.windAt ? { windAt: host.windAt } : {}),
+  };
 
   const isInvulnerable = (): boolean => s.god || s.invuln > 0 || p.iframes > 0 || s.phase !== 'play';
 
@@ -226,6 +240,8 @@ export function createNil(host: NilHost): Nil {
       const clip: NilClip = sw.kind === 'side' ? (`side${(sw.index % 3) + 1}` as NilClip) : sw.kind;
       return [clip, frame];
     }
+    // P2-T08: hanging on a vine or rope holds the reach-up apex frame until a climb clip is drawn.
+    if (p.vine >= 0 || p.rope >= 0) return ['apex', 0];
     if (s.pose) return [s.pose.clip, Math.min(NIL_CLIPS[s.pose.clip].frames - 1, Math.floor((s.pose.tick * NIL_CLIPS[s.pose.clip].frames) / s.pose.len))];
     if (!p.grounded) {
       if (s.airJumpTick < NIL.airJumpTicks) return ['airjump', Math.floor(s.airJumpTick / NIL_CLIPS.airjump.ticks)];

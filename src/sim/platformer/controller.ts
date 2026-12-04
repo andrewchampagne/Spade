@@ -2,9 +2,14 @@
  * Nil's controller (ported from the demo; DESIGN_BIBLE §3.1, the `platformer-feel` skill). Feel constants and
  * core logic unchanged; they live in `FEEL` (src/sim/tuning.ts). The same code runs in the game and in the
  * headless validator, so a feel change can change every level's reachability. Pure.
+ *
+ * Extended in P2-T08 (constants unchanged, extended; numbers in `MECHANICS`): vines (`|`, §12.4), ropes
+ * (`env.ropes`, `rope.ts`), gusts (`env.windAt`, §12.5) and pushes (`pushPlayer`, the `ctx.push` seam), and the
+ * God's gravity flip (`p.grav`, §15.2: every vertical rule mirrors). Bounce, updraft and crumble were the demo's.
  */
-import { FEEL, TICK_HZ } from '../tuning.ts';
+import { FEEL, MECHANICS, TICK_HZ } from '../tuning.ts';
 import { moveX, moveY, onGround, overlapsSolid, SUB, type Body } from './collide.ts';
+import { catchRope, ropeEnd, ropeEndVelocity, swingRope, type RopeState } from './rope.ts';
 import { T, type TileMap } from './tilemap.ts';
 
 export { FEEL };
@@ -76,6 +81,20 @@ export interface PlayerState extends Body {
   /** ticks since leaving the ground (for landing events / anim) */
   airTicks: number;
   dead: boolean;
+  /** Gravity: 1 down, −1 inverted (the God's Flip, DESIGN_BIBLE §15.2); every vertical rule mirrors. */
+  grav: 1 | -1;
+  /** Climbing a vine: its column (full-grid tile), else −1. */
+  vine: number;
+  /** Holding a rope: its index in `env.ropes`, else −1. */
+  rope: number;
+  /** Ticks before a vine or rope can be grabbed again. */
+  grabLock: number;
+  /** A gust's push (tiles/s, signed x), on top of `vx`: ramps while it blows, decays after (§12.5). */
+  windVx: number;
+  /** `ctx.push`: an extra velocity (tiles/s) for `pushTicks` ticks; Nil keeps control. */
+  pushVx: number;
+  pushVy: number;
+  pushTicks: number;
 }
 
 export function createPlayer(xTiles: number, yTiles: number): PlayerState {
@@ -110,6 +129,14 @@ export function createPlayer(xTiles: number, yTiles: number): PlayerState {
     dropThrough: 0,
     airTicks: 0,
     dead: false,
+    grav: 1,
+    vine: -1,
+    rope: -1,
+    grabLock: 0,
+    windVx: 0,
+    pushVx: 0,
+    pushVy: 0,
+    pushTicks: 0,
   };
 }
 
@@ -120,6 +147,10 @@ export interface ControllerEnv {
   /** Called while a down-slash is active; return true if something pogo-able was struck. */
   pogoProbe?(x0: number, y0: number, x1: number, y1: number): boolean;
   emit?(ev: string): void;
+  /** Ropes Nil can grab (the level sim's; the validator models ropes as vines instead). */
+  ropes?: RopeState[];
+  /** The gust acceleration (tiles/s², signed x) at a point right now; 0 = calm (§12.5). */
+  windAt?(x: number, y: number): number;
 }
 
 export function slashBox(p: PlayerState, out: [number, number, number, number] = [0, 0, 0, 0]): [number, number, number, number] {
@@ -210,11 +241,15 @@ export function stepPlayer(p: PlayerState, inp: PlayerInput, env: ControllerEnv)
   if (p.attackCooldown > 0) p.attackCooldown--;
   if (p.attackActive > 0) p.attackActive--;
   if (p.dropThrough > 0) p.dropThrough--;
+  if (p.grabLock > 0) p.grabLock--;
+  if (p.pushTicks > 0 && --p.pushTicks === 0) p.pushVx = p.pushVy = 0;
   if (inp.jumpPressed) p.buffer = FEEL.bufferTicks;
   else if (p.buffer > 0) p.buffer--;
 
   const control = p.knock === 0;
   const mx = control ? (inp.right ? 1 : 0) - (inp.left ? 1 : 0) : 0;
+  const g = p.grav;
+  if (!control && (p.vine >= 0 || p.rope >= 0)) letGo(p, env);
 
   // ---- attack
   if (control && inp.attackPressed && p.attackCooldown === 0 && p.dashTicks === 0) {
@@ -238,6 +273,10 @@ export function stepPlayer(p: PlayerState, inp: PlayerInput, env: ControllerEnv)
     emit?.('dash');
   }
 
+  // ---- vines and ropes (P2-T08): while attached, they own the movement this tick
+  if (p.dashTicks > 0 && (p.vine >= 0 || p.rope >= 0)) letGo(p, env);
+  if ((p.vine >= 0 || p.rope >= 0) && stepAttached(p, inp, env, mx)) return;
+
   if (p.dashTicks > 0) {
     p.dashTicks--;
     p.vx = p.dashDir * DASH_V;
@@ -260,7 +299,7 @@ export function stepPlayer(p: PlayerState, inp: PlayerInput, env: ControllerEnv)
         p.dropThrough = FEEL.dropThroughTicks;
         p.buffer = 0;
       } else {
-        p.vy = -JUMP_V;
+        p.vy = -g * JUMP_V;
         p.jumping = true;
         p.grounded = false;
         p.coyote = 0;
@@ -268,39 +307,44 @@ export function stepPlayer(p: PlayerState, inp: PlayerInput, env: ControllerEnv)
         emit?.('jump');
       }
     } else if (control && inp.jumpPressed && !canGroundJump && p.airJumps > 0) {
-      p.vy = -JUMP_V * Math.sqrt(mods.airJumpHeight);
+      p.vy = -g * JUMP_V * Math.sqrt(mods.airJumpHeight);
       p.jumping = true;
       p.airJumps--;
       p.buffer = 0;
       emit?.('airJump');
     }
-    if (p.jumping && !inp.jumpHeld && p.vy < 0) {
+    if (p.jumping && !inp.jumpHeld && g * p.vy < 0) {
       p.vy *= FEEL.jumpCut;
       p.jumping = false;
     }
-    if (p.vy >= 0) p.jumping = false;
+    if (g * p.vy >= 0) p.jumping = false;
 
-    // ---- gravity (fall ×1.6, apex hang ×0.5 while held)
-    let g = GRAVITY;
-    if (p.vy > 0) g *= FEEL.fallMult;
-    if (Math.abs(p.vy) < FEEL.apexThreshold && inp.jumpHeld && !p.grounded) g *= FEEL.apexMult;
-    p.vy = Math.min(FEEL.maxFall, p.vy + g * dt);
+    // ---- gravity (fall ×1.6, apex hang ×0.5 while held), along `g`
+    let gr = GRAVITY;
+    if (g * p.vy > 0) gr *= FEEL.fallMult;
+    if (Math.abs(p.vy) < FEEL.apexThreshold && inp.jumpHeld && !p.grounded) gr *= FEEL.apexMult;
+    p.vy = g * Math.min(FEEL.maxFall, g * p.vy + gr * dt);
     if (overlapsTile(map, p, T.Updraft)) p.vy = Math.max(-FEEL.updraftMax, p.vy - FEEL.updraftAccel * dt);
   }
 
+  // ---- gusts (§12.5): a push on top of vx that ramps while the zone blows and decays after
+  const wind = env.windAt ? env.windAt((p.x + p.w / 2) / SUB, (p.y + p.h / 2) / SUB) : 0;
+  if (wind !== 0) p.windVx = Math.max(-MECHANICS.gustMax, Math.min(MECHANICS.gustMax, p.windVx + wind * dt));
+  else if (p.windVx !== 0) p.windVx = approach(p.windVx, 0, MECHANICS.gustDecay * dt);
+
   // ---- integrate (sub-units)
   const cc = Math.round(FEEL.cornerCorrection * SUB);
-  if (moveX(map, p, p.vx * dt * SUB)) p.vx = 0;
+  if (moveX(map, p, (p.vx + p.windVx + p.pushVx) * dt * SUB)) p.vx = p.windVx = 0;
   const wasGrounded = p.grounded;
-  const hitY = moveY(map, p, p.vy * dt * SUB, p.dropThrough > 0, p.vy < 0 ? cc : 0, mx);
+  const hitY = moveY(map, p, (p.vy + p.pushVy) * dt * SUB, p.dropThrough > 0, g * p.vy < 0 ? cc : 0, mx, g);
   if (hitY) {
-    if (p.vy < 0) {
+    if (g * p.vy < 0) {
       p.vy = 0;
       p.jumping = false;
     } else p.vy = 0;
   }
-  p.grounded = p.vy >= 0 && onGround(map, p, p.dropThrough > 0);
-  if (p.grounded && p.vy > 0) {
+  p.grounded = g * p.vy >= 0 && onGround(map, p, p.dropThrough > 0, g);
+  if (p.grounded && g * p.vy > 0) {
     p.vy = 0;
     p.remY = 0;
   }
@@ -312,8 +356,8 @@ export function stepPlayer(p: PlayerState, inp: PlayerInput, env: ControllerEnv)
     p.dashCharges = mods.dash ? 1 : 0;
     if (!wasGrounded && p.airTicks > FEEL.landAirTicks) emit?.('land');
     p.airTicks = 0;
-    // surface under the feet
-    const ty = Math.floor((p.y + p.h) / SUB);
+    // surface under the feet (over the head when gravity is inverted)
+    const ty = g > 0 ? Math.floor((p.y + p.h) / SUB) : Math.floor(p.y / SUB) - 1;
     const x0 = Math.floor(p.x / SUB);
     const x1 = Math.floor((p.x + p.w - 1) / SUB);
     let bounce = false;
@@ -323,7 +367,7 @@ export function stepPlayer(p: PlayerState, inp: PlayerInput, env: ControllerEnv)
       else if (t === T.Bounce) bounce = true;
     }
     if (bounce) {
-      p.vy = -FEEL.bounceVy;
+      p.vy = -g * FEEL.bounceVy;
       p.grounded = false;
       p.jumping = false;
       p.coyote = 0;
@@ -333,10 +377,11 @@ export function stepPlayer(p: PlayerState, inp: PlayerInput, env: ControllerEnv)
     if (p.coyote > 0 && !p.jumping) p.coyote--;
     else if (p.jumping) p.coyote = 0;
     p.airTicks++;
+    tryGrab(p, inp, env);
   }
 
   // ---- pogo: a down-slash that strikes something pogo-able bounces Nil and refreshes air moves
-  if (p.attackActive > 0 && p.attackDir === 'down' && !p.pogoed && !p.grounded) {
+  if (p.attackActive > 0 && p.attackDir === 'down' && !p.pogoed && !p.grounded && g > 0 && p.vine < 0 && p.rope < 0) {
     const box = slashBox(p, _box);
     const struck = (env.pogoProbe?.(box[0], box[1], box[2], box[3]) ?? false) || slashTouchesSpike(map, box);
     if (struck) {
@@ -350,8 +395,185 @@ export function stepPlayer(p: PlayerState, inp: PlayerInput, env: ControllerEnv)
   }
 }
 
-function standingOnOneWayOnly(map: TileMap, p: Body): boolean {
-  return !overlapsSolid(map, p.x, p.y + 1, p.w, p.h);
+function standingOnOneWayOnly(map: TileMap, p: PlayerState): boolean {
+  return !overlapsSolid(map, p.x, p.y + p.grav, p.w, p.h);
+}
+
+// ---- vines and ropes (DESIGN_BIBLE §12.4, P2-T08)
+
+/** The vine column under Nil's centre, or −1. */
+function vineAt(map: TileMap, p: Body): number {
+  const tx = Math.floor((p.x + p.w / 2) / SUB);
+  const ty = Math.floor((p.y + p.h / 2) / SUB);
+  return map.get(tx, ty) === T.Vine ? tx : -1;
+}
+
+function attachCommon(p: PlayerState, mods: MoveMods): void {
+  p.vx = p.vy = 0;
+  p.remX = p.remY = 0;
+  p.windVx = 0;
+  p.jumping = false;
+  p.grounded = false;
+  p.coyote = 0;
+  p.buffer = 0;
+  // Forgiving (§1.2 rule 1): catching a vine or rope refreshes the air moves, like a pogo.
+  p.airJumps = mods.airJumps;
+  p.dashCharges = mods.dash ? 1 : 0;
+}
+
+/** Airborne, not holding S, not just let go: catch a vine under the centre, else a rope's end. */
+function tryGrab(p: PlayerState, inp: PlayerInput, env: ControllerEnv): void {
+  if (p.grounded || inp.down || p.grabLock > 0 || p.dashTicks > 0 || p.knock > 0 || p.dead || p.grav < 0) return;
+  const col = vineAt(env.map, p);
+  if (col >= 0) {
+    const x = Math.round((col + 0.5) * SUB - p.w / 2);
+    if (!overlapsSolid(env.map, x, p.y, p.w, p.h)) {
+      p.x = x;
+      p.vine = col;
+      attachCommon(p, env.mods);
+      env.emit?.('vine');
+      return;
+    }
+  }
+  const ropes = env.ropes;
+  if (!ropes) return;
+  const bx0 = p.x / SUB;
+  const by0 = p.y / SUB;
+  const bx1 = (p.x + p.w) / SUB;
+  const by1 = (p.y + p.h) / SUB;
+  const hw = MECHANICS.ropeGrabW / 2;
+  const hh = MECHANICS.ropeGrabH / 2;
+  for (let i = 0; i < ropes.length; i++) {
+    const r = ropes[i]!;
+    if (r.held) continue;
+    const [ex, ey] = ropeEnd(r);
+    if (bx0 < ex + hw && bx1 > ex - hw && by0 < ey + hh && by1 > ey - hh) {
+      const vx = p.vx + p.windVx;
+      const vy = p.vy;
+      if (!placeOnRope(p, r, env.map)) continue;
+      p.rope = i;
+      attachCommon(p, env.mods);
+      catchRope(r, vx, vy, GRAVITY);
+      env.emit?.('rope');
+      return;
+    }
+  }
+}
+
+/** Hangs Nil's hands on the rope's end; false (and he stays put) if that spot is inside terrain. */
+function placeOnRope(p: PlayerState, r: RopeState, map: TileMap): boolean {
+  const [ex, ey] = ropeEnd(r);
+  const x = Math.round(ex * SUB - p.w / 2);
+  const y = Math.round((ey - MECHANICS.ropeHands) * SUB);
+  if (overlapsSolid(map, x, y, p.w, p.h)) return false;
+  p.x = x;
+  p.y = y;
+  return true;
+}
+
+/** Leaves the vine or rope (keeps the current velocity). */
+function letGo(p: PlayerState, env: ControllerEnv): void {
+  if (p.rope >= 0) {
+    const r = env.ropes?.[p.rope];
+    if (r) r.held = false;
+  }
+  p.vine = p.rope = -1;
+  p.grabLock = MECHANICS.regrabTicks;
+}
+
+/** One attached tick (climb or swing). Returns true while still attached (movement is done for the tick). */
+function stepAttached(p: PlayerState, inp: PlayerInput, env: ControllerEnv, mx: number): boolean {
+  const { map } = env;
+  if (p.vine >= 0) {
+    if (inp.jumpPressed) {
+      letGo(p, env);
+      p.buffer = 0;
+      if (inp.down) {
+        p.vx = p.vy = 0; // S + Space lets go
+      } else {
+        // §12.4: a full jump + 6 tiles/s sideways (toward the input, else the facing).
+        const dir = mx !== 0 ? mx : p.facing;
+        p.vx = dir * MECHANICS.vineJumpVx;
+        p.vy = -JUMP_V;
+        p.jumping = true;
+        env.emit?.('jump');
+      }
+      return false;
+    }
+    const dy = (inp.down ? 1 : 0) - (inp.up ? 1 : 0);
+    p.vx = 0;
+    p.vy = dy * MECHANICS.climbSpeed;
+    if (dy !== 0) {
+      const y0 = p.y;
+      const r0 = p.remY;
+      moveY(map, p, p.vy * DT * SUB, true);
+      if (vineAt(map, p) !== p.vine) {
+        // The vine ends here: hold on at its tip (W) or its foot (S).
+        p.y = y0;
+        p.remY = r0;
+        p.vy = 0;
+      }
+      if (dy > 0 && onGround(map, p)) {
+        // Climbed down onto the floor: stand.
+        letGo(p, env);
+        p.grabLock = 0;
+        p.grounded = true;
+        return false;
+      }
+    }
+    return true;
+  }
+  const r = env.ropes?.[p.rope];
+  if (!r) {
+    p.rope = -1;
+    return false;
+  }
+  if (inp.jumpPressed) {
+    const [vx, vy] = ropeEndVelocity(r);
+    letGo(p, env);
+    p.buffer = 0;
+    p.vx = vx;
+    p.vy = vy;
+    if (!inp.down) {
+      // §12.4: the swing's velocity + 80% of a jump (S + Space just lets go).
+      p.vy -= MECHANICS.ropeJump * JUMP_V;
+      p.jumping = true;
+      env.emit?.('jump');
+    }
+    return false;
+  }
+  const t0 = r.theta;
+  const w0 = r.omega;
+  swingRope(r, mx, GRAVITY, DT);
+  if (!placeOnRope(p, r, map)) {
+    // Swung into terrain: stop against it.
+    r.theta = t0;
+    r.omega = -w0 * 0.25;
+  }
+  const [vx, vy] = ropeEndVelocity(r);
+  p.vx = vx;
+  p.vy = vy;
+  p.remX = p.remY = 0;
+  return true;
+}
+
+/** `ctx.push` (BIOME_KIT §4): adds (vx, vy) tiles/s on top of Nil's own motion for `ticks`; he keeps control. */
+export function pushPlayer(p: PlayerState, vx: number, vy: number, ticks: number): void {
+  p.pushVx = vx;
+  p.pushVy = vy;
+  p.pushTicks = Math.max(0, Math.round(ticks));
+}
+
+/** The God's Flip (§15.2): gravity inverts (or restores); Nil lets go of anything he holds. */
+export function setGravity(p: PlayerState, env: ControllerEnv | null, inverted: boolean): void {
+  const g: 1 | -1 = inverted ? -1 : 1;
+  if (p.grav === g) return;
+  if (env && (p.vine >= 0 || p.rope >= 0)) letGo(p, env);
+  p.vine = p.rope = -1;
+  p.grav = g;
+  p.grounded = false;
+  p.jumping = false;
+  p.coyote = 0;
 }
 
 /** Apply a hit to the player's body: knockback away from `fromX` (tiles) and i-frames. */
@@ -359,7 +581,7 @@ export function knockback(p: PlayerState, fromX: number, iframesBonusTicks = 0):
   const cx = (p.x + p.w / 2) / SUB;
   const dir = cx >= fromX ? 1 : -1;
   p.vx = dir * FEEL.knockVx;
-  p.vy = -FEEL.knockVy;
+  p.vy = -p.grav * FEEL.knockVy;
   p.knock = FEEL.knockTicks;
   p.iframes = FEEL.iframesTicks + iframesBonusTicks;
   p.jumping = false;
@@ -378,4 +600,6 @@ export function teleport(p: PlayerState, xTilesCenter: number, yTilesFeet: numbe
   p.vx = p.vy = 0;
   p.dashTicks = 0;
   p.knock = 0;
+  p.vine = p.rope = -1;
+  p.windVx = 0;
 }

@@ -30,6 +30,8 @@ export function bossIdFor(card: CardInfo): string | null {
   if (card.kind === 'void' || card.kind === 'god') return card.id.toLowerCase();
   return null;
 }
+import { createMechanics, type Mechanics, type MechanicsState } from './mechanics.ts';
+import { createInteractions, type InteractState, type Interactions } from './interact.ts';
 
 export interface ObjectiveState {
   /** Seals still standing (bearers and nests included). */
@@ -64,6 +66,10 @@ export interface LevelState {
   /** Bumped when `ActorContext.setTile` changes a cell; `tileEdits` lists the cells (the view refreshes them). */
   readonly tileVersion: number;
   readonly tileEdits: readonly (readonly [number, number])[];
+  /** Ropes, glowblooms, gusts, tile edits, gravity (P2-T08, `mechanics.ts`). */
+  readonly mechanics: MechanicsState;
+  /** Interactables on F and the focused one (P2-T08, `interact.ts`). */
+  readonly interact: InteractState;
 }
 
 export interface LevelSim {
@@ -111,6 +117,14 @@ export interface LevelSim {
    * `boons.seal(id, ticks)`: the Void Bishop's hook). `boons.state` is what the view draws; `boons.slot(key)` the HUD.
    */
   readonly boons: BoonRuntime;
+  /** The level's mechanics (P2-T08): gusts (`windAt`), ropes, glowblooms, gravity (`flipGravity`). */
+  readonly mechanics: Mechanics;
+  /** Interactables (P2-T08): the focused one's prompt and shop tooltip, for the UI. */
+  readonly interactions: Interactions;
+  /** `ctx.push` from outside an actor: pushes Nil (vx, vy tiles/s for `ticks`) without damage; he keeps control. */
+  push(vx: number, vy: number, ticks: number): void;
+  /** `ctx.flipGravity` from outside an actor: the God's Flip (DESIGN_BIBLE §15.2) for Nil and every actor. */
+  flipGravity(inverted: boolean): void;
 }
 
 /** Movement mods from the run's boons (Hermes, Iris, Fūjin, Fenrir's swing speed; DESIGN_BIBLE §8.2). */
@@ -144,7 +158,11 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
     events.push(e);
   };
 
+  const mech = createMechanics({ level, reg, hits, player, mods, event: pushEvent });
+
   const nil = createNil({
+    ropes: mech.state.ropes,
+    windAt: (x, y) => mech.windAt(x, y),
     map: level.map,
     run,
     player,
@@ -193,6 +211,10 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
     get tileEdits() {
       return actors.edited;
     },
+    mechanics: mech.state,
+    get interact() {
+      return interactions.state;
+    },
   };
 
   const openExit = (): void => {
@@ -201,6 +223,7 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
     state.objective.exitOpen = true;
     events.push({ kind: 'cue', id: 'level.exit-open' });
   };
+  const interactions = createInteractions({ level, run, player, streams, event: pushEvent, pose: (c) => nil.pose(c) });
   const sealUids = registerSeals({ level, hits, standing: sealsStanding, objective: state.objective, event: pushEvent, openExit });
   for (const e of level.entities) if (e.id === 'dummy' && e.from !== 'wave') addDummy(hits, dummies, e.x + 0.5, e.y + 1);
   const hurtbox: TileBox = { x0: 0, y0: 0, x1: 0, y1: 0 };
@@ -228,6 +251,9 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
     event: pushEvent,
     attackNil,
     pushNil: (vx, vy, ticks) => void pushes.push({ vx, vy, ticks }),
+    // P2-T08: gusts blow actors too; an actor's `ctx.flipGravity` (the God) flips Nil.
+    windAt: (x, y) => mech.windAt(x, y),
+    flipNil: (inv) => mech.flipGravity(inv),
     bossDefeated() {
       if (state.objective.sealsLeft === 0) openExit();
     },
@@ -296,16 +322,18 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
       boons.step(inp); // casts first, so the cast clip shows on the press tick
       nil.step(inp);
       tickDummies(dummies);
+      interactions.step(inp.interactPressed ?? false, nil.state.phase === 'play');
+      mech.step(tick, nil.state.phase === 'play');
       actors.tick();
       for (let i = pushes.length - 1; i >= 0; i--) {
         const p = pushes[i]!;
         if (nil.state.phase === 'play') {
           moveX(level.map, player, p.vx * DT * SUB);
-          moveY(level.map, player, p.vy * DT * SUB);
+          moveY(level.map, player, p.vy * DT * SUB, false, 0, 0, player.grav);
         }
         if (--p.ticks <= 0) pushes.splice(i, 1);
       }
-      level.map.tick(() => false);
+      level.map.tick(mech.occupied);
       const e = level.exit;
       const x0 = player.x / SUB;
       const y0 = player.y / SUB;
@@ -340,7 +368,8 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
         `${tick}|${player.x}|${player.y}|${player.vx.toFixed(6)}|${player.vy.toFixed(6)}|${state.objective.sealsLeft}|${result}|` +
           `${run.hearts}|${n.phase}|${n.clip}|${n.frame}|${n.safeX},${n.safeY}|${hitstop}|` +
           `${nil.weapon.state.swings},${nil.weapon.state.hitsLanded},${nil.weapon.state.chain}|${dummies.map((d) => d.total).join(',')}|` +
-          `${run.gold}|${actors.hashString()}|${boons.hashString()}`,
+          `${run.gold}|${actors.hashString()}|${boons.hashString()}|` +
+          `${player.grav},${player.vine},${player.rope},${player.windVx.toFixed(4)}|${mech.state.ropes.map((r) => r.theta.toFixed(4)).join(',')}`,
       );
     },
     hits,
@@ -357,5 +386,14 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
     killAll: () => actors.killAll(),
     actors,
     boons,
+    mechanics: mech,
+    interactions,
+    push(vx, vy, ticks) {
+      pushes.push({ vx, vy, ticks });
+    },
+    flipGravity(inverted) {
+      mech.flipGravity(inverted);
+      actors.inverted = inverted;
+    },
   };
 }

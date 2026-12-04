@@ -39,6 +39,7 @@ import { ditherFaces, paintMiniature } from './miniature.ts';
 import { revealTitle, type RunCtx, type TableFlow } from './tableFlow.ts';
 import { LevelFrame, Portal, setDissolve } from './transition.ts';
 import { VoidHand } from './voidHand.ts';
+import { InteractUi } from './interactUi.ts';
 
 export type Mode = 'table' | 'level';
 
@@ -109,6 +110,8 @@ export class RunFlow {
   private readonly voidHand: VoidHand;
   private readonly mixed = new ImageData(126, 176);
   private won = false;
+  /** P2-T08: the interactables' overlays, floaters and shop tooltip. */
+  private readonly ui = new InteractUi();
 
   constructor(private readonly d: RunFlowDeps) {
     this.portal = new Portal(d.table.scene);
@@ -139,11 +142,13 @@ export class RunFlow {
     const outside = this.d.mode() === 'table' || f === 'LEVEL_CLEAR' || f === 'DEATH' || f === 'VICTORY';
     this.speed = snap.actions.skip.held && outside ? FLOW.spaceHoldScale : 1;
     const sim = this.sim;
+    this.ui.sync(sim, !!sim && this.stepping && !sim.result && this.d.mode() === 'level');
     if (!sim || !this.stepping || sim.result || store.paused.value || this.d.mode() !== 'level') return;
     const cam = this.d.view.scene.cameras?.main;
     sim.step(toPlayerInput(snap, cam?.scrollX ?? 0, cam?.scrollY ?? 0));
     const events = sim.drainEvents();
     if (!events.length) return;
+    this.ui.route(events, { x: cam?.scrollX ?? 0, y: cam?.scrollY ?? 0 });
     this.viewEvents.push(...events);
     playSimEvents(events, cam ? { x: cam.scrollX + cam.width / 2, y: cam.scrollY + cam.height / 2 } : undefined);
   }
@@ -221,6 +226,7 @@ export class RunFlow {
 
   /** Drops the level and the transition state (a new run, or a debug jump). */
   private reset(): void {
+    this.ui.reset();
     this.sim = null;
     this.prepared = null;
     this.direct_ = null;

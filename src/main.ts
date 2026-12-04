@@ -200,6 +200,11 @@ async function boot(): Promise<void> {
   };
   // P2-T10: the Void Bishop's hook, for testing (seals Valkyrie or Zeus, else the dash; returns what it sealed).
   api.excommunicate = (secs = 8) => runFlow.sim?.boons.excommunicate(Math.round(secs * 120)) ?? null;
+  // P2-T08: the God's Flip (toggles when `on` is omitted).
+  api.flip = (on) => {
+    const s = runFlow.sim;
+    if (s) s.flipGravity(on ?? s.state.mechanics.gravity > 0);
+  };
   api.god = (on) => {
     godMode = on;
     runFlow.sim?.setGod(on);
