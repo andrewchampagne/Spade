@@ -99,6 +99,8 @@ export interface ActorHost {
   flipNil?(inverted: boolean): void;
   /** A boss fell (the sim opens the exit once the seals are gone too). */
   bossDefeated?(id: string): void;
+  /** An enemy died (P2-T08: a bearer drops its seal here, nests count hatchlings, arenas count wave kills). */
+  killed?(a: ActorRecord): void;
 }
 
 interface Live<S = unknown> extends ActorRecord<S> {
@@ -290,6 +292,7 @@ export class ActorSystem {
     a.stun = 0;
     const { run } = this.host;
     a.brain?.onDeath?.(a, this.ctx);
+    this.host.killed?.(a);
     const y = a.y - a.hitbox.h / 32;
     this.host.event({ kind: 'cue', id: `enemy.${a.defId}.die`, x: a.x, y });
     this.host.event({ kind: 'vfx', id: `enemy.${a.defId}.death`, x: a.x, y, dir: a.facing });
