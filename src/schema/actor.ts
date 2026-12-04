@@ -190,7 +190,7 @@ export interface EnemyBrain<S> {
 /** Enemy roles (DESIGN_BIBLE §13). 'pip-bearer' and 'minion' are framework kit and summons. */
 export type EnemyRole = 'crawler' | 'flitter' | 'ranged' | 'warden' | 'brute' | 'sentinel' | 'elite' | 'pip-bearer' | 'minion';
 
-/** S ≈ 16–24 px tall, M ≈ 32, L ≈ 48, XL ≈ 64+ (DESIGN_BIBLE §13). */
+/** By the body's largest dimension: S ≤ 16 px, M 24–40, L 48–80, XL ≥ 96 (DESIGN_BIBLE §12.7). */
 export type SizeClass = 'S' | 'M' | 'L' | 'XL';
 
 /** One enemy type. One file per enemy, e.g. `src/content/clubs/enemies/glowmite.ts`. */
