@@ -10,8 +10,8 @@ A green test is not a playtest. **Run it, look at it, play it** (hard rule 4), a
 ## Commands
 - Checks: `npm run typecheck`, `npm run lint`, `npm test`, `npm run levels:check`.
 - Dev server: `npm run dev` (port **5190**; a stream uses its own, ARCH §12) or the `.claude/launch.json` entry (`spade`, `spade-clubs` …) through the preview tools. Never stop 5173 (the user's demo) or 5180 (v1).
-- E2E smoke: `npm run e2e` (set `SPADE_PORT` to your port).
-- Snap: `npm run snap -- "http://127.0.0.1:5190/?card=4C&seed=1" artifacts/snap-4C.png`, then **open the PNG**.
+- E2E smoke: `npm run e2e` (set `SPADE_PORT` to your port; reuses a server already on it).
+- Snap: `npm run snap -- "http://127.0.0.1:5190/?card=4C&seed=1" artifacts/snap-4C.png [--size 1280x720] [--wait ms] [--eval "<js>"]`, then **open the PNG**. It waits for `__SPADE__.ready`, settles (500 ms), runs each eval, shoots; `"?card=4C"` alone means `127.0.0.1:$SPADE_PORT`. Exit 1 = a page error.
 - Previews: `npm run levels:preview <id>`, `npm run art:sheet <sheet>`, `npm run palette:sheet`.
 
 ## Flags (ARCH §10)
