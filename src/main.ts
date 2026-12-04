@@ -6,6 +6,7 @@
 import '@fontsource/jacquarda-bastarda-9/400.css';
 import '@fontsource/pixelify-sans/400.css';
 import '@fontsource/silkscreen/400.css';
+import { installAudioEngine } from './audio/engine.ts';
 import { registry } from './content/packs.ts';
 import { Input } from './core/input.ts';
 import { FixedLoop } from './core/loop.ts';
@@ -35,6 +36,7 @@ async function boot(): Promise<void> {
   const uiRoot = document.getElementById('ui');
   if (!stage || !uiRoot) throw new Error('#stage or #ui missing from index.html');
 
+  installAudioEngine();
   const { api, resolveReady } = installDebugApi(flags);
   const seed = flags.seed ?? seedFromEntropy(crypto.getRandomValues(new Uint32Array(1))[0]!);
   // The run (P2-T12 starts it at the first draw; for now at boot, so debug flags have something to act on).

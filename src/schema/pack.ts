@@ -73,6 +73,39 @@ export interface PropDef {
   readonly gold?: readonly [number, number];
 }
 
+/** One layer of a cue: an oscillator or filtered noise with an attack–hold–decay envelope. */
+export interface CueLayer {
+  readonly wave: 'sine' | 'square' | 'triangle' | 'saw' | 'noise';
+  /** Start frequency (Hz; noise: filter cutoff). */
+  readonly freq: number;
+  /** End frequency for a sweep (over the whole layer). */
+  readonly freqEnd?: number;
+  /** Seconds. */
+  readonly attack: number;
+  /** Seconds. */
+  readonly decay: number;
+  /** 0–1. */
+  readonly gain: number;
+  /** Start offset (s). */
+  readonly at?: number;
+  /** Seconds held at full gain between attack and decay (swells, whistles). P2-T14. */
+  readonly hold?: number;
+  /** Filter type: noise always runs through one (default 'bandpass' at `freq`); a tone only when `cutoff` is set (default 'lowpass'). P2-T14. */
+  readonly filter?: 'lowpass' | 'bandpass' | 'highpass';
+  /** Filter Q (default 1). P2-T14. */
+  readonly q?: number;
+  /** Tones: filter cutoff (Hz), swept to `cutoffEnd` (brass swells, vowel formants). P2-T14. */
+  readonly cutoff?: number;
+  /** Tones: filter cutoff at the end of the layer. P2-T14. */
+  readonly cutoffEnd?: number;
+  /** Detune in cents (chorus, beating). P2-T14. */
+  readonly detune?: number;
+  /** Tones: vibrato [rate Hz, depth cents]. P2-T14. */
+  readonly vibrato?: readonly [number, number];
+  /** Plays the layer `times` times, `every` seconds apart (riffle bursts, bubbles); each repeat re-rolls the jitter. P2-T14. */
+  readonly repeat?: { readonly times: number; readonly every: number };
+}
+
 /** A synthesised sound effect (ARCHITECTURE §9). Phase 2 may extend the voice fields until the `slice` tag. */
 export interface CueDef {
   /** Cue id, e.g. 'fountain.gulp'. Audio files later override by id. */
@@ -80,37 +113,59 @@ export interface CueDef {
   /** Mixer bus. */
   readonly bus: 'sfx' | 'ui';
   /** Layers played together. */
-  readonly layers: readonly {
-    readonly wave: 'sine' | 'square' | 'triangle' | 'saw' | 'noise';
-    /** Start frequency (Hz; noise: filter cutoff). */
-    readonly freq: number;
-    /** End frequency for a sweep. */
-    readonly freqEnd?: number;
-    /** Seconds. */
-    readonly attack: number;
-    /** Seconds. */
-    readonly decay: number;
-    /** 0–1. */
-    readonly gain: number;
-    /** Start offset (s). */
-    readonly at?: number;
-  }[];
+  readonly layers: readonly CueLayer[];
+  /** Random pitch spread per play (0.1 = ±10%), so repeats never sound identical. P2-T14. */
+  readonly jitter?: number;
+  /** Ducks the music bus when played: [dB, seconds] (DESIGN_BIBLE §16.3: big hits 6 dB for 0.25 s). P2-T14. */
+  readonly duck?: readonly [number, number];
 }
 
-/** A sequencer song: SNES-like voices playing step patterns (ARCHITECTURE §9). */
+/** A sequencer instrument (ARCHITECTURE §9). 'bell' (an FM music box) is a P2-T14 addition. */
+export type Instrument = 'pulse' | 'triangle' | 'saw' | 'noise' | 'pluck' | 'pad' | 'bell';
+
+/** A sequencer voice: an instrument, its level and its mix. */
+export interface VoiceDef {
+  readonly instrument: Instrument;
+  /** Level, 0–1. */
+  readonly gain: number;
+  /** Send to the song's echo, 0–1. */
+  readonly echo?: number;
+  /** Stereo position, −1 (left) … 1 (right). P2-T14. */
+  readonly pan?: number;
+  /** Pulse duty (0.125, 0.25, 0.5). P2-T14. */
+  readonly duty?: number;
+  /** Envelope overrides in seconds (each instrument has defaults). P2-T14. */
+  readonly attack?: number;
+  /** Decay (s): decaying instruments ring this long; sustained ones fall to their sustain level over it. P2-T14. */
+  readonly decay?: number;
+  /** Release after the note's last held step (s). P2-T14. */
+  readonly release?: number;
+  /** Lowpass cutoff (Hz) for pulse, saw, triangle, pad and pluck. P2-T14. */
+  readonly cutoff?: number;
+}
+
+/**
+ * A sequencer song: SNES-like voices playing step patterns (ARCHITECTURE §9).
+ * Step strings: space-separated tokens, '|' ignored (bar lines). A note is `D4`, `F#3`, `Bb2`, a chord `D3+F3+A3`;
+ * '.' rests, '-' holds the previous token; a suffix '!' accents and '?' softens. Noise voices play drum letters:
+ * k doum (low frame drum), t tek, s snare, h hat, r shaker, l low tom, d drip. A voice string shorter than its
+ * pattern loops inside it. A song `<x>.explore` plays `<x>.combat` in lockstep as its combat layer (DESIGN_BIBLE §16.2).
+ */
 export interface SongDef {
   /** Song id, e.g. 'clubs.explore'. */
   readonly id: string;
-  /** Tempo. */
+  /** Tempo (beats per minute; in 6/8 the beat is the dotted quarter). */
   readonly bpm: number;
-  /** Steps per beat (usually 4). */
+  /** Steps per beat (4 in 4/4 and 3/4; 6 in 6/8 for sixteenths). */
   readonly stepsPerBeat: number;
   /** Voices by name: instrument and level. */
-  readonly voices: Readonly<Record<string, { readonly instrument: 'pulse' | 'triangle' | 'saw' | 'noise' | 'pluck' | 'pad'; readonly gain: number; readonly echo?: number }>>;
+  readonly voices: Readonly<Record<string, VoiceDef>>;
   /** Patterns: per voice, a step string (note names, '.' rest, '-' hold). */
   readonly patterns: Readonly<Record<string, Readonly<Record<string, string>>>>;
   /** Pattern order for the loop. */
   readonly order: readonly string[];
+  /** The echo voices send to (SNES-style, one per song): delay in steps, feedback 0–1. Default 3 steps, 0.4. P2-T14. */
+  readonly echo?: { readonly steps: number; readonly feedback: number };
 }
 
 /** Everything pure a pack registers. All fields optional. */

@@ -2,6 +2,8 @@
  * `window.__SPADE__` (ARCHITECTURE §10): dev or `?debug`. Playwright drives e2e runs through it.
  * P2-T01 ships the skeleton; each later task fills its entries in (`stub` names the task that does).
  */
+import { audio } from '../audio/api.ts';
+import { audioCatalog } from '../audio/engine.ts';
 import type { Action } from '../core/input.ts';
 import type { Flags } from './flags.ts';
 
@@ -22,6 +24,12 @@ export interface SpadeDebugApi {
   step(n: number): void;
   /** Scripted input (held actions) replacing the devices; null hands control back. Playwright drives play with it. */
   input(actions: Partial<Record<Action, boolean>> | null): void;
+  /** Audition a cue by id (unlocks audio first; P2-T14). */
+  play(id: string): void;
+  /** Start a song (null stops it); `combat` sets its combat layer (P2-T14). */
+  music(id: string | null, combat?: boolean): void;
+  /** Registered cue and song ids, and what plays now (P2-T14). */
+  cues(): ReturnType<typeof audioCatalog>;
   /** Resolves when boot has finished. */
   ready: Promise<void>;
   /** The parsed URL flags. */
@@ -53,6 +61,16 @@ export function installDebugApi(flags: Flags): { api: SpadeDebugApi; resolveRead
     seed: () => 0,
     step: stub('step', 'P2-T01'),
     input: stub('input', 'P2-T04'),
+    play: (id) => {
+      audio.unlock();
+      audio.play(id);
+    },
+    music: (id, combat) => {
+      audio.unlock();
+      audio.music(id);
+      if (combat !== undefined) audio.layer('combat', combat);
+    },
+    cues: () => audioCatalog(),
     ready,
     flags,
   };
