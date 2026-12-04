@@ -80,7 +80,7 @@ Your kickoff line names your phase (in Phase 3, your stream). Read, in order:
 | `npm run levels:check [id…]` | Validate levels (size, seals, budget, base-kit reachability) |
 | `npm run levels:preview <id>` | Level PNG in `artifacts/levels/` |
 | `npm run art:build` · `art:sheet <sheet>` | Grids → atlases; ×4 review sheet |
-| `npm run remap -- <src> <palette> <out>` | Recolour an import (bedrock io) |
+| `npm run remap -- <src> <palette> <out>` | Recolour an import from the sample packs (`assets/source/`) |
 | `npm run snap -- "<url>" <out.png>` | Screenshot a running page |
 | `npm run sim:economy` · `palette:sheet` | Economy sim (Phase 4); `docs/art/palettes.png` |
 

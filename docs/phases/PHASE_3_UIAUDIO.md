@@ -7,6 +7,7 @@ Make SPADE look and sound finished: the **final HUD**, menus and settings, the r
 
 ## 2. Read list (§s only)
 - `CLAUDE.md`, your Handoff, this brief.
+- `docs/ART_SOURCES.md` §1–§2: the user's sample packs (in `assets/source/`), which you take influence from and use; §3 is where your provenance rows go.
 - DESIGN_BIBLE §0–§3, **§4.2–§4.4** (table prompts, RULES), §8.1 (icons), §9.4 (barks), **§16** (all), **§17** (all), §12.6 (UI palette).
 - ARCHITECTURE §1–§4 (store, overlays, seams, cue ownership), **§7.1** (grid, UI root), **§9** (audio engine).
 - Skills: `spade-pixel-art`, `card-level-authoring` (RULES), `spade-playtest`.

@@ -44,7 +44,7 @@ The v1 record also holds the user's v1-era answers and additions; section 5 repe
 
 | Question | User's answer |
 |---|---|
-| Where are bedrock io's graphics? (We may reuse only graphics the user has the right to modify and ship.) | **"I'll add it to Spade_v2"**: the user will copy the files into `Spade_v2/assets/source/bedrock/` before Phase 2. |
+| Where are bedrock io's graphics? (We may reuse only graphics the user has the right to modify and ship.) | **"I'll add it to Spade_v2"**: the user will copy the files into `Spade_v2/assets/source/bedrock/` before Phase 2. *(Superseded by §7: the user's sample packs replace bedrock io.)* |
 | The Void hand deals 6 random cards before the God of Spades, and the prompt names 3 bosses. What fills the other 3? | Typed answer: **"just 3 void bosses"**. Recorded reading: the Void hand is **4 cards**. Bishop, Cultist and Horror come in a hidden random order, then the God of Spades. Phase 1 confirms this reading with the user in one line. |
 | How many parallel Phase 3 sessions? | **"8 streams (Recommended)"**: CLUBS, SPADES, DIAMONDS, HEARTS, COURT, VOID, BAZAAR, UIAUDIO. |
 | Engine, and 16-bit vs 32-bit? | Left to the planner ("i want the best choice"). See `docs/MASTER_PLAN.md`: a web game (TypeScript, three.js + Rapier for the table, Phaser 3 for levels, Tauri for the desktop exe), with 16-bit art discipline at a 640×360 pixel grid. |
@@ -66,6 +66,14 @@ The v1 record also holds the user's v1-era answers and additions; section 5 repe
 > "Keep PROGRESS.md current: update it after each completed task. When I say 'wrap up,' stop new work, finish the current task cleanly, update PROGRESS.md and the handoff notes, and list the next task for the following session." there are some cases where i may split a phase into multiple parts. if the context ever reaches around 60 percent i will stop the task. make sure that the current progress and handoff notes are up to date for the next conversatino, even if its midway through a phase.
 
 In v1 the user also named the four core files: a design bible, an architecture doc, a progress file and a CLAUDE.md (see v1's record, §2). v2 keeps those four at the repo root.
+
+## 7. The user's art-source change (verbatim, 2026-12-03, after Phase 1's sign-off)
+
+> ive actually changed my mind, i want to now just use the provided packs i have zipped in the project root. can you now carefully alter the bible and progress and handoff stuff (and anywhere else) saying that i want to take influence and use from the sample packs i provided and not bedrock.io
+
+**Notes:**
+- The packs: Ansimuz's *Legacy Collection*, *Gothicvania Cemetery* and *Explosion Pack 1* (CC0), the *Free Pixel Effects Pack* (public domain) and *Pixel Fantasy Caves 1.0* (no license file in its zip). Unpacked untouched in `assets/source/`; inventory and suggested uses in `docs/ART_SOURCES.md`.
+- "take influence and use": packs are both imported (remapped to SPADE's palettes and edited) and used as reference for art redrawn at SPADE's sizes. §3's "make sure this game is its own" still applies.
 
 ## Notes
 

@@ -20,7 +20,7 @@
 - **The schemas and ARCHITECTURE may change** until the `slice` tag (T17). Log each change in `PROGRESS.md` decisions. After the tag they freeze.
 - Numbers go in `src/sim/tuning.ts` (or the content file), each citing its BIBLE §. Once in code, the code owns them.
 - Look at every snap, sheet and preview you make (hard rule 4).
-- bedrock io: if `assets/source/bedrock/` now holds files and a license, inventory them in `docs/ART_SOURCES.md` §1 first and use them through `remap` where they fit Nil, the Monk or the ♣ tiles. Otherwise draw grids (ARCH §8).
+- **Art comes from the user's sample packs** (`assets/source/`, inventory and suggested uses in `docs/ART_SOURCES.md`): take influence and use. Remap and edit what fits (the Pixel Fantasy Caves tiles and layers for ♣, Gothicvania effects and hits), and redraw at our sizes what doesn't (Nil, the Monk), with the packs as reference (ARCH §8). Pixel Fantasy Caves has no license file: ask the user before shipping art made from it.
 
 ## 3. Tasks
 
@@ -43,7 +43,7 @@ Work: `src/phaser/LevelScene.ts` per ARCH §4.2 and §7.3: tile layers from `Bui
 Done: `?card=4C` (graybox) is playable as a box: run, jump, fall, camera follows, frame visible, 60 fps. Snap opened.
 
 **P2-T05 · Nil.**
-Work: Nil's sprite sheet (BIBLE §2.1, `spade-pixel-art`): idle, run, jump/apex/fall, land, double jump, dash, Edge attacks (side ×3, up, down), hurt, death, drop-in, interact, drink, cast Q/E/R. `art:build` and `art:sheet` built here (ARCH §8). Move kit: run, jump, coyote, buffer, corner correction, drop-through, double jump (Iris flag), dash (Fūjin flag), pogo; hurt, i-frames, knockback, hearts, hazards + last-safe-ground respawn, death (shatter); the drop-in from the top-left nook.
+Work: Nil's sprite sheet (BIBLE §2.1, `spade-pixel-art`; drawn at 32×40 with the sample packs as reference, `docs/ART_SOURCES.md` §2): idle, run, jump/apex/fall, land, double jump, dash, Edge attacks (side ×3, up, down), hurt, death, drop-in, interact, drink, cast Q/E/R. `art:build` and `art:sheet` built here (ARCH §8). Move kit: run, jump, coyote, buffer, corner correction, drop-through, double jump (Iris flag), dash (Fūjin flag), pogo; hurt, i-frames, knockback, hearts, hazards + last-safe-ground respawn, death (shatter); the drop-in from the top-left nook.
 Done: sheet PNG reviewed against the pixel-art checklist (silhouette at 1×: hooded, masked, scarf, blade); `?card=4C&boons=iris,fujin` plays every move; **play it 5 minutes and tune what feels off**.
 
 **P2-T06 · Combat.**
@@ -59,7 +59,7 @@ Work: seals (1 hit, pogo surface, gold), the exit (sealed → open; "The way is 
 Done: unit tests per piece (arena waves sequence, nest cap and cadence, pursuit recedes after the last seal, bearer drops its seal, rope swing and gust push, gravity flip, fountain at full is not consumed); every graybox clears with `__SPADE__.clearLevel()` and by hand on a few.
 
 **P2-T09 · ♣ biome kit v1 and 4♣ "The Ambush" (the slice level).**
-Work: `src/content/core/` holds the slice's ♣ kit until CLUBS takes it over: 47-blob ♣ tileset from `CLUBS` ramps, 3 parallax layers + foreground roots, edge decor, lanterns and glowblooms, spores, darkness 0.75 with light pools; Glowmite as a second ♣ enemy if time allows (otherwise placeholders fill the wave). Author `4C.ts` (19×28 interior) per `card-level-authoring`: drop-in, a root-shaft descent, glowbloom bridge taught safely, the ambush arena (2 waves: crawlers then the Monk), 4 seals near their pip spots, a secret, the exit.
+Work: `src/content/core/` holds the slice's ♣ kit until CLUBS takes it over: 47-blob ♣ tileset and cave layers from the sample packs (Pixel Fantasy Caves, Gothicvania caverns) remapped to `CLUBS`, or painted from its ramps, 3 parallax layers + foreground roots, edge decor, lanterns and glowblooms, spores, darkness 0.75 with light pools; Glowmite as a second ♣ enemy if time allows (otherwise placeholders fill the wave). Author `4C.ts` (19×28 interior) per `card-level-authoring`: drop-in, a root-shaft descent, glowbloom bridge taught safely, the ambush arena (2 waves: crawlers then the Monk), 4 seals near their pip spots, a secret, the exit.
 Done: `levels:check 4C` green; preview and in-game snaps opened and judged "full, not floaty", dark but readable; **4♣ is playable start to finish with Nil, the Edge and the Monk.** Commit, then tell the user it is ready to try at `?card=4C` (a quick, non-blocking feel check). **End of part 1.**
 
 ### Part 2: the spine around it

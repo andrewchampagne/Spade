@@ -7,6 +7,7 @@ Make ♥ **Ember Peaks** a finished biome: a sunset mountain sliding into violet
 
 ## 2. Read list (§s only)
 - `CLAUDE.md`, your progress file's Handoff, this brief.
+- `docs/ART_SOURCES.md` §1–§2: the user's sample packs (in `assets/source/`), which you take influence from and use; §3 is where your provenance rows go.
 - DESIGN_BIBLE §0–§3, **§5, §6** (sizes, seals, setups, budgets), **§11**, **§12.1, §12.5, §12.7** (your biome, readability), **§12.6** (universal colours), **§13.1, §13.5, §13.6** (roles, your roster, the reference enemy), §16.3 (cue names).
 - **`docs/BIOME_KIT.md` (all)**: the kit format, skins, hazard actors, enemy defaults, pursuit, sanctum skin.
 - ARCHITECTURE §1–§4 (stack, ownership, loop, contracts), **§5** (level format, validator, preview), **§7** (layers), **§8** (art pipeline), §10–§11 (flags, tests).

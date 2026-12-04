@@ -1,6 +1,6 @@
 ---
 name: spade-pixel-art
-description: How to make and review SPADE's 16-bit pixel art — the 640×360 grid and 16 px tiles, palettes from src/content/palettes.ts, silhouette-first readability (Hollow Knight, a shade darker), outlines, colour and frame budgets, the grid sprite format and art:build, generated tilesets and backdrops, remapping bedrock io imports, and the review checklist. Use before drawing, generating, importing or reviewing any sprite, tileset, backdrop, icon, card face or VFX.
+description: How to make and review SPADE's 16-bit pixel art — the 640×360 grid and 16 px tiles, palettes from src/content/palettes.ts, silhouette-first readability (Hollow Knight, a shade darker), outlines, colour and frame budgets, the grid sprite format and art:build, generated tilesets and backdrops, importing and remapping the sample packs in assets/source, and the review checklist. Use before drawing, generating, importing or reviewing any sprite, tileset, backdrop, icon, card face or VFX.
 ---
 
 # SPADE pixel art
@@ -34,7 +34,7 @@ description: How to make and review SPADE's 16-bit pixel art — the 640×360 gr
 - **Tilesets:** the 47-blob painter, fed with your terrain ramps: a readable top edge (moss, snow, cloud lip), darker interior, a backwall 2–3 steps darker and lower in contrast than terrain.
 - **Backdrops:** silhouette generators (stalactite curtains, cloud banks, tree lines, ridges), 3–4 layers, each fogged toward the biome fog: far layers low contrast, near layers darker. Gameplay is always the nearest, highest-contrast plane.
 - **Light:** the darkness layer + dithered light pools; glows additive. Don't bake lighting into tiles.
-- **Imports (bedrock io):** only with a license in `assets/source/bedrock/`. `npm run remap -- <src> <palette> <out>` onto your ramps, then **edit** (silhouette, accessories, faces) so the result is SPADE's own. Add a provenance row to `docs/ART_SOURCES.md`: source → output → changes → license. Never ship an unaltered import.
+- **The sample packs** (the user's choice; `assets/source/`, uses in `docs/ART_SOURCES.md` §2): take influence and use. `npm run remap -- <src> <palette> <out>` onto your ramps, then **edit** (silhouette, accessories, faces) so it is SPADE's own; art at the wrong size is redrawn at ours with the pack as reference. Skip the off-style sets (Warped, TinyRPG, sunny-*). Pixel Fantasy Caves has no license file: ask the user before shipping from it. Add a provenance row to `docs/ART_SOURCES.md` §3. Never ship an unaltered import.
 
 ## Review (hard rule 4: look at it)
 `npm run art:sheet <sheet>` → `artifacts/sheets/<sheet>.png` (×4, on grey and on the backwall). Open it. Then snap it in a level (`?card=<id>`) and open that too. A green test is not an art review.

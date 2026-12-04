@@ -7,6 +7,7 @@ Everything you buy, win, drink or swing that isn't the Edge: **Motley's carnival
 
 ## 2. Read list (§s only)
 - `CLAUDE.md`, your Handoff, this brief.
+- `docs/ART_SOURCES.md` §1–§2: the user's sample packs (in `assets/source/`), which you take influence from and use; §3 is where your provenance rows go.
 - DESIGN_BIBLE §0–§3, **§4.5** (holo, Norns, Loki), **§7** (weapons, pipeline, Prism Reel), **§8** (boons, icons), **§9** (shop), **§10** (sanctum), **§11** (economy), **§12.6** (shop palettes), §16.3 (shop, reel, sanctum cues).
 - ARCHITECTURE §1–§4 (overlays, weapon hooks, faces, framework interactables in §4.3), §5, §8.
 - Skills: `spade-pixel-art`, `card-level-authoring`, `platformer-feel` (weapons), `spade-playtest`.

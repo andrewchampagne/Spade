@@ -7,6 +7,7 @@ The run's finale. After the 54th card the table dissolves into a violet starfiel
 
 ## 2. Read list (§s only)
 - `CLAUDE.md`, your Handoff, this brief.
+- `docs/ART_SOURCES.md` §1–§2: the user's sample packs (in `assets/source/`), which you take influence from and use; §3 is where your provenance rows go.
 - DESIGN_BIBLE §0–§3, **§4.6**, **§7.1**, **§8.2** (Ra on Void, Excommunicate), **§12.6** (Void palette), §12.7, **§14.2** (the state machine), **§15** (all), §16, §17.2.
 - ARCHITECTURE §1–§4 (seams: table sequences, faces, VFX), §5, §6 (transition), §8.
 - Skills: `boss-design`, `spade-pixel-art`, `card-table-physics` (for the sequences), `spade-playtest`.
