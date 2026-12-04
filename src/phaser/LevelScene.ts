@@ -12,6 +12,7 @@ import type { LevelSim } from '../sim/level/sim.ts';
 import { ActorView } from './actorView.ts';
 import { CameraRig } from './camera.ts';
 import { DummyView } from './dummyView.ts';
+import { MechanicsView } from './mechanicsView.ts';
 import { NilView } from './nilView.ts';
 import { SlashView } from './slashView.ts';
 import { Fx, playVfx } from './vfx.ts';
@@ -74,6 +75,7 @@ export class LevelScene extends Phaser.Scene {
   private dummies!: DummyView;
   private actors!: ActorView;
   private tileVersion = 0;
+  private mechanics!: MechanicsView;
   private seals: Phaser.GameObjects.Image[] = [];
   private exitGlow!: Phaser.GameObjects.Rectangle;
   private mech!: Phaser.Tilemaps.TilemapLayer;
@@ -148,6 +150,7 @@ export class LevelScene extends Phaser.Scene {
     this.dummies = new DummyView(this);
     this.actors = new ActorView(this, this.fx);
     this.tileVersion = 0;
+    this.mechanics = new MechanicsView(this, sim, pal);
 
     // Light layer (90): screen-space, MULTIPLY.
     this.light = undefined;
@@ -247,6 +250,7 @@ export class LevelScene extends Phaser.Scene {
     this.slash.update(sim.state.weapon, p, Math.round(pos.x), Math.round(pos.feet), sim.state.hitstop);
     this.dummies.update(sim.state.dummies);
     this.actors.update(sim.state.actors, sim.state.projectiles, sim.state.hitstop > 0 ? 1 : this.alpha, dt);
+    this.mechanics.update(this.frames);
     this.fx.update(dt);
 
     // Tiles and seals that change (P2-T07: cells an actor changed with `setTile` join the refresh list).

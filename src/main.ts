@@ -191,6 +191,11 @@ async function boot(): Promise<void> {
     return s && p ? (s.spawn(id, (p.x + p.w / 2) / 32 - 2 + dx * p.facing, (p.y + p.h) / 32 - 2)?.uid ?? null) : null;
   };
   api.killAll = () => runFlow.sim?.killAll();
+  // P2-T08: the God's Flip (toggles when `on` is omitted).
+  api.flip = (on) => {
+    const s = runFlow.sim;
+    if (s) s.flipGravity(on ?? s.state.mechanics.gravity > 0);
+  };
   api.god = (on) => {
     godMode = on;
     runFlow.sim?.setGod(on);
