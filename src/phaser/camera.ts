@@ -16,7 +16,12 @@ export const CAMERA = {
   lookHold: 0.4,
   lookPan: 4 * T,
   pastFrame: 3 * T,
-  shakePx: 4,
+  /**
+   * Shake: offset = 6 px × trauma^1.5, each axis a ±whole-px jolt (P2-T06 tuning; §3.2's 4 px × trauma² stayed under
+   * half a pixel below trauma 0.35, so hits never showed on the grid). Jolts stop below 0.35 px.
+   */
+  shakePx: 6,
+  shakeMin: 0.35,
   traumaDecay: 1.6,
 } as const;
 
@@ -101,9 +106,10 @@ export class CameraRig {
       if (card + 2 * CAMERA.pastFrame <= view) return (card - view) / 2;
       return Math.min(Math.max(c - view / 2, -CAMERA.pastFrame), card + CAMERA.pastFrame - view);
     };
-    const s = this.trauma * this.trauma * CAMERA.shakePx * shakeScale;
-    const sx = s * Math.sin(this.t * 61.7 + 1.3) ;
-    const sy = s * Math.sin(this.t * 53.3 + 4.1);
+    const amp = Math.pow(this.trauma, 1.5) * CAMERA.shakePx * shakeScale;
+    const jolt = (v: number): number => (amp < CAMERA.shakeMin ? 0 : Math.sign(v) * Math.max(1, Math.round(Math.abs(v) * amp)));
+    const sx = jolt(Math.sin(this.t * 61.7 + 1.3));
+    const sy = jolt(Math.sin(this.t * 53.3 + 4.1));
     return { x: Math.round(axis(this.cx, this.viewW, this.cardW) + sx), y: Math.round(axis(this.cy, this.viewH, this.cardH) + sy) };
   }
 }

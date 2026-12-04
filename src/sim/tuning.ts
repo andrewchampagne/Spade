@@ -148,10 +148,10 @@ export const COMBAT = {
   /**
    * §3.3 feedback. Hit and kill trauma raised from 0.12 / 0.25 (P2-T06 tuning): at 4 px × trauma² a hit moved the
    * camera 0.06 px, which never shows on the pixel grid; with the camera's curve (`src/phaser/camera.ts`) a hit now
-   * jolts about 1 px and a kill about 2.
+   * jolts 1 px for about 0.06 s and a kill 1–2 px for about 0.16 s.
    */
-  hitTrauma: 0.2,
-  killTrauma: 0.35,
+  hitTrauma: 0.25,
+  killTrauma: 0.4,
   /** §3.3: a kill freezes 10 ticks (a hit uses its swing's `hitstop`, the Edge 6). */
   killHitstop: 10,
   /** §3.3: the target flashes white 10 ticks. */
