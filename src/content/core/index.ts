@@ -7,6 +7,7 @@ import type { BiomeDef, ContentPack } from '../../schema/index.ts';
 import { CORE_CUES } from './cues.ts';
 import { CORE_SONGS } from './songs.ts';
 import { CORE_WEAPONS } from './weapons.ts';
+import SHOWCASE from './levels/JKL99.ts';
 
 /** Neutral ramps for graybox levels (the card's suit tints them in the view). */
 export const GRAYBOX_BIOME: BiomeDef = {
@@ -26,6 +27,8 @@ const core: ContentPack = {
   cues: CORE_CUES,
   songs: CORE_SONGS,
   weapons: CORE_WEAPONS,
+  // P2-T08: the mechanics showcase at `?card=JKL99` (a Joker number no run reaches).
+  levels: [SHOWCASE],
 };
 
 export default core;

@@ -119,7 +119,14 @@ export type SimEvent =
   /** Every light in view goes out for `ticks` except emissive eyes (Lights Out). */
   | { readonly kind: 'lightsOut'; readonly ticks: number }
   /** Nil's self-light radius (tiles) for `ticks` (the Candlewarden's flare). */
-  | { readonly kind: 'playerLight'; readonly radius: number; readonly ticks: number };
+  | { readonly kind: 'playerLight'; readonly radius: number; readonly ticks: number }
+  /**
+   * For the UI (P2-T08; the game routes these to `src/ui/store.ts`): open an overlay (`id` and `data` per
+   * `src/ui/registry.ts`; the level pauses until it closes), a floating line over a point (tiles), a toast.
+   */
+  | { readonly kind: 'overlay'; readonly id: string; readonly data?: unknown }
+  | { readonly kind: 'say'; readonly text: string; readonly x: number; readonly y: number; readonly tone?: 'heal' | 'gold' | 'hurt' | 'crit' }
+  | { readonly kind: 'toast'; readonly text: string };
 
 /** Read-only facts about Nil that brains may use. */
 export interface PlayerView {

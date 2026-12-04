@@ -54,6 +54,50 @@ export const FEEL = {
   updraftMax: 14,
 } as const;
 
+/**
+ * §12 (the biomes' traversal mechanics), §15.2 (the Flip), §3.3 (interact): the framework's movement mechanics and
+ * interactables (P2-T08), built once so the streams only skin them. Bounce and updraft live in `FEEL` (§3.1);
+ * crumble timing per biome in `BiomeDef.crumble` (BIOME_KIT §2).
+ */
+export const MECHANICS = {
+  /** §12.4 vines: W/S climb 4 tiles/s; Space jumps off (a full jump + 6 tiles/s sideways). */
+  climbSpeed: 4,
+  vineJumpVx: 6,
+  /** Ticks before a vine or rope can be grabbed again after leaving one (a jump-off never re-grabs at once). */
+  regrabTicks: 16,
+  /** §12.4 ropes: 3–6 tiles; A/D pump +15° per half-swing up to 60°; Space jumps off with the swing + 80% of a jump. */
+  ropeMin: 3,
+  ropeMax: 6,
+  ropeDefault: 4,
+  ropePumpDeg: 15,
+  ropeMaxDeg: 60,
+  ropeJump: 0.8,
+  /** The rope's grab box around its end, in tiles: generous (§1.2 rule 1). */
+  ropeGrabW: 1.2,
+  ropeGrabH: 1.6,
+  /** Nil's hands hang this far below his body top (tiles) on a rope; his centre sits on a vine. */
+  ropeHands: 0.2,
+  /** A rope nobody holds settles back to rest (ω × this per tick). */
+  ropeDamp: 0.994,
+  /** §12.5 gusts: every 4 s, 0.8 s of telegraph streaks, then a 1.5 s push of 12 tiles/s² up to 6 tiles/s. */
+  gustPeriod: secs(4),
+  gustTell: secs(0.8),
+  gustBlow: secs(1.5),
+  gustAccel: 12,
+  gustMax: 6,
+  /** The gust's push on Nil decays this fast (tiles/s²) once it stops blowing. */
+  gustDecay: 24,
+  /** §12.2 glowbloom: a strike lights 7 tiles around it for 6 s and turns its '+' cells into one-ways. */
+  bloomRadius: 7,
+  bloomTicks: secs(6),
+  /** The lit bridge blinks this long before it goes out (fair warning, §1.2 rule 3). */
+  bloomWarn: secs(1),
+  /** §15.2: the Flip lands with a jolt (the deep bell is the cue `level.flip`). */
+  flipTrauma: 0.3,
+  /** §3.3: interact radius; the nearest target in front wins. */
+  interactRadius: 1.5,
+} as const;
+
 /** §4.5: the deck and its tiers. */
 export const DECK = {
   size: 54,

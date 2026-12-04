@@ -38,7 +38,19 @@ export function oneWayBelow(map: TileMap, x: number, y: number, w: number, h: nu
   return false;
 }
 
-export function onGround(map: TileMap, b: Body, dropThrough = false): boolean {
+/** A one-way surface directly over the body's head (head exactly on the tile's bottom): the floor when gravity is inverted. */
+export function oneWayAbove(map: TileMap, x: number, y: number, w: number): boolean {
+  if (y % SUB !== 0) return false;
+  const ty = y / SUB - 1;
+  const x0 = Math.floor(x / SUB);
+  const x1 = Math.floor((x + w - 1) / SUB);
+  for (let tx = x0; tx <= x1; tx++) if (map.oneWay(tx, ty)) return true;
+  return false;
+}
+
+/** Standing on something: below the feet, or above the head when `grav` is −1 (the God's Flip, DESIGN_BIBLE §15.2). */
+export function onGround(map: TileMap, b: Body, dropThrough = false, grav: 1 | -1 = 1): boolean {
+  if (grav < 0) return overlapsSolid(map, b.x, b.y - 1, b.w, b.h) || (!dropThrough && oneWayAbove(map, b.x, b.y, b.w));
   if (overlapsSolid(map, b.x, b.y + 1, b.w, b.h)) return true;
   return !dropThrough && oneWayBelow(map, b.x, b.y, b.w, b.h);
 }
@@ -71,29 +83,30 @@ export function moveX(map: TileMap, b: Body, amount: number): boolean {
 /**
  * Move vertically (y down). One-way surfaces block downward motion unless `dropThrough`.
  * Moving up into a ceiling corner nudges sideways by up to `cornerCorrect` sub-units (DESIGN_BIBLE §3.1).
+ * `grav` −1 (the God's Flip) mirrors both: one-ways block upward motion and the correction applies moving down.
  * Returns true if blocked.
  */
-export function moveY(map: TileMap, b: Body, amount: number, dropThrough = false, cornerCorrect = 0, preferDir = 0): boolean {
+export function moveY(map: TileMap, b: Body, amount: number, dropThrough = false, cornerCorrect = 0, preferDir = 0, grav: 1 | -1 = 1): boolean {
   b.remY += amount;
   let move = Math.round(b.remY);
   if (move === 0) return false;
   b.remY -= move;
   const sign = Math.sign(move);
   while (move !== 0) {
-    const blocked =
-      overlapsSolid(map, b.x, b.y + sign, b.w, b.h) || (sign > 0 && !dropThrough && oneWayBelow(map, b.x, b.y, b.w, b.h));
+    const oneWay = sign === grav && !dropThrough && (grav > 0 ? oneWayBelow(map, b.x, b.y, b.w, b.h) : oneWayAbove(map, b.x, b.y, b.w));
+    const blocked = overlapsSolid(map, b.x, b.y + sign, b.w, b.h) || oneWay;
     if (!blocked) {
       b.y += sign;
       move -= sign;
       continue;
     }
-    if (sign < 0 && cornerCorrect > 0) {
+    if (sign === -grav && cornerCorrect > 0) {
       let nudged = false;
       const order = preferDir < 0 ? [-1, 1] : [1, -1];
       for (let d = 1; d <= cornerCorrect && !nudged; d++) {
         for (const dir of order) {
           const nx = b.x + dir * d;
-          if (!overlapsSolid(map, nx, b.y, b.w, b.h) && !overlapsSolid(map, nx, b.y - 1, b.w, b.h)) {
+          if (!overlapsSolid(map, nx, b.y, b.w, b.h) && !overlapsSolid(map, nx, b.y + sign, b.w, b.h)) {
             b.x = nx;
             nudged = true;
             break;

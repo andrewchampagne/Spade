@@ -4,6 +4,10 @@
  * lengths with steering switches, drop-through, pogo off spikes), builds a reachability graph, and iterates to a
  * fixed point (light-bridges open once their glowbloom is reachable). Simplifications: gates open, crumbles and
  * breakables solid, gusts calm, ropes as vines, pursuit ignored. Pure (the registry is passed in).
+ *
+ * Vines (P2-T08): a cell Nil hangs on is a graph node of its own (`VINE + cell`): from it he climbs a cell up or
+ * down, jumps off left or right (three holds, four steering variants) or lets go (S + Space); a macro that catches
+ * a vine ends there. Ropes are vines down their length (`prepMap`).
  */
 import type { Registry } from '../../content/registry.ts';
 import type { EnemyRole } from '../../schema/index.ts';
@@ -12,7 +16,7 @@ import {
   BASE_MODS, createPlayer, slashBox, stepPlayer, touchesHazard, type ControllerEnv, type MoveMods, type PlayerInput, type PlayerState,
 } from '../platformer/controller.ts';
 import { T, type TileMap } from '../platformer/tilemap.ts';
-import { FEEL } from '../tuning.ts';
+import { FEEL, MECHANICS } from '../tuning.ts';
 import { FRAME, NOOK_H, NOOK_W, type BuiltLevel } from './build.ts';
 import { matchPips, pipTolerance } from './pips.ts';
 
@@ -93,6 +97,32 @@ function buildMacros(kit: MoveMods, pogo: boolean): Macro[] {
   return out;
 }
 
+/** A macro from a vine node (P2-T08). */
+interface VineMacro {
+  kind: 'up' | 'down' | 'jump' | 'drop';
+  dir: -1 | 0 | 1;
+  hold: number;
+  switchAt: number;
+  switchTo: -1 | 0 | 1;
+}
+
+function buildVineMacros(): VineMacro[] {
+  const out: VineMacro[] = [
+    { kind: 'up', dir: 0, hold: 0, switchAt: -1, switchTo: 0 },
+    { kind: 'down', dir: 0, hold: 0, switchAt: -1, switchTo: 0 },
+  ];
+  for (const dir of [-1, 1] as const) {
+    for (const hold of [9, 18, 40]) {
+      out.push({ kind: 'jump', dir, hold, switchAt: -1, switchTo: 0 });
+      out.push({ kind: 'jump', dir, hold, switchAt: 2, switchTo: 0 });
+      out.push({ kind: 'jump', dir, hold, switchAt: 14, switchTo: 0 });
+      out.push({ kind: 'jump', dir, hold, switchAt: 16, switchTo: (-dir) as -1 | 1 });
+    }
+  }
+  for (const dir of [-1, 0, 1] as const) out.push({ kind: 'drop', dir, hold: 0, switchAt: -1, switchTo: 0 });
+  return out;
+}
+
 interface Explore {
   touched: Uint8Array;
   nodes: Set<number>;
@@ -105,6 +135,9 @@ class Explorer {
   readonly W: number;
   readonly H: number;
   readonly macros: Macro[];
+  readonly vineMacros: VineMacro[];
+  /** Node ids at or above this are vine cells (`VINE + y * W + x`). */
+  readonly VINE: number;
   readonly env: ControllerEnv;
   private readonly inp: PlayerInput = { left: false, right: false, up: false, down: false, jumpPressed: false, jumpHeld: false, attackPressed: false, dashPressed: false };
   private readonly box: [number, number, number, number] = [0, 0, 0, 0];
@@ -113,6 +146,8 @@ class Explorer {
     this.W = level.w;
     this.H = level.h;
     this.macros = buildMacros(mods, hasSpikes(map));
+    this.vineMacros = hasTile(map, T.Vine) ? buildVineMacros() : [];
+    this.VINE = this.W * this.H;
     this.env = { map, mods };
   }
 
@@ -138,7 +173,64 @@ class Explorer {
   }
 
   nodeOf(p: PlayerState): number {
+    if (p.vine >= 0) return this.VINE + Math.floor((p.y + p.h / 2) / SUB) * this.W + Math.floor((p.x + p.w / 2) / SUB);
     return Math.floor((p.y + p.h - 1) / SUB) * this.W + Math.floor((p.x + p.w / 2) / SUB);
+  }
+
+  /** Nil hanging on the vine cell of a vine node, or null. */
+  private vinePlayer(node: number): PlayerState | null {
+    const c = node - this.VINE;
+    const tx = c % this.W;
+    const ty = (c - tx) / this.W;
+    if (this.map.get(tx, ty) !== T.Vine) return null;
+    // The centre somewhere in the cell where the body fits (a vine under a ceiling or over a floor).
+    for (const f of [0.5, 0.7, 0.3, 0.9, 0.1]) {
+      const p = createPlayer(tx + 0.5, ty + f + FEEL.hitboxH / 2);
+      if (overlapsSolidBody(this.map, p)) continue;
+      p.vine = tx;
+      p.airJumps = this.mods.airJumps;
+      p.dashCharges = this.mods.dash ? 1 : 0;
+      return p;
+    }
+    return null;
+  }
+
+  /** One macro from a vine node: a climb to the next cell, or a jump or drop off to wherever it lands or grabs. */
+  simulateVine(p: PlayerState, m: VineMacro, touched: Uint8Array, out: { exit: boolean }): number {
+    const inp = this.inp;
+    const start = this.nodeOf(p);
+    let still = 0;
+    let lastY = p.y;
+    for (let t = 0; t < 420; t++) {
+      const dir = m.switchAt >= 0 && t >= m.switchAt ? m.switchTo : m.dir;
+      const climbing = m.kind === 'up' || m.kind === 'down';
+      inp.left = !climbing && dir < 0;
+      inp.right = !climbing && dir > 0;
+      inp.up = m.kind === 'up';
+      inp.down = m.kind === 'down' || (m.kind === 'drop' && t < 3);
+      inp.jumpPressed = (m.kind === 'jump' || m.kind === 'drop') && t === 0;
+      inp.jumpHeld = m.kind === 'jump' && t < m.hold;
+      inp.dashPressed = inp.attackPressed = false;
+      stepPlayer(p, inp, this.env);
+      this.touch(p, touched);
+      if (this.exitTouched(p)) out.exit = true;
+      if (touchesHazard(this.map, p) || p.y > this.H * SUB) return -2;
+      if (climbing) {
+        if (p.vine < 0) return p.grounded ? this.nodeOf(p) : -2;
+        const n = this.nodeOf(p);
+        if (n !== start) return n;
+        still = p.y === lastY ? still + 1 : 0;
+        lastY = p.y;
+        if (still > 3 || t > 60) return -2;
+        continue;
+      }
+      if (t > 0 && p.vine >= 0) {
+        const n = this.nodeOf(p);
+        return n === start ? -2 : n;
+      }
+      if (p.grounded && t > 1) return this.nodeOf(p);
+    }
+    return -2;
   }
 
   private touch(p: PlayerState, touched: Uint8Array): void {
@@ -189,6 +281,7 @@ class Explorer {
       this.touch(p, touched);
       if (this.exitTouched(p)) out.exit = true;
       if (touchesHazard(this.map, p) || p.y > this.H * SUB) return -2;
+      if (p.vine >= 0) return this.nodeOf(p);
       if (!p.grounded) left = true;
       if (m.walk) {
         still = p.x === lastX ? still + 1 : 0;
@@ -218,12 +311,14 @@ class Explorer {
       this.touch(p, touched);
       if (this.exitTouched(p)) out.exit = true;
       if (touchesHazard(this.map, p) || p.y > this.H * SUB) return -2;
+      if (p.vine >= 0) return this.nodeOf(p);
       if (p.grounded && (steer === undefined || t > 0)) return this.nodeOf(p);
     }
     return -2;
   }
 
   standingPlayer(node: number): PlayerState | null {
+    if (node >= this.VINE) return this.vinePlayer(node);
     const tx = node % this.W;
     const ty = (node - tx) / this.W;
     const x = this.standX(tx, ty);
@@ -265,6 +360,21 @@ class Explorer {
       if (!sp) continue;
       this.touch(sp, touched);
       if (this.exitTouched(sp)) exitFrom.add(n);
+      if (n >= this.VINE) {
+        for (const m of this.vineMacros) {
+          const out = { exit: false };
+          const to = this.simulateVine(this.standingPlayer(n)!, m, touched, out);
+          if (out.exit) exitFrom.add(n);
+          if (to >= 0 && to !== n) {
+            set.add(to);
+            if (!nodes.has(to)) {
+              nodes.add(to);
+              queue.push(to);
+            }
+          }
+        }
+        continue;
+      }
       for (const m of this.macros) {
         if (m.running && !this.hasRunway(n, m.dir)) continue;
         const p = this.standingPlayer(n)!;
@@ -290,8 +400,18 @@ class Explorer {
   }
 }
 
+function overlapsSolidBody(map: TileMap, p: PlayerState): boolean {
+  for (let y = Math.floor(p.y / SUB); y <= Math.floor((p.y + p.h - 1) / SUB); y++)
+    for (let x = Math.floor(p.x / SUB); x <= Math.floor((p.x + p.w - 1) / SUB); x++) if (map.solid(x, y)) return true;
+  return false;
+}
+
 function hasSpikes(map: TileMap): boolean {
-  for (let i = 0; i < map.tiles.length; i++) if (map.tiles[i] === T.Spike) return true;
+  return hasTile(map, T.Spike);
+}
+
+function hasTile(map: TileMap, t: T): boolean {
+  for (let i = 0; i < map.tiles.length; i++) if (map.tiles[i] === t) return true;
   return false;
 }
 
@@ -311,10 +431,16 @@ function nearTouched(touched: Uint8Array, W: number, H: number, x: number, y: nu
   return false;
 }
 
-/** The validation map: gates open, light-bridges lit for the reached glowblooms. */
+/** The validation map: gates open, light-bridges lit for the reached glowblooms, ropes as vines down their length. */
 function prepMap(level: BuiltLevel, blooms: ReadonlySet<number>): TileMap {
   const m = level.map.clone();
   for (const [x, y] of level.gates) m.setOpen(x, y, true);
+  for (const e of level.entities) {
+    if (e.id !== 'rope' || e.from === 'wave') continue;
+    const raw = typeof e.props['length'] === 'number' ? e.props['length'] : MECHANICS.ropeDefault;
+    const len = Math.max(MECHANICS.ropeMin, Math.min(MECHANICS.ropeMax, Math.round(raw)));
+    for (let y = e.y; y < e.y + len; y++) if (m.get(e.x, y) === T.Empty) m.set(e.x, y, T.Vine);
+  }
   for (const g of level.bridgeGroups) if (blooms.has(g.glowbloom)) for (const [x, y] of g.cells) m.setLit(x, y, true);
   return m;
 }
@@ -361,6 +487,7 @@ export function validateLevel(level: BuiltLevel, reg: Registry, opts: ValidateOp
   const { def, card, w: W, h: H, iw, ih } = level;
   const rank = card.kind === 'number' ? (card.rank as number) : null;
   const ix = (x: number): number => x - FRAME;
+  const nodeCell = (n: number): number => (n >= W * H ? n - W * H : n);
 
   // ---- shape: nooks left '.', spikes supported, gates on an arena edge
   def.grid.forEach((row, r) => {
@@ -463,7 +590,7 @@ export function validateLevel(level: BuiltLevel, reg: Registry, opts: ValidateOp
       can.add(f);
       q.push(f);
     }
-    for (const n of base.nodes) if (!can.has(n)) softlocks.push([ix(n % W), ix(Math.floor(n / W))]);
+    for (const n of base.nodes) if (!can.has(n)) softlocks.push([ix(nodeCell(n) % W), ix(Math.floor(nodeCell(n) / W))]);
     if (softlocks.length) errors.push(`${softlocks.length} softlock cell(s), e.g. ${softlocks.slice(0, 4).map(([x, y]) => `(${x},${y})`).join(' ')}`);
   }
 
