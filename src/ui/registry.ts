@@ -8,9 +8,9 @@
  */
 import type { BoonId, CardId, PackId, ViewPack, WeaponId, WareId } from '../schema/index.ts';
 
-/** Every overlay id. UIAUDIO: hud … credits; BAZAAR: shop.tooltip, fortune, prism-reel. */
+/** Every overlay id. UIAUDIO: hud … credits, tablet; BAZAAR: shop.tooltip, fortune, prism-reel. */
 export const OVERLAY_IDS = [
-  'hud', 'pause', 'settings', 'summary', 'title-card', 'rules-face', 'status', 'credits',
+  'hud', 'pause', 'settings', 'summary', 'title-card', 'rules-face', 'status', 'credits', 'tablet',
   'shop.tooltip', 'fortune', 'prism-reel',
 ] as const;
 export type OverlayId = (typeof OVERLAY_IDS)[number];
@@ -78,6 +78,12 @@ export interface StatusData {
 export interface TitleCardData {
   readonly title: string;
   readonly sub?: string;
+}
+
+/** `tablet`: a lore tablet read with F (P2-T08); the level pauses until it closes. */
+export interface TabletData {
+  readonly title?: string;
+  readonly text: string;
 }
 
 /** `shop.tooltip`: a ware or boon on its pedestal (DESIGN_BIBLE §9.2). */

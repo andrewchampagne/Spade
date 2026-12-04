@@ -11,6 +11,7 @@ import { T } from '../sim/platformer/tilemap.ts';
 import type { LevelSim } from '../sim/level/sim.ts';
 import { CameraRig } from './camera.ts';
 import { DummyView } from './dummyView.ts';
+import { MechanicsView } from './mechanicsView.ts';
 import { NilView } from './nilView.ts';
 import { SlashView } from './slashView.ts';
 import { Fx, playVfx } from './vfx.ts';
@@ -67,6 +68,7 @@ export class LevelScene extends Phaser.Scene {
   private fx!: Fx;
   private slash!: SlashView;
   private dummies!: DummyView;
+  private mechanics!: MechanicsView;
   private seals: Phaser.GameObjects.Image[] = [];
   private exitGlow!: Phaser.GameObjects.Rectangle;
   private mech!: Phaser.Tilemaps.TilemapLayer;
@@ -130,6 +132,7 @@ export class LevelScene extends Phaser.Scene {
     this.fx = new Fx(this);
     this.slash = new SlashView(this);
     this.dummies = new DummyView(this);
+    this.mechanics = new MechanicsView(this, sim, pal);
 
     // Light layer (90): screen-space, MULTIPLY.
     this.light = undefined;
@@ -228,6 +231,7 @@ export class LevelScene extends Phaser.Scene {
     this.nil.update(sim.state.nil, p, Math.round(pos.x), Math.round(pos.feet), dt);
     this.slash.update(sim.state.weapon, p, Math.round(pos.x), Math.round(pos.feet), sim.state.hitstop);
     this.dummies.update(sim.state.dummies);
+    this.mechanics.update(this.frames);
     this.fx.update(dt);
 
     // Tiles and seals that change.

@@ -43,7 +43,9 @@ export class NilView {
     const frame = `${n.clip}/${Math.min(n.frame, NIL_CLIPS[n.clip].frames - 1)}`;
     const flip = p.facing < 0;
     const s = this.sprite;
-    s.setPosition(x, feet).setFlipX(flip);
+    // The God's Flip (P2-T08): upside down, hanging from the body's top (its "feet" under inverted gravity).
+    const inv = p.grav < 0;
+    s.setOrigin(0.5, inv ? 0 : 1).setFlipY(inv).setPosition(x, inv ? feet - Math.round((p.h / 32) * 16) : feet).setFlipX(flip);
     if (this.real) s.setFrame(frame);
 
     // Visibility: i-frames blink; hidden in the dark half of a hazard fade; gone once the shatter has played.

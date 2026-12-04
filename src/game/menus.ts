@@ -134,8 +134,10 @@ export function installMenus(h: MenuHooks): { input(snap: InputSnapshot): void }
     };
   };
 
+  // P2-T08: the shop tooltip is a passive overlay; pause and status may replace it (it returns after).
+  const blocking = (): boolean => !!store.overlay.value && store.overlay.value.id !== 'shop.tooltip';
   actions.pause = () => {
-    if (store.overlay.value || !h.canPause()) return;
+    if (blocking() || !h.canPause()) return;
     store.paused.value = true;
     open('pause', pauseData());
     audio.play('ui.open');
@@ -161,7 +163,7 @@ export function installMenus(h: MenuHooks): { input(snap: InputSnapshot): void }
   actions.toggleStatus = () => {
     const run = h.run();
     if (store.overlay.value?.id === 'status') return actions.resume();
-    if (store.overlay.value || !run || !h.canPause()) return;
+    if (blocking() || !run || !h.canPause()) return;
     store.paused.value = true;
     open('status', buildStatus(run, h.sim()));
     audio.play('ui.open');
@@ -198,7 +200,7 @@ export function installMenus(h: MenuHooks): { input(snap: InputSnapshot): void }
 
   return {
     input(snap) {
-      const o = store.overlay.value?.id;
+      const o = store.overlay.value?.id === 'shop.tooltip' ? undefined : store.overlay.value?.id;
       if (snap.actions.pause.pressed) {
         // One key per tick: Esc wins over a Tab pressed in the same tick.
         if (o === 'settings' || o === 'pause' || o === 'status' || o === 'rules-face' || o === 'credits') actions.closeOverlay();

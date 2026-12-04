@@ -8,7 +8,7 @@
  */
 import type { RngStreams } from '../../core/rng.ts';
 import type { BoonId, RunState, SimEvent, WareId } from '../../schema/index.ts';
-import type { FortuneData, ShopTooltipData } from '../../ui/registry.ts';
+import type { FortuneData, ShopTooltipData, TabletData } from '../../ui/registry.ts';
 import { SUB } from '../platformer/collide.ts';
 import type { PlayerState } from '../platformer/controller.ts';
 import { boon, isBoonId } from '../boons.ts';
@@ -39,12 +39,6 @@ export interface Interactable {
   used: boolean;
 }
 
-/** `tablet` overlay data. */
-export interface TabletData {
-  readonly title?: string;
-  readonly text: string;
-}
-
 export interface InteractState {
   readonly list: readonly Interactable[];
   /** Index into `list` of what F would use now, or −1. */
@@ -68,6 +62,8 @@ export interface Interactions {
   prompt(): { readonly label: string; readonly x: number; readonly y: number } | null;
   /** The shop tooltip for a focused pedestal, or null. */
   tooltip(): ShopTooltipData | null;
+  /** A pedestal's tooltip facts (what it sells, sold out or taken), or null for anything else. */
+  tooltipFor(i: Interactable): ShopTooltipData | null;
 }
 
 const WARE_IDS: ReadonlySet<string> = new Set(WARE_DEFS.map((w) => w.id));
@@ -265,5 +261,6 @@ export function createInteractions(host: InteractHost): Interactions {
       const i = list[state.focus];
       return i?.kind === 'pedestal' ? pedestalInfo(i) : null;
     },
+    tooltipFor: (i) => (i.kind === 'pedestal' ? pedestalInfo(i) : null),
   };
 }
