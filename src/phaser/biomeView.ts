@@ -42,6 +42,9 @@ function hash(...n: number[]): number {
 
 const hexNum = (hex: string): number => parseInt(hex.replace('#', ''), 16);
 
+/** Atlas pixels by sheet key (emissive-overlay checks), shared across level restarts. */
+const sheetPixels = new Map<string, ImageData | null>();
+
 /** A light colour softened toward white (the MULTIPLY layer tints what it reveals). */
 function softTint(hex: string, k = 0.55): number {
   const n = hexNum(hex);
@@ -131,11 +134,30 @@ export class BiomeView {
     if (v === undefined) {
       v = false;
       const f = this.scene.textures.getFrame(key, frame);
-      if (f && f.name === frame)
-        for (let y = 0; y < f.height && !v; y++) for (let x = 0; x < f.width && !v; x++) if ((this.scene.textures.getPixelAlpha(x, y, key, frame) ?? 0) > 0) v = true;
+      const px = this.pixels(key);
+      if (f && f.name === frame && px)
+        for (let y = f.cutY; y < f.cutY + f.height && !v; y++) for (let x = f.cutX; x < f.cutX + f.width && !v; x++) if (px.data[(y * px.width + x) * 4 + 3]! > 0) v = true;
       this.glowCache.set(id, v);
     }
     return v;
+  }
+
+  /** The atlas source's pixels, read once per sheet. */
+  private pixels(key: string): ImageData | null {
+    const cached = sheetPixels.get(key);
+    if (cached !== undefined) return cached;
+    const img = this.scene.textures.get(key).getSourceImage() as CanvasImageSource & { width: number; height: number };
+    const cv = document.createElement('canvas');
+    cv.width = img.width;
+    cv.height = img.height;
+    const g = cv.getContext('2d');
+    let data: ImageData | null = null;
+    if (g) {
+      g.drawImage(img, 0, 0);
+      data = g.getImageData(0, 0, img.width, img.height);
+    }
+    sheetPixels.set(key, data);
+    return data;
   }
 
   private clipLength(key: string, clip: string): number {
