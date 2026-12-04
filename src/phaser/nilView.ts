@@ -69,10 +69,12 @@ export class NilView {
     });
 
     // Dash afterimages: the last positions, every GHOST_GAP render frames, fading out after the dash.
-    if (n.clip === 'dash') this.ghostLife = 0.12;
-    else this.ghostLife = Math.max(0, this.ghostLife - dt);
-    this.trail.unshift({ x, y: feet, frame, flip });
-    this.trail.length = Math.min(this.trail.length, GHOSTS * GHOST_GAP + 1);
+    if (n.clip === 'dash') {
+      if (this.ghostLife <= 0) this.trail = [];
+      this.ghostLife = 0.12;
+      this.trail.unshift({ x, y: feet, frame, flip });
+      this.trail.length = Math.min(this.trail.length, GHOSTS * GHOST_GAP + 1);
+    } else this.ghostLife = Math.max(0, this.ghostLife - dt);
     this.ghosts.forEach((g, i) => {
       const h = this.trail[(i + 1) * GHOST_GAP];
       const on = !!h && this.ghostLife > 0 && this.real;

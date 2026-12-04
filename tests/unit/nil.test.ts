@@ -7,7 +7,8 @@ import { parseCard } from '../../src/sim/cards.ts';
 import { buildLevel } from '../../src/sim/level/build.ts';
 import { createLevelSim, type LevelSim } from '../../src/sim/level/sim.ts';
 import { SUB } from '../../src/sim/platformer/collide.ts';
-import { NO_INPUT, touchesHazard, type PlayerInput } from '../../src/sim/platformer/controller.ts';
+import { BASE_MODS, createPlayer, NO_INPUT, stepPlayer, touchesHazard, type PlayerInput } from '../../src/sim/platformer/controller.ts';
+import { T, TileMap } from '../../src/sim/platformer/tilemap.ts';
 import { newRun } from '../../src/sim/run.ts';
 import nilSheet from '../../assets/core/grids/nil.grid.ts';
 import { FEEL, NIL, NIL_CLIPS } from '../../src/sim/tuning.ts';
@@ -234,6 +235,51 @@ describe('Nil: clips (DESIGN_BIBLE §2.1)', () => {
       return sim.hash();
     };
     expect(play()).toBe(play());
+  });
+});
+
+describe('Nil: corner correction and drop-through (DESIGN_BIBLE §3.1)', () => {
+  /** A ceiling slab at row 13 with a 1-tile hole at column 12; floor at row 16. */
+  function ceiling(): TileMap {
+    const m = new TileMap(30, 20);
+    for (let x = 0; x < 30; x++) {
+      if (x !== 12) m.set(x, 13, T.Solid);
+      for (let y = 16; y < 20; y++) m.set(x, y, T.Solid);
+    }
+    return m;
+  }
+  const jumpUnder = (centreX: number): number => {
+    const map = ceiling();
+    const p = createPlayer(centreX, 16);
+    const env = { map, mods: BASE_MODS };
+    for (let t = 0; t < 30; t++) stepPlayer(p, NO_INPUT, env);
+    let top = 99;
+    for (let t = 0; t < 60; t++) {
+      stepPlayer(p, input({ jumpPressed: t === 0, jumpHeld: true }), env);
+      top = Math.min(top, (p.y + p.h) / SUB);
+    }
+    return top;
+  };
+
+  it('a jump clipping a ceiling edge by ≤ 0.3 tiles slides through the hole; a bigger overlap bonks', () => {
+    expect(jumpUnder(12.85)).toBeLessThan(13); // overlaps the slab by 0.19 tiles: nudged through
+    expect(jumpUnder(13.2)).toBeGreaterThan(15); // overlaps by 0.55: bonks
+  });
+
+  it('S + Space drops through a one-way platform; Space alone jumps', () => {
+    const rows = new Array<string>(17).fill('...........');
+    rows[6] = '===========';
+    for (let r = 12; r < 17; r++) rows[r] = '###########';
+    for (const down of [true, false]) {
+      const { sim } = makeSim(rows);
+      land(sim);
+      const feet0 = (sim.state.player.y + sim.state.player.h) / SUB;
+      sim.step(input({ down, jumpPressed: true, jumpHeld: true }));
+      for (let t = 0; t < 30; t++) sim.step(input({ down }));
+      const feet = (sim.state.player.y + sim.state.player.h) / SUB;
+      if (down) expect(feet).toBeGreaterThan(feet0 + 1);
+      else expect(feet).toBeLessThan(feet0);
+    }
   });
 });
 
