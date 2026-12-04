@@ -5,9 +5,12 @@
  */
 import type { SimEvent } from '../schema/index.ts';
 import type { LevelSim } from '../sim/level/sim.ts';
+import type { ShopTooltipData } from '../ui/registry.ts';
 import { floater, store, toast, type FloaterKind } from '../ui/store.ts';
 
 const TS = 16;
+/** The shop tooltip's bottom edge, in px above the pedestal cell's top: clear of the bobbing F cap and Nil's head. */
+const TIP_LIFT = 27;
 /** Overlays a sim event may open (each pauses the level until it closes). */
 const PAUSING: ReadonlySet<string> = new Set(['fortune', 'tablet']);
 
@@ -15,14 +18,22 @@ export class InteractUi {
   private pausedFor: string | null = null;
   private tipKey = '';
 
-  /** Every tick, before the sim steps (also while paused): ends our pause, syncs the tooltip. */
-  sync(sim: LevelSim | null, active: boolean): void {
+  /**
+   * Every tick, before the sim steps (also while paused): ends our pause, syncs the tooltip. `cam` is the camera
+   * scroll (px): the tooltip is anchored above the pedestal on screen, clear of the F cap and Nil.
+   */
+  sync(sim: LevelSim | null, active: boolean, cam?: { readonly x: number; readonly y: number }): void {
     const cur = store.overlay.value;
     if (this.pausedFor && cur?.id !== this.pausedFor) {
       this.pausedFor = null;
       if (!cur) store.paused.value = false;
     }
-    const tip = active && sim && !store.paused.value ? sim.interactions.tooltip() : null;
+    const info = active && sim && !store.paused.value ? sim.interactions.tooltip() : null;
+    const p = info && cam ? sim?.interactions.prompt() : null;
+    // The F cap floats 12–23 px over the pedestal's cell and Nil's frame reaches 24 px over it (mechanicsView, NIL).
+    const tip: ShopTooltipData | null = info && p && cam
+      ? { ...info, at: { x: Math.round(p.x * TS - cam.x), top: Math.round(p.y * TS - cam.y) - TIP_LIFT, bottom: Math.round((p.y + 1) * TS - cam.y) + 3 } }
+      : info;
     if (tip) {
       const key = JSON.stringify(tip);
       if (!cur || (cur.id === 'shop.tooltip' && key !== this.tipKey)) {

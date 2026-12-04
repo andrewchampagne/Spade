@@ -368,6 +368,95 @@ const RUN: CueDef[] = [
   ], { duck: [9, 2.5] }),
 ];
 
+// ── P2-T16.0: ids the slice emitted with no recipe (shop, reel, sanctum, mechanics, boons, respawn, revive) ──
+// Short and soft, from the same grammar as their neighbours; levels checked against them in offline renders.
+const LOOSE: CueDef[] = [
+  // Motley's till (BIBLE §9.2): two coins drop, the drawer's bell.
+  cue('shop.buy', [
+    tone('square', 1568, 0.06, 0.04),
+    tone('square', 2093, 0.12, 0.04, { at: 0.05 }),
+    noise(2600, 0.04, 0.08, { q: 1.2, at: 0.1 }),
+    ...bells(['E6', 'B6'], 0.12, 0.05, 0.8, 0.05),
+  ], { jitter: 0.03 }, 1.6),
+  // Can't afford it (§9.2): a nasal kazoo honk that sags.
+  cue('shop.kazoo', [
+    tone('saw', 247, 0.3, 0.1, { attack: 0.02, hold: 0.08, freqEnd: 196, filter: 'bandpass', cutoff: 1100, q: 2.5, vibrato: [11, 35] }),
+    tone('square', 249, 0.3, 0.05, { attack: 0.02, hold: 0.08, freqEnd: 197, cutoff: 1800, vibrato: [11, 35] }),
+    noise(1100, 0.25, 0.03, { attack: 0.02, q: 3 }),
+  ], { jitter: 0.03 }, 1.4),
+  // Fool's Fortune (§9.3): the lever's clunk, then the reels' ratchet slowing.
+  cue('reel.pull', [
+    noise(1400, 0.06, 0.2, { q: 0.8 }),
+    tone('sine', 180, 0.12, 0.25, { freqEnd: 80 }),
+    noise(3400, 0.015, 0.07, { q: 2, at: 0.12, repeat: { times: 14, every: 0.045 } }),
+    noise(3000, 0.015, 0.07, { q: 2, at: 0.75, repeat: { times: 6, every: 0.09 } }),
+    noise(2600, 0.02, 0.07, { q: 2, at: 1.29, repeat: { times: 3, every: 0.16 } }),
+  ], {}, 1.1),
+  // A sanctum chest: a wooden creak, the latch, gold glinting.
+  cue('sanctum.chest', [
+    tone('triangle', 150, 0.3, 0.07, { attack: 0.05, freqEnd: 210, vibrato: [24, 60] }),
+    noise(700, 0.25, 0.08, { attack: 0.05, q: 3, freqEnd: 1100 }),
+    tone('sine', 120, 0.1, 0.3, { at: 0.3, freqEnd: 70 }),
+    noise(2000, 0.05, 0.12, { at: 0.3, q: 1 }),
+    tone('square', 1568, 0.06, 0.03, { at: 0.36, repeat: { times: 3, every: 0.06 } }),
+    ...bells(['A5', 'D6', 'F#6', 'A6'], 0.38, 0.06, 0.9, 0.04),
+  ]),
+  // A tablet: stone dust and a low hum under one soft bell (it opens a quiet read).
+  cue('level.tablet', [
+    noise(300, 0.3, 0.12, { attack: 0.03, filter: 'lowpass', q: 0.8 }),
+    noise(1800, 0.2, 0.03, { attack: 0.05, q: 1.2, freqEnd: 900 }),
+    tone('sine', hz('D3'), 0.9, 0.08, { attack: 0.15 }),
+    tone('sine', hz('A3'), 0.8, 0.05, { attack: 0.2 }),
+    ...bells(['D6'], 0.12, 0, 1, 0.035),
+  ]),
+  // Grabbing a vine: a leafy rustle and a soft thump.
+  cue('level.vine', [
+    noise(2600, 0.03, 0.08, { q: 0.9, repeat: { times: 3, every: 0.028 } }),
+    noise(800, 0.12, 0.06, { q: 0.6, freqEnd: 500 }),
+    tone('sine', 140, 0.06, 0.1, { freqEnd: 90 }),
+  ], { jitter: 0.12 }, 1.6),
+  // The God's Flip: two sweeps crossing (the world turning over) on a hollow whoosh, then the new floor.
+  cue('level.flip', [
+    tone('sine', 220, 0.5, 0.09, { attack: 0.08, freqEnd: 880 }),
+    tone('sine', 880, 0.5, 0.06, { attack: 0.08, freqEnd: 220 }),
+    noise(500, 0.55, 0.15, { attack: 0.2, q: 0.7, freqEnd: 2200 }),
+    tone('sine', 70, 0.4, 0.3, { at: 0.45, freqEnd: 40 }),
+  ], { duck: [3, 0.5] }),
+  // Achilles (§8): a gold shimmer (a shield's ring, a rising arpeggio) over two heartbeats.
+  cue('boon.achilles', [
+    tone('sine', 60, 0.12, 0.35, { freqEnd: 40 }),
+    tone('sine', 60, 0.12, 0.25, { at: 0.2, freqEnd: 40 }),
+    tone('sine', 1760, 1.2, 0.04, { attack: 0.01, vibrato: [6, 18] }),
+    tone('sine', 2637, 1, 0.025, { attack: 0.01, vibrato: [6.5, 20] }),
+    ...bells(['A5', 'C#6', 'E6', 'A6'], 0.05, 0.06, 1, 0.045),
+    noise(7000, 1, 0.05, { attack: 0.3, filter: 'highpass' }),
+  ], { duck: [4, 0.8] }),
+  // Excommunicate seals a boon: a chain's clank, a low lock, a tritone under it.
+  cue('boon.sealed', [
+    noise(3200, 0.05, 0.16, { q: 1.6, repeat: { times: 3, every: 0.07 } }),
+    tone('square', 1245, 0.12, 0.03, { repeat: { times: 3, every: 0.07 } }),
+    tone('sine', 110, 0.2, 0.4, { at: 0.22, freqEnd: 55 }),
+    noise(500, 0.2, 0.2, { at: 0.22, filter: 'lowpass' }),
+    tone('saw', hz('D3'), 0.8, 0.05, { at: 0.22, cutoff: 700 }),
+    tone('saw', hz('G#3'), 0.8, 0.05, { at: 0.22, cutoff: 700 }),
+  ], { duck: [4, 0.5] }, 0.7),
+  // A hazard's respawn: Nil fades back to safe ground on a soft falling breath (`player.hurt` lands the hit).
+  cue('player.hazard', [
+    noise(2400, 0.35, 0.08, { attack: 0.02, q: 0.7, freqEnd: 500 }),
+    tone('sine', hz('A5'), 0.35, 0.03, { at: 0.05, freqEnd: hz('A4') }),
+  ], {}, 1.5),
+  // Death Defiance (§9.2): the card burns and Nil stands back up: a gong, a choir lift, rising bells.
+  cue('player.revive', [
+    tone('sine', 80, 0.6, 0.6, { freqEnd: 40 }),
+    noise(600, 0.4, 0.3, { filter: 'lowpass' }),
+    noise(4000, 0.5, 0.12, { attack: 0.02, freqEnd: 8000 }),
+    ...choir(['D4', 'A4', 'D5'], 0.05, 0.25, 0.35, 0.9, 0.06),
+    ...bells(['D6', 'F#6', 'A6', 'D7'], 0.15, 0.07, 1.1, 0.045),
+  ], { duck: [6, 1.2] }),
+  // Abandoning a run (the pause menu) plays the death sting.
+  alias('run.death-sting', RUN.find((c) => c.id === 'run.death')!),
+];
+
 // ── fountain: the two sips (BIBLE §10, §16.3; the user asked that drinking at full health sounds wimpier) ──
 const FOUNTAIN: CueDef[] = [
   // Below max: three deep gulps, bubbles, then a choir swell (F lydian, the fountain's key) and a chime.
@@ -390,4 +479,4 @@ const FOUNTAIN: CueDef[] = [
 ];
 
 /** Every core cue. */
-export const CORE_CUES: readonly CueDef[] = [...TABLE, ...PLAYER, ...WEAPON, ...ABILITY, ...LEVEL, ...ENEMY, ...UI, ...RUN, ...FOUNTAIN];
+export const CORE_CUES: readonly CueDef[] = [...TABLE, ...PLAYER, ...WEAPON, ...ABILITY, ...LEVEL, ...ENEMY, ...UI, ...RUN, ...LOOSE, ...FOUNTAIN];
