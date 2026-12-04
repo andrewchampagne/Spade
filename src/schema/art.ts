@@ -33,16 +33,40 @@ export interface TilesetSpec {
   readonly texture: 'rock' | 'cloud' | 'bark' | 'brick' | 'void';
   /** Seed for the deterministic noise. */
   readonly seed: number;
+  /**
+   * Optional companion sheet painted with the tileset: the mechanics and backwall frames in the `MECH` layout of
+   * `src/phaser/placeholderArt.ts` (8 columns, no gutter), keyed `id`. Ramps dark → light.
+   */
+  readonly mech?: {
+    readonly id: string;
+    /** Glowing accents (light-bridges, mushroom caps, updraft spores). */
+    readonly glow: readonly string[];
+    /** Hazard ramp (spikes), its last colour the bright tip. */
+    readonly hazard: readonly string[];
+    /** One-way planks, vines, gates. */
+    readonly wood: readonly string[];
+    /** Liquid, surface last. */
+    readonly water: readonly string[];
+  };
 }
 
 /** One generated parallax layer (640 px wide, tiling horizontally). */
 export interface BackdropSpec {
   /** Sheet key, e.g. 'hearts-far'. */
   readonly id: string;
-  /** What the generator draws. 'gradient' is a banded sky (Ember Peaks' sunset). */
-  readonly kind: 'gradient' | 'ridges' | 'clouds' | 'treeline' | 'stalactites' | 'pillars' | 'spires' | 'starfield';
-  /** Colours, back to front (for 'gradient': top to bottom bands). */
+  /**
+   * What the generator draws. 'gradient' is a banded sky (Ember Peaks' sunset). 'import' recolours sample-pack layers
+   * (`from`, flattened in order) by luminance rank onto `colors`, then the painter's edits (`pinpricks`).
+   */
+  readonly kind: 'gradient' | 'ridges' | 'clouds' | 'treeline' | 'stalactites' | 'pillars' | 'spires' | 'starfield' | 'import' | 'roots';
+  /** Colours, back to front (for 'gradient': top to bottom bands; for 'import': dark → light). */
   readonly colors: readonly string[];
+  /** 'import': PNG paths under `assets/source/`, composited back to front. */
+  readonly from?: readonly string[];
+  /** 'import': append a mirrored copy so the layer tiles seamlessly (doubles the width). */
+  readonly mirror?: boolean;
+  /** Glowing pinpricks scattered on opaque pixels: colours and count. */
+  readonly pinpricks?: { readonly colors: readonly string[]; readonly count: number };
   /** Height in px (≤ 360). */
   readonly height: number;
   /** Silhouette roughness 0–1. */

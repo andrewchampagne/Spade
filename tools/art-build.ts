@@ -4,7 +4,7 @@
  * frames left to right, a 1 px transparent gutter. Deterministic: the same grids give the same bytes.
  *
  * Biome kits (`assets/<pack>/kit.ts`, a `BiomeArtSpec`: the 47-blob tileset and parallax backdrops) slot in through
- * `KIT_PAINTERS` below (P2-T09 adds the painters); until then a kit is reported and skipped.
+ * `KIT_PAINTERS` below (`tools/art/kit.ts`, P2-T09): the tileset, its mechanics + backwall sheet, the backdrops.
  */
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -12,6 +12,7 @@ import { pathToFileURL } from 'node:url';
 import type { BiomeArtSpec } from '../src/schema/art.ts';
 import { ASSETS, checkGrid, decodeFrame, loadGrids, packs, type GridEntry } from './art/grid.ts';
 import { Image } from './art/image.ts';
+import { paintKit } from './art/kit.ts';
 
 const GUTTER = 1;
 
@@ -47,7 +48,7 @@ function packGrid(e: GridEntry): { image: Image; json: object } {
 
 /** Biome-kit painters (P2-T09): each paints part of a `BiomeArtSpec` into `assets/<pack>/atlas/`. */
 type KitPainter = (pack: string, spec: BiomeArtSpec, outDir: string) => string[];
-const KIT_PAINTERS: readonly KitPainter[] = [];
+const KIT_PAINTERS: readonly KitPainter[] = [paintKit];
 
 async function main(): Promise<void> {
   const grids = await loadGrids();
@@ -71,7 +72,6 @@ async function main(): Promise<void> {
     const kit = join(ASSETS, pack, 'kit.ts');
     if (!existsSync(kit)) continue;
     const spec = ((await import(pathToFileURL(kit).href)) as { default: BiomeArtSpec }).default;
-    if (!KIT_PAINTERS.length) console.log(`art:build: ${kit}: tileset and backdrop painters arrive in P2-T09; skipped`);
     for (const paint of KIT_PAINTERS) for (const f of paint(pack, spec, join(ASSETS, pack, 'atlas'))) console.log(`art:build: ${f}`);
   }
   if (!grids.length) console.log('art:build: no grids found (assets/<pack>/grids/*.grid.ts)');

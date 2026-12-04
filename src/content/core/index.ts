@@ -4,6 +4,7 @@
  * Streams may override its ids.
  */
 import type { BiomeDef, ContentPack } from '../../schema/index.ts';
+import { CLUBS_BIOME } from './clubs.ts';
 import { CORE_CUES } from './cues.ts';
 import { CORE_SONGS } from './songs.ts';
 
@@ -21,7 +22,7 @@ export const GRAYBOX_BIOME: BiomeDef = {
 
 const core: ContentPack = {
   id: 'core',
-  biomes: [GRAYBOX_BIOME],
+  biomes: [GRAYBOX_BIOME, CLUBS_BIOME],
   cues: CORE_CUES,
   songs: CORE_SONGS,
 };

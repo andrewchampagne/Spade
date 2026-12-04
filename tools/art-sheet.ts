@@ -7,6 +7,7 @@
 import { CLUBS } from '../src/content/palettes.ts';
 import { checkGrid, decodeFrame, hexRgba, loadGrids, type RGBA } from './art/grid.ts';
 import { Image } from './art/image.ts';
+import { atlasSheet } from './art/atlasSheet.ts';
 
 const args = process.argv.slice(2);
 const opt = (name: string): string | undefined => {
@@ -28,7 +29,9 @@ const CELL_DARK = hexRgba('#161a30');
 
 const entry = (await loadGrids()).find((e) => e.sheet.id === id || e.file.replace(/\\/g, '/').endsWith(`/${id}.grid.ts`));
 if (!entry) {
-  console.error(`art:sheet: no grid with id '${id}' under assets/<pack>/grids/`);
+  // A generated kit atlas (tileset, mechanics, backdrop): review it from assets/<pack>/atlas/ instead.
+  if (atlasSheet(id, S, DARK, opt('mech'))) process.exit(0);
+  console.error(`art:sheet: no grid or atlas with id '${id}' under assets/<pack>/`);
   process.exit(1);
 }
 for (const err of checkGrid(entry)) console.warn(`art:sheet: ${err}`);
