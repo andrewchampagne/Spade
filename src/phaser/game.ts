@@ -4,6 +4,7 @@
  */
 import Phaser from 'phaser';
 import { GRID_H, GRID_W } from '../core/scaler.ts';
+import { loadAtlases } from './assets.ts';
 import { LevelScene, type LevelSceneData } from './LevelScene.ts';
 
 export interface LevelView {
@@ -44,7 +45,10 @@ export function bootPhaser(parent: HTMLElement, before: Element | null): Promise
           if (before && canvas.parentElement === parent) parent.insertBefore(canvas, before);
           const scene = new LevelScene();
           g.scene.add('level', scene, false);
-          resolve({
+          // Atlases first (ARCHITECTURE §8.2), so scenes never wait on a loader.
+          void loadAtlases(g.textures).then((keys) => {
+            if (keys.length) console.info(`[assets] atlases: ${keys.join(', ')}`);
+            resolve({
             game: g,
             canvas,
             scene,
@@ -57,6 +61,7 @@ export function bootPhaser(parent: HTMLElement, before: Element | null): Promise
               scene.look = look;
               g.step(nowMs, dtMs);
             },
+            });
           });
         },
       },
