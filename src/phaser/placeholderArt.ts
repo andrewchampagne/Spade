@@ -8,12 +8,19 @@ import { BLOB_MASKS, E, N, NE, NW, S, SE, SW, W } from '../sim/level/blob.ts';
 
 const TS = 16;
 
-/** Mechanics/backwall sheet frames (8 columns). */
+/**
+ * Mechanics/backwall sheet frames (8 columns, 3 rows). The backwall is `BACKWALL_FRAMES` frames from `backwall`:
+ * a 4×2-tile macro, frame `backwall + (x % 4) + 4 * (y % 2)` (biome kits paint a seamless 64×32 pattern there).
+ */
 export const MECH = {
   oneway: 0, spikeUp: 1, spikeDown: 2, spikeLeft: 3, spikeRight: 4, crumble: 5, crumbleShake: 6, liquid: 7,
   vine: 8, bounce: 9, updraft: 10, bridgeOff: 11, bridgeLit: 12, gateClosed: 13, gateOpen: 14, backwall: 15,
   backwallAlt: 16,
 } as const;
+export const BACKWALL_FRAMES = 8;
+
+/** The backwall frame for cell (x, y). */
+export const backwallFrame = (x: number, y: number): number => MECH.backwall + (x % 4) + 4 * (y % 2);
 
 export interface TilePalette {
   /** Backwall dark → light. */
@@ -150,12 +157,18 @@ export function makeMechSheet(scene: Phaser.Scene, key: string, pal: TilePalette
     f(7, 0, 1, 8, at(pal.back, 0));
     f(0, 7, TS, 1, at(pal.back, 0));
   });
-  frame(MECH.backwallAlt, (f) => {
-    f(0, 0, TS, TS, at(pal.back, 1));
-    f(3, 0, 1, 7, at(pal.back, 0));
-    f(0, 7, TS, 1, at(pal.back, 0));
-    f(11, 8, 1, 8, at(pal.back, 0));
-  });
+  for (let k = 1; k < BACKWALL_FRAMES; k++)
+    frame(MECH.backwall + k, (f) => {
+      f(0, 0, TS, TS, at(pal.back, 1));
+      f(0, 7, TS, 1, at(pal.back, 0));
+      if (k % 2) {
+        f(3, 0, 1, 7, at(pal.back, 0));
+        f(11, 8, 1, 8, at(pal.back, 0));
+      } else {
+        f(0, 15, TS, 1, at(pal.back, 0));
+        f(7, 0, 1, 8, at(pal.back, 0));
+      }
+    });
   refresh(scene, key);
 }
 
