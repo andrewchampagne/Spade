@@ -190,7 +190,7 @@ describe('hits (P2-T06)', () => {
   it('misses a target out of reach and pushes Nil back on a side hit', () => {
     const { sim } = makeSim();
     const at = nilAt(sim);
-    sim.spawnDummy(at.x + 2.5, at.feet);
+    sim.spawnDummy(at.x + 3.5, at.feet);
     sim.step(input({ attackPressed: true }));
     for (let t = 0; t < 10; t++) sim.step(NO_INPUT);
     expect(sim.state.dummies[0]!.hits).toBe(0);
@@ -269,5 +269,34 @@ describe('seals and pogo (DESIGN_BIBLE §5.4, §3.4)', () => {
       return sim.hash();
     };
     expect(play()).toBe(play());
+  });
+});
+
+describe('the sword cuts light shots (P2-T16.2, the user\'s ask)', () => {
+  it("a swing meeting the Lantern Monk's orb destroys it before it lands on Nil", () => {
+    const { sim, events } = makeSim();
+    const at = nilAt(sim);
+    const dir = at.x < 5.5 ? 1 : -1;
+    sim.spawn('lantern-monk', at.x + dir * 5, at.feet);
+    let cutAt = -1;
+    for (let t = 0; t < 600 && cutAt < 0; t++) {
+      const orb = sim.state.projectiles[0];
+      const near = orb && Math.abs(orb.x - FRAME - at.x) < 2.2 && orb.y - FRAME > at.feet - 1.8;
+      sim.step(input(near ? { attackPressed: true, right: dir > 0, left: dir < 0 } : {}));
+      if (near) cutAt = t;
+    }
+    expect(cutAt).toBeGreaterThanOrEqual(0);
+    for (let t = 0; t < 10; t++) sim.step(NO_INPUT);
+    expect(sim.state.projectiles).toHaveLength(0);
+    expect(events.some((e) => e.kind === 'cue' && e.id.startsWith('player.hurt'))).toBe(false);
+    expect(events.some((e) => e.kind === 'hitstop' && e.ticks === COMBAT.cutHitstop)).toBe(true);
+  });
+
+  it('without the swing, that same orb lands on Nil (so the cut is what saved him)', () => {
+    const { sim, events } = makeSim();
+    const at = nilAt(sim);
+    sim.spawn('lantern-monk', at.x + (at.x < 5.5 ? 5 : -5), at.feet);
+    for (let t = 0; t < 400; t++) sim.step(NO_INPUT);
+    expect(events.some((e) => e.kind === 'cue' && e.id.startsWith('player.hurt'))).toBe(true);
   });
 });

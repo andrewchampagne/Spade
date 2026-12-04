@@ -139,6 +139,8 @@ export function createWeapon(host: WeaponHost): WeaponRuntime {
       // Forgiving: a side swing faces the held direction, even on the tick the direction changed.
       const mx = (input.right ? 1 : 0) - (input.left ? 1 : 0);
       if (mx !== 0) p.facing = mx > 0 ? 1 : -1;
+      // P2-T16.2: on a wall, the swing goes away from it (as in Hollow Knight), not into the stone.
+      if (p.wallSlide !== 0) p.facing = p.wallSlide > 0 ? -1 : 1;
     } else {
       s.lastSideEnd = -1e9;
       base = kind === 'up' ? def.up : def.down;

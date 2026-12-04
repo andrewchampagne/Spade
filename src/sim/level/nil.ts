@@ -12,7 +12,7 @@
  */
 import type { Rng, RunState, SimEvent, WeaponDef } from '../../schema/index.ts';
 import { SUB } from '../platformer/collide.ts';
-import { DT, knockback, NO_INPUT, stepPlayer, touchesHazard, type ControllerEnv, type MoveMods, type PlayerInput, type PlayerState } from '../platformer/controller.ts';
+import { DT, knockback, NO_INPUT, PLAYER_H, stepPlayer, touchesHazard, type ControllerEnv, type MoveMods, type PlayerInput, type PlayerState } from '../platformer/controller.ts';
 import { T, type TileMap } from '../platformer/tilemap.ts';
 import { FEEL, NIL, NIL_ATTACK_FRAMES, NIL_CLIPS, NIL_RUN_CYCLE_TILES } from '../tuning.ts';
 import { createWeapon, type WeaponRuntime } from './combat.ts';
@@ -131,6 +131,10 @@ export function createNil(host: NilHost): Nil {
         cue('player.jump');
         vfx('nil.dust', p.facing);
         break;
+      case 'wallJump':
+        cue('player.jump');
+        vfx('nil.dust', p.facing);
+        break;
       case 'airJump':
         s.airJumpTick = 0;
         cue('player.double-jump');
@@ -210,6 +214,9 @@ export function createNil(host: NilHost): Nil {
   const respawn = (): void => {
     p.x = s.safeX;
     p.y = s.safeY;
+    p.h = PLAYER_H; // safeY is a standing body's top (P2-T16.2: Nil may have been crouched)
+    p.crouch = false;
+    p.wallSlide = 0;
     p.remX = p.remY = 0;
     p.vx = p.vy = 0;
     p.knock = 0;
@@ -255,12 +262,14 @@ export function createNil(host: NilHost): Nil {
     // P2-T08: hanging on a vine or rope holds the reach-up apex frame until a climb clip is drawn.
     if (p.vine >= 0 || p.rope >= 0) return ['apex', 0];
     if (s.pose) return [s.pose.clip, Math.min(NIL_CLIPS[s.pose.clip].frames - 1, Math.floor((s.pose.tick * NIL_CLIPS[s.pose.clip].frames) / s.pose.len))];
+    if (p.wallSlide !== 0) return ['wall', 0];
     if (!p.grounded) {
       if (s.airJumpTick < NIL.airJumpTicks) return ['airjump', Math.floor(s.airJumpTick / NIL_CLIPS.airjump.ticks)];
       if (p.vy < -FEEL.apexThreshold) return ['rise', s.clip === 'rise' && s.clipTick + 1 >= NIL_CLIPS.rise.ticks ? 1 : 0];
       if (p.vy < FEEL.apexThreshold) return ['apex', p.vy < 0 ? 0 : 1];
       return ['fall', Math.floor((s.clip === 'fall' ? s.clipTick : 0) / NIL_CLIPS.fall.ticks) % NIL_CLIPS.fall.frames];
     }
+    if (p.crouch) return ['crouch', 0];
     if (s.dropLand) return ['dropin', s.phaseTick < NIL_CLIPS.dropin.ticks ? 4 : 5];
     if (Math.abs(p.vx) > 0.5) return ['run', Math.floor((s.runDist / NIL_RUN_CYCLE_TILES) * NIL_CLIPS.run.frames) % NIL_CLIPS.run.frames];
     if (s.landTick < NIL.landTicks) return ['land', Math.min(1, Math.floor(s.landTick / NIL_CLIPS.land.ticks))];
@@ -309,7 +318,7 @@ export function createNil(host: NilHost): Nil {
     }
     if (p.knock === 0 && p.dashTicks === 0 && isSafeGround(map, p)) {
       s.safeX = p.x;
-      s.safeY = p.y;
+      s.safeY = p.y + p.h - PLAYER_H;
     }
   };
 

@@ -75,6 +75,22 @@ export class Projectiles {
     if (l) h.event({ kind: 'light', x, y, radius: l.radius, ticks: l.ticks, color: l.color });
   }
 
+  /**
+   * Nil's swing cuts light hostile shots (P2-T16.2): every live, hostile, non-`heavy` shot whose body overlaps `box`
+   * (full-grid tiles) ends with its impact. Returns the centres of the cut shots (the caller adds the hit feedback).
+   */
+  cut(box: TileBox): { x: number; y: number }[] {
+    const out: { x: number; y: number }[] = [];
+    for (const p of this.list) {
+      if (p.dead || p.friendly || p.spec.heavy) continue;
+      const r = p.spec.radius / TS;
+      if (p.x + r <= box.x0 || p.x - r >= box.x1 || p.y + r <= box.y0 || p.y - r >= box.y1) continue;
+      this.impact(p, p.x, p.y);
+      out.push({ x: p.x, y: p.y });
+    }
+    return out;
+  }
+
   /** Burns the run of one-way tiles in row `ty` through column `tx` (the Ember Wyvern's `ignite`). */
   private ignite(tx: number, ty: number, ticks: number): void {
     const m = this.host.map;

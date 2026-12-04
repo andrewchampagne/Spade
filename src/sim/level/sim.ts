@@ -8,7 +8,7 @@ import type { Registry } from '../../content/registry.ts';
 import { RngStreams, hashString, type Rng } from '../../core/rng.ts';
 import type { RunState, SimEvent } from '../../schema/index.ts';
 import { boxesOverlap, SUB } from '../platformer/collide.ts';
-import { BASE_MODS, createPlayer, teleport, type MoveMods, type PlayerInput, type PlayerState } from '../platformer/controller.ts';
+import { BASE_MODS, createPlayer, PLAYER_H, teleport, type MoveMods, type PlayerInput, type PlayerState } from '../platformer/controller.ts';
 import { FRAME, type BuiltLevel } from './build.ts';
 import { createNil, type NilState, type PoseClip } from './nil.ts';
 import { EDGE } from '../../content/core/weapons.ts';
@@ -18,6 +18,7 @@ import { HitRegistry, overlaps, playerBox, type Hittable, type TileBox } from '.
 import { Objectives, type ObjectiveState } from './objectives.ts';
 import { boonTargets, createBoons, type BoonRuntime } from './abilities.ts';
 import { BOON } from '../boons.ts';
+import { COMBAT } from '../tuning.ts';
 import { ActorSystem, type ActorRecord, type BossBarState } from './actors.ts';
 import type { Projectile } from './projectiles.ts';
 import type { CardInfo, EntityProps, PlayerView } from '../../schema/index.ts';
@@ -271,7 +272,7 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
     level, run, hits, actors, standing: sealsStanding, player, loot: streams.get(`loot:${level.card.id}`), placed,
     event: pushEvent, openExit: () => openExit(),
     nilInPlay: () => nil.state.phase === 'play',
-    safeFeet: () => (nil.state.safeY + player.h) / SUB,
+    safeFeet: () => (nil.state.safeY + PLAYER_H) / SUB,
     hazardNil: () => nil.hazard(),
   });
   // Courts, the Void and the God fight their boss: placed by the level, else spawned on the arena floor (the hook).
@@ -300,6 +301,21 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
     solid: (tx, ty) => level.map.solid(tx, ty),
     baseMods: () => moveModsFor(run),
   });
+
+  /** P2-T16.2: Nil's live swing cuts light hostile shots (`Projectiles.cut`), with a hit's spark, cue and beat. */
+  const cutShots = (): void => {
+    const box = nil.weapon.activeBox();
+    if (!box) return;
+    const cut = actors.projectiles.cut(box);
+    if (cut.length === 0) return;
+    const sw = nil.weapon.state.swing;
+    for (const c of cut) {
+      pushEvent({ kind: 'cue', id: `weapon.${nil.weapon.def.id}.hit`, x: c.x, y: c.y });
+      pushEvent({ kind: 'vfx', id: `hit.spark.${sw?.kind ?? 'side'}`, x: c.x, y: c.y, dir: player.facing });
+    }
+    pushEvent({ kind: 'hitstop', ticks: COMBAT.cutHitstop });
+    pushEvent({ kind: 'shake', trauma: COMBAT.hitTrauma });
+  };
 
   // Presses that land during hit-stop are delivered on the first tick after it (forgiving inputs, BIBLE §1.2).
   const held = { jump: false, attack: false, dash: false };
@@ -331,6 +347,7 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
       prev.y = player.y;
       boons.step(inp); // casts first, so the cast clip shows on the press tick
       nil.step(inp);
+      cutShots();
       tickDummies(dummies);
       interactions.step(inp.interactPressed ?? false, nil.state.phase === 'play');
       mech.step(tick, nil.state.phase === 'play');

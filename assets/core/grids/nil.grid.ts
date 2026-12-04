@@ -2610,6 +2610,57 @@ Y..............G
 .........ooooo.ooooo
 `),
   ],
+  // P2-T16.2 crouch: knees deep, cloak pooled on the floor, hood low, blade held low in front.
+  crouch: [
+    art(`
+...............ooo
+.............oo332o
+............o333222o
+............o3222221o
+...........o32222111o
+...........o3222oMMMo
+...........o2221oeMMo
+..........oo2221omMmo
+.........oRpo221ommoo
+........oRRppRRRRRRRo
+.......oRr112222222222o
+......oRro1122222232222o
+.....oRro21122222232222Go
+....oro.o11222222232222GGoo
+.....o.oggGGGGGGG1133GGGYoYk
+.......oo111ooooooo113ooo.wkk
+.......ooooo.......ooooo....www
+`),
+  ],
+  // P2-T16.2 wall slide: drawn facing right, back flat to a wall on the left (column 10, the body's edge), scarf streaming up.
+  wall: [
+    art(`
+...........o.....ooo
+..........oRo..oo332o
+..........oRo.o333222o
+..........orRoo3222221o
+...........oRo32222111o
+...........orR3222oMMMo
+...........oRo2221oeMMo
+...........or2221oomMmo
+..........ooRo221oommo
+..........oRRpRRRRRRRo
+..........oRRRppRRRRRo
+..........o2112222222Go
+..........o2112222222Go
+..........o21122223222o
+..........o211222232222o
+..........o211222232222ooo
+..........o21122223222ooGo
+..........o21122223222GoYk
+..........oggGGGG1133GGGowk
+..........ooo11oooo13ooo..wk
+..........o111o...o113o....wk
+..........o111o...o113o.....wkw
+..........o11oo....o113o.....w
+..........oooo.....ooooo
+`),
+  ],
 };
 
 const nil: GridSheet = { id: 'nil', palette, frameW: W, frameH: H, clips };

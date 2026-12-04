@@ -99,6 +99,11 @@ export interface ProjectileSpec {
   readonly returnAfter?: number;
   /** On hitting a one-way platform, that platform span burns (a hazard) for this many ticks (the Ember Wyvern). */
   readonly ignite?: number;
+  /**
+   * A heavy shot (boulders, boss slams) shrugs off Nil's sword. Every other hostile shot is light: any swing whose
+   * active box touches it destroys it (P2-T16.2, the user's ask; `Projectiles.cut`). Omitted = light.
+   */
+  readonly heavy?: boolean;
   /** On impact, leaves a light pool of this radius (tiles) for `ticks` (the Lantern Monk's orb). */
   readonly impactLight?: { readonly radius: number; readonly ticks: number; readonly color: string };
 }

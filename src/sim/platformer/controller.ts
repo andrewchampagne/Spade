@@ -6,6 +6,10 @@
  * Extended in P2-T08 (constants unchanged, extended; numbers in `MECHANICS`): vines (`|`, §12.4), ropes
  * (`env.ropes`, `rope.ts`), gusts (`env.windAt`, §12.5) and pushes (`pushPlayer`, the `ctx.push` seam), and the
  * God's gravity flip (`p.grav`, §15.2: every vertical rule mirrors). Bounce, updraft and crumble were the demo's.
+ *
+ * Extended in P2-T16.2 (the user's ask, numbers in `FEEL`): wall slide and wall jump (Hollow Knight style: hold into
+ * a wall while falling to slide; jump to kick off it; one wall can be climbed), and crouch (hold S on the ground: Nil
+ * stops, his body shrinks from the head down to duck shots; he stands when S is let go and there is head room).
  */
 import { FEEL, MECHANICS, TICK_HZ } from '../tuning.ts';
 import { moveX, moveY, onGround, overlapsSolid, SUB, type Body } from './collide.ts';
@@ -19,6 +23,9 @@ export const DT = 1 / TICK_HZ;
 export const GRAVITY = (2 * FEEL.jumpHeight) / (FEEL.jumpTime * FEEL.jumpTime);
 export const JUMP_V = (2 * FEEL.jumpHeight) / FEEL.jumpTime;
 export const DASH_V = FEEL.dashDistance / (FEEL.dashTicks / TICK_HZ);
+/** Nil's body height standing and crouched (sub-units). */
+export const PLAYER_H = Math.round(FEEL.hitboxH * SUB);
+export const CROUCH_H = Math.round(FEEL.crouchH * SUB);
 
 export interface MoveMods {
   moveSpeed: number;
@@ -95,11 +102,20 @@ export interface PlayerState extends Body {
   pushVx: number;
   pushVy: number;
   pushTicks: number;
+  /** P2-T16.2: the wall Nil is sliding down (−1 left, 1 right), else 0. */
+  wallSlide: -1 | 0 | 1;
+  /** The last wall touched in the air, and the wall-coyote ticks left for a wall jump off it. */
+  wallDir: -1 | 1;
+  wallCoyote: number;
+  /** Ticks left of a wall jump's steering lock (away from `wallDir`). */
+  wallLock: number;
+  /** Crouching: the body is `CROUCH_H` tall, feet where they were. */
+  crouch: boolean;
 }
 
 export function createPlayer(xTiles: number, yTiles: number): PlayerState {
   const w = Math.round(FEEL.hitboxW * SUB);
-  const h = Math.round(FEEL.hitboxH * SUB);
+  const h = PLAYER_H;
   return {
     x: Math.round(xTiles * SUB - w / 2),
     y: Math.round(yTiles * SUB - h),
@@ -137,6 +153,11 @@ export function createPlayer(xTiles: number, yTiles: number): PlayerState {
     pushVx: 0,
     pushVy: 0,
     pushTicks: 0,
+    wallSlide: 0,
+    wallDir: 1,
+    wallCoyote: 0,
+    wallLock: 0,
+    crouch: false,
   };
 }
 
@@ -227,6 +248,29 @@ function slashTouchesSpike(map: TileMap, box: [number, number, number, number]):
 
 const _box: [number, number, number, number] = [0, 0, 0, 0];
 
+/** A solid wall within `FEEL.wallReachPx` of the body's side (the held side first): −1 left, 1 right, else 0. */
+function wallTouch(map: TileMap, p: PlayerState, mx: number): -1 | 0 | 1 {
+  const reach = Math.max(1, Math.round((FEEL.wallReachPx * SUB) / 16));
+  const first: -1 | 1 = mx < 0 ? -1 : 1;
+  for (const side of [first, -first as -1 | 1]) if (overlapsSolid(map, p.x + side * reach, p.y, p.w, p.h)) return side;
+  return 0;
+}
+
+/**
+ * Crouches (the body shrinks from the head; the feet stay) or stands back up: into the head room, else (airborne)
+ * downward from the head. Returns false and stays crouched when there is no room to stand.
+ */
+function setCrouch(map: TileMap, p: PlayerState, on: boolean): boolean {
+  if (p.crouch === on) return true;
+  const h = on ? CROUCH_H : PLAYER_H;
+  const dh = h - p.h;
+  if (!overlapsSolid(map, p.x, p.y - dh, p.w, h)) p.y -= dh;
+  else if (!(!p.grounded && !overlapsSolid(map, p.x, p.y, p.w, h))) return false;
+  p.h = h;
+  p.crouch = on;
+  return true;
+}
+
 /** One 120 Hz step of player movement + attack state (damage is resolved by the level sim). */
 export function stepPlayer(p: PlayerState, inp: PlayerInput, env: ControllerEnv): void {
   if (p.dead) return;
@@ -243,6 +287,8 @@ export function stepPlayer(p: PlayerState, inp: PlayerInput, env: ControllerEnv)
   if (p.dropThrough > 0) p.dropThrough--;
   if (p.grabLock > 0) p.grabLock--;
   if (p.pushTicks > 0 && --p.pushTicks === 0) p.pushVx = p.pushVy = 0;
+  if (p.wallCoyote > 0) p.wallCoyote--;
+  if (p.wallLock > 0) p.wallLock--;
   if (inp.jumpPressed) p.buffer = FEEL.bufferTicks;
   else if (p.buffer > 0) p.buffer--;
 
@@ -262,6 +308,10 @@ export function stepPlayer(p: PlayerState, inp: PlayerInput, env: ControllerEnv)
   }
   if (mx !== 0 && p.attackActive === 0 && p.dashTicks === 0) p.facing = mx > 0 ? 1 : -1;
 
+  // ---- crouch (P2-T16.2): hold S on the ground, not mid-swing; stand when let go (if there is head room)
+  const wantCrouch = control && inp.down && p.grounded && g > 0 && p.attackCooldown === 0 && p.dashTicks === 0 && p.vine < 0 && p.rope < 0;
+  if (wantCrouch !== p.crouch) setCrouch(map, p, wantCrouch);
+
   // ---- dash (Fūjin): horizontal, gravity off, no i-frames, 1 per airtime
   if (control && mods.dash && inp.dashPressed && p.dashCharges > 0 && p.dashCooldown === 0 && p.dashTicks === 0) {
     p.dashDir = mx !== 0 ? (mx > 0 ? 1 : -1) : p.facing;
@@ -278,17 +328,33 @@ export function stepPlayer(p: PlayerState, inp: PlayerInput, env: ControllerEnv)
   if ((p.vine >= 0 || p.rope >= 0) && stepAttached(p, inp, env, mx)) return;
 
   if (p.dashTicks > 0) {
+    p.wallSlide = 0;
     p.dashTicks--;
     p.vx = p.dashDir * DASH_V;
     p.vy = 0;
     if (p.dashTicks === 0) p.vx = p.dashDir * FEEL.run * mods.moveSpeed;
   } else {
-    // ---- horizontal
-    const target = mx * FEEL.run * mods.moveSpeed;
+    // ---- walls (P2-T16.2): touching one in the air arms a wall jump; holding into it while falling slides
+    const touch = p.grounded ? 0 : wallTouch(map, p, mx);
+    if (touch !== 0) {
+      p.wallDir = touch;
+      p.wallCoyote = FEEL.wallCoyoteTicks;
+    }
+    p.wallSlide = control && touch !== 0 && mx === touch && g * p.vy > 0 ? touch : 0;
+    if (p.wallSlide !== 0) {
+      if (p.attackActive === 0) p.facing = p.wallSlide > 0 ? -1 : 1; // drawn facing away from the wall
+      // Forgiving (§1.2 rule 1), as in Hollow Knight: a wall refreshes the air moves.
+      p.airJumps = mods.airJumps;
+      p.dashCharges = mods.dash ? 1 : 0;
+    }
+
+    // ---- horizontal (a wall jump's lock steers away from the wall; crouching stands still)
+    const steer = p.wallLock > 0 ? -p.wallDir : p.crouch && wantCrouch ? 0 : mx;
+    const target = steer * FEEL.run * mods.moveSpeed * (p.crouch ? FEEL.crouchCrawl : 1);
     let a: number;
-    if (p.grounded) a = mx !== 0 && Math.sign(mx) === Math.sign(p.vx || mx) ? FEEL.accelGround : FEEL.decelGround;
-    else a = mx !== 0 ? FEEL.accelAir : FEEL.decelAir;
-    if (Math.abs(p.vx) > FEEL.run * mods.moveSpeed && Math.sign(mx) === Math.sign(p.vx)) a = FEEL.decelAir * 0.5; // keep over-speed briefly
+    if (p.grounded) a = steer !== 0 && Math.sign(steer) === Math.sign(p.vx || steer) ? FEEL.accelGround : FEEL.decelGround;
+    else a = steer !== 0 ? FEEL.accelAir : FEEL.decelAir;
+    if (Math.abs(p.vx) > FEEL.run * mods.moveSpeed && Math.sign(steer) === Math.sign(p.vx)) a = FEEL.decelAir * 0.5; // keep over-speed briefly
     if (p.knock > 0) a = 0;
     p.vx = approach(p.vx, target, a * mods.accel * dt);
 
@@ -306,6 +372,18 @@ export function stepPlayer(p: PlayerState, inp: PlayerInput, env: ControllerEnv)
         p.buffer = 0;
         emit?.('jump');
       }
+    } else if (control && p.buffer > 0 && !canGroundJump && p.wallCoyote > 0) {
+      // P2-T16.2 wall jump: a full jump, kicked away from the wall (beats the double jump while on a wall).
+      const away: 1 | -1 = p.wallDir > 0 ? -1 : 1;
+      p.vx = away * FEEL.wallJumpVx;
+      p.vy = -g * JUMP_V;
+      if (p.attackActive === 0) p.facing = away;
+      p.jumping = true;
+      p.buffer = 0;
+      p.wallCoyote = 0;
+      p.wallSlide = 0;
+      p.wallLock = FEEL.wallJumpLockTicks;
+      emit?.('wallJump');
     } else if (control && inp.jumpPressed && !canGroundJump && p.airJumps > 0) {
       p.vy = -g * JUMP_V * Math.sqrt(mods.airJumpHeight);
       p.jumping = true;
@@ -323,7 +401,7 @@ export function stepPlayer(p: PlayerState, inp: PlayerInput, env: ControllerEnv)
     let gr = GRAVITY;
     if (g * p.vy > 0) gr *= FEEL.fallMult;
     if (Math.abs(p.vy) < FEEL.apexThreshold && inp.jumpHeld && !p.grounded) gr *= FEEL.apexMult;
-    p.vy = g * Math.min(FEEL.maxFall, g * p.vy + gr * dt);
+    p.vy = g * Math.min(p.wallSlide !== 0 ? FEEL.wallSlideMax : FEEL.maxFall, g * p.vy + gr * dt);
     if (overlapsTile(map, p, T.Updraft)) p.vy = Math.max(-FEEL.updraftMax, p.vy - FEEL.updraftAccel * dt);
   }
 
@@ -416,6 +494,8 @@ function attachCommon(p: PlayerState, mods: MoveMods): void {
   p.grounded = false;
   p.coyote = 0;
   p.buffer = 0;
+  p.wallSlide = 0;
+  p.wallLock = 0;
   // Forgiving (§1.2 rule 1): catching a vine or rope refreshes the air moves, like a pogo.
   p.airJumps = mods.airJumps;
   p.dashCharges = mods.dash ? 1 : 0;
@@ -583,6 +663,8 @@ export function knockback(p: PlayerState, fromX: number, iframesBonusTicks = 0):
   p.vx = dir * FEEL.knockVx;
   p.vy = -p.grav * FEEL.knockVy;
   p.knock = FEEL.knockTicks;
+  p.wallSlide = 0;
+  p.wallLock = 0;
   p.iframes = FEEL.iframesTicks + iframesBonusTicks;
   p.jumping = false;
   p.dashTicks = 0;

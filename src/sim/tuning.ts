@@ -52,6 +52,21 @@ export const FEEL = {
   bounceVy: 30,
   updraftAccel: 150,
   updraftMax: 14,
+  // P2-T16.2, the user's ask ("the user can wall jump, and crouch"), Hollow Knight style:
+  /** Airborne and holding into a wall while falling: Nil slides down it at most this fast (tiles/s). */
+  wallSlideMax: 6,
+  /** A wall jump: a full jump, kicked off the wall at this speed (tiles/s)… */
+  wallJumpVx: 8,
+  /** …steering locked away from the wall this long (then holding toward it climbs back, so one wall can be scaled). */
+  wallJumpLockTicks: secs(0.1),
+  /** A jump still counts as a wall jump this long after leaving a wall (wall coyote, §1.2 rule 1). */
+  wallCoyoteTicks: secs(0.08),
+  /** How near a wall counts as touching it (px). */
+  wallReachPx: 2,
+  /** Hold S on the ground: Nil crouches in place (turning only), his body this tall (tiles) to duck shots. */
+  crouchH: 0.8,
+  /** Crouched with no room to stand (S let go under something low): Nil crawls at this share of `run`, never stuck. */
+  crouchCrawl: 0.4,
 } as const;
 
 /**
@@ -175,6 +190,9 @@ export const NIL_CLIPS = {
   castQ: { frames: 3, ticks: 6 },
   castE: { frames: 2, ticks: 6 },
   castR: { frames: 3, ticks: 24 },
+  /** P2-T16.2: crouching, and sliding down a wall (drawn facing away from it). */
+  crouch: { frames: 1, ticks: 0 },
+  wall: { frames: 1, ticks: 0 },
 } as const;
 
 /** §2.1 run: one cycle (8 frames) per 2 tiles. Frames 0 and 4 plant a foot (the `player.step` cue). */
@@ -206,6 +224,8 @@ export const COMBAT = {
   /** §7.1: knockback dealt by size: S full and 10 ticks of stagger, M half, L and XL none. */
   staggerTicks: 10,
   sizeKnock: { S: 1, M: 0.5, L: 0, XL: 0 },
+  /** P2-T16.2 (the user's ask): a swing that cuts a light shot freezes this long (a hit's beat, a touch shorter). */
+  cutHitstop: 4,
   /** §1.2 rule 6: the last seal is a big moment (P2-T08 adds the rest of it). */
   lastSealTrauma: 0.5,
   lastSealHitstop: 14,
