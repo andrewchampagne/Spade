@@ -49,7 +49,7 @@ const LEVEL: LevelDef = {
   name: 'The Ambush',
   grid: [
     '...################', //  0 drop-in nook | rock ceiling
-    '....l..:::##...l###', //  1 lantern over the start; a window over the dip; lantern over the shaft
+    '....l..:::.....l###', //  1 lantern over the start; a window over the dip; lantern over the shaft
     '.......:::.........', //  2
     '...P.g......P.m....', //  3 seal 1, glowbloom A | seal 2, the Monk on the far shelf
     '######+++++####....', //  4 bridge A over the dip; the shaft opens on the right
