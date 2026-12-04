@@ -4,6 +4,7 @@
  * `OverlayHost` draws the one open overlay (`store.overlay`) from the registry.
  */
 import type { FunctionComponent } from 'preact';
+import { useRef } from 'preact/hooks';
 import { Banner, CrispDefs, Floater, Toast } from './kit.tsx';
 import { overlays } from './overlays.ts';
 import type { OverlayProps } from './registry.ts';
@@ -13,17 +14,26 @@ type Loose = FunctionComponent<OverlayProps<unknown>>;
 
 const close = (): void => actions.closeOverlay();
 
+/** Flow states on the table: a banner raised in one sits higher, clear of the deck (P2-T16.0). */
+const TABLE_FLOWS: ReadonlySet<string> = new Set([
+  'TABLE_IDLE', 'SHUFFLING', 'SQUARED', 'AWAIT_FIRST_DRAW', 'REVEAL', 'PRISM_REEL', 'PULL_OUT', 'DISCARD', 'AUTO_REVEAL',
+  'VOID_TRANSITION', 'VOID_REVEAL',
+]);
+
 export function HudLayer() {
   const hud = store.hud.value;
   const HudC = overlays.get('hud') as unknown as Loose | null;
   const banner = store.banner.value;
+  // Placed once per banner, from the flow it was raised in: a reveal title keeps its place through the dive.
+  const placed = useRef({ id: -1, table: false });
+  if (banner && placed.current.id !== banner.id) placed.current = { id: banner.id, table: TABLE_FLOWS.has(store.flow.value) };
   const reduced = store.settings.value.reducedMotion;
   return (
     <div class={`ui-layer ${reduced ? 'reduced-motion' : ''}`}>
       <CrispDefs />
       {hud && HudC ? <HudC close={close} /> : null}
       {banner ? (
-        <div class="ui-banner" key={banner.id}>
+        <div class={`ui-banner ${placed.current.table ? 'table' : ''}`} key={banner.id}>
           <Banner text={banner.text} {...(banner.sub ? { sub: banner.sub } : {})} />
         </div>
       ) : null}

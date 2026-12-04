@@ -96,6 +96,12 @@ export interface ShopTooltipData {
   readonly affordable: boolean;
   /** "Sold out", "Taken", or absent. */
   readonly unavailable?: string;
+  /**
+   * Where the pedestal is on screen (grid px, set by the game; P2-T16.0): its centre `x`, the `top` the tooltip
+   * sits above (over the F cap and Nil's head) and the `bottom` it drops under when there is no room above.
+   * Absent: the tooltip sits low and centred.
+   */
+  readonly at?: { readonly x: number; readonly top: number; readonly bottom: number };
 }
 
 /** `fortune`: Fool's Fortune after its pull (DESIGN_BIBLE §9.3); the result is rolled first. */

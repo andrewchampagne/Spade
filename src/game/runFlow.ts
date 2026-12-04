@@ -142,9 +142,9 @@ export class RunFlow {
     const outside = this.d.mode() === 'table' || f === 'LEVEL_CLEAR' || f === 'DEATH' || f === 'VICTORY';
     this.speed = snap.actions.skip.held && outside ? FLOW.spaceHoldScale : 1;
     const sim = this.sim;
-    this.ui.sync(sim, !!sim && this.stepping && !sim.result && this.d.mode() === 'level');
-    if (!sim || !this.stepping || sim.result || store.paused.value || this.d.mode() !== 'level') return;
     const cam = this.d.view.scene.cameras?.main;
+    this.ui.sync(sim, !!sim && this.stepping && !sim.result && this.d.mode() === 'level', cam ? { x: cam.scrollX, y: cam.scrollY } : undefined);
+    if (!sim || !this.stepping || sim.result || store.paused.value || this.d.mode() !== 'level') return;
     sim.step(toPlayerInput(snap, cam?.scrollX ?? 0, cam?.scrollY ?? 0));
     const events = sim.drainEvents();
     if (!events.length) return;

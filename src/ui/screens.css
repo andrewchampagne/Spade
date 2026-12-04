@@ -81,6 +81,9 @@
 
 /* BAZAAR plain */
 .screen.shop-tip { align-items: flex-end; padding-bottom: 72px; box-sizing: border-box; pointer-events: none; }
+/* Anchored over its pedestal (placed in whole px by `placeTip`, plain.tsx). */
+.screen.shop-tip.anchored { display: block; padding: 0; }
+.tip-anchor { position: absolute; left: 0; top: 0; }
 .tooltip-spacer { flex: 1; }
 .price { color: var(--gilt-bright); padding-top: 1px; }
 .price.poor { color: var(--danger); }

@@ -327,7 +327,11 @@ export function Banner(props: { text: string; sub?: string }) {
   );
 }
 
-/** A 2× title "IV ♣ · The Ambush": the card label in Silkscreen 24 with gilt pips, a gilt lozenge, the name in Jacquarda 26. */
+/**
+ * A 2× title "IV ♣ · The Ambush": the card label in Silkscreen 24 with gilt pips, a gilt lozenge, the name in
+ * Jacquarda 26. The pips are the 7×7 set at 2× (the name's pixel size, 14 px ≈ the 15 px caps): at 5×5 ×3 the
+ * ♦ stepped into a plus and the ♠ into an arrow (P2-T16.0).
+ */
 export function CardTitle(props: { text: string }) {
   const cut = props.text.indexOf(' · ');
   const label = cut >= 0 ? props.text.slice(0, cut) : '';
@@ -337,7 +341,7 @@ export function CardTitle(props: { text: string }) {
       {label ? (
         <>
           <span class="f-caps3 banner-label">
-            <SuitText text={label} pip={5} scale={3} gilt />
+            <SuitText text={label} pip={7} scale={2} gilt />
           </span>
           <Icon id="tier-on" scale={2} class="banner-dot" />
         </>
