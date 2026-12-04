@@ -53,11 +53,12 @@ async function reach(page: Page, flow: string, timeout = 30_000): Promise<Snapsh
   }
 }
 
-/** In LEVEL_PLAY: breaks every seal and walks into the open exit. */
+/** In LEVEL_PLAY: kills every enemy, breaks every seal and walks into the open exit. */
 async function clearHere(page: Page): Promise<void> {
   await api(page, (a) => a.clearLevel());
+  // A boss arena opens its exit at the end of the boss's defeat (a short slow-mo), not on the same tick.
+  await expect.poll(async () => (await state(page)).level?.exitOpen, { timeout: 10_000 }).toBe(true);
   const s = await state(page);
-  expect(s.level?.exitOpen).toBe(true);
   const at = s.level!.exitAt;
   await page.evaluate(([x, y]) => window.__SPADE__!.teleport(x, y), [at.x, at.y] as const);
 }

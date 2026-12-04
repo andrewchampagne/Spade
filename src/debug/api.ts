@@ -12,6 +12,8 @@ export interface SpadeDebugApi {
   state(): unknown;
   clearLevel(): void;
   giveBoon(id: string): void;
+  /** P2-T10: Excommunicate now (`secs`, default 8): the boon sealed, or null. */
+  excommunicate(secs?: number): string | null;
   setWeapon(id: string): void;
   teleport(x: number, y: number): void;
   god(on: boolean): void;
@@ -31,6 +33,10 @@ export interface SpadeDebugApi {
   spawn?(id: string, dx?: number): number | null;
   /** The God's Flip on Nil and every actor (P2-T08); `flip()` toggles. */
   flip?(on?: boolean): void;
+  /** Breaks seal `i` (index into the level's seals; nests and carried seals too) as a hit would (P2-T08). */
+  breakSeal?(i: number): void;
+  /** The objective kit's state: seals (kind, live cell, standing), the locked arena, the threat (P2-T08). */
+  objectives?(): unknown;
   /** Advance exactly n sim ticks (works while paused). */
   step(n: number): void;
   /** Scripted input (held actions) replacing the devices; null hands control back. Playwright drives play with it. */
@@ -74,6 +80,7 @@ export function installDebugApi(flags: Flags): { api: SpadeDebugApi; resolveRead
     state: () => ({}),
     clearLevel: stub('clearLevel', 'P2-T08'),
     giveBoon: stub('giveBoon', 'P2-T10'),
+    excommunicate: () => null,
     setWeapon: stub('setWeapon', 'P2-T06'),
     teleport: stub('teleport', 'P2-T04'),
     god: stub('god', 'P2-T05'),
