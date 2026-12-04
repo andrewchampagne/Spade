@@ -8,20 +8,20 @@ The living status of the build. **Start every session at the Handoff block.**
 
 | Field | Value |
 |---|---|
-| **Current phase / part** | **Phase 1, part 1**, branch **`p1/plan`** (`main` holds only the Phase 0 baseline). |
-| **Last completed task** | **P1-T10, part 1:** two cold reads (Phase 2: 18 findings; HEARTS: 19) and every real finding fixed (see decisions and the session log); new `docs/BIOME_KIT.md`, `src/content/roster.ts`, `src/schema/art.ts`; `src/level/` renamed `src/phaser/`. Done: P1-T01…T09. |
-| **Next task** | **P1-T10, part 2:** the user's sign-off on the summary and `docs/art/palettes.png` (asked 2026-12-03). On a yes: record it here (decisions + log), tick P1-T10, merge `p1/plan` into `main` with `--no-ff`, and set this Handoff to **P2-T01** (Phase 2 creates `p2/slice` from `main`). On requested changes: make them, re-run the checks, ask again. |
-| **In-flight state** | Waiting on the user. All work committed on `p1/plan`. |
-| **How to verify** | `npm run typecheck`, `npm run lint`, `npm test` (4 tests), `npm run palette:sheet`, `npm run dev` → blank 640×360 felt stage at http://127.0.0.1:5190. Sizes: `wc -c CLAUDE.md DESIGN_BIBLE.md ARCHITECTURE.md docs/phases/*.md .claude/skills/*/SKILL.md`. |
-| **Gotchas** | (1) v1 and the demo are **read-only**. (2) Never stop ports 5173 / 5180. (3) Caps are KiB by `wc -c`; the bible is at 59.8 KiB, so fixes there must stay tight. (4) Git Bash: multi-file heredocs and backticks in double quotes break; use the Write tool. (5) **Branches** (the user): work on the phase branch, merge to `main` at the gate, never push. |
-| **Open questions for the user** | P1-T10: sign-off on the spec summary and the palette sheet. |
+| **Current phase / part** | **Phase 2, not started.** Phase 1 is done, signed off by the user and merged into `main` (`--no-ff` merge of `p1/plan`). |
+| **Last completed task** | **P1-T10:** cold reads (35 real findings fixed), the user's sign-off (2026-12-03), merge to `main`. Phase 1 delivered: scaffold + schemas, `DESIGN_BIBLE.md`, `ARCHITECTURE.md`, `docs/BIOME_KIT.md`, 6 skills, the Phase 2/3/4 briefs, the palette sheet. |
+| **Next task** | **P2-T01 · App shell** (`docs/phases/PHASE_2.md` §3). First: `git checkout main`, confirm `git log --oneline` shows the P1-T10 merge, then `git checkout -b p2/slice`. |
+| **In-flight state** | None. `main` is clean; `p1/plan` is kept as history (don't commit to it). |
+| **How to verify** | `npm run typecheck`, `npm run lint`, `npm test` (4 tests), `npm run dev` → blank 640×360 felt stage at http://127.0.0.1:5190. Sizes: `wc -c CLAUDE.md DESIGN_BIBLE.md ARCHITECTURE.md docs/phases/*.md .claude/skills/*/SKILL.md`. |
+| **Gotchas** | (1) v1 and the demo are **read-only**. (2) Never stop ports 5173 / 5180. (3) Caps are KiB by `wc -c`; the bible is at 59.9 KiB, so edits there must stay tight. (4) Git Bash: multi-file heredocs and backslash-escaped backticks get mangled; use the Write tool. (5) **Branches** (the user): work on `p2/slice`, merge to `main` at the gate, never push. (6) Fun first (BIBLE §1.2): play it, don't just test it. |
+| **Open questions for the user** | None. bedrock io art is still not supplied (`docs/ART_SOURCES.md`): Phase 2 starts with code-drawn sprites. |
 
 ## Phases
 
 | Phase | State | Brief | Progress |
 |---|---|---|---|
 | P0: planning handoff | Done (2026-12-03) | (the planning conversation) | — |
-| P1: planning and architecture | In progress (branch `p1/plan`) | `docs/phases/PHASE_1.md` | This file |
+| P1: planning and architecture | **Done** (2026-12-03), signed off by the user, merged into `main` | `docs/phases/PHASE_1.md` | This file |
 | P2: core vertical slice | Not started (branch `p2/slice`) | `docs/phases/PHASE_2.md` | This file |
 | P3: 8 parallel streams (CLUBS, SPADES, DIAMONDS, HEARTS, COURT, VOID, BAZAAR, UIAUDIO) | Not started; after P2's playtest gate and the `slice` tag | `docs/phases/PHASE_3_<STREAM>.md` | `progress/P3-<STREAM>.md` (P2-T17 creates them) |
 | P4: integration and polish | Not started (branch `p4/integrate`) | `docs/phases/PHASE_4.md` | This file |
@@ -38,7 +38,7 @@ The living status of the build. **Start every session at the Handoff block.**
 - [x] **P1-T07:** the eight `docs/phases/PHASE_3_<STREAM>.md`
 - [x] **P1-T08:** `docs/phases/PHASE_4.md`
 - [x] **P1-T09:** final `CLAUDE.md`, this file, `docs/KICKOFFS.md`, the palette sheet
-- [ ] **P1-T10:** cold reads, fixes, the user's sign-off; merge to `main`; Handoff → P2-T01
+- [x] **P1-T10:** cold reads, fixes, the user's sign-off; merge to `main`; Handoff → P2-T01
 
 ### Phase 2 (details and done-checks: `docs/phases/PHASE_2.md` §3; branch `p2/slice`)
 Part 1, a playable 4♣:
@@ -113,6 +113,7 @@ None yet.
 | 2026-12-03 | Phase 2 tasks renumbered in execution order (master plan's list refined): 4♣ is P2-T09 (end of part 1), boons T10, table T11, flow T12, HUD T13, audio T14, tools T15, **the user's playtest gate T16** (fixes T16.1…), **handoff + `slice` tag T17** (gate before freeze). `levels:check` moves early (T03) so 4♣ is validated | `docs/phases/PHASE_2.md` |
 | 2026-12-03 | Phase 3 independence: Phase 2 builds every movement mechanic and every interactable (shop, Fortune, fountain, chest) so streams only add looks, layouts and content; streams may override `core` ids (CLUBS takes over the Monk and 4♣; UIAUDIO the placeholder cues/overlays); cue ids are owned by domain; RULES tutorial and `credits` belong to UIAUDIO | ARCHITECTURE §4.3, §4.5; Phase 3 briefs |
 | 2026-12-03 | **P1-T10 cold-read fixes** (37 findings; 2 were false: subagents receive the bootstrap `CLAUDE.md` loaded at session start, not the file on disk). Fixed: purity lint matched `src/sim/level` → Phaser folder renamed `src/phaser/`; graybox/test levels skip budget and setup checks (`LevelDef.test`); card corners rounded **visually** inside the frame (no forced-solid cells, nooks always clear); `src/content/roster.ts` (every bible id with role and size) for placeholders and budgets; weapon fallback = the Edge; framework entities typed (`FrameworkEntityId`), zones and `ceiling` cells; entity (x, y) = the air cell; validator = the demo's macro validator on the real controller (ported), with stated simplifications; controller "constants unchanged, extended"; one `BossDef` per court face with per-suit `variants`; shake = trauma; light is presentation-only via events and `ActorView.light`; `ctx.push`, `ctx.windAt`, `ProjectileSpec.ignite/impactLight`; `BiomeDef` gains fog, light colours, crumble timing, skins, particle list, song ids `<suit>.explore/.combat`; sanctum skins `sanctum-<S>`; cue prefix `<pack>.*`; `void` RNG stream; `?tier` sets n; UI actions + font sizes; pursuit front starts 8 tiles behind Nil and never covers an unbroken seal; Cragling tell; Monk clip names; Elites are `EnemyDef`s (≤ 16 colours); `tests/helpers/actor.ts` (P2-T07); `docs/BIOME_KIT.md` holds the kit format and enemy defaults; MASTER_PLAN's "commit on main" line amended | `docs/BIOME_KIT.md`, schemas, ARCHITECTURE, briefs |
+| 2026-12-03 | **The user signed off on Phase 1** (the spec summary and `docs/art/palettes.png`): "Sign off". `p1/plan` merged into `main` | P1-T10 |
 | 2026-12-03 | Architecture calls: our `FixedLoop` owns the clock and steps Phaser (`game.loop.sleep()` + `game.step`), P2-T04 verifies; one `LevelScene` restarted per level; atlases auto-discovered from `assets/*/atlas/*.json`; grids are `assets/<pack>/grids/*.grid.ts`; camera zoom ≠ 1 only during the dive ease; no mid-run resume | ARCHITECTURE §3, §6, §8 |
 
 ## Phase 3 stream requests (Phase 4 copies them here when it merges each stream)
@@ -125,4 +126,4 @@ None yet.
 | # | Date | Phase / part | Summary |
 |---|---|---|---|
 | 0 | 2026-12-03 | P0 planning | Studied v1 (spec bloat, no playable level after 6 sessions), the demo's shuffle scene, and the boons CSV. "bedrock io" was not found on disk or the web; the user will supply it. The user answered 3 questions (bedrock, Void hand, 8 streams). Wrote the master plan (approved) and the handoff package. Next: P1-T01. |
-| 1 | 2026-12-03 | P1 part 1 | The user asked for branches and for "fun to play … simple, visually pleasing … simple and smooth". Answers: Fūjin; 4-card Void hand. Built P1-T01…T09 on `p1/plan`: scaffold (pins install, purity lint), schemas, bible (fun-first pillar), architecture, 6 skills, 10 briefs, palette sheet (a label bug caught by looking). P1-T10: cold reads as Phase 2 (18 findings) and HEARTS (19): 35 real, all fixed; 2 false (stale injected CLAUDE.md). Next: the user's sign-off, then merge to `main` and P2-T01. |
+| 1 | 2026-12-03 | P1 part 1 | The user asked for branches and for "fun to play … simple, visually pleasing … simple and smooth". Answers: Fūjin; 4-card Void hand. Built P1-T01…T09 on `p1/plan`: scaffold (pins install, purity lint), schemas, bible (fun-first pillar), architecture, 6 skills, 10 briefs, palette sheet (a label bug caught by looking). P1-T10: cold reads as Phase 2 (18 findings) and HEARTS (19): 35 real, all fixed; 2 false (stale injected CLAUDE.md). The user signed off; merged `p1/plan` into `main`. Next: P2-T01 on `p2/slice`. |
