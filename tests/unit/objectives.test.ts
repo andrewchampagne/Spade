@@ -266,14 +266,10 @@ describe('urns and breakable walls (BIBLE §5.3, §11.1)', () => {
 });
 
 describe('every graybox clears (P2-T08 done check)', () => {
-  it('clearLevel() opens the exit (after the boss, if any) and touching it clears', () => {
+  it('clearLevel() opens the exit (felling a boss, if any) and touching it clears', () => {
     for (const id of ALL) {
       const { sim } = simWithRun(id);
       sim.clearSeals();
-      if (sim.state.boss) {
-        sim.killAll();
-        for (let t = 0; t < 600 && !sim.state.objective.exitOpen; t++) sim.step(NO_INPUT);
-      }
       expect(sim.state.objective.exitOpen, id).toBe(true);
       const e = sim.level.exit;
       sim.teleport(e.x - FRAME + 1.5, e.y - FRAME + e.h);

@@ -71,7 +71,7 @@ export interface LevelSim {
   pose(clip: PoseClip, ticks?: number): void;
   /** Debug: Nil takes no damage. */
   setGod(on: boolean): void;
-  /** Debug: clears every seal and opens the exit. */
+  /** Debug (`clearLevel`): clears every seal (arenas open, the threat recedes), fells a standing boss, opens the exit. */
   clearSeals(): void;
   /** Debug: moves Nil (interior tiles: centre x, feet y). */
   teleport(x: number, y: number): void;
@@ -186,9 +186,9 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
     },
   };
 
-  const openExit = (): void => {
-    // A live boss keeps the exit sealed until it falls (§14.1).
-    if (state.objective.exitOpen || actors.boss()) return;
+  const openExit = (force = false): void => {
+    // A live boss keeps the exit sealed until it falls (§14.1); the debug clear forces it.
+    if (state.objective.exitOpen || (!force && actors.boss())) return;
     state.objective.exitOpen = true;
     events.push({ kind: 'cue', id: 'level.exit-open' });
   };
@@ -235,7 +235,7 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
   // P2-T08: the objective kit (seals, arenas, bearers, nests, the threat, urns, walls).
   const objectives: Objectives = new Objectives({
     level, run, hits, actors, standing: sealsStanding, player, loot: streams.get(`loot:${level.card.id}`), placed,
-    event: pushEvent, openExit,
+    event: pushEvent, openExit: () => openExit(),
     nilInPlay: () => nil.state.phase === 'play',
     safeFeet: () => (nil.state.safeY + player.h) / SUB,
     hazardNil: () => nil.hazard(),
@@ -309,7 +309,9 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
     },
     clearSeals() {
       objectives.clearAll();
-      openExit();
+      // Debug `clearLevel`: a standing boss falls too (its defeat beat plays) and the exit opens now.
+      if (actors.boss()) actors.killAll();
+      openExit(true);
     },
     teleport(x, y) {
       teleport(player, x + FRAME, y + FRAME);
