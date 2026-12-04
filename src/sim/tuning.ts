@@ -7,6 +7,53 @@ export const TICK_HZ = 120;
 /** Seconds → ticks (rounded). */
 export const secs = (s: number): number => Math.round(s * TICK_HZ);
 
+/**
+ * §3.1: Nil's movement, the demo's `FEEL` ported unchanged (seconds and tiles; ticks converted once).
+ * The validator runs this exact controller, so a change here can change every level's reachability.
+ * Attack and hurt values are the demo's placeholders until P2-T05/T06 move them to the weapon defs (§7.2).
+ */
+export const FEEL = {
+  hitboxW: 0.7,
+  hitboxH: 1.3,
+  run: 9,
+  accelGround: 90,
+  accelAir: 60,
+  decelGround: 110,
+  decelAir: 60,
+  jumpHeight: 4.2,
+  jumpTime: 0.36,
+  fallMult: 1.6,
+  maxFall: 26,
+  jumpCut: 0.45,
+  apexThreshold: 2,
+  apexMult: 0.5,
+  coyoteTicks: secs(0.1),
+  bufferTicks: secs(0.12),
+  cornerCorrection: 0.3,
+  dropThroughTicks: 10,
+  landAirTicks: 6,
+  attackTicks: secs(0.28),
+  attackActiveTicks: 7,
+  slashW: 1.6,
+  slashH: 1.0,
+  damage: 10,
+  pogoVy: 18,
+  iframesTicks: secs(1.0),
+  knockVx: 8,
+  knockVy: 10,
+  knockTicks: secs(0.12),
+  hitStopHit: 6,
+  hitStopKill: 10,
+  hitStopParry: 18,
+  hitStopHurt: 10,
+  dashTicks: secs(0.16),
+  dashDistance: 6.5,
+  dashCooldownTicks: secs(0.5),
+  bounceVy: 30,
+  updraftAccel: 150,
+  updraftMax: 14,
+} as const;
+
 /** §4.5: the deck and its tiers. */
 export const DECK = {
   size: 54,
