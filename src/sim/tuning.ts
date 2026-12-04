@@ -98,9 +98,6 @@ export const NIL = {
   potionTicks: secs(5),
   defyHearts: 3,
   defyTicks: secs(2),
-  /** §7.2 the Edge's chain resets after 0.35 s idle (P2-T06 moves this into the Edge's WeaponDef). */
-  chainReset: secs(0.35),
-  chainLength: 3,
   /** §2.1 land 2 frames (dust puff): ticks the land clip plays when Nil lands standing still. */
   landTicks: 10,
   /** §2.1 double jump 4 frames (gilt card-flash). */
@@ -140,6 +137,38 @@ export const NIL_CLIPS = {
 export const NIL_RUN_CYCLE_TILES = 2;
 /** §7.2 the Edge: active ticks 0–6 of a 34-tick cycle; the 4 attack frames start at these fractions of the swing. */
 export const NIL_ATTACK_FRAMES = [0, 3 / 34, 9 / 34, 19 / 34] as const;
+
+/**
+ * §7.1, §3.3, §1.2: combat (Nil → targets). Each swing's timing, boxes, knockback and hit-stop live in its weapon def
+ * (`src/content/core/weapons.ts` for the Edge); these are the shared rules.
+ */
+export const COMBAT = {
+  /** §1.2 forgiving inputs: an attack press is remembered this long, so a press anywhere in the recovery queues the next swing. */
+  bufferTicks: secs(0.25),
+  /**
+   * §3.3 feedback. Hit and kill trauma raised from 0.12 / 0.25 (P2-T06 tuning): at 4 px × trauma² a hit moved the
+   * camera 0.06 px, which never shows on the pixel grid; with the camera's curve (`src/phaser/camera.ts`) a hit now
+   * jolts about 1 px and a kill about 2.
+   */
+  hitTrauma: 0.2,
+  killTrauma: 0.35,
+  /** §3.3: a kill freezes 10 ticks (a hit uses its swing's `hitstop`, the Edge 6). */
+  killHitstop: 10,
+  /** §3.3: the target flashes white 10 ticks. */
+  flashTicks: 10,
+  /** §7.1: a side hit pushes Nil back 4 tiles/s for 3 ticks. */
+  recoilVx: 4,
+  recoilTicks: 3,
+  /** §7.1: knockback dealt by size: S full and 10 ticks of stagger, M half, L and XL none. */
+  staggerTicks: 10,
+  sizeKnock: { S: 1, M: 0.5, L: 0, XL: 0 },
+  /** §1.2 rule 6: the last seal is a big moment (P2-T08 adds the rest of it). */
+  lastSealTrauma: 0.5,
+  lastSealHitstop: 14,
+  /** The training dummy (`src/sim/level/dummy.ts`): hurtbox px (bottom-centre), sway after a hit. */
+  dummyBox: { x: -7, y: -26, w: 14, h: 26 },
+  dummySwayTicks: secs(0.3),
+} as const;
 
 /** §11.1: gold. */
 export const GOLD = {
