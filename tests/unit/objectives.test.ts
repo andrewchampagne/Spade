@@ -7,6 +7,7 @@ import type { CardId, HitInfo } from '../../src/schema/index.ts';
 import { allSuitedCards, parseCard } from '../../src/sim/cards.ts';
 import { blobAt } from '../../src/sim/level/breakables.ts';
 import { buildLevel, FRAME } from '../../src/sim/level/build.ts';
+import { makeGraybox } from '../../src/sim/level/graybox.ts';
 import { createLevelSim, type LevelSim } from '../../src/sim/level/sim.ts';
 import { SUB } from '../../src/sim/platformer/collide.ts';
 import { NO_INPUT } from '../../src/sim/platformer/controller.ts';
@@ -20,9 +21,10 @@ const HIT: HitInfo = { damage: 999, source: 'melee', dir: 'side', fromX: 0, crit
 const ALL: readonly CardId[] = [...allSuitedCards(), 'JK1', 'JK2', 'RULES', 'V-BISHOP', 'V-CULTIST', 'V-HORROR', 'GOD'];
 
 /** A sim on the card's level (god mode: enemies cannot end the test) and the run it pays into. */
-function simWithRun(id: CardId, seed = 1): { sim: LevelSim; run: ReturnType<typeof newRun> } {
+function simWithRun(id: CardId, seed = 1, graybox = false): { sim: LevelSim; run: ReturnType<typeof newRun> } {
   const run = newRun(1, new RngStreams(seed));
-  const sim = createLevelSim(buildLevel(reg.level(id), parseCard(id)), run, reg, seed);
+  const card = parseCard(id);
+  const sim = createLevelSim(buildLevel(graybox ? makeGraybox(card) : reg.level(id), card), run, reg, seed);
   sim.setGod(true);
   return { sim, run };
 }
@@ -62,7 +64,8 @@ describe('seals and the exit (BIBLE §5.4, §11.1)', () => {
 
 describe('arena lock (BIBLE §6.2)', () => {
   it('a seal locks the gates; wave 1 then wave 2 spawn after a 0.6 s glow; the gates open after the last', () => {
-    const { sim } = simWithRun('4C');
+    // The graybox 4♣ (its wave shapes are the fixture); the authored 4♣ (P2-T09) has its own waves.
+    const { sim } = simWithRun('4C', 1, true);
     const arena = sim.level.arenas[0]!;
     expect(arena.trigger).toBe('seal');
     const gates = sim.level.gates;
