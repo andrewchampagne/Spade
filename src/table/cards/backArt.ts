@@ -65,18 +65,18 @@ export function midnightBack(): CardBackArt {
   for (const [dx, dy] of [[16, 16], [W - 17, 16], [16, H - 17], [W - 17, H - 17]] as const) diamond(dx, dy, 2);
   const mx = (W - 1) / 2;
   const my = (H - 1) / 2;
-  // The medallion: a deep disc in a gilt ring (with a navy gap), and the gilt spade.
+  // The emblem: a large gilt spade on a deep navy plaque. The spade is half-metal so the key light shows its gold
+  // (full metal only mirrored the dark room at the camera's angle), and no ring hugs it: on the felt a back is ~42 px
+  // wide, and a ring merged with the spade into one blob.
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
-      const d = Math.hypot(x - mx, y - my);
-      if (d <= 26) set(x, y, d > 22 && d <= 24 ? base : deep);
-      if ((d > 24 && d <= 26) || (d > 20.5 && d <= 22)) foilPx(x, y);
+      if (Math.abs(x - mx) + Math.abs(y - my) * 0.8 <= 40) set(x, y, deep);
     }
   }
-  const spade = pipMask('S', 31);
+  const spade = pipMask('S', 49);
   const sx = Math.round(mx - (spade.w - 1) / 2);
   const sy = Math.round(my - spade.h / 2);
-  for (let y = 0; y < spade.h; y++) for (let x = 0; x < spade.w; x++) if (spade.on[y * spade.w + x]) foilPx(sx + x, sy + y);
+  for (let y = 0; y < spade.h; y++) for (let x = 0; x < spade.w; x++) if (spade.on[y * spade.w + x]) set(sx + x, sy + y, gold, 2);
   midnight = { color, foil, palette: [B.deep, B.base, B.accent, B.foil] };
   return midnight;
 }

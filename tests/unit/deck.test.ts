@@ -82,6 +82,24 @@ describe('deck build & shuffle', () => {
     expect(shuffle(d, s, 'riffle')?.cut).toBe(cut);
     expect(d.shuffles).toBe(1);
   });
+
+  it('every table riffle (key R) reorders the deck, though a riffle keeps the top 3 about 1 time in 8', () => {
+    // P2-T11: a riffle that "didn't reorder" was the top 3 of state().run.top staying put, which GSR allows: the top
+    // three cards come from one packet with probability ≈ 2 · (1/2)³ ≈ 1/4, and stay in order (the same top 3) ≈ 1/8.
+    let sameTop = 0;
+    const N = 400;
+    for (let seed = 1; seed <= N; seed++) {
+      const s = new RngStreams(seed);
+      const d = newDeck(s);
+      const before = [...d.draw];
+      shuffle(d, s, 'riffle');
+      expect(d.draw).not.toEqual(before);
+      expect([...d.draw].sort()).toEqual([...before].sort());
+      if (d.draw.slice(0, 3).join() === before.slice(0, 3).join()) sameTop++;
+    }
+    expect(sameTop / N).toBeGreaterThan(0.04);
+    expect(sameTop / N).toBeLessThan(0.25);
+  });
 });
 
 describe('holo (§4.5)', () => {
