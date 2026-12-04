@@ -1,0 +1,70 @@
+/* The HUD (DESIGN_BIBLE §17.2): 8 px margins on the 640×360 grid. Text over the game gets an ink shadow. */
+.hud { position: absolute; inset: 0; }
+/* An ink outline (plus the drop) keeps 1× text readable over bright biomes (♠ clouds). */
+.hud .f-caps, .hud-boss-name {
+  color: var(--parch);
+  text-shadow: 1px 0 0 var(--ink), -1px 0 0 var(--ink), 0 1px 0 var(--ink), 0 -1px 0 var(--ink), 1px 1px 0 var(--ink);
+}
+.hud-row { display: flex; align-items: flex-start; }
+
+/* Top-left: hearts, Death Defiance, gold. */
+.hud-tl { position: absolute; left: 8px; top: 8px; }
+.hud-hearts { display: flex; gap: 1px; }
+.hud-dd { margin: -1px 0 0 4px; }
+.hud-gold { margin-top: 4px; gap: 3px; align-items: center; }
+.hud-gold .f-caps { color: var(--gilt-bright); }
+.heart-shake { animation: heart-shake 0.26s steps(4); }
+@keyframes heart-shake {
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(1px, 0); }
+  50% { transform: translate(-1px, 1px); }
+  75% { transform: translate(1px, 0); }
+  100% { transform: translate(0, 0); }
+}
+.reduced-motion .heart-shake { animation: none; }
+
+/* Top-right: n/54 + tier, the badge; the objective chip and seal arrow under. */
+.hud-tr { position: absolute; right: 8px; top: 8px; display: flex; flex-direction: column; align-items: flex-end; }
+.hud-count { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; margin: 2px 5px 0 0; }
+.hud-tier { display: flex; gap: 1px; }
+.hud-badge { box-shadow: 1px 1px 0 var(--ink); }
+.hud-obj { margin-top: 5px; align-items: center; gap: 3px; }
+
+.hud-obj .chip.open .f-caps { color: var(--gilt-bright); }
+.hud-arrow { animation: arrow-pulse 1s steps(2) infinite; }
+@keyframes arrow-pulse { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0.55; } }
+.reduced-motion .hud-arrow { animation: none; }
+
+/* Top-centre: the boss bar. */
+.hud-boss { position: absolute; left: 0; right: 0; top: 8px; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+
+
+/* Bottom-left: Q/E/R cards, the potion, the weapon. */
+.hud-bl { position: absolute; left: 8px; bottom: 14px; display: flex; align-items: flex-end; gap: 4px; }
+.hud-potion { margin-left: 4px; padding-bottom: 2px; }
+.hud-weapon {
+  margin-left: 6px;
+  padding: 2px;
+  box-shadow: inset 0 0 0 1px var(--gilt-dark);
+  background: var(--ink-2);
+}
+
+/* Bottom-right: owned boons, 12×16, 7 per row (rows grow upward). */
+.hud-br {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  width: 90px;
+  display: flex;
+  flex-wrap: wrap-reverse;
+  justify-content: flex-end;
+  gap: 1px;
+}
+
+/* The layers (src/ui/layer.tsx) fill the 640×360 root; only interactive children take the pointer. */
+.ui-layer { position: absolute; inset: 0; pointer-events: none; }
+
+/* Banner, toasts and floaters share the HUD layer. */
+.ui-banner { position: absolute; left: 0; right: 0; top: 84px; display: flex; justify-content: center; pointer-events: none; }
+.ui-toasts { position: absolute; left: 0; right: 0; bottom: 48px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.ui-floaters { position: absolute; inset: 0; pointer-events: none; }

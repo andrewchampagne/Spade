@@ -1,10 +1,12 @@
 /**
  * The Preact root (ARCHITECTURE §4.4): a 640×360 CSS-px div scaled by `transform: scale(s)` with the
  * integer scale, so fonts render at native size and scale crisply. Components read `store` only.
- * P2-T13 grows the HUD, overlays and screens; P2-T01 ships the table caption and the debug overlay.
+ * Layers, bottom to top: the HUD layer (HUD, banner, toasts, floaters), the table caption, the open overlay
+ * (`src/ui/layer.tsx`, ids in `src/ui/registry.ts`), the debug overlay.
  */
 import { render } from 'preact';
 import './app.css';
+import { HudLayer, OverlayHost } from './layer.tsx';
 import { actions, store } from './store.ts';
 
 function TablePrompt() {
@@ -49,7 +51,9 @@ function DebugOverlay() {
 function App() {
   return (
     <>
+      <HudLayer />
       <TablePrompt />
+      <OverlayHost />
       <DebugOverlay />
     </>
   );
