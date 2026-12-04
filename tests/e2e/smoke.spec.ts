@@ -1,19 +1,24 @@
 /**
- * The Phase 2 smoke (ARCHITECTURE §11): boot → table; `?card=4C` → level; `clearLevel()` + the exit → clear.
- * Runs on `SPADE_PORT` (default 5190) through `playwright.config.ts`; drives the game through `window.__SPADE__`.
- * The flow steps (shuffle → draw → dive → discard → next card) land with P2-T12 and are `fixme` until then.
+ * The Phase 2 smoke (ARCHITECTURE §11): boot → table; `?card=4C` → level; the flow (P2-T12): shuffle → draw →
+ * reveal → dive → `clearLevel()` + the exit → pull-out → discard → the next card; death → summary → table; the
+ * Void stub. Runs on `SPADE_PORT` (default 5190) through `playwright.config.ts`; drives the game through
+ * `window.__SPADE__`.
  */
 import { expect, test, type Page } from '@playwright/test';
 import type { SpadeDebugApi } from '../../src/debug/api.ts';
-import { NOOK_W } from '../../src/sim/level/build.ts';
-import { interiorTiles, levelTiles } from '../../src/sim/level/size.ts';
 
 /** The parts of `__SPADE__.state()` the smoke reads (src/main.ts). */
 interface Snapshot {
   flow: string;
   mode: 'table' | 'level';
   ticks: number;
-  level: null | { card: string; result: null | 'clear' | 'dead'; sealsLeft: number; exitOpen: boolean; player: { x: number; feet: number } };
+  overlay: string | null;
+  deck: { draw: number; top: string[]; discard: string[]; current: string | null };
+  run: null | { n: number; voidOrder: string[]; voidIndex: number; levelsCleared: number };
+  level: null | {
+    card: string; result: null | 'clear' | 'dead'; sealsLeft: number; exitOpen: boolean;
+    exitAt: { x: number; y: number }; player: { x: number; feet: number }; camera: { zoom: number };
+  };
 }
 
 /** Console noise that is not the game's fault (SwiftShader driver chatter). */
@@ -33,6 +38,29 @@ async function open(page: Page, query: string): Promise<string[]> {
 }
 
 const state = (page: Page): Promise<Snapshot> => page.evaluate(() => window.__SPADE__!.state() as Snapshot);
+/** Runs `fn(window.__SPADE__)` in the page (passed as source, so no bundler helpers leak in). */
+const api = <T>(page: Page, fn: (a: SpadeDebugApi) => T): Promise<T> => page.evaluate(`(${fn.toString()})(window.__SPADE__)`) as Promise<T>;
+
+/** Waits for a flow state; a holo card's Prism Reel on the way is closed with Space. */
+async function reach(page: Page, flow: string, timeout = 30_000): Promise<Snapshot> {
+  const end = Date.now() + timeout;
+  for (;;) {
+    const s = await state(page);
+    if (s.flow === flow) return s;
+    if (s.flow === 'PRISM_REEL' && s.overlay === 'prism-reel') await page.keyboard.press('Space');
+    if (Date.now() > end) throw new Error(`flow stuck in ${s.flow}, waiting for ${flow}`);
+    await page.waitForTimeout(100);
+  }
+}
+
+/** In LEVEL_PLAY: breaks every seal and walks into the open exit. */
+async function clearHere(page: Page): Promise<void> {
+  await api(page, (a) => a.clearLevel());
+  const s = await state(page);
+  expect(s.level?.exitOpen).toBe(true);
+  const at = s.level!.exitAt;
+  await page.evaluate(([x, y]) => window.__SPADE__!.teleport(x, y), [at.x, at.y] as const);
+}
 
 test('boots to the table with no page errors', async ({ page }) => {
   const errors = await open(page, '');
@@ -40,6 +68,7 @@ test('boots to the table with no page errors', async ({ page }) => {
   const s = await state(page);
   expect(s.mode).toBe('table');
   expect(s.flow).toBe('TABLE_IDLE');
+  expect(s.run).toBeNull(); // the run starts at the first draw
   expect(errors).toEqual([]);
 });
 
@@ -52,39 +81,87 @@ test('?card=4C loads the level; clearLevel() then the exit clears it', async ({ 
   expect(s0.level?.sealsLeft).toBeGreaterThan(0);
   expect(s0.level?.result).toBeNull();
 
-  // The exit is the bottom-right nook (ARCHITECTURE §5.3); teleport takes interior tiles, feet on the floor.
-  const { w: iw, h: ih } = interiorTiles(levelTiles('number', 4));
-  const intoExit = async (): Promise<void> => {
-    await page.evaluate(([x, y]) => window.__SPADE__!.teleport(x, y), [iw - NOOK_W / 2, ih] as const);
-    await page.waitForTimeout(300);
-  };
-
   // Seals standing: the exit stays shut.
-  await intoExit();
+  const at = s0.level!.exitAt;
+  await page.evaluate(([x, y]) => window.__SPADE__!.teleport(x, y), [at.x, at.y] as const);
+  await page.waitForTimeout(300);
   const s1 = await state(page);
   expect(s1.level?.exitOpen).toBe(false);
   expect(s1.level?.result).toBeNull();
 
-  await page.evaluate(() => window.__SPADE__!.clearLevel());
-  const s2 = await state(page);
-  expect(s2.level?.sealsLeft).toBe(0);
-  expect(s2.level?.exitOpen).toBe(true);
-
-  await intoExit();
-  await expect.poll(async () => (await state(page)).level?.result).toBe('clear');
+  await clearHere(page);
+  await reach(page, 'LEVEL_CLEAR');
   expect(errors).toEqual([]);
 });
 
-// P2-T12: the flow. Fill these in when the table and the flow handlers land.
-test.fixme('flow: shuffle → squared → first draw → reveal → dive', async ({ page }) => {
-  // P2-T12: drive the table (drag-shuffle or a debug hook), then expect flow AWAIT_FIRST_DRAW → REVEAL → DIVE_IN → LEVEL_PLAY.
-  await open(page, '');
-  await expect.poll(async () => (await state(page)).flow).toBe('LEVEL_PLAY');
+test('flow: riffle → draw → reveal → dive → play → clear → pull-out → discard → the next card', async ({ page }) => {
+  const errors = await open(page, '');
+  await api(page, (a) => a.table!.riffle());
+  await reach(page, 'SQUARED');
+  await api(page, (a) => a.table!.draw());
+  await reach(page, 'AWAIT_FIRST_DRAW');
+  // A fresh profile: RULES floats onto the deck first (DESIGN_BIBLE §4.4); then the top card is drawn.
+  await expect.poll(() => api(page, (a) => a.table!.drawTop()), { timeout: 10_000 }).not.toBeNull();
+  const first = await reach(page, 'REVEAL');
+  expect(first.deck.current).toBe('RULES');
+  await reach(page, 'DIVE_IN');
+  const play = await reach(page, 'LEVEL_PLAY');
+  expect(play.mode).toBe('level');
+  expect(play.level?.card).toBe('RULES');
+  expect(play.level?.camera.zoom).toBe(1); // the camera ease ends at zoom 1
+
+  const next = (await state(page)).deck.top[0];
+  await clearHere(page);
+  await reach(page, 'LEVEL_CLEAR');
+  await reach(page, 'PULL_OUT');
+  expect((await state(page)).mode).toBe('table');
+  await reach(page, 'DISCARD');
+  await reach(page, 'AUTO_REVEAL');
+  const second = await reach(page, 'REVEAL');
+  expect(second.deck.discard).toEqual(['RULES']);
+  expect(second.deck.current).toBe(next);
+  expect(second.run?.n).toBe(1); // RULES does not count toward n
+  const lv = await reach(page, 'LEVEL_PLAY');
+  expect(lv.level?.card).toBe(next);
+  expect(errors).toEqual([]);
 });
 
-test.fixme('flow: clearLevel() → exit → pull-out → discard → the next card', async ({ page }) => {
-  // P2-T12: from LEVEL_PLAY, clear and reach the exit; expect LEVEL_CLEAR → PULL_OUT → DISCARD → AUTO_REVEAL → REVEAL,
-  // the cleared card on the discard pile and the next card (run.top[0] before the clear) revealed.
-  await open(page, 'skipShuffle');
-  await expect.poll(async () => (await state(page)).flow).toBe('REVEAL');
+test('flow: death → summary → continue → the cards gather → a new run on the table', async ({ page }) => {
+  const errors = await open(page, 'skipShuffle');
+  await reach(page, 'LEVEL_PLAY', 40_000);
+  await api(page, (a) => a.kill());
+  await reach(page, 'DEATH');
+  const sum = await reach(page, 'SUMMARY');
+  expect(sum.overlay).toBe('summary');
+  await page.waitForTimeout(400); // the overlay mounts its keys a frame later
+  await page.keyboard.press('Space');
+  const back = await reach(page, 'AWAIT_FIRST_DRAW', 20_000); // ?skipShuffle: squared, drawing at once
+  expect(back.mode).toBe('table');
+  expect(back.overlay).toBeNull();
+  expect(back.deck.discard).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('flow: the empty deck deals the Void stub; four arenas, then the Dealer falls', async ({ page }) => {
+  test.setTimeout(180_000);
+  const errors = await open(page, 'skipShuffle');
+  await reach(page, 'LEVEL_PLAY', 40_000);
+  await api(page, (a) => a.table!.thin(0)); // this card is the last one
+  for (let k = 0; k < 5; k++) {
+    await clearHere(page);
+    await reach(page, 'PULL_OUT');
+    if (k === 0) {
+      await reach(page, 'VOID_TRANSITION');
+      const s = await reach(page, 'VOID_REVEAL');
+      expect(s.run?.voidOrder).toHaveLength(4);
+      expect(s.run?.voidOrder[3]).toBe('GOD');
+    }
+    if (k === 4) break;
+    const s = await reach(page, 'LEVEL_PLAY', 40_000);
+    expect(s.level?.card).toBe((await state(page)).run?.voidOrder[k]);
+  }
+  await reach(page, 'VICTORY');
+  const sum = await reach(page, 'SUMMARY');
+  expect(sum.overlay).toBe('summary');
+  expect(errors).toEqual([]);
 });

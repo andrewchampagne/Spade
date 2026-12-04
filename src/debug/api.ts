@@ -18,6 +18,9 @@ export interface SpadeDebugApi {
   gold(n: number): void;
   hearts(n: number): void;
   killAll(): void;
+  /** Nil takes a fatal hit (god mode off): the DEATH flow (P2-T12). */
+  kill(): void;
+  /** Jumps straight into a card's level, like `?card` (P2-T12). */
   goto(cardId: string): void;
   seed(): number;
   /** Pauses the fixed loop (rendering continues, VFX stop); `step(n)` still advances. For frame-exact snaps (P2-T06). */
@@ -47,6 +50,8 @@ export interface SpadeDebugApi {
     drawTop(): string | null;
     /** Moves a card to the top of the deck (sim and table) while it is squared; for snaps and e2e. */
     putOnTop(id: string): boolean;
+    /** Keeps only the top `keep` cards of the draw pile (reach the Void hand fast; e2e and snaps). */
+    thin(keep: number): void;
   };
 }
 
@@ -71,6 +76,7 @@ export function installDebugApi(flags: Flags): { api: SpadeDebugApi; resolveRead
     gold: stub('gold', 'P2-T02'),
     hearts: stub('hearts', 'P2-T05'),
     killAll: stub('killAll', 'P2-T07'),
+    kill: stub('kill', 'P2-T12'),
     goto: stub('goto', 'P2-T12'),
     seed: () => 0,
     step: stub('step', 'P2-T01'),

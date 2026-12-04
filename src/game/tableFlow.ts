@@ -5,13 +5,14 @@
  * - actions `riffle` `wash` `gather` `draw` come from the prompt buttons (`store.actions`) and keys R / W / G / D;
  * - holding Space runs the table's timers ×3 (DESIGN_BIBLE §2.2);
  * - a fresh profile gets the RULES card floated onto the deck when the draw begins (§4.4).
- * It stops at REVEAL: `revealed()` resolves with the face-up card, and P2-T12 takes over from there.
+ * It stops at REVEAL; the run's states are `runFlow.ts`. The deck lives on the shared `RunCtx` before the run
+ * exists: the run starts at the first draw (§4.1), built around the deck the table shuffled.
  */
 import { audio } from '../audio/api.ts';
 import type { InputSnapshot } from '../core/input.ts';
-import type { RngStreams } from '../core/rng.ts';
 import { GRID_H, GRID_W } from '../core/scaler.ts';
-import type { CardId, RunState } from '../schema/index.ts';
+import type { CardId, DeckState, RunState } from '../schema/index.ts';
+import type { RngStreams } from '../core/rng.ts';
 import { insertRules, isHolo, previewRiffleCut, shuffle } from '../sim/deck/deck.ts';
 import { registry } from '../content/packs.ts';
 import { cardLabel, cardName } from '../sim/cards.ts';
@@ -48,15 +49,24 @@ const KEYS: Readonly<Record<string, TableAction>> = { KeyR: 'riffle', KeyW: 'was
 /** The flow states in which the table takes input. */
 const TABLE_STATES: readonly FlowState[] = ['TABLE_IDLE', 'SHUFFLING', 'SQUARED', 'AWAIT_FIRST_DRAW'];
 
+/** The run's shared state: the deck exists from boot (shuffling is free), the run from the first draw. */
+export interface RunCtx {
+  seed: number;
+  streams: RngStreams;
+  deck: DeckState;
+  run: RunState | null;
+}
+
 export interface TableFlowDeps {
   readonly flow: Flow;
   readonly table: TableView;
-  readonly run: RunState;
-  readonly streams: RngStreams;
+  readonly ctx: RunCtx;
+  /** Builds the run around `ctx.deck` at the first draw (flags applied, profile counted). */
+  startRun(): RunState;
   /** The stage element (pointer presses on the table canvas). */
   readonly stage: HTMLElement;
   /** A fresh profile: RULES floats onto the deck at the first draw (DESIGN_BIBLE §4.4). */
-  readonly rules: boolean;
+  rules(): boolean;
   /** `?skipShuffle`: start squared and draw at once. */
   readonly skipShuffle: boolean;
 }
@@ -74,6 +84,8 @@ export interface TableFlow {
   revealed(): Promise<{ id: CardId; holo: boolean }>;
   /** The last revealed card, or null. */
   readonly current: CardId | null;
+  /** A new run's table (after the gather): idle, or squared and drawing at once under `?skipShuffle`. */
+  reset(): void;
 }
 
 /** "IV ♣ · The Ambush"; a graybox shows the card's name ("IV ♣ · Four of Clubs"); RULES and Jokers their label. */
@@ -90,23 +102,22 @@ export function revealTitle(id: CardId): string {
 }
 
 export function wireTableFlow(d: TableFlowDeps): TableFlow {
-  const { flow, table, run, streams } = d;
+  const { flow, table, ctx } = d;
   const scene = table.scene;
   const intents: TableAction[] = [];
   let desired: PromptState | null = null;
-  let runStarted = false;
   let current: CardId | null = null;
   let waiters: ((r: { id: CardId; holo: boolean }) => void)[] = [];
   let pressed = false;
   let released = false;
   let pointerSeen = false;
 
-  scene.holoOf = (id) => isHolo(run.deck, id);
+  scene.holoOf = (id) => isHolo(ctx.deck, id);
   scene.setRiffleHooks({
-    cut: () => previewRiffleCut(run.deck, streams),
-    commit: () => ({ result: shuffle(run.deck, streams, 'riffle')!, order: [...run.deck.draw] }),
+    cut: () => previewRiffleCut(ctx.deck, ctx.streams),
+    commit: () => ({ result: shuffle(ctx.deck, ctx.streams, 'riffle')!, order: [...ctx.deck.draw] }),
   });
-  scene.setStack(run.deck.draw);
+  scene.setStack(ctx.deck.draw);
 
   const setPrompt = (p: PromptState | null): void => {
     desired = p;
@@ -126,9 +137,9 @@ export function wireTableFlow(d: TableFlowDeps): TableFlow {
         setPrompt(PROMPTS.draw);
         if (d.skipShuffle) scene.drawTop();
       };
-      if (d.rules && !run.deck.draw.includes('RULES')) {
+      if (d.rules() && !ctx.deck.draw.includes('RULES')) {
         // §4.4: RULES floats onto the top when the draw begins, so no shuffle touches it.
-        insertRules(run.deck);
+        insertRules(ctx.deck);
         scene.mode = 'busy';
         scene.placeOnTop('RULES', ready);
       } else ready();
@@ -150,11 +161,12 @@ export function wireTableFlow(d: TableFlowDeps): TableFlow {
   scene.events.on('gathered', squared);
   scene.events.on('drawn', ({ id }) => {
     // The sim draws the same card the table drew; the run starts at its first draw (§4.1).
+    const first = !ctx.run;
+    const run = ctx.run ?? (ctx.run = d.startRun());
     const simId = drawNext(run);
     if (simId !== id) console.error(`[table] deck desync: the table drew ${id}, the sim drew ${simId ?? 'nothing'}`);
     flow.go('REVEAL');
-    if (!runStarted) {
-      runStarted = true;
+    if (first) {
       scene.dealerEyes();
       audio.play('run.start');
     }
@@ -177,9 +189,9 @@ export function wireTableFlow(d: TableFlowDeps): TableFlow {
     else if (a === 'wash' && canShuffle()) scene.startWash();
     else if (a === 'gather' && scene.mode === 'wash') {
       // The sim washes the draw pile; the table gathers into that order.
-      shuffle(run.deck, streams, 'wash');
+      shuffle(ctx.deck, ctx.streams, 'wash');
       setPrompt(null);
-      scene.gather(run.deck.draw);
+      scene.gather(ctx.deck.draw);
     } else if (a === 'draw' && flow.current === 'SQUARED' && scene.mode === 'idle') flow.go('AWAIT_FIRST_DRAW');
   };
   actions.riffle = () => intents.push('riffle');
@@ -204,11 +216,14 @@ export function wireTableFlow(d: TableFlowDeps): TableFlow {
   });
   window.addEventListener('pointermove', () => (pointerSeen = true), { once: true });
 
-  if (d.skipShuffle) {
-    // ?skipShuffle: the seeded deal as built, straight to the draw.
-    flow.go('SQUARED', true);
-    flow.go('AWAIT_FIRST_DRAW');
-  }
+  const start = (): void => {
+    if (d.skipShuffle) {
+      // ?skipShuffle: the seeded deal as built, straight to the draw.
+      flow.go('SQUARED', true);
+      flow.go('AWAIT_FIRST_DRAW');
+    } else flow.go('TABLE_IDLE', true);
+  };
+  if (d.skipShuffle) start();
 
   let shown: PromptState | null = null;
   return {
@@ -229,16 +244,22 @@ export function wireTableFlow(d: TableFlowDeps): TableFlow {
     act: (a) => intents.push(a),
     drawTop: () => scene.drawTop(),
     putOnTop: (id) => {
-      const at = run.deck.draw.indexOf(id);
+      const deck = ctx.deck;
+      const at = deck.draw.indexOf(id);
       if (at < 0 || !canShuffle()) return false;
-      run.deck.draw.splice(at, 1);
-      run.deck.draw.unshift(id);
-      scene.setStack(run.deck.draw);
+      deck.draw.splice(at, 1);
+      deck.draw.unshift(id);
+      scene.setStack(deck.draw);
       return true;
     },
     revealed: () => new Promise((resolve) => waiters.push(resolve)),
     get current() {
       return current;
+    },
+    reset() {
+      intents.length = 0;
+      current = null;
+      start();
     },
   };
 }

@@ -1,40 +1,37 @@
 /**
  * Boot (ARCHITECTURE §3, §7): the canvas stack (three → Phaser → #ui), the fixed 120 Hz loop, input,
  * the Preact root, URL flags, `window.__SPADE__` and the flow FSM. One world simulates at a time:
- * `table` (three renders) or `level` (the level sim ticks, Phaser renders).
+ * `table` (three renders) or `level` (the level sim ticks, Phaser renders). The table's states are
+ * `game/tableFlow.ts`, the run's `game/runFlow.ts`.
  */
 import '@fontsource/jacquarda-bastarda-9/400.css';
 import '@fontsource/pixelify-sans/400.css';
 import '@fontsource/silkscreen/400.css';
+import { audio } from './audio/api.ts';
 import { installAudioEngine } from './audio/engine.ts';
-import { registry } from './content/packs.ts';
 import { Input } from './core/input.ts';
 import { FixedLoop } from './core/loop.ts';
 import { seedFromEntropy } from './core/rng.ts';
 import { attachScaler } from './core/scaler.ts';
+import { LocalSaveStore } from './core/saveLocal.ts';
 import { installDebugApi } from './debug/api.ts';
 import { flags } from './debug/flags.ts';
 import { Flow } from './game/flow.ts';
-import { levelBanner, syncHud } from './game/hud.ts';
+import { syncHud } from './game/hud.ts';
 import { installMenus } from './game/menus.ts';
-import { toPlayerInput } from './game/levelInput.ts';
+import { RunFlow, type Mode } from './game/runFlow.ts';
+import { wireTableFlow, type RunCtx } from './game/tableFlow.ts';
 import { bootPhaser, type LevelView } from './phaser/game.ts';
-import { levelLook } from './phaser/levelLook.ts';
-import type { CardId, SimEvent, WeaponId } from './schema/index.ts';
+import type { CardId, WeaponId } from './schema/index.ts';
 import { isBoonId } from './sim/boons.ts';
-import { isCardId, parseCard } from './sim/cards.ts';
-import { buildLevel } from './sim/level/build.ts';
-import { createLevelSim, type LevelSim } from './sim/level/sim.ts';
+import { isCardId } from './sim/cards.ts';
+import { newDeck } from './sim/deck/deck.ts';
 import { newRun, runStreams } from './sim/run.ts';
+import { MemorySaveStore, newProfile } from './sim/save.ts';
 import { grantBoon } from './sim/shop.ts';
 import { createTable } from './table/index.ts';
-import { wireTableFlow } from './game/tableFlow.ts';
-import { MemorySaveStore } from './sim/save.ts';
-import { LocalSaveStore } from './core/saveLocal.ts';
 import { mountUi, scaleUi } from './ui/root.tsx';
 import { store } from './ui/store.ts';
-
-type Mode = 'table' | 'level';
 
 async function boot(): Promise<void> {
   const stage = document.getElementById('stage');
@@ -43,22 +40,13 @@ async function boot(): Promise<void> {
 
   installAudioEngine();
   const { api, resolveReady } = installDebugApi(flags);
-  const seed = flags.seed ?? seedFromEntropy(crypto.getRandomValues(new Uint32Array(1))[0]!);
-  // The run (P2-T12 starts it at the first draw; for now at boot, so debug flags have something to act on).
-  const streams = runStreams(seed);
+  const seed0 = flags.seed ?? seedFromEntropy(crypto.getRandomValues(new Uint32Array(1))[0]!);
+  // The deck exists from boot (shuffling is free); the run starts at the first draw (DESIGN_BIBLE §4.1).
+  const streams0 = runStreams(seed0);
+  const ctx: RunCtx = { seed: seed0, streams: streams0, deck: newDeck(streams0), run: null };
   const weapons: readonly WeaponId[] = ['edge', 'maul', 'darts', 'rapier'];
   const weapon = weapons.find((w) => w === flags.weapon);
   if (flags.weapon && !weapon) console.warn(`[flags] ?weapon=${flags.weapon} is not a weapon; ignored`);
-  const run = newRun(seed, streams, {
-    ...(weapon ? { weapon } : {}),
-    ...(flags.hearts !== null ? { hearts: flags.hearts } : {}),
-    ...(flags.gold !== null ? { gold: flags.gold } : {}),
-    ...(flags.tier !== null ? { tier: flags.tier } : {}),
-  });
-  for (const b of flags.boons) {
-    if (isBoonId(b)) grantBoon(run, streams, b);
-    else console.warn(`[flags] ?boons: ${b} is not a boon; ignored`);
-  }
   let scale = 1;
   attachScaler(stage, (s) => {
     scale = s;
@@ -73,51 +61,58 @@ async function boot(): Promise<void> {
   const input = new Input();
   input.attach(stage);
   const flow = new Flow((m) => console.info(m));
-  // The table (P2-T11). A fresh profile (or ?fresh) gets the RULES card at the first draw (DESIGN_BIBLE §4.4).
-  const profile = await (flags.save === 'local' ? new LocalSaveStore() : new MemorySaveStore()).load();
+  const saves = flags.save === 'local' ? new LocalSaveStore() : new MemorySaveStore();
+  const profile = (flags.fresh ? null : await saves.load()) ?? newProfile();
+  const saveProfile = (): void => void saves.save(profile).catch((e: unknown) => console.warn('[save] failed', e));
+
+  /** The run, built around the shuffled deck at the first draw; the debug flags apply to every run. */
+  const startRun = (): void => {
+    const run = newRun(ctx.seed, ctx.streams, {
+      deck: ctx.deck,
+      ...(weapon ? { weapon } : {}),
+      ...(flags.hearts !== null ? { hearts: flags.hearts } : {}),
+      ...(flags.gold !== null ? { gold: flags.gold } : {}),
+      ...(flags.tier !== null ? { tier: flags.tier } : {}),
+    });
+    for (const b of flags.boons) {
+      if (isBoonId(b)) grantBoon(run, ctx.streams, b);
+      else console.warn(`[flags] ?boons: ${b} is not a boon; ignored`);
+    }
+    ctx.run = run;
+    profile.runs++;
+    saveProfile();
+  };
+
+  if (flags.card && !isCardId(flags.card)) console.warn(`[flags] ?card=${flags.card} is not a card id; ignored`);
+  const direct: CardId | null = flags.card && isCardId(flags.card) ? flags.card
+    : flags.void ? (`V-${flags.void.toUpperCase()}` as CardId) : flags.god ? 'GOD' : null;
   const tableFlow = wireTableFlow({
-    flow, table, run, streams, stage, rules: flags.fresh || !profile?.seenRules, skipShuffle: flags.skipShuffle && !flags.card,
+    flow, table, ctx, stage, rules: () => !profile.seenRules, skipShuffle: flags.skipShuffle && !direct,
+    startRun: () => {
+      startRun();
+      return ctx.run!;
+    },
   });
 
   let mode: Mode = 'table';
   let stepped = true; // false if Phaser could not be stepped (fallback: its own RAF, logged)
-  let sim: LevelSim | null = null;
-  let viewEvents: SimEvent[] = [];
-  const setMode = (m: Mode): void => {
+  const setMode = (m: Mode, both = false): void => {
     mode = m;
-    table.canvas.style.visibility = m === 'table' ? 'visible' : 'hidden';
-    view.canvas.style.visibility = m === 'level' ? 'visible' : 'hidden';
+    table.canvas.style.visibility = m === 'table' || both ? 'visible' : 'hidden';
+    view.canvas.style.visibility = m === 'level' || both ? 'visible' : 'hidden';
   };
-  // P2-T13: pause (Esc), settings, run status (Tab), abandon → summary → table.
-  const menus = installMenus({
-    flow, run: () => run, sim: () => sim, levelName: () => sim?.level.def.name ?? '',
-    canPause: () => mode === 'level' && !!sim && !sim.result,
-    toTable: () => {
-      sim = null;
-      setMode('table');
-      flow.go('TABLE_IDLE', true);
-      store.prompt.value = { caption: 'Shuffle the deck.', buttons: [] };
-    },
+  let godMode = flags.god;
+  const runFlow = new RunFlow({
+    flow, table, view, ctx, tableFlow, flags, setMode, mode: () => mode, scale: () => scale, god: () => godMode,
+    startRun, profile, saveProfile,
   });
 
-  /** Builds a card's level and starts its sim and scene (P2-T12 wraps this in the dive). */
-  const playCard = (id: CardId): void => {
-    const card = parseCard(id);
-    const def = registry.level(id);
-    const built = buildLevel(def, card);
-    const biomeDef = registry.biome(built.biome);
-    sim = createLevelSim(built, run, registry, (seed ^ Math.imul(run.n + 1, 0x9e3779b1)) >>> 0);
-    sim.setGod(godMode);
-    viewEvents = [];
-    const look = levelLook(built.biome, biomeDef);
-    view.start({
-      sim, biome: built.biome, ...look, overview: flags.overview, hitboxes: flags.hitboxes,
-      shake: () => store.settings.value.shake,
-      events: () => viewEvents.splice(0, viewEvents.length),
-    });
-    setMode('level');
-    levelBanner(id, def.name);
-  };
+  // P2-T13: pause (Esc), settings, run status (Tab), abandon → summary → table.
+  const menus = installMenus({
+    flow, run: () => ctx.run, sim: () => runFlow.sim, levelName: () => runFlow.levelName(),
+    canPause: () => mode === 'level' && !!runFlow.sim && !runFlow.sim.result && flow.current === 'LEVEL_PLAY',
+    toTable: () => runFlow.toTable(),
+  });
 
   /** ARCHITECTURE §3: verify that a slept Phaser loop advances one frame per `game.step()`. */
   const verifyStepped = (): void => {
@@ -134,38 +129,29 @@ async function boot(): Promise<void> {
   };
 
   let debugOn = flags.debug;
-  let godMode = flags.god;
-  /** `?card` dev loop until P2-T12's DEATH flow: Nil died → replay the card with full hearts after 1 s. */
-  let deadTicks = 0;
   let lastDebug = 0;
 
   const loop = new FixedLoop({
     tick: (dt) => {
       const snap = input.sample();
       menus.input(snap);
+      runFlow.tick(snap);
       flow.tick();
       if (mode === 'table') tableFlow.tick(snap, dt);
-      if (mode === 'level' && sim && !sim.result && !store.paused.value) {
-        const cam = view.scene.cameras?.main;
-        sim.step(toPlayerInput(snap, cam?.scrollX ?? 0, cam?.scrollY ?? 0));
-        viewEvents.push(...sim.drainEvents());
-      } else if (mode === 'level' && sim?.result === 'dead' && flags.card && ++deadTicks >= 120) {
-        deadTicks = 0;
-        console.info('[level] Nil fell: replaying the card (P2-T12 brings the real DEATH flow)');
-        run.hearts = run.maxHearts;
-        playCard(flags.card as CardId);
-      }
     },
     render: (alpha, realDt, nowMs) => {
+      runFlow.frameStart(alpha);
       if (mode === 'table') table.render(alpha, realDt);
       else if (stepped) {
         const a = input.snapshot.actions;
         view.render(store.paused.value ? 1 : alpha, a.up.held ? -1 : a.down.held ? 1 : 0, nowMs, realDt * 1000);
       }
-      syncHud(mode === 'level' ? run : null, sim);
+      const sim = runFlow.sim;
+      syncHud(mode === 'level' ? ctx.run : null, sim);
       if (debugOn && nowMs - lastDebug > 250) {
         lastDebug = nowMs;
-        const note = sim ? `${sim.level.card.id} seals ${sim.state.objective.sealsLeft} hearts ${run.hearts}${sim.result ? ` ${sim.result}` : ''}` : '';
+        const run = ctx.run;
+        const note = sim && run ? `${sim.level.card.id} seals ${sim.state.objective.sealsLeft} hearts ${run.hearts}${sim.result ? ` ${sim.result}` : ''}` : '';
         store.debug.value = { tick: loop.ticks, tps: loop.tps, fps: loop.fps, mode, scale, note };
       }
     },
@@ -180,58 +166,77 @@ async function boot(): Promise<void> {
     });
   }
 
-  api.seed = () => seed;
+  api.seed = () => ctx.seed;
   api.gold = (n) => {
-    run.gold = Math.max(0, Math.round(n));
+    if (ctx.run) ctx.run.gold = Math.max(0, Math.round(n));
   };
   api.step = (n) => loop.step(n);
   api.freeze = (on) => {
     loop.paused = on; // frame-exact snaps: step(n) still advances
   };
-  api.teleport = (x, y) => sim?.teleport(x, y);
+  api.teleport = (x, y) => runFlow.sim?.teleport(x, y);
   api.setWeapon = (id) => {
-    run.weapon = id as typeof run.weapon; // from the next level (P2-T06)
+    if (ctx.run) ctx.run.weapon = id as typeof ctx.run.weapon; // from the next level (P2-T06)
   };
   api.dummy = (dx = 2) => {
+    const sim = runFlow.sim;
     const p = sim?.state.player;
     if (sim && p) sim.spawnDummy((p.x + p.w / 2) / 32 - 2 + dx * p.facing, (p.y + p.h) / 32 - 2);
   };
-  api.clearLevel = () => sim?.clearSeals();
+  api.clearLevel = () => runFlow.sim?.clearSeals();
   api.god = (on) => {
     godMode = on;
-    sim?.setGod(on);
+    runFlow.sim?.setGod(on);
   };
   api.hearts = (n) => {
-    run.hearts = Math.max(0, Math.min(run.maxHearts, Math.round(n)));
+    if (ctx.run) ctx.run.hearts = Math.max(0, Math.min(ctx.run.maxHearts, Math.round(n)));
+  };
+  api.kill = () => {
+    const sim = runFlow.sim;
+    if (!sim || !ctx.run) return;
+    sim.setGod(false);
+    sim.hurt(ctx.run.hearts + 1, sim.state.player.x);
+  };
+  api.goto = (id) => {
+    if (!isCardId(id)) return console.warn(`[__SPADE__] goto: ${id} is not a card id`);
+    runFlow.direct(id);
   };
   api.input = (actions) => {
     input.override = actions;
   };
   api.state = () => {
+    const sim = runFlow.sim;
     const p = sim?.state.player;
+    const run = ctx.run;
+    const lv = sim?.level;
     return {
-      flow: flow.current, mode, ticks: loop.ticks, tps: loop.tps, fps: loop.fps, seed, card: flags.card, phaserStepped: stepped,
-      phaserFrames: view.scene.frames,
-      run: { n: run.n, hearts: run.hearts, gold: run.gold, boons: [...run.boons], weapon: run.weapon, top: run.deck.draw.slice(0, 3) },
+      flow: flow.current, mode, ticks: loop.ticks, tps: loop.tps, fps: loop.fps, seed: ctx.seed, card: direct, phaserStepped: stepped,
+      phaserFrames: view.scene.frames, overlay: store.overlay.value?.id ?? null,
+      deck: { draw: ctx.deck.draw.length, top: ctx.deck.draw.slice(0, 3), discard: [...ctx.deck.discard], current: ctx.deck.current },
+      run: run ? {
+        n: run.n, hearts: run.hearts, gold: run.gold, boons: [...run.boons], weapon: run.weapon, top: run.deck.draw.slice(0, 3),
+        voidOrder: [...run.voidOrder], voidIndex: run.voidIndex, levelsCleared: run.stats.levelsCleared,
+      } : null,
       table: {
-        mode: table.scene.mode, stack: table.scene.stack.slice(0, 3), stackSize: table.scene.stack.length,
+        mode: table.scene.mode, stack: table.scene.stack.slice(0, 3), stackSize: table.scene.stack.length, discards: table.scene.discards.length,
         current: tableFlow.current, ...table.scene.perf(),
       },
-      level: sim && p ? {
-        card: sim.level.card.id, tick: sim.state.tick, result: sim.result, sealsLeft: sim.state.objective.sealsLeft, exitOpen: sim.state.objective.exitOpen,
+      level: sim && p && lv ? {
+        card: lv.card.id, tick: sim.state.tick, result: sim.result, sealsLeft: sim.state.objective.sealsLeft, exitOpen: sim.state.objective.exitOpen,
+        // The exit nook in interior tiles (centre x, feet y), for `teleport` (ARCHITECTURE §5.3).
+        exitAt: { x: lv.exit.x - 2 + lv.exit.w / 2, y: lv.exit.y + lv.exit.h - 2 },
         player: { x: (p.x + p.w / 2) / 32 - 2, feet: (p.y + p.h) / 32 - 2, vx: p.vx, vy: p.vy, grounded: p.grounded, facing: p.facing },
         nil: { phase: sim.state.nil.phase, clip: sim.state.nil.clip, frame: sim.state.nil.frame, invulnerable: sim.state.nil.invulnerable, hitstop: sim.state.hitstop },
-        camera: { x: view.scene.cameras.main.scrollX, y: view.scene.cameras.main.scrollY },
+        camera: { x: view.scene.cameras.main.scrollX, y: view.scene.cameras.main.scrollY, zoom: view.scene.cameras.main.zoom },
       } : null,
     };
   };
 
-  if (flags.card) {
-    // Skip the table (ARCHITECTURE §10): straight into the level. P2-T12 replaces this with the real dive.
-    flow.go('DIVE_IN');
-    playCard(flags.card as CardId);
+  audio.music('table');
+  if (direct) {
+    // Skip the table (ARCHITECTURE §10): straight into the level.
+    runFlow.direct(direct);
     verifyStepped();
-    flow.go('LEVEL_PLAY');
   } else {
     setMode('table');
     if (flow.current === 'BOOT') flow.go('TABLE_IDLE');
@@ -243,6 +248,10 @@ async function boot(): Promise<void> {
     draw: () => tableFlow.act('draw'),
     drawTop: () => tableFlow.drawTop(),
     putOnTop: (id) => isCardId(id) && tableFlow.putOnTop(id),
+    thin: (keep) => {
+      ctx.deck.draw.splice(Math.max(0, Math.round(keep)));
+      table.scene.setStack(ctx.deck.draw, table.scene.discards);
+    },
   };
 
   loop.start();
