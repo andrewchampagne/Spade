@@ -3,10 +3,12 @@
  * and the slice's ♣ kit and 4♣ arrive in P2-T05…T09; the slice's cues and songs (P2-T14) are in cues.ts and songs.ts.
  * Streams may override its ids.
  */
-import type { BiomeDef, ContentPack } from '../../schema/index.ts';
+import type { BiomeDef, BossDef, ContentPack, EnemyDef } from '../../schema/index.ts';
 import { CORE_CUES } from './cues.ts';
 import { CORE_SONGS } from './songs.ts';
 import { CORE_WEAPONS } from './weapons.ts';
+import { LANTERN_MONK } from './lanternMonk.ts';
+import { TEST_BOSS_DEF } from './testBoss.ts';
 
 /** Neutral ramps for graybox levels (the card's suit tints them in the view). */
 export const GRAYBOX_BIOME: BiomeDef = {
@@ -26,6 +28,9 @@ const core: ContentPack = {
   cues: CORE_CUES,
   songs: CORE_SONGS,
   weapons: CORE_WEAPONS,
+  // P2-T07: the reference enemy (CLUBS may override the id) and the boss fallback.
+  enemies: [LANTERN_MONK as EnemyDef<never>],
+  bosses: [TEST_BOSS_DEF as BossDef<never>],
 };
 
 export default core;

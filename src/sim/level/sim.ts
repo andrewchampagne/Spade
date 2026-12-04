@@ -16,6 +16,18 @@ import type { WeaponState } from './combat.ts';
 import { addDummy, tickDummies, type DummyState } from './dummy.ts';
 import { HitRegistry, overlaps, playerBox, type TileBox } from './hits.ts';
 import { registerSeals } from './seals.ts';
+import { ActorSystem, type ActorRecord, type BossBarState } from './actors.ts';
+import type { Projectile } from './projectiles.ts';
+import type { CardInfo, EntityProps, PlayerView } from '../../schema/index.ts';
+import { moveX, moveY } from '../platformer/collide.ts';
+import { DT } from '../platformer/controller.ts';
+
+/** The boss a court, Void or God card fights (ARCHITECTURE §4.3; unregistered ids play as the test boss), or null. */
+export function bossIdFor(card: CardInfo): string | null {
+  if (card.kind === 'face') return card.rank === 'J' ? 'knave' : card.rank === 'Q' ? 'matriarch' : 'sovereign';
+  if (card.kind === 'void' || card.kind === 'god') return card.id.toLowerCase();
+  return null;
+}
 
 export interface ObjectiveState {
   /** Seals still standing (bearers and nests included). */
@@ -41,6 +53,15 @@ export interface LevelState {
   readonly weapon: WeaponState;
   /** Training dummies (P2-T06). */
   readonly dummies: readonly DummyState[];
+  /** Live enemies, hazard actors and bosses (P2-T07; the view keys sprites by `uid`). */
+  readonly actors: readonly ActorRecord[];
+  /** Live projectiles (P2-T07). */
+  readonly projectiles: readonly Projectile[];
+  /** The live boss's bar (P2-T07; `store.bossBar` reads it), or null. */
+  readonly boss: BossBarState | null;
+  /** Bumped when `ActorContext.setTile` changes a cell; `tileEdits` lists the cells (the view refreshes them). */
+  readonly tileVersion: number;
+  readonly tileEdits: readonly (readonly [number, number])[];
 }
 
 export interface LevelSim {
@@ -74,6 +95,15 @@ export interface LevelSim {
   attackBox(): TileBox | null;
   /** Debug and tests: a training dummy standing on (x, feet), interior tiles. */
   spawnDummy(x: number, y: number): void;
+  /**
+   * P2-T07: spawns an enemy or boss by id standing on (x, feet), **interior** tiles (arena waves, nests and debug
+   * use it; unregistered ids play as placeholders or the test boss). Returns the actor, or null.
+   */
+  spawn(id: string, x: number, y: number, props?: EntityProps): ActorRecord | null;
+  /** Debug: every live enemy dies (bosses go to their defeat). */
+  killAll(): void;
+  /** The actor runtime (P2-T08 nests and bearers, P2-T10 targeting: `actors.list`, `hits`). */
+  readonly actors: ActorSystem;
 }
 
 /** Movement mods from the run's boons (Hermes, Iris, Fūjin; DESIGN_BIBLE §8.2). Fenrir's attack speed lands in T06. */
@@ -140,16 +170,75 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
     },
     weapon: nil.weapon.state,
     dummies,
+    get actors() {
+      return actors.list;
+    },
+    get projectiles() {
+      return actors.projectiles.list;
+    },
+    get boss() {
+      return actors.bossBar();
+    },
+    get tileVersion() {
+      return actors.tileVersion;
+    },
+    get tileEdits() {
+      return actors.edited;
+    },
   };
 
   const openExit = (): void => {
-    if (state.objective.exitOpen) return;
+    // A live boss keeps the exit sealed until it falls (§14.1).
+    if (state.objective.exitOpen || actors.boss()) return;
     state.objective.exitOpen = true;
     events.push({ kind: 'cue', id: 'level.exit-open' });
   };
   const sealUids = registerSeals({ level, hits, standing: sealsStanding, objective: state.objective, event: pushEvent, openExit });
   for (const e of level.entities) if (e.id === 'dummy' && e.from !== 'wave') addDummy(hits, dummies, e.x + 0.5, e.y + 1);
   const hurtbox: TileBox = { x0: 0, y0: 0, x1: 0, y1: 0 };
+  const attackNil = (box: TileBox, hearts: number, fromX: number): boolean => {
+    if (nil.state.phase !== 'play' || !overlaps(box, playerBox(player, hurtbox))) return false;
+    return nil.hurt(hearts, fromX);
+  };
+
+  // P2-T07: actors. Pushes on Nil (wind, shoves, the roar) add velocity for a few ticks; he keeps control.
+  const pushes: { vx: number; vy: number; ticks: number }[] = [];
+  const view: { -readonly [K in keyof PlayerView]: PlayerView[K] } = { x: 0, y: 0, vx: 0, vy: 0, onGround: false, facing: 1, invulnerable: false };
+  const actors = new ActorSystem({
+    map: level.map, reg, run, hits, rng: streams.get(`actors:${level.card.id}`),
+    tick: () => tick,
+    player() {
+      view.x = (player.x + player.w / 2) / SUB;
+      view.y = (player.y + player.h) / SUB;
+      view.vx = player.vx;
+      view.vy = player.vy;
+      view.onGround = player.grounded;
+      view.facing = player.facing;
+      view.invulnerable = nil.state.invulnerable;
+      return view;
+    },
+    event: pushEvent,
+    attackNil,
+    pushNil: (vx, vy, ticks) => void pushes.push({ vx, vy, ticks }),
+    bossDefeated() {
+      if (state.objective.sealsLeft === 0) openExit();
+    },
+  });
+  // Placed enemies, hazard actors and bosses (any legend letter or `entities` row whose id is an enemy or boss).
+  for (const e of level.entities) {
+    if (e.from === 'wave') continue;
+    const kind = reg.entityInfo(e.id, e.props).kind;
+    if (kind === 'enemy' || kind === 'boss') actors.spawn(e.id, e.x + 0.5, e.y + 1, e.props);
+  }
+  // Courts, the Void and the God fight their boss: placed by the level, else spawned on the arena floor (the hook).
+  const bossId = bossIdFor(level.card);
+  if (bossId && !actors.boss()) {
+    const bx = Math.floor(FRAME + level.iw * 0.68);
+    let by = FRAME + Math.floor(level.ih / 2);
+    while (by < level.h - 1 && !level.map.solid(bx, by)) by++;
+    actors.spawn(bossId, bx + 0.5, by);
+  }
+  if (actors.boss()) state.objective.exitOpen = false;
 
   // Presses that land during hit-stop are delivered on the first tick after it (forgiving inputs, BIBLE §1.2).
   const held = { jump: false, attack: false, dash: false };
@@ -180,6 +269,15 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
       prev.y = player.y;
       nil.step(inp);
       tickDummies(dummies);
+      actors.tick();
+      for (let i = pushes.length - 1; i >= 0; i--) {
+        const p = pushes[i]!;
+        if (nil.state.phase === 'play') {
+          moveX(level.map, player, p.vx * DT * SUB);
+          moveY(level.map, player, p.vy * DT * SUB);
+        }
+        if (--p.ticks <= 0) pushes.splice(i, 1);
+      }
       level.map.tick(() => false);
       const e = level.exit;
       const x0 = player.x / SUB;
@@ -214,17 +312,22 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
       return hashString(
         `${tick}|${player.x}|${player.y}|${player.vx.toFixed(6)}|${player.vy.toFixed(6)}|${state.objective.sealsLeft}|${result}|` +
           `${run.hearts}|${n.phase}|${n.clip}|${n.frame}|${n.safeX},${n.safeY}|${hitstop}|` +
-          `${nil.weapon.state.swings},${nil.weapon.state.hitsLanded},${nil.weapon.state.chain}|${dummies.map((d) => d.total).join(',')}`,
+          `${nil.weapon.state.swings},${nil.weapon.state.hitsLanded},${nil.weapon.state.chain}|${dummies.map((d) => d.total).join(',')}|` +
+          `${run.gold}|${actors.hashString()}`,
       );
     },
     hits,
-    attackNil(box, hearts, fromX) {
-      if (nil.state.phase !== 'play' || !overlaps(box, playerBox(player, hurtbox))) return false;
-      return nil.hurt(hearts, fromX);
-    },
+    attackNil,
     attackBox: () => nil.weapon.activeBox(),
     spawnDummy(x, y) {
       addDummy(hits, dummies, x + FRAME, y + FRAME);
     },
+    spawn: (id, x, y, props) => {
+      const a = actors.spawn(id, x + FRAME, y + FRAME, props ?? {});
+      if (a?.kind === 'boss') state.objective.exitOpen = false;
+      return a;
+    },
+    killAll: () => actors.killAll(),
+    actors,
   };
 }

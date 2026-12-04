@@ -225,3 +225,58 @@ export const FLOW = {
   deathToSummary: secs(1.6),
   spaceHoldScale: 3,
 } as const;
+
+/**
+ * §13.1, `docs/BIOME_KIT.md` §5: the actor framework (P2-T07, `src/sim/level/actors.ts`). Per-enemy numbers live in
+ * each enemy's content file; these are the shared rules and the placeholder defaults.
+ */
+export const ACTORS = {
+  /** Body gravity for grounded actors (tiles/s²; Nil's rise is ≈ 65) and the max fall (FEEL.maxFall). */
+  gravity: 60,
+  maxFall: 26,
+  /** §13.1: aware when Nil is in sight within 6 tiles (crawlers), 10 (others), 14 (Elites). */
+  awareCrawler: 6,
+  aware: 10,
+  awareElite: 14,
+  /** §13.1: loses interest after 4 s unseen and returns home. */
+  loseInterestTicks: secs(4),
+  /** BIOME_KIT §5: every attack's windup is ≥ 54 ticks with a glint; 2.5 s between attacks. */
+  minWindup: 54,
+  cooldownTicks: secs(2.5),
+  /** BIOME_KIT §5: summons and spawned hazards cap at 3 alive (per summoner). */
+  summonCap: 3,
+  /** §13.1: the death clip (4 frames); the body lingers this long, unhittable, then goes. */
+  deathTicks: 40,
+  /** §13.1 base HP by role (× the tier multiplier, `DECK.hpMults`). Minions and hazards: BIOME_KIT §4–§5. */
+  hp: { crawler: 20, flitter: 20, ranged: 30, sentinel: 40, warden: 60, brute: 80, elite: 150, minion: 10, hazard: 20 },
+  /** Placeholder hurtboxes by size class (px, bottom-centre; §12.7: S ≤ 16, M 24–40, L 48–80, XL ≥ 96). */
+  box: {
+    S: { x: -7, y: -14, w: 14, h: 14 },
+    M: { x: -10, y: -30, w: 20, h: 30 },
+    L: { x: -24, y: -44, w: 48, h: 44 },
+    XL: { x: -48, y: -64, w: 96, h: 64 },
+  },
+  /** `ProjectileSpec.gravity` 1 = this (tiles/s²): §13.6, the Lantern Monk's orb arcs at 30. */
+  projectileGravity: 30,
+} as const;
+
+/** §14.2, the `boss-design` skill: the shared boss state machine (`src/sim/level/boss.ts`). */
+export const BOSS = {
+  /** The title card ≈ 1.8 s: the boss is inactive (no attacks, no contact damage, unhittable). */
+  introTicks: 216,
+  /** Every windup is at least this long, with a glint and an audio tell. */
+  minWindup: 54,
+  /** Default idle gap between attacks (`BossDef.gap` overrides). §14.1: lengthen idles before raising HP. */
+  gapTicks: secs(0.6),
+  /** Phase change: a 0.6 s invulnerable roar that knocks an adjacent Nil (≤ 3 tiles) back 3 tiles, trauma 0.5. */
+  roarTicks: secs(0.6),
+  roarReach: 3,
+  roarPush: 3,
+  roarTrauma: 0.5,
+  /** Defeat: 0.5 s at ≈ 30% speed (each sim tick adds 2 ticks of hit-stop: 20 sim ticks = 60 real), then the shatter. */
+  defeatTicks: 20,
+  defeatSlow: 2,
+  shatterTrauma: 0.6,
+  /** §14.1, §15: HP by boss id (courts × tier; the Void three and the God fixed). The test boss uses its id's row. */
+  hp: { knave: 300, matriarch: 360, sovereign: 420, 'v-bishop': 900, 'v-cultist': 900, 'v-horror': 900, god: 2700 } as Readonly<Record<string, number>>,
+} as const;
