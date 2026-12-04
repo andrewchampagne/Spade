@@ -73,6 +73,74 @@ export const HEARTS = {
   cap: 14,
 } as const;
 
+/**
+ * §3.3 (hurt, hazards, death), §2.1 (the drop-in), §9.2 (potion, Death Defiance): Nil in a level.
+ * Knockback and i-frames are `FEEL.knock*` / `FEEL.iframesTicks` (the controller applies them).
+ */
+export const NIL = {
+  /** §3.3 feedback: Nil is hurt → white 10 ticks, trauma 0.45 (heavy 0.6), hit-stop `FEEL.hitStopHurt`. */
+  flashTicks: 10,
+  hurtTrauma: 0.45,
+  heavyTrauma: 0.6,
+  /** §3.3: a hazard costs 1 heart, then a 0.35 s fade and a respawn at the last safe ground. */
+  hazardHearts: 1,
+  hazardFade: secs(0.35),
+  /** §3.3: safe ground is solid, not crumbling, at least 1 tile from a hazard. */
+  safeMargin: 1,
+  /** §2.1 death 8 frames (shatters into card shards); then the level reports 'dead'. */
+  deathTicks: secs(1.25),
+  /** The death frame at which the card shards burst (the `nil.shatter` VFX). */
+  shatterFrame: 5,
+  /** §2.1 drop-in: Nil forms from card dust (frames 0–2, frozen), falls (3), lands (4–5). */
+  dropInFormTicks: 18,
+  dropInLandTicks: 14,
+  /** §9.2 Invincibility Potion: 5 s; Death Defiance: revive at 3 hearts with 2 s of invulnerability. */
+  potionTicks: secs(5),
+  defyHearts: 3,
+  defyTicks: secs(2),
+  /** §7.2 the Edge's chain resets after 0.35 s idle (P2-T06 moves this into the Edge's WeaponDef). */
+  chainReset: secs(0.35),
+  chainLength: 3,
+  /** §2.1 land 2 frames (dust puff): ticks the land clip plays when Nil lands standing still. */
+  landTicks: 10,
+  /** §2.1 double jump 4 frames (gilt card-flash). */
+  airJumpTicks: 16,
+} as const;
+
+/**
+ * §2.1: Nil's clips (frame counts) and their timing in ticks per frame. The sheet (`assets/core/grids/nil.grid.ts`)
+ * must match these counts (a unit test checks). `run` advances by distance (one cycle per 2 tiles), the attack
+ * clips are locked to the swing's ticks, and `fall` loops.
+ */
+export const NIL_CLIPS = {
+  idle: { frames: 6, ticks: 17 },
+  run: { frames: 8, ticks: 0 },
+  rise: { frames: 2, ticks: 6 },
+  apex: { frames: 2, ticks: 0 },
+  fall: { frames: 3, ticks: 7 },
+  land: { frames: 2, ticks: 5 },
+  airjump: { frames: 4, ticks: 4 },
+  dash: { frames: 3, ticks: 0 },
+  side1: { frames: 4, ticks: 0 },
+  side2: { frames: 4, ticks: 0 },
+  side3: { frames: 4, ticks: 0 },
+  up: { frames: 4, ticks: 0 },
+  down: { frames: 4, ticks: 0 },
+  hurt: { frames: 1, ticks: 0 },
+  death: { frames: 8, ticks: 9 },
+  dropin: { frames: 6, ticks: 6 },
+  interact: { frames: 3, ticks: 7 },
+  drink: { frames: 4, ticks: 9 },
+  castQ: { frames: 3, ticks: 6 },
+  castE: { frames: 2, ticks: 6 },
+  castR: { frames: 3, ticks: 24 },
+} as const;
+
+/** §2.1 run: one cycle (8 frames) per 2 tiles. Frames 0 and 4 plant a foot (the `player.step` cue). */
+export const NIL_RUN_CYCLE_TILES = 2;
+/** §7.2 the Edge: active ticks 0–6 of a 34-tick cycle; the 4 attack frames start at these fractions of the swing. */
+export const NIL_ATTACK_FRAMES = [0, 3 / 34, 9 / 34, 19 / 34] as const;
+
 /** §11.1: gold. */
 export const GOLD = {
   /** Number card clear: `base + perRank × r` (9 … 25). */

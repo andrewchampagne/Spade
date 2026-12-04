@@ -84,6 +84,7 @@ async function boot(): Promise<void> {
     const built = buildLevel(def, card);
     const biomeDef = registry.biome(built.biome);
     sim = createLevelSim(built, run, registry, (seed ^ Math.imul(run.n + 1, 0x9e3779b1)) >>> 0);
+    sim.setGod(godMode);
     viewEvents = [];
     const look = levelLook(built.biome, biomeDef);
     view.start({
@@ -109,6 +110,9 @@ async function boot(): Promise<void> {
   };
 
   let debugOn = flags.debug;
+  let godMode = flags.god;
+  /** `?card` dev loop until P2-T12's DEATH flow: Nil died → replay the card with full hearts after 1 s. */
+  let deadTicks = 0;
   let lastDebug = 0;
 
   const loop = new FixedLoop({
@@ -119,6 +123,11 @@ async function boot(): Promise<void> {
         const cam = view.scene.cameras?.main;
         sim.step(toPlayerInput(snap, cam?.scrollX ?? 0, cam?.scrollY ?? 0));
         viewEvents.push(...sim.drainEvents());
+      } else if (mode === 'level' && sim?.result === 'dead' && flags.card && ++deadTicks >= 120) {
+        deadTicks = 0;
+        console.info('[level] Nil fell: replaying the card (P2-T12 brings the real DEATH flow)');
+        run.hearts = run.maxHearts;
+        playCard(flags.card as CardId);
       }
     },
     render: (alpha, realDt, nowMs) => {
@@ -129,7 +138,7 @@ async function boot(): Promise<void> {
       }
       if (debugOn && nowMs - lastDebug > 250) {
         lastDebug = nowMs;
-        const note = sim ? `${sim.level.card.id} seals ${sim.state.objective.sealsLeft}${sim.result ? ` ${sim.result}` : ''}` : '';
+        const note = sim ? `${sim.level.card.id} seals ${sim.state.objective.sealsLeft} hearts ${run.hearts}${sim.result ? ` ${sim.result}` : ''}` : '';
         store.debug.value = { tick: loop.ticks, tps: loop.tps, fps: loop.fps, mode, scale, note };
       }
     },
@@ -151,6 +160,13 @@ async function boot(): Promise<void> {
   api.step = (n) => loop.step(n);
   api.teleport = (x, y) => sim?.teleport(x, y);
   api.clearLevel = () => sim?.clearSeals();
+  api.god = (on) => {
+    godMode = on;
+    sim?.setGod(on);
+  };
+  api.hearts = (n) => {
+    run.hearts = Math.max(0, Math.min(run.maxHearts, Math.round(n)));
+  };
   api.input = (actions) => {
     input.override = actions;
   };
@@ -163,6 +179,7 @@ async function boot(): Promise<void> {
       level: sim && p ? {
         card: sim.level.card.id, tick: sim.state.tick, result: sim.result, sealsLeft: sim.state.objective.sealsLeft, exitOpen: sim.state.objective.exitOpen,
         player: { x: (p.x + p.w / 2) / 32 - 2, feet: (p.y + p.h) / 32 - 2, vx: p.vx, vy: p.vy, grounded: p.grounded, facing: p.facing },
+        nil: { phase: sim.state.nil.phase, clip: sim.state.nil.clip, frame: sim.state.nil.frame, invulnerable: sim.state.nil.invulnerable, hitstop: sim.state.hitstop },
         camera: { x: view.scene.cameras.main.scrollX, y: view.scene.cameras.main.scrollY },
       } : null,
     };

@@ -1,7 +1,8 @@
 /**
  * The level view (ARCHITECTURE §4.2, §7.3). Builds tile layers from the `BuiltLevel`, draws the frame, seals,
- * Nil and the light layer, and runs the camera. It only reads the sim: positions are lerp(prev, cur, alpha)
- * snapped to whole pixels; events become shake (and, later, VFX and audio). One scene, restarted per level.
+ * Nil (`nilView.ts`) and the light layer, and runs the camera. It only reads the sim: positions are
+ * lerp(prev, cur, alpha) snapped to whole pixels; events become shake and VFX (audio: P2-T14). One scene, restarted
+ * per level.
  */
 import Phaser from 'phaser';
 import type { SimEvent } from '../schema/index.ts';
@@ -9,13 +10,16 @@ import { SUB } from '../sim/platformer/collide.ts';
 import { T } from '../sim/platformer/tilemap.ts';
 import type { LevelSim } from '../sim/level/sim.ts';
 import { CameraRig } from './camera.ts';
+import { NilView } from './nilView.ts';
+import { Fx, playVfx } from './vfx.ts';
 import { makeFrame, makeLightDisc, makeMechSheet, makeNilBox, makeSeal, makeTileset, MECH, type TilePalette } from './placeholderArt.ts';
 
 const TS = 16;
 const VIEW_W = 640;
 const VIEW_H = 360;
-/** DESIGN_BIBLE §2.1: Nil's self-light radius, 4 tiles. */
+/** DESIGN_BIBLE §2.1: Nil's self-light radius, 4 tiles, centred on the mask (px above the feet). */
 const NIL_LIGHT = 4 * TS;
+const MASK_Y = 23;
 
 export interface LevelSceneData {
   readonly sim: LevelSim;
@@ -47,7 +51,8 @@ export class LevelScene extends Phaser.Scene {
   frames = 0;
   private d!: LevelSceneData;
   private rig!: CameraRig;
-  private nil!: Phaser.GameObjects.Image;
+  private nil!: NilView;
+  private fx!: Fx;
   private seals: Phaser.GameObjects.Image[] = [];
   private exitGlow!: Phaser.GameObjects.Rectangle;
   private mech!: Phaser.Tilemaps.TilemapLayer;
@@ -105,8 +110,9 @@ export class LevelScene extends Phaser.Scene {
     const e = level.exit;
     this.exitGlow = this.add.rectangle(e.x * TS, e.y * TS, e.w * TS, e.h * TS, 0xf0d38a, 0.12).setOrigin(0).setDepth(45);
 
-    // Nil.
-    this.nil = this.add.image(0, 0, 'ph-nil').setOrigin(0.5, 1).setDepth(60);
+    // Nil and the VFX layer.
+    this.nil = new NilView(this, 'ph-nil');
+    this.fx = new Fx(this);
 
     // Light layer (90): screen-space, MULTIPLY.
     this.light = undefined;
@@ -178,12 +184,19 @@ export class LevelScene extends Phaser.Scene {
     const { sim } = this.d;
     const p = sim.state.player;
 
-    for (const ev of this.d.events()) if (ev.kind === 'shake') this.rig.addTrauma(ev.trauma);
+    let snapCamera = false;
+    for (const ev of this.d.events()) {
+      if (ev.kind === 'shake') this.rig.addTrauma(ev.trauma);
+      else if (ev.kind === 'vfx') {
+        playVfx(this.fx, ev.id, ev.x, ev.y, ev.dir ?? 1);
+        if (ev.id === 'nil.respawn') snapCamera = true;
+      }
+    }
 
     // Nil: interpolate, then snap.
     const pos = this.nilPos();
-    this.nil.setPosition(Math.round(pos.x), Math.round(pos.feet)).setFlipX(p.facing < 0);
-    this.nil.setVisible(p.iframes === 0 || Math.floor(p.iframes / 6) % 2 === 0);
+    this.nil.update(sim.state.nil, p, Math.round(pos.x), Math.round(pos.feet), dt);
+    this.fx.update(dt);
 
     // Tiles and seals that change.
     for (const [x, y] of this.dynamicTiles) {
@@ -201,6 +214,7 @@ export class LevelScene extends Phaser.Scene {
     // Camera.
     const cam = this.cameras.main;
     if (!this.d.overview) {
+      if (snapCamera) this.rig.snap(this.target());
       this.rig.update(this.target(), dt);
       const s = this.rig.scroll(this.d.shake());
       cam.setScroll(s.x, s.y);
@@ -209,7 +223,7 @@ export class LevelScene extends Phaser.Scene {
     // Light layer: darkness everywhere, Nil's dithered self-light around the mask.
     if (this.light) {
       const lx = Math.round(pos.x - cam.scrollX - NIL_LIGHT);
-      const ly = Math.round(pos.feet - 16 - cam.scrollY - NIL_LIGHT);
+      const ly = Math.round(pos.feet - MASK_Y - cam.scrollY - NIL_LIGHT);
       this.light.clear();
       this.light.fill(this.fill);
       this.light.draw(this.lightKey, lx, ly);
