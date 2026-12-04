@@ -5,6 +5,7 @@
  * ticks (120 per second). Hitbox sizes in defs are in pixels, because they follow the art.
  */
 import type { Suit } from './cards.ts';
+import type { RunState } from './run.ts';
 
 /** A box in pixels, relative to the actor's bottom-centre, for an actor facing right. */
 export interface PxBox {
@@ -173,6 +174,15 @@ export interface ActorContext {
   spawn(enemyId: string, x: number, y: number): void;
   /** Tells the view something happened. A windup must emit a 'glint' (readability rule). */
   emit(event: SimEvent): void;
+  /**
+   * Changes one interior tile to a terrain glyph, restoring it after `ticks` (omit = for the rest of the level).
+   * Ballista bolts as ledges, burning rope bridges, thorn vines, the God's shrinking arena.
+   */
+  setTile(tx: number, ty: number, glyph: string, ticks?: number): void;
+  /** Inverts (or restores) gravity for Nil and every grounded actor: the God's Flip. */
+  flipGravity(inverted: boolean): void;
+  /** The run, read-only (gold for Motley, owned boons for Excommunicate). */
+  readonly run: Readonly<RunState>;
 }
 
 /** Enemy behaviour: pure functions on plain state. */
@@ -187,8 +197,11 @@ export interface EnemyBrain<S> {
   onDeath?(self: Actor<S>, ctx: ActorContext): void;
 }
 
-/** Enemy roles (DESIGN_BIBLE §13). 'pip-bearer' and 'minion' are framework kit and summons. */
-export type EnemyRole = 'crawler' | 'flitter' | 'ranged' | 'warden' | 'brute' | 'sentinel' | 'elite' | 'pip-bearer' | 'minion';
+/**
+ * Enemy roles (DESIGN_BIBLE §13). 'minion': summons, splits, hatchlings (no gold, no threat).
+ * 'hazard': a biome trap built on the actor API (stalactite, pendulum, rockfall, bell); threat 0, never counts as a kill.
+ */
+export type EnemyRole = 'crawler' | 'flitter' | 'ranged' | 'warden' | 'brute' | 'sentinel' | 'elite' | 'minion' | 'hazard';
 
 /** By the body's largest dimension: S ≤ 16 px, M 24–40, L 48–80, XL ≥ 96 (DESIGN_BIBLE §12.7). */
 export type SizeClass = 'S' | 'M' | 'L' | 'XL';
@@ -215,6 +228,8 @@ export interface EnemyDef<S = unknown> {
   readonly hitbox: PxBox;
   /** Knockback taken, 0 (immovable) … 1 (full). */
   readonly knockback: number;
+  /** A down attack on it pogoes Nil (default true; bells and seals are pogo-only hazards that never die). */
+  readonly pogo?: boolean;
   /** Threat-budget cost when placed in a level (DESIGN_BIBLE §6). */
   readonly threat: number;
   /** Behaviour. */

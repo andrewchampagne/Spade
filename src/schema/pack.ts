@@ -125,16 +125,20 @@ export type OverlayComponent = (props: { readonly data?: unknown; readonly close
 
 /** What a table sequence may do (Phase 2 implements it in src/table and may extend it until `slice`). */
 export interface TableSequenceApi {
-  /** Deals the given cards face-down in a row. */
+  /** Dissolves the table, candles and room into the violet Void starfield (≈ 1.5 s pixel dissolve). */
+  dissolveRoom(): Promise<void>;
+  /** The Dealer silhouette: dim eyes, lit eyes, rising tall over the table, or gone. */
+  dealer(state: 'dim' | 'lit' | 'rise' | 'gone'): Promise<void>;
+  /** Fans the given cards face-down in front of the Dealer. */
   deal(cards: readonly CardId[]): Promise<void>;
   /** Flips one dealt card face-up. */
   flip(card: CardId): Promise<void>;
-  /** Shows or hides the Dealer silhouette's eyes. */
-  dealer(state: 'dim' | 'lit' | 'gone'): void;
   /** Plays a cue. */
   cue(id: string): void;
   /** Waits (seconds). */
   wait(seconds: number): Promise<void>;
+  /** Escape hatch for custom effects: the three.js scene (typed loosely; use only in *.view.ts files). */
+  readonly scene: unknown;
 }
 
 /** Table sequences by id: 'void.deal' (VOID), 'god.reveal' (VOID). */

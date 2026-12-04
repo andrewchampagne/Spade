@@ -9,8 +9,8 @@ The living status of the build. **Start every session at the Handoff block.**
 | Field | Value |
 |---|---|
 | **Current phase / part** | **Phase 1, part 1**, on branch **`p1/plan`** (`main` holds only the Phase 0 baseline commit). |
-| **Last completed task** | **P1-T06:** `docs/phases/PHASE_2.md` (13 KB), tasks in execution order: part 1 ends with a playable 4♣ (T09); T16 = the user's playtest gate; T17 = freeze, merge to `main`, tag `slice`. Done so far: T01 repo, T02 scaffold + schemas, T03 bible (59.8 KiB; caps are KiB by `wc -c`; palettes in `src/content/palettes.ts`), T04 ARCHITECTURE (31 KB), T05 six skills. |
-| **Next task** | **P1-T07 · the eight `docs/phases/PHASE_3_<STREAM>.md`** (≤ 15 KB each; same outline; a shared rules block word for word in all 8; suit streams author 2 → 10 and review each snap). |
+| **Last completed task** | **P1-T07:** the eight `docs/phases/PHASE_3_<STREAM>.md` (5.6–7.0 KB; same outline; §8 shared rules identical, md5-checked). Before it the seams were closed: `ActorContext.setTile/flipGravity/run`, role `hazard`, `EnemyDef.pogo`, a richer `TableSequenceApi`; core-pack ids overridable by streams; cue ownership by domain; framework interactables (pedestal, fortune, fountain, chest, tablet) and all movement mechanics moved into Phase 2 (T02, T08). Done: T01–T07. |
+| **Next task** | **P1-T08 · `docs/phases/PHASE_4.md`** (≤ 15 KB): P4 tasks with done-checks, merge recipe per stream, full-run e2e design, balance method, Tauri steps. |
 | **In-flight state** | None. |
 | **How to verify** | `npm run typecheck`, `npm run lint`, `npm test` (4 tests), `npm run dev` → blank 640×360 felt stage on ink at http://127.0.0.1:5190. |
 | **Gotchas** | (1) v1 (`D:\ProductionLevelProducts\Spade`) and the demo (`C:\dev\Spade`) are **read-only**. (2) The demo's dev server may hold port 5173: don't stop it. (3) v1's bible is 152 KB: Grep it and read sections, never the whole file. (4) In Bash, never put Markdown backticks inside double quotes: write long scripts to a file first. (5) **Work on `p1/plan`, not `main`** (the user asked for branches); merge `--no-ff` into `main` at the Phase 1 gate. |
@@ -35,7 +35,7 @@ The living status of the build. **Start every session at the Handoff block.**
 - [x] **P1-T04:** `ARCHITECTURE.md` (35 KB or less, porting map, gotchas)
 - [x] **P1-T05:** 6 project skills and `.claude/launch.json`
 - [x] **P1-T06:** `docs/phases/PHASE_2.md`
-- [ ] **P1-T07:** the eight `docs/phases/PHASE_3_<STREAM>.md`
+- [x] **P1-T07:** the eight `docs/phases/PHASE_3_<STREAM>.md`
 - [ ] **P1-T08:** `docs/phases/PHASE_4.md`
 - [ ] **P1-T09:** final `CLAUDE.md`, this file, `docs/KICKOFFS.md`, the palette sheet
 - [ ] **P1-T10:** cold reads, fixes, the user's sign-off; Handoff → P2-T01
@@ -82,6 +82,7 @@ None yet.
 | 2026-12-03 | Bible design calls inside the locked decisions (fun-first): one seal hit breaks it; a HUD arrow to the nearest seal when ≤ 2 remain; the rank-7 threat recedes when the last seal breaks; The Ascent loops down-up-down (drop-in top-left, exit bottom-right); nests hatch the suit's Crawler (no new minion art); every seal of rank 9 is a nest, gentle (≤ 2 live, 4 s); Nil's self-light 4 tiles (v1: 3); ♣ darkness 0.75; Heart Tonic is instant (not a belt potion); the chest gives purse + 1 random ware; Ra not re-buyable | DESIGN_BIBLE §1.2, §5.4, §6, §9, §10 |
 | 2026-12-03 | Palettes live in code (`src/content/palettes.ts`), not as hex tables in the bible | DESIGN_BIBLE §12 |
 | 2026-12-03 | Phase 2 tasks renumbered in execution order (master plan's list refined): 4♣ is P2-T09 (end of part 1), boons T10, table T11, flow T12, HUD T13, audio T14, tools T15, **the user's playtest gate T16** (fixes T16.1…), **handoff + `slice` tag T17** (gate before freeze). `levels:check` moves early (T03) so 4♣ is validated | `docs/phases/PHASE_2.md` |
+| 2026-12-03 | Phase 3 independence: Phase 2 builds every movement mechanic and every interactable (shop, Fortune, fountain, chest) so streams only add looks, layouts and content; streams may override `core` ids (CLUBS takes over the Monk and 4♣; UIAUDIO the placeholder cues/overlays); cue ids are owned by domain; RULES tutorial and `credits` belong to UIAUDIO | ARCHITECTURE §4.3, §4.5; Phase 3 briefs |
 | 2026-12-03 | Architecture calls: our `FixedLoop` owns the clock and steps Phaser (`game.loop.sleep()` + `game.step`), P2-T04 verifies; one `LevelScene` restarted per level; atlases auto-discovered from `assets/*/atlas/*.json`; grids are `assets/<pack>/grids/*.grid.ts`; camera zoom ≠ 1 only during the dive ease; no mid-run resume | ARCHITECTURE §3, §6, §8 |
 
 ## Phase 3 stream requests (Phase 4 copies them here when it merges each stream)

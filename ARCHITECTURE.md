@@ -121,7 +121,8 @@ The FSM is plain data + handlers; `flow.ts` exposes `state` as a signal for the 
 ### 4.3 Content registry and fallbacks
 - Each pack: `src/content/<pack>/index.ts` default-exports a `ContentPack`; optional `index.view.ts` a `ViewPack` (`src/schema/pack.ts`). `core/` is the framework's own pack (Nil's weapon the Edge, the graybox kit, the test boss, the Lantern Monk until CLUBS polishes it).
 - `src/content/packs.ts` (browser) discovers packs with `import.meta.glob('./*/index.ts', { eager: true })` and `'./*/index.view.ts(x)'`. Node tools and tests import packs directly and call `registry.register(pack)`.
-- `src/content/registry.ts` (pure): `register(pack)`, `level(cardId)`, `enemy(id)`, `boss(id)`, `weapon(id)`, `biome(id)`, `prop(id)`, `cue(id)`, `song(id)`. Duplicate ids throw at registration (an id belongs to one pack).
+- `src/content/registry.ts` (pure): `register(pack)`, `level(cardId)`, `enemy(id)`, `boss(id)`, `weapon(id)`, `biome(id)`, `prop(id)`, `cue(id)`, `song(id)`. **`core` registers first and its ids are defaults:** a stream pack may override a `core` id (CLUBS polishing the Monk and 4♣, UIAUDIO replacing placeholder cues and overlays), logged once. Two stream packs registering the same id is an error.
+- Streams may **import and call** framework modules (`src/sim/**`, `src/core/rng.ts`, the registries); they never edit them.
 - **Level lookup:** a number card → its own id (`4C`); J/Q/K → `J*`/`Q*`/`K*` with the card's suit passed in (biome = suit, boss variant = suit); Aces `A*`; Jokers `JK*` (variant from the id); `RULES`; `V-BISHOP`, `V-CULTIST`, `V-HORROR`, `GOD`.
 
 | Missing | Fallback (built in Phase 2, so every card is playable from day one) |
@@ -135,6 +136,8 @@ The FSM is plain data + handlers; `flow.ts` exposes `state` as a signal for the 
 | Face painter | Generic face: index + card name in Pixelify Sans |
 | Overlay | Phase 2's plain version of it |
 
+**Framework entities** (the `core` pack, Phase 2), so streams only add looks and layouts: `seal`, `nest`, `urn`, `secret`, gates, `glowbloom`, `lantern` (a light), `dummy`; movement mechanics in the sim (bounce, updraft, crumble/dissolve, light-bridge, vine, `rope`, `gust`, gravity flip); interactables on **F**: `pedestal` (`props.ware` or `props.altar: 1|2`; buy, stock, eligibility), `fortune` (rolls the result first, then opens the `fortune` overlay with it), `fountain` (both sips), `chest` (purse + ware), `tablet` (RULES text). Shop and reel logic is pure (`src/sim/shop.ts`); BAZAAR draws and animates it.
+
 ### 4.4 The UI store (`src/ui/store.ts`, frozen)
 Preact signals; the game writes, the UI reads:
 - `flow` (the FSM state), `prompt` (caption, sub, buttons), `hud` (hearts, maxHearts, gold, card, n, tier, potions, deathDefiance, weapon, boons, cooldowns, objective chip, seal arrow), `bossBar` (name, hp, max, phases) or null, `banner`, `toasts`, `floaters`, `overlay` (`{ id, data } | null`), `settings`, `paused`.
@@ -144,8 +147,8 @@ Preact signals; the game writes, the UI reads:
 ### 4.5 The Phase 3 seams
 | Seam | Registry (frozen) | Who registers | Ids |
 |---|---|---|---|
-| Overlays | `src/ui/registry.ts` ← `ViewPack.overlays` | BAZAAR: `shop.tooltip`, `fortune`, `prism-reel`. UIAUDIO: `hud`, `pause`, `settings`, `summary`, `title-card`, `rules-face`, `status` | Game opens one with `store.overlay.value = { id, data }`; Phase 2 ships plain versions |
-| Cues and songs | `src/audio/registry.ts` ← `ContentPack.cues/songs` | Every pack its own; UIAUDIO the shared library and all themes | DESIGN_BIBLE §16.3 naming |
+| Overlays | `src/ui/registry.ts` ← `ViewPack.overlays` | BAZAAR: `shop.tooltip`, `fortune`, `prism-reel`. UIAUDIO: `hud`, `pause`, `settings`, `summary`, `title-card`, `rules-face`, `status`, `credits` | Game opens one with `store.overlay.value = { id, data }`; Phase 2 ships plain versions |
+| Cues and songs | `src/audio/registry.ts` ← `ContentPack.cues/songs` | By domain: `enemy.<id>.*` the enemy's suit stream; `boss.<id>.*` COURT or VOID; `shop.*`, `reel.*`, `sanctum.*`, `weapon.{maul,darts,rapier}.*` BAZAAR; everything else (`table`, `player`, `weapon.edge`, `ability`, `level`, `ui`, `run`) and **every song** UIAUDIO | DESIGN_BIBLE §16.3 naming |
 | Weapon behaviour | `WeaponDef.hooks` (`src/schema/items.ts`) | core: Edge; BAZAAR: Maul, Darts, Rapier | `edge`, `maul`, `darts`, `rapier` |
 | Table sequences | `src/table/sequences.ts` ← `ViewPack.sequences` | VOID | `void.deal`, `god.reveal` (API: `TableSequenceApi`) |
 | Card faces | `src/table/faces.ts` ← `ViewPack.faces` | COURT `J*` `Q*` `K*`; BAZAAR `A*` `JK*`; VOID `V-*` `GOD`; UIAUDIO `RULES` | Number faces are framework (indices + pips) |
