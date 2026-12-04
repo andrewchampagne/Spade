@@ -1,0 +1,14 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "spade", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev", "--", "--port", "5190", "--strictPort"], "port": 5190 },
+    { "name": "spade-clubs", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev", "--", "--port", "5191", "--strictPort"], "port": 5191 },
+    { "name": "spade-spades", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev", "--", "--port", "5192", "--strictPort"], "port": 5192 },
+    { "name": "spade-diamonds", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev", "--", "--port", "5193", "--strictPort"], "port": 5193 },
+    { "name": "spade-hearts", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev", "--", "--port", "5194", "--strictPort"], "port": 5194 },
+    { "name": "spade-court", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev", "--", "--port", "5195", "--strictPort"], "port": 5195 },
+    { "name": "spade-void", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev", "--", "--port", "5196", "--strictPort"], "port": 5196 },
+    { "name": "spade-bazaar", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev", "--", "--port", "5197", "--strictPort"], "port": 5197 },
+    { "name": "spade-uiaudio", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev", "--", "--port", "5198", "--strictPort"], "port": 5198 }
+  ]
+}

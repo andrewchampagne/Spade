@@ -1,0 +1,100 @@
+/**
+ * Run state and the profile (DESIGN_BIBLE §4, §11; ARCHITECTURE §4.6). Types only.
+ */
+import type { CardId, VoidCardId } from './cards.ts';
+import type { BoonId, WeaponId } from './items.ts';
+
+/** The deck during a run. Order belongs to the sim (seeded RNG); physics only animates it. */
+export interface DeckState {
+  /** Cards still to draw; index 0 is the top. */
+  draw: CardId[];
+  /** Cleared cards, oldest first. */
+  discard: CardId[];
+  /** The card being played, if any. */
+  current: CardId | null;
+  /** Cards rolled holo when the deck was built (20% of 2–10). */
+  holo: CardId[];
+  /** Next Loki Joker number (JKL1, JKL2…). */
+  nextLoki: number;
+}
+
+/** Everything about the current run. Plain data: serialisable and testable in Node. */
+export interface RunState {
+  /** The run's seed (all RNG streams derive from it). */
+  readonly seed: number;
+  /** The deck. */
+  deck: DeckState;
+  /** Playing cards drawn so far (RULES excluded); sets the tier. */
+  n: number;
+  /** Current hearts. */
+  hearts: number;
+  /** Max hearts (starts 10, cap 14). */
+  maxHearts: number;
+  /** Gold. */
+  gold: number;
+  /** Owned boons, in purchase order. */
+  boons: BoonId[];
+  /** Current weapon. */
+  weapon: WeaponId;
+  /** Invincibility potions held (max 2). */
+  potions: number;
+  /** Holding a Death Defiance (max 1). */
+  deathDefiance: boolean;
+  /** Ra has been used this run. */
+  raUsed: boolean;
+  /** Strength Draughts bought (0–3, +10% damage each). */
+  strength: number;
+  /** The Void hand order, rolled when the deck empties; the God is always last. */
+  voidOrder: VoidCardId[];
+  /** Index into `voidOrder` of the next Void card. */
+  voidIndex: number;
+  /** Shop state for the current Joker: the two altar boons and whether Fool's Fortune was pulled. */
+  shop: { altar: BoonId[]; fortunePulled: boolean; bought: string[] } | null;
+  /** Totals for the run summary. */
+  stats: { kills: number; goldEarned: number; heartsLost: number; levelsCleared: number; ticks: number };
+  /** Small one-off facts (e.g. 'ardorHealed'); avoid growing this into a system. */
+  flags: Record<string, number | boolean>;
+}
+
+/** Player settings (DESIGN_BIBLE §17). */
+export interface Settings {
+  /** 0–1. */
+  master: number;
+  /** 0–1. */
+  music: number;
+  /** 0–1. */
+  sfx: number;
+  /** 0 (off) – 1 (full). */
+  shake: number;
+  /** Fewer flashes and particles, no camera drift. */
+  reducedMotion: boolean;
+  /** Fullscreen on boot (desktop build). */
+  fullscreen: boolean;
+}
+
+/** What persists between runs. Kept tiny on purpose (no meta-progression: master plan §16). */
+export interface Profile {
+  /** Schema version. */
+  readonly version: 1;
+  /** False on a fresh profile: the RULES card is dealt first. */
+  seenRules: boolean;
+  /** Runs started. */
+  runs: number;
+  /** Runs won (the God beaten). */
+  wins: number;
+  /** Settings. */
+  settings: Settings;
+}
+
+/**
+ * Where the profile lives. Default: in memory (the user's words), so a reload is a fresh profile.
+ * `?save=local` swaps in localStorage; a later login swaps in a server adapter. Async for that reason.
+ */
+export interface SaveStore {
+  /** Returns null when there is no profile yet. */
+  load(): Promise<Profile | null>;
+  /** Saves the whole profile. */
+  save(profile: Profile): Promise<void>;
+  /** Deletes the profile. */
+  clear(): Promise<void>;
+}
