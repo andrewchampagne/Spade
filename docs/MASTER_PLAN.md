@@ -435,6 +435,7 @@ Spade_v2/
 **Git, branches and ports.**
 - Phase 1 runs `git init -b main`.
 - Phases 1, 2 and 4 commit on `main`. Phase 3 streams work in app worktrees on `p3/<stream>`.
+  - **Amended by the user (Phase 1, 2026-12-03): "use branches".** Phases 1, 2 and 4 work on `p1/plan`, `p2/slice`, `p4/integrate` and merge into `main` with `--no-ff` at their gates (`ARCHITECTURE.md` §12).
 - Ports: 5190 for main (5173 is the demo's, 5180 v1's), 5191–5198 for the streams (`.claude/launch.json`).
 - **Phase 3 streams must start only after Phase 2 is committed and tagged `slice`.**
 

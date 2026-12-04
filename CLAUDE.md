@@ -1,43 +1,41 @@
 # SPADE v2
 
 A card-deck roguelike platformer. On page load, a physics-driven 3D deck sits on a candlelit table: shuffle it, then draw. Every card is a hand-built, **card-shaped 2D level** in **16-bit pixel art**, with Hollow Knight's mood (a shade darker) and a splash of Hades.
-- Number cards are levels; the suit is the biome.
+- Number cards are levels (break N pip seals to open the exit); the suit is the biome.
 - Faces are minibosses, Aces are fountain sanctums, Jokers are Motley's shop.
-- After the deck comes the Void hand and the God of Spades.
+- After the deck comes the 4-card Void hand and the God of Spades.
 
 **Stack:** TypeScript + Vite; three.js + Rapier for the table; Phaser 3 for levels; Preact for UI; Tauri for the desktop exe.
 
-**Goal of this rebuild:** *simple and sleek.* v1 drowned in specs and custom engines. Don't repeat that (`docs/reference/V1_LESSONS.md`).
-
-> **Bootstrap version (written 2026-12-03 by the planning session).** Phase 1 rewrites this file as its final version in P1-T09.
+**Goal:** *simple and sleek*, and **fun to play: simple, pretty visuals; simple, smooth mechanics** (the user, Phase 1). v1 drowned in specs and custom engines; don't repeat that (`docs/reference/V1_LESSONS.md`).
 
 ## Start here (every session)
 
 Your kickoff line names your phase (in Phase 3, your stream). Read, in order:
-1. **`PROGRESS.md`, from its Handoff block.** It names the next task. Phase 3 streams read `progress/P3-<STREAM>.md` instead.
-2. **`docs/MASTER_PLAN.md`.** The approved plan and its locked decisions. Authoritative.
-3. **Your brief:** `docs/phases/PHASE_<n>.md`, or `docs/phases/PHASE_3_<STREAM>.md` in Phase 3.
-4. **Once Phase 1 has written them:** `DESIGN_BIBLE.md` and `ARCHITECTURE.md` (root). Read the sections the brief maps to you.
 
-**The user's words** are in `docs/reference/ORIGINAL_PROMPT.md`. They outrank anything you infer.
+| Phase | Read |
+|---|---|
+| 2 and 4 | `PROGRESS.md` from its Handoff → `docs/phases/PHASE_<n>.md` → its read list (`ARCHITECTURE.md`, `DESIGN_BIBLE.md`) |
+| 3 (a stream) | `progress/P3-<STREAM>.md` from its Handoff → `docs/phases/PHASE_3_<STREAM>.md` → the §s it lists |
+| Continuing a part | The Handoff names the exact next task; read only what that task needs |
 
-**Read-only references** (never edit them):
-- v1: `D:\ProductionLevelProducts\Spade` (its docs, code and skills).
-- The original demo: `C:\dev\Spade`. Its shuffle scene is the one the user loves; see `docs/reference/SHUFFLE_SCENE.md`.
+- `DESIGN_BIBLE.md` §0 summarizes the locked decisions; `docs/MASTER_PLAN.md` is their full, authoritative text: open it only when a locked decision is in question.
+- **The user's words** are in `docs/reference/ORIGINAL_PROMPT.md`. They outrank anything you infer.
+- **Read-only references** (never edit): v1 `D:\ProductionLevelProducts\Spade` (exclude its `.claude/worktrees/` when grepping) and the demo `C:\dev\Spade` (its shuffle scene is the one the user loves: `docs/reference/SHUFFLE_SCENE.md`).
 
 ## Six hard rules
 
-1. **The user's words outrank inference.** The master plan's locked decisions change only with the user's explicit OK: ask in one line, never assume.
-2. **Sim purity.** `src/sim/**` and every content brain are pure TypeScript:
-   - no Phaser, three, Preact or DOM;
-   - no `Math.random` or `Date.now`; use the seeded RNG.
+1. **The user's words outrank inference.** The locked decisions change only with the user's explicit OK: ask in one line, never assume.
+2. **Sim purity.** `src/sim/**` and every `src/content/**` file except `*.view.ts(x)` are pure TypeScript:
+   - no Phaser, three, Preact, Rapier or DOM;
+   - no `Math.random` or `Date.now`; use the seeded RNG (`src/core/rng.ts`). `npm run lint` enforces it.
 3. **One pixel grid: 640×360**, integer-scaled. Table, levels and UI share it. No mixels, and no runtime rotation or scaling of sprites (VFX excepted).
 4. **Look at your screenshots.** Open every sprite sheet, level preview and snap you make, and judge it against the skill checklists. A green test is not an art review.
 5. **Phase 3 ownership:**
-   - Edit only your stream's folders and your own progress file.
+   - Edit only your stream's folders and your own progress file (`ARCHITECTURE.md` §2.1).
    - The framework is frozen. Write requests in your progress file's "Requests" list; Phase 4 applies them.
    - Reach other packs by id only.
-6. **Progress protocol** (below), after every task. Commit locally: on `main` in Phases 1, 2 and 4, on `p3/<stream>` in Phase 3. **Never push**; never commit secrets.
+6. **Progress protocol** (below), after every task. **Use branches** (the user): Phase 2 on `p2/slice`, Phase 4 on `p4/integrate`, Phase 3 on `p3/<stream>` in its own worktree; each merges into `main` with `--no-ff` at its gate. Commit locally on your branch; **never push**; never commit secrets.
 
 ## Progress protocol
 
@@ -49,7 +47,7 @@ Your kickoff line names your phase (in Phase 3, your stream). Read, in order:
 1. The checks pass.
 2. Tick the task's box.
 3. Rewrite the Handoff block (3 KB or less, and it names the exact next task).
-4. Commit.
+4. Commit (message starts with the task id, e.g. `P2-T05: …`).
 
 **On "wrap up":**
 1. Start nothing new.
@@ -59,7 +57,9 @@ Your kickoff line names your phase (in Phase 3, your stream). Read, in order:
 5. Commit.
 6. Reply with a short summary and the next task.
 
-**Size caps.** Bloat killed v1. Keep to:
+**Numbers:** the bible holds starting values. Once a number is in code (`src/sim/tuning.ts` or a content file, citing its §), the code owns it; log tuning changes in `PROGRESS.md` decisions, not in the bible.
+
+**Size caps** (KiB, measured with `wc -c`). Bloat killed v1.
 
 | File | Cap |
 |---|---|
@@ -70,8 +70,20 @@ Your kickoff line names your phase (in Phase 3, your stream). Read, in order:
 | Each brief | 15 KB |
 | Each skill | 6 KB |
 
-## Commands (Phase 1 fills these in once the scaffold exists)
+## Commands
 
-There is no code yet. Phase 1 (P1-T02) creates the scaffold:
-- `npm run dev`: port 5190; the user's demo may hold 5173 and v1 used 5180, so never stop those.
-- `npm run typecheck`, `npm run lint`, `npm test`.
+| Command | Does |
+|---|---|
+| `npm run dev` | Vite on **5190** (`SPADE_PORT` or `-- --port <n> --strictPort` overrides; streams 5191–5198, `.claude/launch.json`). Never stop 5173 (the user's demo) or 5180 (v1) |
+| `npm run typecheck` · `lint` · `test` | The checks (Vitest runs in Node) |
+| `npm run e2e` | Playwright (Edge, SwiftShader) |
+| `npm run levels:check [id…]` | Validate levels (size, seals, budget, base-kit reachability) |
+| `npm run levels:preview <id>` | Level PNG in `artifacts/levels/` |
+| `npm run art:build` · `art:sheet <sheet>` | Grids → atlases; ×4 review sheet |
+| `npm run remap -- <src> <palette> <out>` | Recolour an import (bedrock io) |
+| `npm run snap -- "<url>" <out.png>` | Screenshot a running page |
+| `npm run sim:economy` · `palette:sheet` | Economy sim (Phase 4); `docs/art/palettes.png` |
+
+**Debug flags** (`ARCHITECTURE.md` §10): `?card=4C` `?seed=` `?skipShuffle` `?fresh` `?boons=iris,fujin` `?weapon=maul` `?hearts=` `?gold=` `?tier=1..3` `?void=bishop` `?god` `?hitboxes` `?overview` `?save=local` `?debug`; console `window.__SPADE__` (`state`, `clearLevel`, `giveBoon`, `teleport`, `god`, `goto`…).
+
+**Skills** (`.claude/skills/`): `spade-pixel-art`, `platformer-feel`, `card-table-physics`, `card-level-authoring`, `boss-design`, `spade-playtest`.

@@ -48,6 +48,16 @@ The v1 record also holds the user's v1-era answers and additions; section 5 repe
 | The Void hand deals 6 random cards before the God of Spades, and the prompt names 3 bosses. What fills the other 3? | Typed answer: **"just 3 void bosses"**. Recorded reading: the Void hand is **4 cards**. Bishop, Cultist and Horror come in a hidden random order, then the God of Spades. Phase 1 confirms this reading with the user in one line. |
 | How many parallel Phase 3 sessions? | **"8 streams (Recommended)"**: CLUBS, SPADES, DIAMONDS, HEARTS, COURT, VOID, BAZAAR, UIAUDIO. |
 | Engine, and 16-bit vs 32-bit? | Left to the planner ("i want the best choice"). See `docs/MASTER_PLAN.md`: a web game (TypeScript, three.js + Rapier for the table, Phaser 3 for levels, Tauri for the desktop exe), with 16-bit art discipline at a 640×360 pixel grid. |
+| (Phase 1, P1-T01) Rename "Boon of Yasuo" (a Riot character) to "Boon of Fūjin"? | **"Rename to Fūjin"**. The boon's id is `fujin`; `data/boons.csv` stays byte-identical as the user's source, and the rename lives in the boon data. |
+| (Phase 1, P1-T01) Is "just 3 void bosses" a 4-card Void hand (Bishop, Cultist, Horror in hidden random order, then the God)? | **"Yes, 4 cards"**. Confirmed. |
+
+## 6. The user's Phase 1 kickoff (verbatim, 2026-12-03)
+
+> You are SPADE v2 Phase 1 (planning and architecture). Read CLAUDE.md and follow it, starting at PROGRESS.md's Handoff and docs/phases/PHASE_1.md. for this and future conversations, make sure you use branches where aplicable. one note: i want this to be fun to play, so focus on simple, visually pleasing visuals and grpahics, and make sure the games mechanics are simple and smooth. since this is phase 1, plan this out and put anything notable in progress
+
+**Notes:**
+- "use branches": every phase works on its own branch (`p1/plan`, `p2/slice`, `p4/integrate`; streams on `p3/<stream>`) and merges into `main` with `--no-ff` at its gate. See `ARCHITECTURE.md` §12.
+- "fun … simple, visually pleasing … simple and smooth": became pillar 1 of `DESIGN_BIBLE.md` §1 ("Fun first"), which every later choice is checked against.
 
 ## 5. v1-era words that still apply (verbatim, from `docs/reference/v1/ORIGINAL_PROMPT_V1.md` §4)
 
