@@ -16,6 +16,8 @@ export interface DeckState {
   holo: CardId[];
   /** Next Loki Joker number (JKL1, JKL2…). */
   nextLoki: number;
+  /** Shuffles so far; each shuffle re-mixes the `deck` stream with this count (v1's causal shuffle). */
+  shuffles: number;
 }
 
 /** Everything about the current run. Plain data: serialisable and testable in Node. */

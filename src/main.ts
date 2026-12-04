@@ -11,6 +11,10 @@ import { seedFromEntropy } from './core/rng.ts';
 import { attachScaler } from './core/scaler.ts';
 import { installDebugApi } from './debug/api.ts';
 import { flags } from './debug/flags.ts';
+import type { WeaponId } from './schema/index.ts';
+import { isBoonId } from './sim/boons.ts';
+import { newRun, runStreams } from './sim/run.ts';
+import { grantBoon } from './sim/shop.ts';
 import { Flow } from './game/flow.ts';
 import { bootPhaser, type LevelView } from './phaser/game.ts';
 import { createTablePlaceholder } from './table/placeholder.ts';
@@ -26,6 +30,21 @@ async function boot(): Promise<void> {
 
   const { api, resolveReady } = installDebugApi(flags);
   const seed = flags.seed ?? seedFromEntropy(crypto.getRandomValues(new Uint32Array(1))[0]!);
+  // The run (P2-T12 starts it at the first draw; for now at boot, so debug flags have something to act on).
+  const streams = runStreams(seed);
+  const weapons: readonly WeaponId[] = ['edge', 'maul', 'darts', 'rapier'];
+  const weapon = weapons.find((w) => w === flags.weapon);
+  if (flags.weapon && !weapon) console.warn(`[flags] ?weapon=${flags.weapon} is not a weapon; ignored`);
+  const run = newRun(seed, streams, {
+    ...(weapon ? { weapon } : {}),
+    ...(flags.hearts !== null ? { hearts: flags.hearts } : {}),
+    ...(flags.gold !== null ? { gold: flags.gold } : {}),
+    ...(flags.tier !== null ? { tier: flags.tier } : {}),
+  });
+  for (const b of flags.boons) {
+    if (isBoonId(b)) grantBoon(run, streams, b);
+    else console.warn(`[flags] ?boons: ${b} is not a boon; ignored`);
+  }
   let scale = 1;
   attachScaler(stage, (s) => {
     scale = s;
@@ -92,8 +111,11 @@ async function boot(): Promise<void> {
   }
 
   api.seed = () => seed;
+  api.gold = (n) => {
+    run.gold = Math.max(0, Math.round(n));
+  };
   api.step = (n) => loop.step(n);
-  api.state = () => ({ flow: flow.current, mode, ticks: loop.ticks, tps: loop.tps, fps: loop.fps, seed, card: flags.card, phaserStepped: stepped, phaserUpdates: view.stubUpdates() });
+  api.state = () => ({ flow: flow.current, mode, ticks: loop.ticks, tps: loop.tps, fps: loop.fps, seed, card: flags.card, phaserStepped: stepped, phaserUpdates: view.stubUpdates(), run: { n: run.n, hearts: run.hearts, gold: run.gold, boons: [...run.boons], weapon: run.weapon, top: run.deck.draw.slice(0, 3) } });
 
   if (flags.card) {
     // Skip the table (ARCHITECTURE §10): straight into the level. P2-T12 replaces this with the real dive.

@@ -1,0 +1,58 @@
+/**
+ * The thirteen boons (DESIGN_BIBLE §8.2). `csvCard` and `csvText` are copied verbatim from `data/boons.csv`
+ * (a test checks they match); the CSV's "Boon of Yasuo" is Fūjin by the user's word (2026-12-03).
+ * Prices average exactly 200. Pure data; their effects are wired in P2-T10.
+ */
+import type { BoonDef, BoonId } from '../schema/index.ts';
+import { secs } from './tuning.ts';
+
+export const BOONS: readonly BoonDef[] = [
+  { id: 'hermes', name: 'Boon of Hermes', csvCard: '2', csvText: 'Faster movement speed', price: 100, kind: 'passive',
+    rule: '+20% run speed, +15% acceleration.', icon: 'boon-hermes' },
+  { id: 'iris', name: 'Boon of Iris', csvCard: '3', csvText: 'Double jump (one extra mid-air jump)', price: 140, kind: 'passive',
+    rule: 'One double jump per airtime at 85% height; refreshed on landing and pogo.', icon: 'boon-iris' },
+  { id: 'fujin', name: 'Boon of Fūjin', csvCard: '4', csvText: 'Dash (short burst of speed, on a cooldown)', price: 160, kind: 'passive',
+    cooldown: secs(0.5),
+    rule: 'Dash (Shift): 6.5 tiles, gravity off; one per airtime, refreshed on landing or pogo; 0.5 s cooldown.', icon: 'boon-fujin' },
+  { id: 'fafnir', name: 'Boon of Fafnir', csvCard: '5', csvText: 'Earn extra gold on level complete', price: 120, kind: 'passive',
+    rule: 'Level-clear gold ×1.4, then +5.', icon: 'boon-fafnir' },
+  { id: 'beowulf', name: 'Boon of Beowulf', csvCard: '6',
+    csvText: '10% chance on hit to critically hit: a crit instantly kills a normal enemy or deals 2x damage to a boss', price: 220, kind: 'passive',
+    rule: '10% per hit to crit: kills any non-boss outright, ×2 on bosses.', icon: 'boon-beowulf' },
+  { id: 'fenrir', name: 'Boon of Fenrir', csvCard: '7', csvText: 'Increased attack speed and damage', price: 240, kind: 'passive',
+    rule: 'Swing cycles ÷1.25 (min 8 ticks), +20% damage.', icon: 'boon-fenrir' },
+  { id: 'loki', name: 'Boon of Loki', csvCard: '8', csvText: 'Replaces one card in the deck with a Joker', price: 150, kind: 'onBuy',
+    rule: "On buy: a random remaining number or court card becomes Loki's Joker.", icon: 'boon-loki' },
+  { id: 'norns', name: 'Boon of the Norns', csvCard: '9',
+    csvText: 'Cheat the Cards: the next 3 levels you play are automatically the 3 lowest-valued cards left in the deck (2-10 then Jack, Queen, King)',
+    price: 130, kind: 'onBuy', rule: 'On buy: the 3 lowest remaining cards move to the top, ascending.', icon: 'boon-norns' },
+  { id: 'achilles', name: 'Boon of Achilles', csvCard: '10', csvText: 'Brief invulnerability when health drops below 20%', price: 180, kind: 'passive',
+    rule: 'Below 20% of max hearts: 3 s invulnerable, once per level.', icon: 'boon-achilles' },
+  { id: 'heracles', name: 'Boon of Heracles', csvCard: 'Jack', csvText: 'Damage bonus that grows stronger over the course of a level', price: 230,
+    kind: 'passive', rule: '+1% damage per second in a level, up to +50%; resets each level.', icon: 'boon-heracles' },
+  { id: 'valkyrie', name: 'Boon of the Valkyrie', csvCard: 'Queen',
+    csvText: 'Active ability bound to Q with a 20 second recharge: an angelic sword drops from the sky onto an impact area slightly in front of the player and hits 5 times in that area. It can hit multiple enemies.',
+    price: 300, kind: 'active', key: 'Q', cooldown: secs(20), rule: 'Q: a sword falls 3 tiles ahead; 5 strikes of 15 in a 4×3 area. 20 s recharge.',
+    icon: 'boon-valkyrie' },
+  { id: 'zeus', name: 'Boon of Zeus', csvCard: 'King',
+    csvText: 'Active ability bound to E with a 5 second recharge: fires a homing lightning bolt that deals 2 hits of damage. It phases through walls and can strike any target, prioritizing the enemy closest to the cursor.',
+    price: 280, kind: 'active', key: 'E', cooldown: secs(5), rule: 'E: a homing bolt through walls, 2 hits of 12, at the enemy nearest the cursor. 5 s recharge.',
+    icon: 'boon-zeus' },
+  { id: 'ra', name: 'Boon of Ra', csvCard: 'Ace',
+    csvText: 'Active ability bound to R, one use only (no recharge): a massive sun blast destroys every enemy in the level', price: 350,
+    kind: 'active', key: 'R', usesPerRun: 1,
+    rule: 'R, once per run: every living non-boss dies; courts lose 35% max HP, Void and the God 20%.', icon: 'boon-ra' },
+];
+
+const BY_ID = new Map<string, BoonDef>(BOONS.map((b) => [b.id, b]));
+
+export function boon(id: BoonId): BoonDef {
+  return BY_ID.get(id)!;
+}
+
+export function isBoonId(id: string): id is BoonId {
+  return BY_ID.has(id);
+}
+
+/** The average boon price: Fool's Fortune's price is computed from the data (§8.1, §9.3). */
+export const AVERAGE_BOON_PRICE = Math.round(BOONS.reduce((s, b) => s + b.price, 0) / BOONS.length);
