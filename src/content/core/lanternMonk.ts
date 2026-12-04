@@ -42,6 +42,8 @@ export const MONK = {
     /** Apex ≥ 2 tiles above the higher point; 3.75 above a level target gives ≈ 1.0 s of flight at 30 tiles/s². */
     minRise: 2,
     levelRise: 3.75,
+    /** The flattest arc it throws under a low ceiling. */
+    lowRise: 0.5,
     damage: 1,
     life: secs(4),
     /** The twist: a harmless pool of light (radius 3, 2 s). */
@@ -75,7 +77,16 @@ export const LANTERN_MONK_BRAIN: EnemyBrain<MonkState> = {
       const x1 = ctx.player.x;
       const y1 = ctx.player.y - NIL_MID;
       const g = ACTORS.projectileGravity * MONK.orb.gravity;
-      const rise = Math.max(MONK.orb.minRise, MONK.orb.levelRise - Math.abs(y1 - y0) / 2);
+      // Under a low ceiling the arc flattens to fit (a 4-tall corridor can't hold a 2-tile apex over the lantern).
+      const top = Math.min(y0, y1);
+      let room = MONK.orb.levelRise + 1;
+      for (const x of [x0, (x0 + x1) / 2, x1]) {
+        let k = 0;
+        while (k < room && !ctx.solid(Math.floor(x), Math.floor(top - k - 0.01))) k += 0.25;
+        room = Math.min(room, k);
+      }
+      const want = Math.max(MONK.orb.minRise, MONK.orb.levelRise - Math.abs(y1 - y0) / 2);
+      const rise = Math.max(MONK.orb.lowRise, Math.min(want, room - 0.5));
       const v = lob(x0, y0, x1, y1, g, rise);
       ctx.shoot({
         sprite: 'lantern-monk-orb', x: x0, y: y0, vx: v.vx, vy: v.vy, damage: MONK.orb.damage, radius: MONK.orb.radius,

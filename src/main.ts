@@ -197,6 +197,12 @@ async function boot(): Promise<void> {
     if (sim && p) sim.spawnDummy((p.x + p.w / 2) / 32 - 2 + dx * p.facing, (p.y + p.h) / 32 - 2);
   };
   api.clearLevel = () => sim?.clearSeals();
+  // P2-T07: spawn an enemy or boss by id `dx` tiles in front of Nil (unregistered ids play as placeholders / the test boss).
+  api.spawn = (id, dx = 4) => {
+    const p = sim?.state.player;
+    return sim && p ? (sim.spawn(id, (p.x + p.w / 2) / 32 - 2 + dx * p.facing, (p.y + p.h) / 32 - 2)?.uid ?? null) : null;
+  };
+  api.killAll = () => sim?.killAll();
   api.god = (on) => {
     godMode = on;
     sim?.setGod(on);

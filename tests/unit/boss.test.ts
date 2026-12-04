@@ -120,6 +120,24 @@ describe('the shared boss state machine (DESIGN_BIBLE §14.2)', () => {
     }
   });
 
+  it('Nil pogoes off the Monk hood in a level (and the hit lands)', () => {
+    const reg = createRegistry([core]);
+    const grid = Array.from({ length: 17 }, (_, y) => (y >= 14 ? '###########' : y === 13 ? '.....M.....' : '...........'));
+    const level = buildLevel({ id: '2C', name: 'Pogo test', grid, legend: { M: 'lantern-monk' }, test: true }, parseCard('2C'));
+    const sim = createLevelSim(level, newRun(1, new RngStreams(1), {}), reg, 1);
+    for (let i = 0; i < 240 && sim.state.nil.phase === 'dropin'; i++) sim.step(NO_INPUT);
+    const monk = sim.state.actors[0]!;
+    const fx = monk.x - 2;
+    sim.teleport(fx, monk.y - 2 - 30 / 16 - 0.4);
+    let bounced = false;
+    for (let i = 0; i < 30 && !bounced; i++) {
+      sim.step({ ...NO_INPUT, down: true, attackPressed: i === 1 });
+      bounced = sim.state.player.vy < -10;
+    }
+    expect(bounced).toBe(true);
+    expect(monk.hp).toBeLessThan(monk.maxHp);
+  });
+
   it('a level places enemies by legend letter', () => {
     const reg = createRegistry([core]);
     const grid = Array.from({ length: 17 }, (_, y) => (y >= 10 ? '###########' : y === 9 ? '..M.....g..' : '...........'));
