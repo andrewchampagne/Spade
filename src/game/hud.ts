@@ -1,0 +1,109 @@
+/**
+ * HUD glue (ARCHITECTURE §4.4, DESIGN_BIBLE §17.2): copies `RunState` and the level sim's objective into
+ * `store.hud`. The loop calls `syncHud` every render; it builds a small object and writes the signal only when
+ * something changed, so it is cheap. Gold and heart gains pop "+9" / "+5" floaters by the counters.
+ */
+import type { CardId, RunState } from '../schema/index.ts';
+import { cardLabel, parseCard, SUIT_BIOME } from '../sim/cards.ts';
+import { SUB } from '../sim/platformer/collide.ts';
+import type { LevelSim } from '../sim/level/sim.ts';
+import { tier } from '../sim/run.ts';
+import { floater, showBanner, store, type AbilitySlot, type HudState } from '../ui/store.ts';
+
+const UNCLAIMED: AbilitySlot = { state: 'unclaimed', cooldown: 0, secs: 0 };
+const READY: AbilitySlot = { state: 'ready', cooldown: 0, secs: 0 };
+const SPENT: AbilitySlot = { state: 'spent', cooldown: 1, secs: 0 };
+
+/** The objective chip text for a level with `total` seals (DESIGN_BIBLE §6.2, §17.2). */
+export function objectiveChip(total: number, left: number, open: boolean): HudState['objective'] {
+  if (total === 0) return null;
+  return open ? { text: 'The way is open', open: true } : { text: `Seals ${total - left}/${total}`, open: false };
+}
+
+/** Direction (radians, y down) from Nil to the nearest standing seal when 1–2 remain, snapped to 45°; else null. */
+export function sealArrow(sim: LevelSim): number | null {
+  const o = sim.state.objective;
+  if (o.exitOpen || o.sealsLeft < 1 || o.sealsLeft > 2) return null;
+  const p = sim.state.player;
+  const px = (p.x + p.w / 2) / SUB;
+  const py = (p.y + p.h / 2) / SUB;
+  let best: { dx: number; dy: number; d: number } | null = null;
+  sim.level.seals.forEach((s, i) => {
+    if (!sim.state.sealsStanding[i]) return;
+    const dx = s.x + 0.5 - px;
+    const dy = s.y + 0.5 - py;
+    const d = dx * dx + dy * dy;
+    if (!best || d < best.d) best = { dx, dy, d };
+  });
+  if (!best) return null;
+  const { dx, dy } = best;
+  const step = Math.PI / 4;
+  return Math.round(Math.atan2(dy, dx) / step) * step;
+}
+
+/** The HUD for a run (and the level being played, if any). Pure: tests call it. */
+export function hudFromRun(run: RunState, sim: LevelSim | null): HudState {
+  const has = (b: string): boolean => (run.boons as readonly string[]).includes(b);
+  const card: CardId | null = sim ? sim.level.card.id : run.deck.current;
+  const c = card ? parseCard(card) : null;
+  return {
+    hearts: run.hearts,
+    maxHearts: run.maxHearts,
+    gold: run.gold,
+    card,
+    voidIndex: c?.kind === 'void' ? run.voidIndex : null,
+    n: run.n,
+    tier: tier(run) + 1,
+    potions: run.potions,
+    deathDefiance: run.deathDefiance,
+    weapon: run.weapon,
+    boons: run.boons,
+    // Cooldown timers arrive with the abilities (P2-T10); until then an owned ability is ready.
+    cooldowns: {
+      q: has('valkyrie') ? READY : UNCLAIMED,
+      e: has('zeus') ? READY : UNCLAIMED,
+      r: has('ra') ? (run.raUsed ? SPENT : READY) : UNCLAIMED,
+    },
+    objective: sim ? objectiveChip(sim.level.seals.length, sim.state.objective.sealsLeft, sim.state.objective.exitOpen) : null,
+    sealArrow: sim ? sealArrow(sim) : null,
+  };
+}
+
+const sameSlot = (a: AbilitySlot, b: AbilitySlot): boolean => a.state === b.state && a.secs === b.secs && Math.abs(a.cooldown - b.cooldown) < 1 / 48;
+
+/** True when two HUD states draw the same. */
+export function sameHud(a: HudState, b: HudState): boolean {
+  return a.hearts === b.hearts && a.maxHearts === b.maxHearts && a.gold === b.gold && a.card === b.card && a.voidIndex === b.voidIndex &&
+    a.n === b.n && a.tier === b.tier && a.potions === b.potions && a.deathDefiance === b.deathDefiance && a.weapon === b.weapon &&
+    a.boons.length === b.boons.length && a.boons.every((x, i) => x === b.boons[i]) &&
+    sameSlot(a.cooldowns.q, b.cooldowns.q) && sameSlot(a.cooldowns.e, b.cooldowns.e) && sameSlot(a.cooldowns.r, b.cooldowns.r) &&
+    a.objective?.text === b.objective?.text && a.objective?.open === b.objective?.open && a.sealArrow === b.sealArrow;
+}
+
+let last: HudState | null = null;
+
+/**
+ * Copies the run into `store.hud` (call every render, or on change). `run` null hides the HUD (the table).
+ * Gains pop floaters by the counters: gold "+9" right of the purse, hearts "+5" right of the hearts.
+ */
+export function syncHud(run: RunState | null, sim: LevelSim | null): void {
+  if (!run) {
+    if (store.hud.value) store.hud.value = null;
+    last = null;
+    return;
+  }
+  const next = hudFromRun(run, sim);
+  if (last && sameHud(last, next)) return;
+  if (last) {
+    if (next.gold > last.gold) floater('gold', `+${next.gold - last.gold}`, 8 + 7 + 3 + 6 * String(next.gold).length + 4, 20);
+    if (next.hearts > last.hearts) floater('heal', `+${next.hearts - last.hearts}`, 8 + 10 * next.maxHearts + (next.deathDefiance ? 11 : 0) + 3, 8);
+  }
+  last = next;
+  store.hud.value = next;
+}
+
+/** The level banner (1.5 s): "IV ♣ · The Ambush", with the biome under it. */
+export function levelBanner(card: CardId, levelName: string): void {
+  const c = parseCard(card);
+  showBanner(levelName ? `${cardLabel(card)} · ${levelName}` : cardLabel(card), c.suit ? SUIT_BIOME[c.suit] : undefined);
+}

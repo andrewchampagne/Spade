@@ -14,6 +14,8 @@ import { attachScaler } from './core/scaler.ts';
 import { installDebugApi } from './debug/api.ts';
 import { flags } from './debug/flags.ts';
 import { Flow } from './game/flow.ts';
+import { levelBanner, syncHud } from './game/hud.ts';
+import { installMenus } from './game/menus.ts';
 import { toPlayerInput } from './game/levelInput.ts';
 import { bootPhaser, type LevelView } from './phaser/game.ts';
 import { levelLook } from './phaser/levelLook.ts';
@@ -76,6 +78,17 @@ async function boot(): Promise<void> {
     table.canvas.style.visibility = m === 'table' ? 'visible' : 'hidden';
     view.canvas.style.visibility = m === 'level' ? 'visible' : 'hidden';
   };
+  // P2-T13: pause (Esc), settings, run status (Tab), abandon → summary → table.
+  const menus = installMenus({
+    flow, run: () => run, sim: () => sim, levelName: () => sim?.level.def.name ?? '',
+    canPause: () => mode === 'level' && !!sim && !sim.result,
+    toTable: () => {
+      sim = null;
+      setMode('table');
+      flow.go('TABLE_IDLE', true);
+      store.prompt.value = { caption: 'Shuffle the deck.', buttons: [] };
+    },
+  });
 
   /** Builds a card's level and starts its sim and scene (P2-T12 wraps this in the dive). */
   const playCard = (id: CardId): void => {
@@ -92,6 +105,7 @@ async function boot(): Promise<void> {
       events: () => viewEvents.splice(0, viewEvents.length),
     });
     setMode('level');
+    levelBanner(id, def.name);
   };
 
   /** ARCHITECTURE §3: verify that a slept Phaser loop advances one frame per `game.step()`. */
@@ -114,8 +128,9 @@ async function boot(): Promise<void> {
   const loop = new FixedLoop({
     tick: () => {
       const snap = input.sample();
+      menus.input(snap);
       flow.tick();
-      if (mode === 'level' && sim && !sim.result) {
+      if (mode === 'level' && sim && !sim.result && !store.paused.value) {
         const cam = view.scene.cameras?.main;
         sim.step(toPlayerInput(snap, cam?.scrollX ?? 0, cam?.scrollY ?? 0));
         viewEvents.push(...sim.drainEvents());
@@ -125,8 +140,9 @@ async function boot(): Promise<void> {
       if (mode === 'table') table.render();
       else if (stepped) {
         const a = input.snapshot.actions;
-        view.render(alpha, a.up.held ? -1 : a.down.held ? 1 : 0, nowMs, realDt * 1000);
+        view.render(store.paused.value ? 1 : alpha, a.up.held ? -1 : a.down.held ? 1 : 0, nowMs, realDt * 1000);
       }
+      syncHud(mode === 'level' ? run : null, sim);
       if (debugOn && nowMs - lastDebug > 250) {
         lastDebug = nowMs;
         const note = sim ? `${sim.level.card.id} seals ${sim.state.objective.sealsLeft}${sim.result ? ` ${sim.result}` : ''}` : '';
