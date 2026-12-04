@@ -189,6 +189,41 @@ export const GOLD = {
 /** §8.2: Fafnir multiplies level-clear gold, then adds. */
 export const FAFNIR = { mult: 1.4, add: 5 } as const;
 
+/** §5.4, §6.2, §6.3, §5.3: the objective kit (P2-T08, `src/sim/level/objectives.ts` and its parts). */
+export const OBJECTIVES = {
+  /** §6.2 arena lock: each spawn point glows 0.6 s before its enemy appears. */
+  spawnGlowTicks: secs(0.6),
+  /** §6.2 Pip-Bearer: flees Nil within 9 tiles; calms after 1 s out of sight; ground flee 4.5 tiles/s (Nil runs 9). */
+  bearerFlee: 9,
+  bearerCalmTicks: secs(1),
+  bearerSpeed: 4.5,
+  /** ARCHITECTURE §4.3: a flying bearer keeps 8 tiles away. */
+  bearerFlyKeep: 8,
+  /** §6.2 nest: hatches while Nil is within 10 tiles and < 2 hatchlings live, every 4 s after a 0.6 s wobble; 3 hits. */
+  nestRange: 10,
+  nestCap: 2,
+  nestCadence: secs(4),
+  nestWobble: secs(0.6),
+  nestHits: 3,
+  /** §6.2: hatchlings have half HP (and no gold or threat). */
+  hatchlingHp: 0.5,
+  /** The hatchling's little pop out of the pod (tiles/s up). */
+  hatchPop: 7,
+  /** §5.2 `%`: a breakable wall takes 3 hits (its 4-connected group breaks as one). */
+  wallHits: 3,
+  /** §6.3 the rank-7 threat: 8 tiles behind Nil, 2 s grace, 0.9 tiles/s, stops 4 short of an unbroken seal. */
+  threatStart: 8,
+  threatGrace: secs(2),
+  threatSpeed: 0.9,
+  threatSealGap: 4,
+  /** §6.3: a touch respawns Nil at safe ground ≥ 4 tiles ahead, else the front recedes 6 tiles; 2 s recede at the end. */
+  threatSafeAhead: 4,
+  threatKnockBack: 6,
+  threatRecedeTicks: secs(2),
+  /** §6.3: ♣ Rising Dark and ♦ Wildfire rise from below; ♠ Cloudbank and ♥ Rockslide come from above. */
+  threatFrom: { C: 'below', D: 'below', S: 'above', H: 'above' } as const,
+} as const;
+
 /** §10: the Ace sanctum. */
 export const SANCTUM = {
   /** Fountain heal (to max), one use; at full it is not used up. */

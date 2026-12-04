@@ -85,6 +85,8 @@ export interface Nil {
   hurt(hearts: number, fromX: number): boolean;
   /** Plays an action clip (interact, drink, casts) over movement; `ticks` defaults to the clip's length. */
   pose(clip: PoseClip, ticks?: number): void;
+  /** P2-T08: an outside hazard touched Nil (the pursuit front): as spikes do (no-op unless in play). */
+  hazard(): void;
 }
 
 const clipLen = (c: NilClip): number => NIL_CLIPS[c].frames * NIL_CLIPS[c].ticks;
@@ -205,6 +207,16 @@ export function createNil(host: NilHost): Nil {
     vfx('nil.respawn');
   };
 
+  /** A hazard touch (spikes, liquid, the pit, P2-T08's pursuit front): a heart unless invulnerable, the fade, the respawn. */
+  const hazard = (): void => {
+    const alive = isInvulnerable() ? true : damage(NIL.hazardHearts);
+    if (alive) {
+      setPhase('respawn');
+      p.vx = p.vy = 0;
+      cue('player.hazard');
+    }
+  };
+
   const pickClip = (): [NilClip, number] => {
     if (s.phase === 'dead') return ['death', Math.min(7, Math.floor(s.phaseTick / NIL_CLIPS.death.ticks))];
     if (s.phase === 'respawn') return ['hurt', 0];
@@ -276,12 +288,7 @@ export function createNil(host: NilHost): Nil {
     if (s.dropLand && (Math.abs(p.vx) > 0.5 || !p.grounded || weapon.state.swing !== null || s.phaseTick >= NIL.dropInLandTicks)) s.dropLand = false;
     // Hazards: a heart (unless invulnerable), then the fade and the respawn at the last safe ground.
     if (touchesHazard(map, p) || p.y > map.h * SUB) {
-      const alive = isInvulnerable() ? true : damage(NIL.hazardHearts);
-      if (alive) {
-        setPhase('respawn');
-        p.vx = p.vy = 0;
-        cue('player.hazard');
-      }
+      hazard();
       return;
     }
     if (p.knock === 0 && p.dashTicks === 0 && isSafeGround(map, p)) {
@@ -343,6 +350,9 @@ export function createNil(host: NilHost): Nil {
       if (damage(hearts)) knockback(p, fromX);
       s.invulnerable = isInvulnerable();
       return true;
+    },
+    hazard() {
+      if (s.phase === 'play') hazard();
     },
     pose(clip, ticks) {
       if (s.phase !== 'play') return;

@@ -21,7 +21,7 @@ import type {
 import { moveX, moveY, onGround as bodyOnGround, overlapsSolid, SUB, type Body } from '../platformer/collide.ts';
 import { T, type TileMap } from '../platformer/tilemap.ts';
 import { tierOf } from '../deck/deck.ts';
-import { ACTORS, COMBAT, DECK, TICK_HZ } from '../tuning.ts';
+import { ACTORS, COMBAT, DECK, OBJECTIVES, TICK_HZ } from '../tuning.ts';
 import { placeholderDef } from './actorsPlaceholder.ts';
 import { bossInvulnerable, createBossRun, hitBoss, tickBoss, type BossRun, type BossStage } from './boss.ts';
 import { GLYPH_TILE } from './build.ts';
@@ -101,6 +101,8 @@ export interface ActorHost {
   bossDefeated?(id: string): void;
   /** An enemy died (P2-T08: a bearer drops its seal here, nests count hatchlings, arenas count wave kills). */
   killed?(a: ActorRecord): void;
+  /** P2-T08: drives an enemy this tick instead of its brain (a Pip-Bearer's flee); true when it did. */
+  steer?(a: ActorRecord, ctx: ActorContext): boolean;
 }
 
 interface Live<S = unknown> extends ActorRecord<S> {
@@ -218,7 +220,9 @@ export class ActorSystem {
     const hitbox = (bdef ?? edef)!.hitbox;
     const role: EnemyRole | 'boss' = edef ? edef.role : 'boss';
     const scale = bdef ? (bdef.kind === 'court' ? DECK.hpMults[tier] : 1) : role === 'hazard' ? 1 : DECK.hpMults[tier];
-    const maxHp = Math.max(1, Math.round((bdef ?? edef)!.hp * scale));
+    // P2-T08: a nest's hatchling has half HP and pays nothing (BIBLE §6.2).
+    const hatch = props['hatchling'] === true;
+    const maxHp = Math.max(1, Math.round((bdef ?? edef)!.hp * scale * (hatch ? OBJECTIVES.hatchlingHp : 1)));
     const w = Math.max(2, Math.round((hitbox.w * SUB) / TS));
     const h = Math.max(2, Math.round((hitbox.h * SUB) / TS));
     const body: Body = { x: Math.round(x * SUB - w / 2), y: Math.round(y * SUB - h), w, h, remX: 0, remY: 0 };
@@ -230,7 +234,7 @@ export class ActorSystem {
       hp: maxHp, maxHp, onGround: false, anim: 'idle', animTick: 0, stun: 0, dead: false, flash: 0, dying: 0,
       placeholder, parent, stage: null, state: undefined,
       body, brain: (edef?.brain as EnemyBrain<unknown> | undefined) ?? null, boss: bdef ? createBossRun(bdef as BossDef<unknown>) : null,
-      gold: edef ? edef.gold : 0, contactDamage: (bdef ?? edef)!.contactDamage, knockResist: edef ? edef.knockback : 0,
+      gold: edef && !hatch ? edef.gold : 0, contactDamage: (bdef ?? edef)!.contactDamage, knockResist: edef ? edef.knockback : 0,
       lastAnim: 'idle', syncX: x, syncY: y, box: { x0: 0, y0: 0, x1: 0, y1: 0 },
     };
     a.onGround = bodyOnGround(this.host.map, body);
@@ -296,7 +300,7 @@ export class ActorSystem {
     const y = a.y - a.hitbox.h / 32;
     this.host.event({ kind: 'cue', id: `enemy.${a.defId}.die`, x: a.x, y });
     this.host.event({ kind: 'vfx', id: `enemy.${a.defId}.death`, x: a.x, y, dir: a.facing });
-    if (a.role !== 'minion' && a.role !== 'hazard') {
+    if (a.role !== 'minion' && a.role !== 'hazard' && a.props['hatchling'] !== true) {
       run.stats.kills++;
       if (a.gold > 0) {
         run.gold += a.gold;
@@ -424,7 +428,7 @@ export class ActorSystem {
         a.stun--;
         a.vx *= 0.85;
         a.anim = 'hurt';
-      } else a.brain!.tick(a, ctx);
+      } else if (!this.host.steer?.(a, ctx)) a.brain!.tick(a, ctx);
       this.cur = null;
       if (a.anim !== a.lastAnim) {
         a.lastAnim = a.anim;
