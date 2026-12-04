@@ -9,8 +9,8 @@ The living status of the build. **Start every session at the Handoff block.**
 | Field | Value |
 |---|---|
 | **Current phase / part** | **Phase 1, part 1**, on branch **`p1/plan`** (`main` holds only the Phase 0 baseline commit). |
-| **Last completed task** | **P1-T03:** `DESIGN_BIBLE.md` (61.3 KB = 59.8 KiB; caps are measured in KiB with `wc -c`). §1.2 "Fun-first rules" carries the user's Phase 1 note. Hex palettes moved to code: `src/content/palettes.ts` (the source of truth; the palette sheet reads it). Appendix A traces ORIGINAL_PROMPT §1–§6. (P1-T02 before it: scaffold, schemas, `.claude/launch.json`.) |
-| **Next task** | **P1-T04 · `ARCHITECTURE.md`** (`docs/phases/PHASE_1.md` §3 and §4 porting facts). |
+| **Last completed task** | **P1-T04:** `ARCHITECTURE.md` (31 KB): loop (Phaser asleep, stepped by our loop), flow FSM, sim↔LevelScene boundary, registry + fallbacks, Phase 3 seams and frozen contract files, level format/builder/validator, transition, layers, art and audio pipelines, debug, tests, branches/ports, porting map, gotchas. (Before: P1-T03 bible, 59.8 KiB; caps are KiB by `wc -c`; palettes in `src/content/palettes.ts`.) |
+| **Next task** | **P1-T05 · 6 skills** (`.claude/skills/<name>/SKILL.md`, ≤ 6 KB each). `.claude/launch.json` already exists (written in P1-T02). |
 | **In-flight state** | None. |
 | **How to verify** | `npm run typecheck`, `npm run lint`, `npm test` (4 tests), `npm run dev` → blank 640×360 felt stage on ink at http://127.0.0.1:5190. |
 | **Gotchas** | (1) v1 (`D:\ProductionLevelProducts\Spade`) and the demo (`C:\dev\Spade`) are **read-only**. (2) The demo's dev server may hold port 5173: don't stop it. (3) v1's bible is 152 KB: Grep it and read sections, never the whole file. (4) In Bash, never put Markdown backticks inside double quotes: write long scripts to a file first. (5) **Work on `p1/plan`, not `main`** (the user asked for branches); merge `--no-ff` into `main` at the Phase 1 gate. |
@@ -32,7 +32,7 @@ The living status of the build. **Start every session at the Handoff block.**
 - [x] **P1-T01:** repo, references, bedrock inventory (`docs/ART_SOURCES.md`), the two questions
 - [x] **P1-T02:** scaffold (exact pins, scripts, configs, purity lint, folder tree) and `src/schema/*.ts`
 - [x] **P1-T03:** `DESIGN_BIBLE.md` (60 KB or less, Appendix A traceability)
-- [ ] **P1-T04:** `ARCHITECTURE.md` (35 KB or less, porting map, gotchas)
+- [x] **P1-T04:** `ARCHITECTURE.md` (35 KB or less, porting map, gotchas)
 - [ ] **P1-T05:** 6 project skills and `.claude/launch.json`
 - [ ] **P1-T06:** `docs/phases/PHASE_2.md`
 - [ ] **P1-T07:** the eight `docs/phases/PHASE_3_<STREAM>.md`
@@ -81,6 +81,7 @@ None yet.
 | 2026-12-03 | Shop table said "Invincibility Potion … drink with F": stale. The potion is drunk with **1**; F interacts (controls table wins) | MASTER_PLAN §9, §11 |
 | 2026-12-03 | Bible design calls inside the locked decisions (fun-first): one seal hit breaks it; a HUD arrow to the nearest seal when ≤ 2 remain; the rank-7 threat recedes when the last seal breaks; The Ascent loops down-up-down (drop-in top-left, exit bottom-right); nests hatch the suit's Crawler (no new minion art); every seal of rank 9 is a nest, gentle (≤ 2 live, 4 s); Nil's self-light 4 tiles (v1: 3); ♣ darkness 0.75; Heart Tonic is instant (not a belt potion); the chest gives purse + 1 random ware; Ra not re-buyable | DESIGN_BIBLE §1.2, §5.4, §6, §9, §10 |
 | 2026-12-03 | Palettes live in code (`src/content/palettes.ts`), not as hex tables in the bible | DESIGN_BIBLE §12 |
+| 2026-12-03 | Architecture calls: our `FixedLoop` owns the clock and steps Phaser (`game.loop.sleep()` + `game.step`), P2-T04 verifies; one `LevelScene` restarted per level; atlases auto-discovered from `assets/*/atlas/*.json`; grids are `assets/<pack>/grids/*.grid.ts`; camera zoom ≠ 1 only during the dive ease; no mid-run resume | ARCHITECTURE §3, §6, §8 |
 
 ## Phase 3 stream requests (Phase 4 copies them here when it merges each stream)
 
