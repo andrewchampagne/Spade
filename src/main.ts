@@ -209,6 +209,8 @@ async function boot(): Promise<void> {
     const s = runFlow.sim;
     if (s) s.flipGravity(on ?? s.state.mechanics.gravity > 0);
   };
+  api.breakSeal = (i) => runFlow.sim?.objectives.breakSeal(i);
+  api.objectives = () => runFlow.sim?.objectives.snapshot() ?? null;
   api.god = (on) => {
     godMode = on;
     runFlow.sim?.setGod(on);

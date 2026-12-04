@@ -33,6 +33,10 @@ export interface SpadeDebugApi {
   spawn?(id: string, dx?: number): number | null;
   /** The God's Flip on Nil and every actor (P2-T08); `flip()` toggles. */
   flip?(on?: boolean): void;
+  /** Breaks seal `i` (index into the level's seals; nests and carried seals too) as a hit would (P2-T08). */
+  breakSeal?(i: number): void;
+  /** The objective kit's state: seals (kind, live cell, standing), the locked arena, the threat (P2-T08). */
+  objectives?(): unknown;
   /** Advance exactly n sim ticks (works while paused). */
   step(n: number): void;
   /** Scripted input (held actions) replacing the devices; null hands control back. Playwright drives play with it. */

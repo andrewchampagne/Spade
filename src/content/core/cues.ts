@@ -389,5 +389,63 @@ const FOUNTAIN: CueDef[] = [
   ], {}, 1.6),
 ];
 
+// ── the objective kit (P2-T08): arena spawns, nests, walls, the dropped seal, the rising threat ──────────────
+const OBJECTIVE: CueDef[] = [
+  // A spawn point's 0.6 s glow: a rising shimmer that lands when the enemy appears.
+  cue('level.spawn', [
+    tone('triangle', 220, 0.6, 0.08, { attack: 0.45, freqEnd: 660 }),
+    noise(3000, 0.5, 0.05, { attack: 0.4, q: 2, freqEnd: 6000 }),
+    tone('sine', 90, 0.2, 0.25, { at: 0.58, freqEnd: 50 }),
+  ], { jitter: 0.04 }),
+  // A nest's wobble (0.6 s before a hatch), a hit on its pod, the hatch.
+  cue('level.nest.wobble', [noise(500, 0.08, 0.12, { q: 2, repeat: { times: 6, every: 0.09 } }), tone('sine', 160, 0.55, 0.08, { freqEnd: 240 })], { jitter: 0.06 }),
+  cue('level.nest.hit', [noise(900, 0.12, 0.25, { q: 0.8, freqEnd: 400 }), tone('sine', 140, 0.12, 0.2, { freqEnd: 90 })], { jitter: 0.08 }),
+  cue('level.nest.hatch', [noise(1400, 0.15, 0.25, { q: 0.7, freqEnd: 500 }), tone('square', 400, 0.1, 0.04, { at: 0.05, freqEnd: 700 })], { jitter: 0.08 }),
+  // A breakable wall: a stony knock per hit, a crumbling collapse on the third.
+  cue('level.wall', [tone('sine', 110, 0.12, 0.35, { freqEnd: 70 }), noise(700, 0.1, 0.25, { filter: 'lowpass' })], { jitter: 0.06 }),
+  cue('level.wall.break', [
+    tone('sine', 80, 0.4, 0.5, { freqEnd: 40 }),
+    noise(600, 0.45, 0.35, { filter: 'lowpass', q: 0.6 }),
+    noise(2600, 0.03, 0.1, { q: 1.5, at: 0.05, repeat: { times: 8, every: 0.045 } }),
+  ], { duck: [3, 0.4] }),
+  // A bearer's seal hits the floor: a glassy clink.
+  cue('level.seal.drop', [tone('sine', hz('A5'), 0.3, 0.06), tone('sine', hz('E6'), 0.25, 0.04, { at: 0.03 }), noise(5000, 0.05, 0.05, { q: 2 })]),
+  // The rank-7 threat wakes: a deep swell and a rumble.
+  cue('level.threat', [
+    noise(90, 1.6, 0.45, { filter: 'lowpass', attack: 0.3, hold: 0.4 }),
+    tone('saw', hz('D2'), 1.8, 0.08, { attack: 0.4, cutoff: 400, detune: -8 }),
+    tone('saw', hz('A1'), 1.8, 0.08, { attack: 0.5, cutoff: 300, detune: 7 }),
+  ], { duck: [5, 1.2] }),
+];
+
+// ── placeholder boss cues (P2-T08; COURT and VOID override per boss): every boss id falls back to these ───
+const BOSS: CueDef[] = [
+  // The windup: a rising, filtered brass swell under a high glint (§14.2: every windup has an audio tell).
+  cue('boss.tell', [
+    ...brass(['D3', 'A3'], 0, 0.3, 0.3, 0.05, 900).map((l) => ({ ...l, freqEnd: l.freq * 1.12 })),
+    tone('triangle', 988, 0.3, 0.05, { attack: 0.2, freqEnd: 1480 }),
+  ], { jitter: 0.03 }),
+  cue('boss.attack', [noise(1200, 0.25, 0.3, { q: 0.6, freqEnd: 400 }), tone('saw', 110, 0.25, 0.1, { freqEnd: 60, cutoff: 900 })], { jitter: 0.05 }),
+  // The phase roar: a low brass blast and a noise sweep.
+  cue('boss.roar', [
+    ...brass(['D2', 'A2', 'D3'], 0, 0.5, 0.6, 0.07, 1600),
+    noise(400, 0.9, 0.35, { filter: 'lowpass', attack: 0.05, freqEnd: 150 }),
+    tone('sine', 55, 1, 0.4),
+  ], { duck: [6, 1.2] }),
+  // The defeat beat: the slow-mo sigh before the shatter.
+  cue('boss.defeat', [
+    tone('sine', 220, 0.6, 0.15, { freqEnd: 110 }),
+    noise(3000, 0.6, 0.06, { attack: 0.1, filter: 'highpass', freqEnd: 800 }),
+    tone('sine', 70, 0.7, 0.4, { freqEnd: 35 }),
+  ], { duck: [6, 1] }),
+  // The shatter into cards: a glassy burst, a riffle of card flutters, a low thump.
+  cue('boss.shatter', [
+    noise(5000, 0.3, 0.2, { q: 1.2, freqEnd: 9000 }),
+    noise(2400, 0.04, 0.12, { q: 1.5, at: 0.05, repeat: { times: 12, every: 0.03 } }),
+    tone('sine', 60, 0.8, 0.55, { freqEnd: 30 }),
+    ...bells(['D6', 'A6'], 0.15, 0.08, 1, 0.04),
+  ], { duck: [8, 1.5] }),
+];
+
 /** Every core cue. */
-export const CORE_CUES: readonly CueDef[] = [...TABLE, ...PLAYER, ...WEAPON, ...ABILITY, ...LEVEL, ...ENEMY, ...UI, ...RUN, ...FOUNTAIN];
+export const CORE_CUES: readonly CueDef[] = [...TABLE, ...PLAYER, ...WEAPON, ...ABILITY, ...LEVEL, ...ENEMY, ...UI, ...RUN, ...FOUNTAIN, ...OBJECTIVE, ...BOSS];

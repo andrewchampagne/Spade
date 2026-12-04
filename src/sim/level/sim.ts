@@ -15,7 +15,7 @@ import { EDGE } from '../../content/core/weapons.ts';
 import type { WeaponState } from './combat.ts';
 import { addDummy, tickDummies, type DummyState } from './dummy.ts';
 import { HitRegistry, overlaps, playerBox, type Hittable, type TileBox } from './hits.ts';
-import { registerSeals } from './seals.ts';
+import { Objectives, type ObjectiveState } from './objectives.ts';
 import { boonTargets, createBoons, type BoonRuntime } from './abilities.ts';
 import { BOON } from '../boons.ts';
 import { ActorSystem, type ActorRecord, type BossBarState } from './actors.ts';
@@ -33,12 +33,7 @@ export function bossIdFor(card: CardInfo): string | null {
 import { createMechanics, type Mechanics, type MechanicsState } from './mechanics.ts';
 import { createInteractions, type InteractState, type Interactions } from './interact.ts';
 
-export interface ObjectiveState {
-  /** Seals still standing (bearers and nests included). */
-  sealsLeft: number;
-  /** True once every seal is broken (or the level has none). */
-  exitOpen: boolean;
-}
+export type { ObjectiveState } from './objectives.ts';
 
 export interface LevelState {
   /** Ticks since the level started (hit-stop ticks are skipped, not counted). */
@@ -84,7 +79,7 @@ export interface LevelSim {
   pose(clip: PoseClip, ticks?: number): void;
   /** Debug: Nil takes no damage. */
   setGod(on: boolean): void;
-  /** Debug: clears every seal and opens the exit. */
+  /** Debug (`clearLevel`): clears every seal (arenas open, the threat recedes), fells a standing boss, opens the exit. */
   clearSeals(): void;
   /** Debug: moves Nil (interior tiles: centre x, feet y). */
   teleport(x: number, y: number): void;
@@ -125,6 +120,8 @@ export interface LevelSim {
   push(vx: number, vy: number, ticks: number): void;
   /** `ctx.flipGravity` from outside an actor: the God's Flip (DESIGN_BIBLE §15.2) for Nil and every actor. */
   flipGravity(inverted: boolean): void;
+  /** P2-T08: the objective kit (arenas, nests, bearers, the threat, urns, walls); the view draws from it. */
+  readonly objectives: Objectives;
 }
 
 /** Movement mods from the run's boons (Hermes, Iris, Fūjin, Fenrir's swing speed; DESIGN_BIBLE §8.2). */
@@ -190,7 +187,9 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
     nil: nil.state,
     prev,
     sealsStanding,
-    objective: { sealsLeft: sealsStanding.length, exitOpen: sealsStanding.length === 0 },
+    get objective() {
+      return objectives.objective;
+    },
     get hitstop() {
       return hitstop;
     },
@@ -217,14 +216,13 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
     },
   };
 
-  const openExit = (): void => {
-    // A live boss keeps the exit sealed until it falls (§14.1).
-    if (state.objective.exitOpen || actors.boss()) return;
+  const openExit = (force = false): void => {
+    // A live boss keeps the exit sealed until it falls (§14.1); the debug clear forces it.
+    if (state.objective.exitOpen || (!force && actors.boss())) return;
     state.objective.exitOpen = true;
     events.push({ kind: 'cue', id: 'level.exit-open' });
   };
   const interactions = createInteractions({ level, run, player, streams, event: pushEvent, pose: (c) => nil.pose(c) });
-  const sealUids = registerSeals({ level, hits, standing: sealsStanding, objective: state.objective, event: pushEvent, openExit });
   for (const e of level.entities) if (e.id === 'dummy' && e.from !== 'wave') addDummy(hits, dummies, e.x + 0.5, e.y + 1);
   const hurtbox: TileBox = { x0: 0, y0: 0, x1: 0, y1: 0 };
   const attackNil = (box: TileBox, hearts: number, fromX: number): boolean => {
@@ -257,13 +255,25 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
     bossDefeated() {
       if (state.objective.sealsLeft === 0) openExit();
     },
+    killed: (a) => objectives.killed(a),
+    steer: (a, ctx) => objectives.steer(a, ctx),
   });
   // Placed enemies, hazard actors and bosses (any legend letter or `entities` row whose id is an enemy or boss).
-  for (const e of level.entities) {
-    if (e.from === 'wave') continue;
+  const placed = new Map<number, ActorRecord>();
+  level.entities.forEach((e, i) => {
+    if (e.from === 'wave') return;
     const kind = reg.entityInfo(e.id, e.props).kind;
-    if (kind === 'enemy' || kind === 'boss') actors.spawn(e.id, e.x + 0.5, e.y + 1, e.props);
-  }
+    const a = kind === 'enemy' || kind === 'boss' ? actors.spawn(e.id, e.x + 0.5, e.y + 1, e.props) : null;
+    if (a) placed.set(i, a);
+  });
+  // P2-T08: the objective kit (seals, arenas, bearers, nests, the threat, urns, walls).
+  const objectives: Objectives = new Objectives({
+    level, run, hits, actors, standing: sealsStanding, player, loot: streams.get(`loot:${level.card.id}`), placed,
+    event: pushEvent, openExit: () => openExit(),
+    nilInPlay: () => nil.state.phase === 'play',
+    safeFeet: () => (nil.state.safeY + player.h) / SUB,
+    hazardNil: () => nil.hazard(),
+  });
   // Courts, the Void and the God fight their boss: placed by the level, else spawned on the arena floor (the hook).
   const bossId = bossIdFor(level.card);
   if (bossId && !actors.boss()) {
@@ -325,6 +335,7 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
       interactions.step(inp.interactPressed ?? false, nil.state.phase === 'play');
       mech.step(tick, nil.state.phase === 'play');
       actors.tick();
+      objectives.tick();
       for (let i = pushes.length - 1; i >= 0; i--) {
         const p = pushes[i]!;
         if (nil.state.phase === 'play') {
@@ -352,10 +363,10 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
       nil.state.god = on;
     },
     clearSeals() {
-      for (const uid of sealUids) if (uid >= 0) hits.remove(uid);
-      sealsStanding.fill(false);
-      state.objective.sealsLeft = 0;
-      openExit();
+      objectives.clearAll();
+      // Debug `clearLevel`: a standing boss falls too (its defeat beat plays) and the exit opens now.
+      if (actors.boss()) actors.killAll();
+      openExit(true);
     },
     teleport(x, y) {
       teleport(player, x + FRAME, y + FRAME);
@@ -368,7 +379,7 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
         `${tick}|${player.x}|${player.y}|${player.vx.toFixed(6)}|${player.vy.toFixed(6)}|${state.objective.sealsLeft}|${result}|` +
           `${run.hearts}|${n.phase}|${n.clip}|${n.frame}|${n.safeX},${n.safeY}|${hitstop}|` +
           `${nil.weapon.state.swings},${nil.weapon.state.hitsLanded},${nil.weapon.state.chain}|${dummies.map((d) => d.total).join(',')}|` +
-          `${run.gold}|${actors.hashString()}|${boons.hashString()}|` +
+          `${run.gold}|${actors.hashString()}|${objectives.hashString()}|${boons.hashString()}|` +
           `${player.grav},${player.vine},${player.rope},${player.windVx.toFixed(4)}|${mech.state.ropes.map((r) => r.theta.toFixed(4)).join(',')}`,
       );
     },
@@ -395,5 +406,6 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
       mech.flipGravity(inverted);
       actors.inverted = inverted;
     },
+    objectives,
   };
 }
