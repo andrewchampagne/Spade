@@ -25,7 +25,7 @@ Make SPADE look and sound finished: the **final HUD**, menus and settings, the r
 - [ ] `hud` final (hearts, gold, badge, tier, n/54, objective chip, seal arrow, boss bars, Q/E/R slots with sweeps and states, potions, weapon, boons)
 - [ ] `title-card` (brush sweep, stinger), banner, toasts, floaters
 - [ ] `pause`, `settings` (volumes, shake, reduced motion, fullscreen), `status` (Tab)
-- [ ] `summary` ("THE HOUSE WINS" / "THE DEALER FALLS", stats, the cleared-card strip, the cause, an epitaph) and `credits`
+- [ ] `summary` ("THE HOUSE WINS" / "THE DEALER FALLS", stats, the cleared-card strip, the cause, an epitaph) and `credits` (with the credit lines of `docs/ART_SOURCES.md` §4)
 - [ ] The table prompt polish (pixel-font brush sweep, card buttons, key caps)
 - [ ] **RULES**: the tutorial level (portrait, 23×33 interior: tablets, dummy, 2 seals, no death) and its face (`rules-face` overlay + face painter)
 

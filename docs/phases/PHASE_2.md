@@ -20,7 +20,7 @@
 - **The schemas and ARCHITECTURE may change** until the `slice` tag (T17). Log each change in `PROGRESS.md` decisions. After the tag they freeze.
 - Numbers go in `src/sim/tuning.ts` (or the content file), each citing its BIBLE §. Once in code, the code owns them.
 - Look at every snap, sheet and preview you make (hard rule 4).
-- **Art comes from the user's sample packs** (`assets/source/`, inventory and suggested uses in `docs/ART_SOURCES.md`): take influence and use. Remap and edit what fits (the Pixel Fantasy Caves tiles and layers for ♣, Gothicvania effects and hits), and redraw at our sizes what doesn't (Nil, the Monk), with the packs as reference (ARCH §8). Pixel Fantasy Caves has no license file: ask the user before shipping art made from it.
+- **Art comes from the user's sample packs** (`assets/source/`, inventory and suggested uses in `docs/ART_SOURCES.md`): take influence and use. Remap and edit what fits (the Pixel Fantasy Caves tiles and layers for ♣, Gothicvania effects and hits), and redraw at our sizes what doesn't (Nil, the Monk), with the packs as reference (ARCH §8). Pixel Fantasy Caves is cleared (the user, 2026-12-04); the Forest and Glacial Mountains packs (backdrops) need credit lines (ART_SOURCES §4).
 
 ## 3. Tasks
 

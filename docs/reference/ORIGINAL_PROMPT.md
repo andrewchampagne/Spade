@@ -75,6 +75,14 @@ In v1 the user also named the four core files: a design bible, an architecture d
 - The packs: Ansimuz's *Legacy Collection*, *Gothicvania Cemetery* and *Explosion Pack 1* (CC0), the *Free Pixel Effects Pack* (public domain) and *Pixel Fantasy Caves 1.0* (no license file in its zip). Unpacked untouched in `assets/source/`; inventory and suggested uses in `docs/ART_SOURCES.md`.
 - "take influence and use": packs are both imported (remapped to SPADE's palettes and edited) and used as reference for art redrawn at SPADE's sizes. §3's "make sure this game is its own" still applies.
 
+## 8. Two more packs and the Caves license (verbatim, 2026-12-04, at the end of Phase 2 session 3)
+
+> "You can use this asset personally and commercially." also can you do a final wrap up where you add the two new asset packs i added? hopefully helpful with backgrounds
+
+**Notes:**
+- The quote is the user's answer for *Pixel Fantasy Caves*: personal and commercial use allowed.
+- The two new packs: Eder Muniz's *Free Pixel Art Forest* and Vicente Nitti's *Glacial Mountains* parallax. Both require credit; the Forest also forbids redistributing its files (`docs/ART_SOURCES.md` §1, §4).
+
 ## Notes
 
 - The boons CSV is `data/boons.csv`, byte-identical to v1's.
