@@ -10,7 +10,7 @@ The living status of the build. **Start every session at the Handoff block.**
 |---|---|
 | **Current phase / part** | **Phase 1, part 1**, on branch **`p1/plan`** (`main` holds only the Phase 0 baseline commit). |
 | **Last completed task** | **P1-T04:** `ARCHITECTURE.md` (31 KB): loop (Phaser asleep, stepped by our loop), flow FSM, sim↔LevelScene boundary, registry + fallbacks, Phase 3 seams and frozen contract files, level format/builder/validator, transition, layers, art and audio pipelines, debug, tests, branches/ports, porting map, gotchas. (Before: P1-T03 bible, 59.8 KiB; caps are KiB by `wc -c`; palettes in `src/content/palettes.ts`.) |
-| **Next task** | **P1-T05 · 6 skills** (`.claude/skills/<name>/SKILL.md`, ≤ 6 KB each). `.claude/launch.json` already exists (written in P1-T02). |
+| **Next task** | **P1-T06 · `docs/phases/PHASE_2.md`** (≤ 15 KB): refine master plan P2-T01…T17 with files and done-checks; "playable 4♣ with Nil and the Monk by the end of part 1". (P1-T05 done: 6 skills, 3.4–6.0 KB, each ends in a checklist and links bible/arch §s; `.claude/launch.json` from P1-T02.) |
 | **In-flight state** | None. |
 | **How to verify** | `npm run typecheck`, `npm run lint`, `npm test` (4 tests), `npm run dev` → blank 640×360 felt stage on ink at http://127.0.0.1:5190. |
 | **Gotchas** | (1) v1 (`D:\ProductionLevelProducts\Spade`) and the demo (`C:\dev\Spade`) are **read-only**. (2) The demo's dev server may hold port 5173: don't stop it. (3) v1's bible is 152 KB: Grep it and read sections, never the whole file. (4) In Bash, never put Markdown backticks inside double quotes: write long scripts to a file first. (5) **Work on `p1/plan`, not `main`** (the user asked for branches); merge `--no-ff` into `main` at the Phase 1 gate. |
@@ -33,7 +33,7 @@ The living status of the build. **Start every session at the Handoff block.**
 - [x] **P1-T02:** scaffold (exact pins, scripts, configs, purity lint, folder tree) and `src/schema/*.ts`
 - [x] **P1-T03:** `DESIGN_BIBLE.md` (60 KB or less, Appendix A traceability)
 - [x] **P1-T04:** `ARCHITECTURE.md` (35 KB or less, porting map, gotchas)
-- [ ] **P1-T05:** 6 project skills and `.claude/launch.json`
+- [x] **P1-T05:** 6 project skills and `.claude/launch.json`
 - [ ] **P1-T06:** `docs/phases/PHASE_2.md`
 - [ ] **P1-T07:** the eight `docs/phases/PHASE_3_<STREAM>.md`
 - [ ] **P1-T08:** `docs/phases/PHASE_4.md`
