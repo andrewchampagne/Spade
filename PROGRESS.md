@@ -9,8 +9,8 @@ The living status of the build. **Start every session at the Handoff block.**
 | Field | Value |
 |---|---|
 | **Current phase / part** | **Phase 1, part 1**, on branch **`p1/plan`** (`main` holds only the Phase 0 baseline commit). |
-| **Last completed task** | **P1-T07:** the eight `docs/phases/PHASE_3_<STREAM>.md` (5.6–7.0 KB; same outline; §8 shared rules identical, md5-checked). Before it the seams were closed: `ActorContext.setTile/flipGravity/run`, role `hazard`, `EnemyDef.pogo`, a richer `TableSequenceApi`; core-pack ids overridable by streams; cue ownership by domain; framework interactables (pedestal, fortune, fountain, chest, tablet) and all movement mechanics moved into Phase 2 (T02, T08). Done: T01–T07. |
-| **Next task** | **P1-T08 · `docs/phases/PHASE_4.md`** (≤ 15 KB): P4 tasks with done-checks, merge recipe per stream, full-run e2e design, balance method, Tauri steps. |
+| **Last completed task** | **P1-T08:** `docs/phases/PHASE_4.md` (8.9 KB): branch `p4/integrate`; audit; merge recipe + gate per stream; requests and a zero-fallback audit; balance (`sim:economy`, DPS parity test, spot-check sheet `docs/balance.md`); feel pass; full-run e2e design; perf; settings; Tauri offline build; close-out; the user's final playtest, then merge to `main` + tag `v2.0`. Done: T01–T08. |
+| **Next task** | **P1-T09 · final `CLAUDE.md`, `PROGRESS.md`, `docs/KICKOFFS.md`; `tools/palette-sheet.ts` → `docs/art/palettes.png`** (open the PNG and look at it). |
 | **In-flight state** | None. |
 | **How to verify** | `npm run typecheck`, `npm run lint`, `npm test` (4 tests), `npm run dev` → blank 640×360 felt stage on ink at http://127.0.0.1:5190. |
 | **Gotchas** | (1) v1 (`D:\ProductionLevelProducts\Spade`) and the demo (`C:\dev\Spade`) are **read-only**. (2) The demo's dev server may hold port 5173: don't stop it. (3) v1's bible is 152 KB: Grep it and read sections, never the whole file. (4) In Bash, never put Markdown backticks inside double quotes: write long scripts to a file first. (5) **Work on `p1/plan`, not `main`** (the user asked for branches); merge `--no-ff` into `main` at the Phase 1 gate. |
@@ -36,7 +36,7 @@ The living status of the build. **Start every session at the Handoff block.**
 - [x] **P1-T05:** 6 project skills and `.claude/launch.json`
 - [x] **P1-T06:** `docs/phases/PHASE_2.md`
 - [x] **P1-T07:** the eight `docs/phases/PHASE_3_<STREAM>.md`
-- [ ] **P1-T08:** `docs/phases/PHASE_4.md`
+- [x] **P1-T08:** `docs/phases/PHASE_4.md`
 - [ ] **P1-T09:** final `CLAUDE.md`, this file, `docs/KICKOFFS.md`, the palette sheet
 - [ ] **P1-T10:** cold reads, fixes, the user's sign-off; Handoff → P2-T01
 
