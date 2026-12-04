@@ -18,6 +18,7 @@ import { Fx, playVfx } from './vfx.ts';
 import { backwallFrame, makeFrame, makeLightDisc, makeMechSheet, makeNilBox, makeSeal, makeTileset, MECH, type TilePalette } from './placeholderArt.ts';
 import { BiomeView } from './biomeView.ts';
 import { mechSheet } from './levelLook.ts';
+import { ObjectiveView } from './objectiveView.ts';
 
 const TS = 16;
 const VIEW_W = 640;
@@ -74,8 +75,9 @@ export class LevelScene extends Phaser.Scene {
   private dummies!: DummyView;
   private actors!: ActorView;
   private tileVersion = 0;
-  private seals: Phaser.GameObjects.Image[] = [];
-  private exitGlow!: Phaser.GameObjects.Rectangle;
+  private objectives!: ObjectiveView;
+  /** A `playerLight` event's radius (px) and the frame it ends (the Candlewarden's flare). */
+  private nilLight: { r: number; until: number } | null = null;
   private mech!: Phaser.Tilemaps.TilemapLayer;
   private dynamicTiles: [number, number][] = [];
   private light?: Phaser.GameObjects.RenderTexture;
@@ -136,10 +138,9 @@ export class LevelScene extends Phaser.Scene {
     this.add.image(0, 0, frameKey).setOrigin(0).setDepth(42);
     this.biome = def ? new BiomeView(this, level, def) : undefined;
 
-    // Seals and the exit.
-    this.seals = level.seals.map((s) => this.add.image(s.x * TS + TS / 2, (s.y + 1) * TS, 'ph-seal', 'whole').setOrigin(0.5, 1).setDepth(50));
-    const e = level.exit;
-    this.exitGlow = this.add.rectangle(e.x * TS, e.y * TS, e.w * TS, e.h * TS, 0xf0d38a, 0.12).setOrigin(0).setDepth(45);
+    // Seals, nests, urns, the exit and the rank-7 front (P2-T08); it refreshes terrain when walls break.
+    this.objectives = new ObjectiveView(this, sim, terrain, back, backwallFrame);
+    this.nilLight = null;
 
     // Nil and the VFX layer.
     this.nil = new NilView(this, 'ph-nil');
@@ -239,6 +240,7 @@ export class LevelScene extends Phaser.Scene {
         playVfx(this.fx, ev.id, ev.x, ev.y, ev.dir ?? 1);
         if (ev.id === 'nil.respawn') snapCamera = true;
       } else if (ev.kind === 'glint' || ev.kind === 'light' || ev.kind === 'lightsOut') this.actors.event(ev, sim.state.actors);
+      else if (ev.kind === 'playerLight') this.nilLight = { r: Math.max(1, Math.round(ev.radius * TS)), until: this.frames + Math.round((ev.ticks / 120) * 60) };
     }
 
     // Nil: interpolate, then snap.
@@ -263,8 +265,7 @@ export class LevelScene extends Phaser.Scene {
         else this.mech.putTileAt(want, x, y);
       }
     }
-    sim.state.sealsStanding.forEach((up, i) => this.seals[i]?.setFrame(up ? 'whole' : 'broken'));
-    this.exitGlow.setFillStyle(0xf0d38a, sim.state.objective.exitOpen ? 0.35 + 0.1 * Math.sin(this.frames / 10) : 0.08);
+    this.objectives.update(this.frames, sim.state.hitstop > 0 ? 1 : this.alpha);
 
     // Camera.
     const cam = this.cameras.main;
@@ -284,14 +285,18 @@ export class LevelScene extends Phaser.Scene {
     if (this.light) {
       // World → screen (zoom is 1 in play; the camera ease scales about the view's centre), the darkness fading in.
       const z = cam.zoom;
-      const lx = Math.round((pos.x - cam.scrollX - VIEW_W / 2) * z + VIEW_W / 2 - NIL_LIGHT);
-      const ly = Math.round((pos.feet - MASK_Y - cam.scrollY - VIEW_H / 2) * z + VIEW_H / 2 - NIL_LIGHT);
+      // Nil's self-light: 4 tiles, or a `playerLight` event's radius while it lasts.
+      if (this.nilLight && this.frames >= this.nilLight.until) this.nilLight = null;
+      const nr = this.nilLight?.r ?? NIL_LIGHT;
+      const lx = Math.round((pos.x - cam.scrollX - VIEW_W / 2) * z + VIEW_W / 2 - nr);
+      const ly = Math.round((pos.feet - MASK_Y - cam.scrollY - VIEW_H / 2) * z + VIEW_H / 2 - nr);
       this.light.setScale(1 / z).setAlpha(this.intro === null ? 1 : easeOut3(Math.min(1, this.intro)));
       this.light.clear();
       this.light.fill(this.fill);
       for (const l of this.biome?.pools(this.frames) ?? []) this.light.draw(l.key, Math.round(l.x - cam.scrollX - l.r), Math.round(l.y - cam.scrollY - l.r), 1, l.tint);
-      this.light.draw(this.lightKey, lx, ly);
+      this.light.draw(this.nilLight ? makeLightDisc(this, nr) : this.lightKey, lx, ly);
       this.actors.drawLights(this.light, cam, (r) => makeLightDisc(this, r));
+      this.objectives.drawLights(this.light, cam, (r) => makeLightDisc(this, r));
     }
 
     // Hitboxes.

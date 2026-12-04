@@ -12,7 +12,7 @@ import type { PlayerState } from '../platformer/controller.ts';
 import type { ActorRecord, ActorSystem } from './actors.ts';
 import { Arenas } from './arena.ts';
 import { Breakables } from './breakables.ts';
-import type { BuiltLevel } from './build.ts';
+import { FRAME, type BuiltLevel } from './build.ts';
 import type { HitRegistry } from './hits.ts';
 import { crawlerFor, Nests } from './nest.ts';
 import { dropCell, fleeTick, type BearerRun } from './objectivesBearer.ts';
@@ -155,6 +155,32 @@ export class Objectives {
       this.objective.arena = { id: locked.def.id, wave: locked.wave + 1, waves: locked.def.waves.length };
     this.nests.tick();
     this.threat?.tick();
+  }
+
+  /** Debug and scripted play: seal `i` breaks as a hit would (a carrier lets go of it first). */
+  breakSeal(i: number): void {
+    if (!this.host.standing[i]) return;
+    const b = this.bearers.find((x) => x.seal === i);
+    if (b) b.carrying = false;
+    const uid = this.sealUids[i] ?? -1;
+    if (uid >= 0) this.host.hits.remove(uid);
+    const n = this.nests.list.find((x) => x.seal === i);
+    if (n) this.host.hits.remove(n.uid);
+    breakSeal(this.sealHost, i);
+  }
+
+  /** A plain snapshot for the console and e2e (`__SPADE__.objectives()`), interior tiles. */
+  snapshot(): unknown {
+    const ix = (v: number): number => v - FRAME;
+    return {
+      seals: this.host.level.seals.map((s, i) => ({
+        kind: s.kind, x: ix(this.objective.sealPos[i]!.x), y: ix(this.objective.sealPos[i]!.y), standing: this.host.standing[i],
+      })),
+      arena: this.objective.arena,
+      threat: this.threat ? { ...this.threat.state, front: ix(this.threat.state.front) } : null,
+      urns: this.breakables.urns.map((u) => ({ x: ix(u.x), y: ix(u.y), broken: u.broken })),
+      walls: this.breakables.walls.map((w) => ({ x: ix(w.cells[0]![0]), y: ix(w.cells[0]![1]), hits: w.hits, broken: w.broken })),
+    };
   }
 
   /** Debug `clearLevel`: every seal goes (no gold), arenas open, bearers and nests stop, the threat recedes. */

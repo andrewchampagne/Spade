@@ -29,6 +29,10 @@ export interface SpadeDebugApi {
   dummy?(dx?: number): void;
   /** Spawns an enemy or boss by id `dx` tiles (default 4) in front of Nil, at his feet; returns its uid (P2-T07). */
   spawn?(id: string, dx?: number): number | null;
+  /** Breaks seal `i` (index into the level's seals; nests and carried seals too) as a hit would (P2-T08). */
+  breakSeal?(i: number): void;
+  /** The objective kit's state: seals (kind, live cell, standing), the locked arena, the threat (P2-T08). */
+  objectives?(): unknown;
   /** Advance exactly n sim ticks (works while paused). */
   step(n: number): void;
   /** Scripted input (held actions) replacing the devices; null hands control back. Playwright drives play with it. */

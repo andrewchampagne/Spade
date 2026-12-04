@@ -191,6 +191,8 @@ async function boot(): Promise<void> {
     return s && p ? (s.spawn(id, (p.x + p.w / 2) / 32 - 2 + dx * p.facing, (p.y + p.h) / 32 - 2)?.uid ?? null) : null;
   };
   api.killAll = () => runFlow.sim?.killAll();
+  api.breakSeal = (i) => runFlow.sim?.objectives.breakSeal(i);
+  api.objectives = () => runFlow.sim?.objectives.snapshot() ?? null;
   api.god = (on) => {
     godMode = on;
     runFlow.sim?.setGod(on);
