@@ -64,6 +64,11 @@ export interface HitInfo {
   readonly stagger: boolean;
   /** Breaks bucklers and shields (Maul). */
   readonly breaksShield: boolean;
+  /**
+   * Knockback dealt (tiles/s) before the target's size and `EnemyDef.knockback` scale it; `knockbackFor()` in
+   * `src/sim/level/hits.ts` applies DESIGN_BIBLE §7.1's size rule. Omitted = none.
+   */
+  readonly knockback?: number;
 }
 
 /** A projectile request (enemy or weapon). */

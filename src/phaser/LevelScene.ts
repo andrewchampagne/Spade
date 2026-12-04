@@ -10,7 +10,9 @@ import { SUB } from '../sim/platformer/collide.ts';
 import { T } from '../sim/platformer/tilemap.ts';
 import type { LevelSim } from '../sim/level/sim.ts';
 import { CameraRig } from './camera.ts';
+import { DummyView } from './dummyView.ts';
 import { NilView } from './nilView.ts';
+import { SlashView } from './slashView.ts';
 import { Fx, playVfx } from './vfx.ts';
 import { makeFrame, makeLightDisc, makeMechSheet, makeNilBox, makeSeal, makeTileset, MECH, type TilePalette } from './placeholderArt.ts';
 
@@ -53,6 +55,8 @@ export class LevelScene extends Phaser.Scene {
   private rig!: CameraRig;
   private nil!: NilView;
   private fx!: Fx;
+  private slash!: SlashView;
+  private dummies!: DummyView;
   private seals: Phaser.GameObjects.Image[] = [];
   private exitGlow!: Phaser.GameObjects.Rectangle;
   private mech!: Phaser.Tilemaps.TilemapLayer;
@@ -113,6 +117,8 @@ export class LevelScene extends Phaser.Scene {
     // Nil and the VFX layer.
     this.nil = new NilView(this, 'ph-nil');
     this.fx = new Fx(this);
+    this.slash = new SlashView(this);
+    this.dummies = new DummyView(this);
 
     // Light layer (90): screen-space, MULTIPLY.
     this.light = undefined;
@@ -196,6 +202,8 @@ export class LevelScene extends Phaser.Scene {
     // Nil: interpolate, then snap.
     const pos = this.nilPos();
     this.nil.update(sim.state.nil, p, Math.round(pos.x), Math.round(pos.feet), dt);
+    this.slash.update(sim.state.weapon, p, Math.round(pos.x), Math.round(pos.feet), sim.state.hitstop);
+    this.dummies.update(sim.state.dummies);
     this.fx.update(dt);
 
     // Tiles and seals that change.
@@ -234,6 +242,16 @@ export class LevelScene extends Phaser.Scene {
       this.boxes.clear();
       this.boxes.lineStyle(1, 0x7fd89a, 1);
       this.boxes.strokeRect(Math.round((p.x / SUB) * TS) + 0.5, Math.round((p.y / SUB) * TS) + 0.5, Math.round((p.w / SUB) * TS) - 1, Math.round((p.h / SUB) * TS) - 1);
+      // Hurtboxes of everything hittable (amber) and Nil's live weapon box (red).
+      const rect = (b: { x0: number; y0: number; x1: number; y1: number }): void =>
+        void this.boxes!.strokeRect(Math.round(b.x0 * TS) + 0.5, Math.round(b.y0 * TS) + 0.5, Math.round((b.x1 - b.x0) * TS) - 1, Math.round((b.y1 - b.y0) * TS) - 1);
+      this.boxes.lineStyle(1, 0xf0b040, 1);
+      for (const h of sim.hits.all()) rect(h.box());
+      const ab = sim.attackBox();
+      if (ab) {
+        this.boxes.lineStyle(1, 0xff4040, 1);
+        rect(ab);
+      }
     }
   }
 }

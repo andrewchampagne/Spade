@@ -65,6 +65,11 @@ export interface WeaponDef {
   readonly up: SwingDef;
   /** Down attack in the air; it pogoes on any hit (enemy, hazard, pogo-able prop). */
   readonly down: SwingDef;
+  /**
+   * Pogo speed (tiles/s up) off enemies; default the base 18 (DESIGN_BIBLE §3.1). Off pogo surfaces (spikes, seals,
+   * bells, bulbs) every weapon bounces at least the base (§3.4), whatever this says.
+   */
+  readonly pogo?: number;
   /** Hold-to-charge attack (the Maul's slam): ticks to charge and the released swing. */
   readonly charge?: { readonly ticks: number; readonly swing: SwingDef };
   /** Behaviour hooks. */
