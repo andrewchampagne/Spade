@@ -6,13 +6,13 @@
 import type { CardId, RunState } from '../schema/index.ts';
 import { cardLabel, parseCard, SUIT_BIOME } from '../sim/cards.ts';
 import { SUB } from '../sim/platformer/collide.ts';
+import { idleSlot, type AbilityKey } from '../sim/level/abilities.ts';
 import type { LevelSim } from '../sim/level/sim.ts';
 import { tier } from '../sim/run.ts';
 import { floater, showBanner, store, type AbilitySlot, type HudState } from '../ui/store.ts';
 
-const UNCLAIMED: AbilitySlot = { state: 'unclaimed', cooldown: 0, secs: 0 };
-const READY: AbilitySlot = { state: 'ready', cooldown: 0, secs: 0 };
-const SPENT: AbilitySlot = { state: 'spent', cooldown: 1, secs: 0 };
+/** A Q/E/R slot (§17.2): the level's boon runtime when a level is up (cooldown, seal), else owned = ready. */
+const slotFor = (run: RunState, sim: LevelSim | null, key: AbilityKey): AbilitySlot => (sim ? sim.boons.slot(key) : idleSlot(run, key));
 
 /** The objective chip text for a level with `total` seals (DESIGN_BIBLE §6.2, §17.2). */
 export function objectiveChip(total: number, left: number, open: boolean): HudState['objective'] {
@@ -43,7 +43,6 @@ export function sealArrow(sim: LevelSim): number | null {
 
 /** The HUD for a run (and the level being played, if any). Pure: tests call it. */
 export function hudFromRun(run: RunState, sim: LevelSim | null): HudState {
-  const has = (b: string): boolean => (run.boons as readonly string[]).includes(b);
   const card: CardId | null = sim ? sim.level.card.id : run.deck.current;
   const c = card ? parseCard(card) : null;
   return {
@@ -58,12 +57,7 @@ export function hudFromRun(run: RunState, sim: LevelSim | null): HudState {
     deathDefiance: run.deathDefiance,
     weapon: run.weapon,
     boons: run.boons,
-    // Cooldown timers arrive with the abilities (P2-T10); until then an owned ability is ready.
-    cooldowns: {
-      q: has('valkyrie') ? READY : UNCLAIMED,
-      e: has('zeus') ? READY : UNCLAIMED,
-      r: has('ra') ? (run.raUsed ? SPENT : READY) : UNCLAIMED,
-    },
+    cooldowns: { q: slotFor(run, sim, 'q'), e: slotFor(run, sim, 'e'), r: slotFor(run, sim, 'r') },
     objective: sim ? objectiveChip(sim.level.seals.length, sim.state.objective.sealsLeft, sim.state.objective.exitOpen) : null,
     sealArrow: sim ? sealArrow(sim) : null,
   };

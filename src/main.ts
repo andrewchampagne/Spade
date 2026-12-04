@@ -191,6 +191,15 @@ async function boot(): Promise<void> {
     return s && p ? (s.spawn(id, (p.x + p.w / 2) / 32 - 2 + dx * p.facing, (p.y + p.h) / 32 - 2)?.uid ?? null) : null;
   };
   api.killAll = () => runFlow.sim?.killAll();
+  // P2-T10: grants a boon now (on-buy effects run; the level's movement mods refresh).
+  api.giveBoon = (id) => {
+    const b = id.trim().toLowerCase();
+    if (!ctx.run || !isBoonId(b)) return console.warn(`[__SPADE__] giveBoon: ${id} is not a boon (or no run)`);
+    grantBoon(ctx.run, ctx.streams, b);
+    runFlow.sim?.boons.refresh();
+  };
+  // P2-T10: the Void Bishop's hook, for testing (seals Valkyrie or Zeus, else the dash; returns what it sealed).
+  api.excommunicate = (secs = 8) => runFlow.sim?.boons.excommunicate(Math.round(secs * 120)) ?? null;
   api.god = (on) => {
     godMode = on;
     runFlow.sim?.setGod(on);
@@ -235,6 +244,13 @@ async function boot(): Promise<void> {
         player: { x: (p.x + p.w / 2) / 32 - 2, feet: (p.y + p.h) / 32 - 2, vx: p.vx, vy: p.vy, grounded: p.grounded, facing: p.facing },
         nil: { phase: sim.state.nil.phase, clip: sim.state.nil.clip, frame: sim.state.nil.frame, invulnerable: sim.state.nil.invulnerable, hitstop: sim.state.hitstop },
         camera: { x: view.scene.cameras.main.scrollX, y: view.scene.cameras.main.scrollY, zoom: view.scene.cameras.main.zoom },
+        // P2-T10: the Q/E/R slots, casts and effects in flight; what the dummies and actors took.
+        boons: {
+          q: sim.boons.slot('q'), e: sim.boons.slot('e'), r: sim.boons.slot('r'), casts: { ...sim.boons.state.casts },
+          swords: sim.boons.state.swords.length, bolts: sim.boons.state.bolts.length, ra: sim.boons.state.ra !== null, achilles: sim.boons.state.achilles,
+        },
+        dummies: sim.state.dummies.map((d) => d.total),
+        actors: sim.state.actors.map((a) => ({ uid: a.uid, id: a.defId, hp: a.hp, dying: a.dying })),
       } : null,
     };
   };
