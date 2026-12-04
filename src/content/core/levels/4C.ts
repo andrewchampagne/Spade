@@ -11,9 +11,9 @@
  * 4. Glowbloom B at the ledge's lip; its bridge spans 7 tiles of black water (unjumpable; a dunk costs a heart and
  *    respawns on the ledge). Across, a lantern, and the chute down into the arena.
  * 5. The arena (the big chamber, back-wall windows): the chute drops onto a root ledge above seal 3. Breaking it
- *    slams the gates; wave 1 is three Glowmites, wave 2 a Monk on the hanging root ledge plus a Glowmite.
+ *    slams the gates; wave 1 is three Glowmites, wave 2 a Monk on the root shelf plus a Glowmite.
  * 6. The gates open: seal 4 by the exit gate is the last; "The way is open"; step into the exit nook.
- * Secret: a cracked '%' wall at the right end of the high root ledge (arena, upper right) hides an urn.
+ * Secret: a cracked '%' wall (3 hits) at the right end of the root shelf (arena, upper right) hides an urn.
  *
  * Threat (§6.1, budget 10 ± 15%): Monk 2 + two Glowmites 2 on the route, waves 3 + 3 = 10.
  */
@@ -21,8 +21,8 @@ import type { ArenaDef, LevelDef } from '../../../schema/index.ts';
 
 /**
  * The ambush arena, interior tiles: cols 0–14, rows 17–25. Trigger: seal 3 at (4, 25).
- * Gates ('!', T08b): the chute's mouth at row 16, cols 0–2 (the rect's top edge − 1) and the exit gate at col 15,
- * rows 24–25 (the rect's right edge). They are '.' in the grid until the arena lock lands, so the level plays now.
+ * Gates ('!'): the chute's mouth at row 16, cols 0–2 (just above the rect's top edge) and the exit gate at col 15,
+ * rows 24–25 (just outside its right edge). They stand open until seal 3 breaks.
  */
 const AMBUSH: ArenaDef = {
   id: 'ambush',
@@ -36,9 +36,9 @@ const AMBUSH: ArenaDef = {
       { enemy: 'glowmite', role: 'crawler', x: 12, y: 25 },
       { enemy: 'glowmite', role: 'crawler', x: 1, y: 22, delay: 30 },
     ],
-    // Wave 2: the Monk on the hanging root ledge, a Glowmite on the floor a beat later.
+    // Wave 2: the Monk on the root shelf, a Glowmite on the floor a beat later.
     [
-      { enemy: 'lantern-monk', x: 7, y: 20 },
+      { enemy: 'lantern-monk', x: 9, y: 20 },
       { enemy: 'glowmite', role: 'crawler', x: 11, y: 25, delay: 60 },
     ],
   ],
@@ -64,16 +64,16 @@ const LEVEL: LevelDef = {
     '...###~~~~~~~######', // 13 black water
     '...###~~~~~~~######', // 14
     '...################', // 15 the chute
-    '...################', // 16 arena gate (T08b: '!!!' at cols 0–2)
-    '...l.|...|::::l#...', // 17 arena: lanterns, roots holding the high ledge, a window | secret pocket
-    '.....|...|::::.%...', // 18 the lantern lights the cracked wall
-    '.....|...|::::.%.u.', // 19 urn in the pocket
-    '.....|...|..===####', // 20 right root ledge (to the secret)
-    '.....=====.....####', // 21 the hanging root ledge (wave 2 Monk)
+    '!!!################', // 16 arena gate over the chute's mouth
+    '...l......::::l####', // 17 arena: lanterns, a back-wall window
+    '..........::::.#...', // 18 secret pocket
+    '..........::::.%...', // 19 the lantern lights the cracked wall
+    '...............%.u.', // 20 urn in the pocket
+    '......=========####', // 21 the root shelf from the right wall (wave 2 Monk) → the cracked wall
     '...............####', // 22
     '====...........####', // 23 left root ledge (the chute lands here)
-    '...................', // 24 exit gate (T08b: '!' at col 15) | exit nook
-    '....P.........P....', // 25 seal 3 (locks the arena) | seal 4 by the gate
+    '...............!...', // 24 exit gate | exit nook
+    '....P.........P!...', // 25 seal 3 (locks the arena) | seal 4 by the gate
     '################...', // 26
     '################...', // 27
   ],
@@ -87,7 +87,7 @@ const LEVEL: LevelDef = {
   arenas: [AMBUSH],
   notes:
     'Route: nook → seal 1 → bloom A bridge (or the dip) → seal 2 + Monk → root shaft → bloom B bridge over black ' +
-    'water → chute → seal 3 locks the arena (2 waves) → seal 4 → exit. Secret: % wall off the high right root ledge ' +
+    'water → chute → seal 3 locks the arena (2 waves) → seal 4 → exit. Secret: % wall at the right end of the root shelf ' +
     '(urn). Target 40–60 s.',
 };
 
