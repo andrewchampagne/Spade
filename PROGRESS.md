@@ -8,20 +8,20 @@ The living status of the build. **Start every session at the Handoff block.**
 
 | Field | Value |
 |---|---|
-| **Current phase / part** | **Phase 1, not started.** The planning conversation (Phase 0, 2026-12-03) wrote the handoff package and nothing else. |
-| **Last completed task** | Phase 0: the handoff package. `CLAUDE.md` (bootstrap), this file, `docs/MASTER_PLAN.md` (approved by the user), `docs/phases/PHASE_1.md`, `docs/KICKOFFS.md`, `docs/reference/` (ORIGINAL_PROMPT, SHUFFLE_SCENE, DEMO_FACTS, V1_LESSONS, v1/ORIGINAL_PROMPT_V1), `data/boons.csv` (byte-identical to v1's), `assets/source/bedrock/README.md`. |
-| **Next task** | **P1-T01 · Repo, references, bedrock inventory, two questions** (`docs/phases/PHASE_1.md` §3). |
-| **In-flight state** | None. **Not a git repo yet:** P1-T01 runs `git init -b main`. `assets/source/bedrock/` may still hold only its README; the user said they will add the bedrock io graphics. |
+| **Current phase / part** | **Phase 1, part 1**, on branch **`p1/plan`** (`main` holds only the Phase 0 baseline commit). |
+| **Last completed task** | **P1-T01:** `git init -b main`, `.gitattributes`, `.gitignore`, baseline commit on `main`, branch `p1/plan`; `docs/ART_SOURCES.md` (bedrock: not yet supplied); the user answered both questions (Fūjin; 4-card Void hand). |
+| **Next task** | **P1-T02 · Scaffold and schemas** (`docs/phases/PHASE_1.md` §3). |
+| **In-flight state** | None. |
 | **How to verify** | Nothing to run yet. After P1-T02: `npm run typecheck`, `npm run lint`, `npm test`, `npm run dev` (port 5190). |
-| **Gotchas** | (1) v1 (`D:\ProductionLevelProducts\Spade`) and the demo (`C:\dev\Spade`) are **read-only**. (2) The demo's dev server may hold port 5173: don't stop it. (3) v1's bible is 152 KB: Grep it and read sections, never the whole file. (4) In Bash, never put Markdown backticks inside double quotes: write long scripts to a file first. |
-| **Open questions for the user** | Asked in P1-T01: (a) rename "Boon of Yasuo" to "Boon of Fūjin"? (b) confirm the 4-card Void hand. Asked in P1-T10: sign-off on the spec summary and the palette sheet. |
+| **Gotchas** | (1) v1 (`D:\ProductionLevelProducts\Spade`) and the demo (`C:\dev\Spade`) are **read-only**. (2) The demo's dev server may hold port 5173: don't stop it. (3) v1's bible is 152 KB: Grep it and read sections, never the whole file. (4) In Bash, never put Markdown backticks inside double quotes: write long scripts to a file first. (5) **Work on `p1/plan`, not `main`** (the user asked for branches); merge `--no-ff` into `main` at the Phase 1 gate. |
+| **Open questions for the user** | Asked in P1-T10: sign-off on the spec summary and the palette sheet. |
 
 ## Phases
 
 | Phase | State | Brief | Progress |
 |---|---|---|---|
 | P0: planning handoff | Done (2026-12-03) | (the planning conversation) | — |
-| P1: planning and architecture | Not started | `docs/phases/PHASE_1.md` | This file |
+| P1: planning and architecture | In progress (branch `p1/plan`) | `docs/phases/PHASE_1.md` | This file |
 | P2: core vertical slice | Not started | `docs/phases/PHASE_2.md` (Phase 1 writes it) | This file |
 | P3: 8 parallel streams (CLUBS, SPADES, DIAMONDS, HEARTS, COURT, VOID, BAZAAR, UIAUDIO) | Not started; begins after P2's playtest gate and the `slice` tag | `docs/phases/PHASE_3_<STREAM>.md` (Phase 1 writes them) | `progress/P3-<STREAM>.md` (Phase 2 creates them) |
 | P4: integration and polish | Not started | `docs/phases/PHASE_4.md` (Phase 1 writes it) | This file |
@@ -29,7 +29,7 @@ The living status of the build. **Start every session at the Handoff block.**
 ## Task checklists
 
 ### Phase 1 (details and done-checks: `docs/phases/PHASE_1.md` §3)
-- [ ] **P1-T01:** repo, references, bedrock inventory (`docs/ART_SOURCES.md`), the two questions
+- [x] **P1-T01:** repo, references, bedrock inventory (`docs/ART_SOURCES.md`), the two questions
 - [ ] **P1-T02:** scaffold (exact pins, scripts, configs, purity lint, folder tree) and `src/schema/*.ts`
 - [ ] **P1-T03:** `DESIGN_BIBLE.md` (60 KB or less, Appendix A traceability)
 - [ ] **P1-T04:** `ARCHITECTURE.md` (35 KB or less, porting map, gotchas)
@@ -71,6 +71,11 @@ None yet.
 | 2026-12-03 | Four weapons in total: the Edge (♠, the starting weapon), Lantern Maul (♣), Glasswing Darts (♦), Ardent Rapier (♥). A holo card's Prism Reel always lands on one of the other three | MASTER_PLAN §9 |
 | 2026-12-03 | The four core files live at the **repo root**, as the user named them in v1: `CLAUDE.md`, `PROGRESS.md`, `DESIGN_BIBLE.md`, `ARCHITECTURE.md` | MASTER_PLAN, Phase 0 |
 | 2026-12-03 | Once a number is in code, the code is its source of truth; tuning changes are logged here, not re-edited into the bible | MASTER_PLAN, "Numbers" |
+| 2026-12-03 | **Boon of Yasuo → Boon of Fūjin** (the user's answer). Id `fujin`; same dash, price 160. `data/boons.csv` stays byte-identical; the rename lives in the boon data | ORIGINAL_PROMPT §4 |
+| 2026-12-03 | **4-card Void hand confirmed** by the user: Bishop, Cultist, Horror (hidden random order), then the God | ORIGINAL_PROMPT §4 |
+| 2026-12-03 | **Branches** (the user: "use branches where aplicable"): each phase works on its own branch (`p1/plan`, `p2/slice`, `p4/integrate`; streams `p3/<stream>`) and merges into `main` with `--no-ff` at its gate. Replaces "commit on `main` in Phases 1, 2 and 4" | ORIGINAL_PROMPT §6 |
+| 2026-12-03 | **Fun first** (the user: "fun to play … simple, visually pleasing visuals … mechanics simple and smooth"): becomes DESIGN_BIBLE §1 pillar 1, with concrete rules (forgiving inputs, one new idea per level, readable silhouettes, short telegraphed attacks, no busywork) | ORIGINAL_PROMPT §6 |
+| 2026-12-03 | bedrock io not yet supplied: Phase 2 starts with code-authored sprites; swaps to remapped imports when the files arrive | `docs/ART_SOURCES.md` |
 
 ## Phase 3 stream requests (Phase 4 copies them here when it merges each stream)
 
