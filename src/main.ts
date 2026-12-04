@@ -21,12 +21,15 @@ import { bootPhaser, type LevelView } from './phaser/game.ts';
 import { levelLook } from './phaser/levelLook.ts';
 import type { CardId, SimEvent, WeaponId } from './schema/index.ts';
 import { isBoonId } from './sim/boons.ts';
-import { parseCard } from './sim/cards.ts';
+import { isCardId, parseCard } from './sim/cards.ts';
 import { buildLevel } from './sim/level/build.ts';
 import { createLevelSim, type LevelSim } from './sim/level/sim.ts';
 import { newRun, runStreams } from './sim/run.ts';
 import { grantBoon } from './sim/shop.ts';
-import { createTablePlaceholder } from './table/placeholder.ts';
+import { createTable } from './table/index.ts';
+import { wireTableFlow } from './game/tableFlow.ts';
+import { MemorySaveStore } from './sim/save.ts';
+import { LocalSaveStore } from './core/saveLocal.ts';
 import { mountUi, scaleUi } from './ui/root.tsx';
 import { store } from './ui/store.ts';
 
@@ -62,12 +65,17 @@ async function boot(): Promise<void> {
   mountUi(uiRoot);
 
   await document.fonts.ready;
-  const table = createTablePlaceholder(stage, uiRoot);
+  const table = await createTable(stage, uiRoot);
   const view: LevelView = await bootPhaser(stage, uiRoot);
 
   const input = new Input();
   input.attach(stage);
   const flow = new Flow((m) => console.info(m));
+  // The table (P2-T11). A fresh profile (or ?fresh) gets the RULES card at the first draw (DESIGN_BIBLE §4.4).
+  const profile = await (flags.save === 'local' ? new LocalSaveStore() : new MemorySaveStore()).load();
+  const tableFlow = wireTableFlow({
+    flow, table, run, streams, stage, rules: flags.fresh || !profile?.seenRules, skipShuffle: flags.skipShuffle && !flags.card,
+  });
 
   let mode: Mode = 'table';
   let stepped = true; // false if Phaser could not be stepped (fallback: its own RAF, logged)
@@ -130,10 +138,11 @@ async function boot(): Promise<void> {
   let lastDebug = 0;
 
   const loop = new FixedLoop({
-    tick: () => {
+    tick: (dt) => {
       const snap = input.sample();
       menus.input(snap);
       flow.tick();
+      if (mode === 'table') tableFlow.tick(snap, dt);
       if (mode === 'level' && sim && !sim.result && !store.paused.value) {
         const cam = view.scene.cameras?.main;
         sim.step(toPlayerInput(snap, cam?.scrollX ?? 0, cam?.scrollY ?? 0));
@@ -146,7 +155,7 @@ async function boot(): Promise<void> {
       }
     },
     render: (alpha, realDt, nowMs) => {
-      if (mode === 'table') table.render();
+      if (mode === 'table') table.render(alpha, realDt);
       else if (stepped) {
         const a = input.snapshot.actions;
         view.render(store.paused.value ? 1 : alpha, a.up.held ? -1 : a.down.held ? 1 : 0, nowMs, realDt * 1000);
@@ -192,6 +201,10 @@ async function boot(): Promise<void> {
       flow: flow.current, mode, ticks: loop.ticks, tps: loop.tps, fps: loop.fps, seed, card: flags.card, phaserStepped: stepped,
       phaserFrames: view.scene.frames,
       run: { n: run.n, hearts: run.hearts, gold: run.gold, boons: [...run.boons], weapon: run.weapon, top: run.deck.draw.slice(0, 3) },
+      table: {
+        mode: table.scene.mode, stack: table.scene.stack.slice(0, 3), stackSize: table.scene.stack.length,
+        current: tableFlow.current, ...table.scene.perf(),
+      },
       level: sim && p ? {
         card: sim.level.card.id, tick: sim.state.tick, result: sim.result, sealsLeft: sim.state.objective.sealsLeft, exitOpen: sim.state.objective.exitOpen,
         player: { x: (p.x + p.w / 2) / 32 - 2, feet: (p.y + p.h) / 32 - 2, vx: p.vx, vy: p.vy, grounded: p.grounded, facing: p.facing },
@@ -209,9 +222,16 @@ async function boot(): Promise<void> {
     flow.go('LEVEL_PLAY');
   } else {
     setMode('table');
-    flow.go('TABLE_IDLE');
-    store.prompt.value = { caption: 'Shuffle the deck.', buttons: [] };
+    if (flow.current === 'BOOT') flow.go('TABLE_IDLE');
   }
+  api.table = {
+    riffle: () => tableFlow.act('riffle'),
+    wash: () => tableFlow.act('wash'),
+    gather: () => tableFlow.act('gather'),
+    draw: () => tableFlow.act('draw'),
+    drawTop: () => tableFlow.drawTop(),
+    putOnTop: (id) => isCardId(id) && tableFlow.putOnTop(id),
+  };
 
   loop.start();
   resolveReady();

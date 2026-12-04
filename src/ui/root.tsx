@@ -7,29 +7,8 @@
 import { render } from 'preact';
 import './app.css';
 import { HudLayer, OverlayHost } from './layer.tsx';
-import { actions, store } from './store.ts';
-
-function TablePrompt() {
-  const p = store.prompt.value;
-  if (!p) return null;
-  return (
-    <div class="prompt" key={p.caption}>
-      <div class="prompt-caption">{p.caption}</div>
-      {p.sub ? <div class="prompt-sub">{p.sub}</div> : null}
-      {p.buttons.length ? (
-        <div class="prompt-buttons">
-          {p.buttons.map((b) => (
-            // Non-focusable divs, so Space stays the game's (ARCHITECTURE §14.6).
-            <div class="card-button" key={b.label} onPointerDown={() => (actions[b.action] as () => void)()}>
-              {b.key ? <span class="keycap">{b.key}</span> : null}
-              {b.label}
-            </div>
-          ))}
-        </div>
-      ) : null}
-    </div>
-  );
-}
+import { store } from './store.ts';
+import { TablePrompt } from './TablePrompt.tsx';
 
 function DebugOverlay() {
   const d = store.debug.value;

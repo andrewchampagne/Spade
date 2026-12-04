@@ -26,6 +26,16 @@ export interface SpadeDebugApi {
   ready: Promise<void>;
   /** The parsed URL flags. */
   flags: Flags;
+  /** The table (P2-T11): the prompt's actions, and `drawTop` drags the top card off once the draw is armed. */
+  table?: {
+    riffle(): void;
+    wash(): void;
+    gather(): void;
+    draw(): void;
+    drawTop(): string | null;
+    /** Moves a card to the top of the deck (sim and table) while it is squared; for snaps and e2e. */
+    putOnTop(id: string): boolean;
+  };
 }
 
 declare global {
