@@ -1,7 +1,9 @@
 /**
  * The thirteen boons (DESIGN_BIBLE §8.2). `csvCard` and `csvText` are copied verbatim from `data/boons.csv`
  * (a test checks they match); the CSV's "Boon of Yasuo" is Fūjin by the user's word (2026-12-03).
- * Prices average exactly 200. Pure data; their effects are wired in P2-T10.
+ * Prices average exactly 200. Pure data. Effects (P2-T10): movement passives → `moveModsFor` (sim.ts), damage →
+ * `damageMods` (damage.ts), Fafnir → economy.ts, Loki and Norns → `grantBoon` (shop.ts), Achilles and the Q/E/R
+ * actives → `src/sim/level/abilities.ts`.
  */
 import type { BoonDef, BoonId } from '../schema/index.ts';
 import { secs } from './tuning.ts';
@@ -43,6 +45,35 @@ export const BOONS: readonly BoonDef[] = [
     kind: 'active', key: 'R', usesPerRun: 1,
     rule: 'R, once per run: every living non-boss dies; courts lose 35% max HP, Void and the God 20%.', icon: 'boon-ra' },
 ];
+
+/**
+ * The boons' numbers (DESIGN_BIBLE §8.2, timings and edge rules under the table). Fafnir's are `FAFNIR` in tuning.ts;
+ * the cooldowns are the defs' `cooldown` above. Distances in tiles, times in ticks.
+ */
+export const BOON = {
+  /** Hermes: +20% run speed, +15% acceleration. */
+  hermesSpeed: 1.2,
+  hermesAccel: 1.15,
+  /** Beowulf: 10% per hit to crit (§7.1 step 3). */
+  beowulfCrit: 0.1,
+  /** Fenrir: swing cycles ÷ 1.25 (the 8-tick floor is `scaleSwing`'s), +20% damage. */
+  fenrirSpeed: 1.25,
+  fenrirBonus: 0.2,
+  /** Heracles: +1% per whole second in the level, capped at +50%. */
+  heraclesPerSec: 0.01,
+  heraclesCap: 0.5,
+  /** Achilles: below 20% of current max hearts (10 max → 1 heart), 3 s invulnerable, once per level. */
+  achillesFrac: 0.2,
+  achillesTicks: secs(3),
+  /** Valkyrie (Q): a sword falls 3 tiles ahead onto a 4×3 area; cast 0.15 s, first strike at 0.4 s, then 0.12 s apart. */
+  valkyrie: { ahead: 3, w: 4, h: 3, strikes: 5, damage: 15, cast: secs(0.15), first: secs(0.4), gap: secs(0.12), drop: 8 },
+  /** Zeus (E): a homing bolt 30 tiles/s turning 720°/s, 2 hits of 12 (0.1 s apart), at the enemy nearest the cursor within 20 tiles. */
+  zeus: { speed: 30, turn: (720 * Math.PI) / 180, hits: 2, damage: 12, cast: secs(0.1), gap: secs(0.1), range: 20, blind: 12, reach: 0.6, life: secs(2) },
+  /** Ra (R): once per run; a 0.6 s windup, then non-bosses die, courts lose 35% max HP, the Void and the God 20%. */
+  ra: { windup: secs(0.6), court: 0.35, void: 0.2 },
+  /** Excommunicate (the Void Bishop): 8 s. */
+  excommunicateTicks: secs(8),
+} as const;
 
 const BY_ID = new Map<string, BoonDef>(BOONS.map((b) => [b.id, b]));
 

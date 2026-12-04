@@ -3,10 +3,11 @@
  *   1. base (the swing's damage; abilities their own) → 2. × (1 + the bonus bucket) → 3. crit (non-boss: dies
  *   outright; boss ×2) → 4. percent effects (Ra) of the target's tier-scaled max HP → round once, minimum 1 →
  *   5. defense, applied by the target's `onHit` (shields and immunity return 0).
- * `damageMods` is the ONE place Nil's multipliers come from: wares feed it now; P2-T10's boons extend it (the marked
- * lines). Fenrir's swing speed is `MoveMods.attackSpeed` (the weapon runtime scales swings by it). Pure.
+ * `damageMods` is the ONE place Nil's multipliers come from: wares and boons (P2-T10). Fenrir's swing speed is
+ * `MoveMods.attackSpeed` (the weapon runtime scales swings by it). Pure.
  */
 import type { RunState } from '../../schema/index.ts';
+import { BOON } from '../boons.ts';
 import { TICK_HZ, WARES } from '../tuning.ts';
 
 /** Nil's damage multipliers right now. */
@@ -24,13 +25,19 @@ export interface DamageContext {
   readonly levelTick: number;
 }
 
-/** §7.1 steps 2–3 inputs. P2-T10: add Fenrir (+0.2), Heracles (min 0.5, 0.01 × seconds) and Beowulf (0.1) here. */
+/** §7.1 steps 2–3 inputs: Strength Draughts, Fenrir (+0.2), Heracles (+0.01 per second, cap +0.5), Beowulf (0.1). */
 export function damageMods(ctx: DamageContext): DamageMods {
-  const bonus = ctx.run.strength * WARES.strengthBonus; // Strength Draughts: +10% each (§9.2)
-  // P2-T10 adds to `bonus`: Fenrir +0.2; Heracles Math.min(0.5, 0.01 × Math.floor(ctx.levelTick / TICK_HZ)).
-  const critChance = 0; // P2-T10: Beowulf 0.1
+  const boons = ctx.run.boons;
+  let bonus = ctx.run.strength * WARES.strengthBonus; // Strength Draughts: +10% each (§9.2)
+  if (boons.includes('fenrir')) bonus += BOON.fenrirBonus;
+  if (boons.includes('heracles')) bonus += heraclesBonus(ctx.levelTick);
+  const critChance = boons.includes('beowulf') ? BOON.beowulfCrit : 0;
   return { bonus, critChance };
 }
+
+/** §8.2 Heracles: +1% per whole second in the level (hit-stop excluded: it is not a level tick), capped at +50%. */
+export const heraclesBonus = (levelTick: number): number =>
+  Math.min(BOON.heraclesCap, BOON.heraclesPerSec * Math.floor(levelTick / TICK_HZ));
 
 /** Seconds Nil has spent in this level (Heracles). */
 export const levelSeconds = (ctx: DamageContext): number => Math.floor(ctx.levelTick / TICK_HZ);

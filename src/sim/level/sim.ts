@@ -14,8 +14,10 @@ import { createNil, type NilState, type PoseClip } from './nil.ts';
 import { EDGE } from '../../content/core/weapons.ts';
 import type { WeaponState } from './combat.ts';
 import { addDummy, tickDummies, type DummyState } from './dummy.ts';
-import { HitRegistry, overlaps, playerBox, type TileBox } from './hits.ts';
+import { HitRegistry, overlaps, playerBox, type Hittable, type TileBox } from './hits.ts';
 import { registerSeals } from './seals.ts';
+import { boonTargets, createBoons, type BoonRuntime } from './abilities.ts';
+import { BOON } from '../boons.ts';
 import { ActorSystem, type ActorRecord, type BossBarState } from './actors.ts';
 import type { Projectile } from './projectiles.ts';
 import type { CardInfo, EntityProps, PlayerView } from '../../schema/index.ts';
@@ -110,6 +112,11 @@ export interface LevelSim {
   killAll(): void;
   /** The actor runtime (P2-T08 nests and bearers, P2-T10 targeting: `actors.list`, `hits`). */
   readonly actors: ActorSystem;
+  /**
+   * P2-T10: the boons in this level: Q/E/R casts and cooldowns, Achilles, and Excommunicate (`boons.excommunicate()`,
+   * `boons.seal(id, ticks)`: the Void Bishop's hook). `boons.state` is what the view draws; `boons.slot(key)` the HUD.
+   */
+  readonly boons: BoonRuntime;
   /** The level's mechanics (P2-T08): gusts (`windAt`), ropes, glowblooms, gravity (`flipGravity`). */
   readonly mechanics: Mechanics;
   /** Interactables (P2-T08): the focused one's prompt and shop tooltip, for the UI. */
@@ -120,14 +127,15 @@ export interface LevelSim {
   flipGravity(inverted: boolean): void;
 }
 
-/** Movement mods from the run's boons (Hermes, Iris, Fūjin; DESIGN_BIBLE §8.2). Fenrir's attack speed lands in T06. */
+/** Movement mods from the run's boons (Hermes, Iris, Fūjin, Fenrir's swing speed; DESIGN_BIBLE §8.2). */
 export function moveModsFor(run: RunState): MoveMods {
   return {
     ...BASE_MODS,
-    moveSpeed: run.boons.includes('hermes') ? 1.2 : 1,
-    accel: run.boons.includes('hermes') ? 1.15 : 1,
+    moveSpeed: run.boons.includes('hermes') ? BOON.hermesSpeed : 1,
+    accel: run.boons.includes('hermes') ? BOON.hermesAccel : 1,
     airJumps: run.boons.includes('iris') ? 1 : 0,
     dash: run.boons.includes('fujin'),
+    attackSpeed: run.boons.includes('fenrir') ? BOON.fenrirSpeed : 1,
   };
 }
 
@@ -266,6 +274,23 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
   }
   if (actors.boss()) state.objective.exitOpen = false;
 
+  // P2-T10: the boons (abilities.ts). Shares the combat stream with the weapon (crit rolls).
+  const targetBuf: Hittable[] = [];
+  const boons = createBoons({
+    run, player, mods, hits, card: level.card, rng: streams.get(`combat:${level.card.id}`),
+    tick: () => tick,
+    event: pushEvent,
+    canAct: () => nil.state.phase === 'play' && player.knock === 0,
+    pose: (clip) => nil.pose(clip),
+    invuln(ticks) {
+      nil.state.invuln = Math.max(nil.state.invuln, ticks);
+      nil.state.invulnerable = true;
+    },
+    targets: () => boonTargets(actors.list, dummies, hits, targetBuf),
+    solid: (tx, ty) => level.map.solid(tx, ty),
+    baseMods: () => moveModsFor(run),
+  });
+
   // Presses that land during hit-stop are delivered on the first tick after it (forgiving inputs, BIBLE §1.2).
   const held = { jump: false, attack: false, dash: false };
 
@@ -282,6 +307,7 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
         held.jump ||= input.jumpPressed;
         held.attack ||= input.attackPressed;
         held.dash ||= input.dashPressed;
+        boons.hold(input);
         // Frozen means frozen: no interpolation wobble between the last two ticks while stopped.
         prev.x = player.x;
         prev.y = player.y;
@@ -293,6 +319,7 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
       held.jump = held.attack = held.dash = false;
       prev.x = player.x;
       prev.y = player.y;
+      boons.step(inp); // casts first, so the cast clip shows on the press tick
       nil.step(inp);
       tickDummies(dummies);
       interactions.step(inp.interactPressed ?? false, nil.state.phase === 'play');
@@ -341,7 +368,7 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
         `${tick}|${player.x}|${player.y}|${player.vx.toFixed(6)}|${player.vy.toFixed(6)}|${state.objective.sealsLeft}|${result}|` +
           `${run.hearts}|${n.phase}|${n.clip}|${n.frame}|${n.safeX},${n.safeY}|${hitstop}|` +
           `${nil.weapon.state.swings},${nil.weapon.state.hitsLanded},${nil.weapon.state.chain}|${dummies.map((d) => d.total).join(',')}|` +
-          `${run.gold}|${actors.hashString()}|` +
+          `${run.gold}|${actors.hashString()}|${boons.hashString()}|` +
           `${player.grav},${player.vine},${player.rope},${player.windVx.toFixed(4)}|${mech.state.ropes.map((r) => r.theta.toFixed(4)).join(',')}`,
       );
     },
@@ -358,6 +385,7 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
     },
     killAll: () => actors.killAll(),
     actors,
+    boons,
     mechanics: mech,
     interactions,
     push(vx, vy, ticks) {

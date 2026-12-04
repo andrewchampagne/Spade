@@ -12,6 +12,8 @@ export interface SpadeDebugApi {
   state(): unknown;
   clearLevel(): void;
   giveBoon(id: string): void;
+  /** P2-T10: Excommunicate now (`secs`, default 8): the boon sealed, or null. */
+  excommunicate(secs?: number): string | null;
   setWeapon(id: string): void;
   teleport(x: number, y: number): void;
   god(on: boolean): void;
@@ -74,6 +76,7 @@ export function installDebugApi(flags: Flags): { api: SpadeDebugApi; resolveRead
     state: () => ({}),
     clearLevel: stub('clearLevel', 'P2-T08'),
     giveBoon: stub('giveBoon', 'P2-T10'),
+    excommunicate: () => null,
     setWeapon: stub('setWeapon', 'P2-T06'),
     teleport: stub('teleport', 'P2-T04'),
     god: stub('god', 'P2-T05'),
