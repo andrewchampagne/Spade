@@ -14,6 +14,7 @@ import { QUARTZ_HULK_DEF } from './enemies/quartzHulk.ts';
 import { WISP_DEF } from './enemies/wisp.ts';
 import LEVEL_2C from './levels/2C.ts';
 import LEVEL_3C from './levels/3C.ts';
+import LEVEL_4C from './levels/4C.ts';
 
 /** Brains are typed per state; the pack holds them erased (`EnemyDef<never>`). */
 const enemy = <S>(d: EnemyDef<S>): EnemyDef<never> => d as unknown as EnemyDef<never>;
@@ -23,7 +24,7 @@ const clubs: ContentPack = {
   biomes: [CLUBS_BIOME],
   enemies: [enemy(GLOWMITE_DEF), enemy(WISP_DEF), enemy(LANTERN_MONK), enemy(PRISM_SENTINEL_DEF), enemy(CANDLEWARDEN_DEF), enemy(QUARTZ_HULK_DEF), enemy(LANTERN_REVENANT_DEF)],
   cues: CLUBS_CUES,
-  levels: [LEVEL_2C, LEVEL_3C],
+  levels: [LEVEL_2C, LEVEL_3C, LEVEL_4C],
 };
 
 export default clubs;
