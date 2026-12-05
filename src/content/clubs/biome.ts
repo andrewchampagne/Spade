@@ -63,3 +63,48 @@ export const CLUBS_BIOME: BiomeDef = {
   },
   songs: { explore: 'clubs.explore', combat: 'clubs.combat' },
 };
+
+const amb = r['amber']!;
+const bio = r['biolume']!;
+const root = r['root']!;
+const c = CLUBS_BIOME.skins!;
+
+/**
+ * ♣ Ace sanctum skin (DESIGN_BIBLE §10 "♣ crystal grotto with a glowing pool", docs/BIOME_KIT.md §7, P3-CL-T20). BAZAAR's
+ * `A*` layout picks it by id (falling back to biome `C`). The Hollows' tileset under a calmer, lighter grotto
+ * (`clubs-sanctum-*`: three layers, no foreground roots), half the darkness, the darkness pulled toward a warm root-brown
+ * instead of the cave's black, and paler, warmer lights; no enemy skins (the sanctum has none). Its fountain is the
+ * prop `fountain-basin-C`.
+ */
+export const CLUBS_SANCTUM_BIOME: BiomeDef = {
+  id: 'sanctum-C',
+  name: 'Lanternroot Grotto',
+  ramps,
+  fog: v[3]!,
+  tileset: 'clubs-tiles',
+  backdrops: [
+    { id: 'clubs-sanctum-far', scroll: 0.1 },
+    { id: 'clubs-sanctum-mid', scroll: 0.3 },
+    { id: 'clubs-sanctum-near', scroll: 0.6 },
+  ],
+  // Spores drifting up off the pool; gold motes (the framework preset) once it renders them.
+  particles: ['spores', 'motes'],
+  // Darkness 0.35 (≤ half of ♣'s 0.75): [0] the pale biolume of glowblooms, [1] the lanterns a warm candle gold.
+  light: { ambient: root[0]!, darkness: 0.35, colors: [bio[1]!, amb[3]!, amb[2]!] },
+  crumble: CLUBS_BIOME.crumble!,
+  skins: {
+    lantern: c.lantern!,
+    glowbloom: c.glowbloom!,
+    decorTop: c.decorTop!,
+    decorBottom: c.decorBottom!,
+    decorSide: c.decorSide!,
+    oneway: c.oneway!,
+    spikes: c.spikes!,
+    crumble: c.crumble!,
+    liquid: c.liquid!,
+    bounce: c.bounce!,
+    bridge: c.bridge!,
+  },
+  // The sanctum's own song (BIBLE §16.2: `fountain`, F lydian), as `songFor` picks for an Ace.
+  songs: { explore: 'fountain' },
+};
