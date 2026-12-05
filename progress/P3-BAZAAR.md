@@ -43,7 +43,7 @@ The stream's living status (brief: `docs/phases/PHASE_3_BAZAAR.md`). **Start eve
 **Ace sanctum**
 - [x] P3-BZ-T08 symmetric layout, god-rays, fountain centre-bottom; the layout uses biome `sanctum-<suit>` and prop `fountain-basin-<suit>` by id (fallbacks: the suit biome, a generic basin), chest on a dais
 - [x] P3-BZ-T09 fountain and chest art, drain animation
-- [ ] P3-BZ-T10 cues `sanctum.fountain.gulp` (+ choir swell) and `sanctum.fountain.sip` (wimpy slurp + deflating whistle), chest open
+- [x] P3-BZ-T10 cues `sanctum.fountain.gulp` (+ choir swell) and `sanctum.fountain.sip` (wimpy slurp + deflating whistle), chest open
 
 **Faces and sound**
 - [ ] P3-BZ-T11 faces `A*` (by suit) and `JK*` (Red, Black, Loki)
@@ -62,6 +62,7 @@ The stream's living status (brief: `docs/phases/PHASE_3_BAZAAR.md`). **Start eve
 | 5 | `say` as a speech bubble for barks (§9.4: pixel bubble 2.5 s), clamped on screen, e.g. `tone: 'bark'` | Motley's lines show as plain floaters; a long one near the view edge is cut off | Low | Open. Workaround: short lines; the `shop.motley` cue is the voice |
 | 7 | Draw `PropDef`s placed as entities, and a `prop` key on interactables (e.g. `fountain` → `fountain-basin-<S>`) with state clips (`idle`/`drained`, `<clip>Glow` at depth 100) | The Ace sanctum's basin is a suit stream's prop (CLUBS filed the same ask); the framework draws a stone-box placeholder | Medium | Open. Workaround: BAZAAR's keeper emits `bazaar.sanctum`; `sanctum.view.ts` looks the prop up by id (`registry.prop`) and animates it, else its own basin |
 | 8 | `registry.biome('sanctum-<S>')` (or the level build) falls back to the suit biome `<S>`, not `graybox`, when no pack registers the Ace skin | One `A*` layout names `sanctum-<S>`; until every suit ships a skin the sanctum would be grey | Medium | Open. Workaround: the sanctum `LevelDef.biome` is a getter asking a probe BAZAAR's view installs from the game registry (`sanctum/levels.ts`) |
+| 9 | `interact.ts` plays `sanctum.fountain.gulp` / `sanctum.fountain.sip` (BIBLE §16.3's names) instead of `fountain.gulp` / `fountain.sip`, and emits a `fountain.sip` VFX at full (so a view can show the sad splash) | The ids differ from the bible; the at-full sip has no visual hook | Low | Open. Workaround: BAZAAR registers its recipes under both ids (overriding core's `fountain.*` and `sanctum.chest`) |
 
 ## Known bugs
 
@@ -87,6 +88,7 @@ The stream's living status (brief: `docs/phases/PHASE_3_BAZAAR.md`). **Start eve
 | 2026-12-05 | T08: the sanctum is one 35×18 free layout (338 air; 39×22 with the bound, so the whole hall fits one view, a composed tableau): left-balcony drop-in, terraced steps (rises 3/3/2), fountain centre-bottom on the floor, chest on a one-row dais hung on two chains (a 4-tile hop from the upper steps), rose window (`:`) above it, the gate on the right balcony; registered as AC/AD/AH/AS; no secret (a rest room) | `sanctum/layout.ts`, `levels.ts` |
 | 2026-12-05 | T08: an unseen keeper actor (zero hurtbox, no gravity, harmless) under the dais dresses the hall (`bazaar.sanctum`, dir = suit) and is its light (the suit's water-light, 8 tiles); a blank `bazaar-keeper` sheet so no placeholder draws | `sanctum/keeper.ts` |
 | 2026-12-05 | T09: sanctum art as pure grids at 1×: a pip-shaped gilt basin on a plinth (48×32; 4 shimmer, 4 drain, dry), two hooded statues tipping urns that pour arcs into it (128×48; 4 flow, dry), the chest (24×24, pip lock; open = gold heap), an 80-px rose window and dithered god-rays (additive, breathing 6 s, motes); per-suit colours from the suit palettes; gulp → pour stops, 0.6 s drain, heart pop + gold motes; sheet `bazaar-sanctum.png` | `sanctum/art.ts`, `sanctum.view.ts`, `sanctumsheet.ts` |
+| 2026-12-05 | T10: the two sips, measured offline (`src/audio/offline.ts`): gulp 3.4 s, loud −17.7 dB, three deep gulps (118→45 Hz) + F-major add-9 choir + falling/rising chime; sip 1.5 s, loud −24 dB, a thin 3.6–5.2 kHz slurp + squeak + a slide whistle 1500→420 Hz wobbling down and sputtering, no choir, no chime; drain gurgle 0.35 s after a gulp (view); chest = creak, latch, coin spill, bell. Verified in game by spying `audio.play`: full → `fountain.sip` (twice: not used up), below max → `fountain.gulp` + `sanctum.fountain.drain`, then nothing; chest → `sanctum.chest` | `sanctum/cues.ts`, `sanctum.view.ts` |
 
 ## Session log
 

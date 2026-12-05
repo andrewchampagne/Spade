@@ -8,6 +8,7 @@ import bazaar from '../../src/content/bazaar/index.ts';
 import core from '../../src/content/core/index.ts';
 import { createRegistry } from '../../src/content/registry.ts';
 import { SANCTUM_GRID, SANCTUM_SPOTS } from '../../src/content/bazaar/sanctum/layout.ts';
+import { SANCTUM_CUES } from '../../src/content/bazaar/sanctum/cues.ts';
 import { keeper } from '../../src/content/bazaar/sanctum/keeper.ts';
 import { BASIN_H, BASIN_W, CHEST_H, CHEST_W, STATUES_H, STATUES_W, basinFrames, chestFrame, rayTexture, roseWindow, statueFrames } from '../../src/content/bazaar/sanctum/art.ts';
 import { sanctumBiome, setSanctumBiomeProbe } from '../../src/content/bazaar/sanctum/levels.ts';
@@ -106,5 +107,23 @@ describe('the Ace sanctum (P3-BZ-T08, BIBLE §10)', () => {
       expect(roseWindow(suit).w).toBe(80);
       expect(rayTexture(suit).px.some((c) => c !== '')).toBe(true);
     }
+  });
+
+  it('has two unmistakable sips (P3-BZ-T10): the gulp deep, long, loud with a choir; the sip high, short, thin, no chime', () => {
+    // The framework plays `fountain.gulp|sip`: BAZAAR's recipes override core's under those ids too.
+    expect(reg.cue('fountain.gulp')).toBe(SANCTUM_CUES.find((c) => c.id === 'fountain.gulp'));
+    expect(reg.cue('fountain.sip')).toBe(SANCTUM_CUES.find((c) => c.id === 'fountain.sip'));
+    for (const id of ['sanctum.fountain.gulp', 'sanctum.fountain.sip', 'sanctum.fountain.drain', 'sanctum.chest']) expect(reg.cue(id)).toBeDefined();
+    const gulp = reg.cue('sanctum.fountain.gulp')!;
+    const sip = reg.cue('sanctum.fountain.sip')!;
+    const end = (c: typeof gulp): number => Math.max(...c.layers.map((l) => (l.at ?? 0) + l.attack + (l.hold ?? 0) + l.decay));
+    const loud = (c: typeof gulp): number => c.layers.reduce((s, l) => s + l.gain, 0);
+    const lowest = (c: typeof gulp): number => Math.min(...c.layers.filter((l) => l.wave !== 'noise').map((l) => l.freq));
+    expect(end(gulp)).toBeGreaterThan(end(sip) * 2);
+    expect(loud(gulp)).toBeGreaterThan(loud(sip) * 5);
+    expect(lowest(gulp)).toBeLessThan(150);
+    expect(lowest(sip)).toBeGreaterThan(1000);
+    expect(sip.layers.some((l) => l.wave === 'saw')).toBe(false); // no choir
+    expect(sip.layers.some((l) => (l.freqEnd ?? l.freq) < l.freq * 0.5 && l.wave !== 'noise')).toBe(true); // it deflates
   });
 });

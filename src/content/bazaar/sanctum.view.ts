@@ -11,9 +11,10 @@
  * - the chest over its placeholder (49).
  * The sim's own events finish the story: `fountain.gulp` (a drink below max) stops the pour, drains the basin
  * (0.6 s), pops a heart and a spray of gold motes; `chest.open` opens the chest with a coin burst and a glint.
- * The at-full sip changes nothing here (the fountain is not used up; the sim shows "…already full.").
+ * The drain gurgles (`sanctum.fountain.drain`, 0.35 s in). The at-full sip changes nothing here (the fountain is not used up; the sim shows "…already full.").
  */
 import type Phaser from 'phaser';
+import { audio } from '../../audio/api.ts';
 import { registry } from '../packs.ts';
 import { registerVfx, type Fx } from '../../phaser/vfx.ts';
 import { FRAME } from '../../sim/level/build.ts';
@@ -159,7 +160,11 @@ registerVfx('bazaar.sanctum', dress);
 registerVfx('fountain.gulp', (fx, x, y) => {
   const hall = live.get(fx.gfx.scene);
   const light = hall ? [hex(SANCTUM_INK[hall.suit].water[3]), hex(SANCTUM_INK[hall.suit].water[2])] : [0x9fe8ff, 0xffffff];
-  if (hall && hall.drained < 0) hall.drained = hall.t;
+  if (hall && hall.drained < 0) {
+    hall.drained = hall.t;
+    // The basin gurgles empty under the choir swell.
+    hall.scene.time.delayedCall(350, () => audio.play('sanctum.fountain.drain', { gain: 0.8 }));
+  }
   fx.burst(x, y - 12, { n: 18, colors: [0xe0a040, 0xffd88a, 0xfff4c8, ...light], speed: [20, 60], angle: -Math.PI / 2, spread: Math.PI * 0.7, life: [0.6, 1.1], g: -30, drag: 1.5, sizes: [[1, 1], [2, 2]], jitter: 10 });
   fx.star(x, y - 18, 8, 0xfff4c8, 0.14);
   if (hall) heartPop(hall.scene, x + 14, y - 22);
