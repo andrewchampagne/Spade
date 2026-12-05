@@ -6,9 +6,9 @@ The stream's living status (brief: `docs/phases/PHASE_3_BAZAAR.md`). **Start eve
 
 | Field | Value |
 |---|---|
-| **State** | Session 3 (2026-12-05): the weapons. T04 done; Darts and Rapier defs, runtime, art, cues and view skin are in, their tests and snaps not yet. |
-| **Last completed** | P3-BZ-T04 ♣ Lantern Maul: `src/content/bazaar/weapons/` (`maul.ts`, `runtime.ts` = BAZAAR's `WeaponRuntime` with charge/slam/plunge/shockwave, dart fan/bounce, lunge i-frames; `weapons.view.ts` skin; `cues.ts`; `icons.ts`), Nil clips `assets/bazaar/nilkit.ts` → `bazaar-nil-<w>`; tests `tests/bazaar/maul.test.ts` via `weaponHarness.ts`. |
-| **Next task** | **P3-BZ-T05 ♦ Glasswing Darts**: `tests/bazaar/darts.test.ts` (fan of 3 at ±8°, 28 tiles/s, range 9, 4 each; flick 11 when a target is within 1.2 tiles; bounce 12 off enemies, ≥ 18 off surfaces/spikes, once a throw, only within 3 tiles below); snap a flick, a throw (plain path shows the flick only: Request #7) and a pogo on `?card=2D&weapon=darts`; review. Then T06 Rapier (Ardor cap/carry tests, lunge snap), T07 (DPS table test: Edge 35.3/s; Maul 39.0, Darts 37.9 (flick 34.7), Rapier 38.9; timing, pogo-on-surface tests for all). |
+| **State** | Session 3 (2026-12-05): the weapons. T04 Maul and T05 Darts done; the Rapier's def, Ardor, art, cues and skin are in, its tests and snaps not yet. |
+| **Last completed** | P3-BZ-T05 ♦ Glasswing Darts: `tests/bazaar/darts.test.ts` (fan, range, wall, flick, bounce 12 / ≥ 18 on surfaces and spikes, none past 3 tiles); snap `artifacts/bazaar/t05-darts-flick.png` (the throw needs Request #7 in game). |
+| **Next task** | **P3-BZ-T06 ♥ Ardent Rapier**: `tests/bazaar/rapier.test.ts` (4 hits 7/7/7/14, 24-tick thrusts + 36-tick lunge of 2.5 tiles over 14 ticks through enemies with i-frames; Ardor: 40 hits → 1 heart, cap 2 a level, carry-over across levels, waits full at full hearts; both the runtime path and the plain `createWeapon`/LevelSim path); snap a thrust and the lunge on `?card=2H&weapon=rapier`. Then T07: DPS table test (Edge 35.3/s; Maul 39.0, Darts 37.9 throw / 34.7 flick, Rapier 38.9; slam loop) + pogo ≥ 18 on surfaces for all three. |
 | **How to verify** | `npm run typecheck`, `lint`, `test`, `levels:check`; `npm run dev -- --port 5197 --strictPort`; frame-exact swing snaps: `artifacts/bazaar/snapswing.sh <weapon> <card> <out.png> <ticks>` (freeze, dummy 2 tiles ahead, press, step). Sheets: `npm run art:build`, `npm run art:sheet -- bazaar-nil-<w>`, `npx tsx assets/bazaar/weaponsheet.ts`. |
 | **Gotchas** | In game the specials don't run until Request #7 (hooks.runtime + attackHeld); the skin (Request #9) hooks the scene from `nil.carddust`. Colour budget 16: weapon clips use Nil's colours only. Tilesets: `npx tsx assets/bazaar/build.ts`. Never stop 5173/5180/5190/5191/5199. Untracked `.agents/`, `AGENTS.md` are not ours. Side builder in `Spade_v2-bazaar-b` edits `icons.ts`/`overlays.view.tsx`: keep out. |
 
@@ -36,7 +36,7 @@ The stream's living status (brief: `docs/phases/PHASE_3_BAZAAR.md`). **Start eve
 
 **Weapons**
 - [x] P3-BZ-T04 ♣ Lantern Maul (stagger, shield break, charged slam and shockwave, air plunge)
-- [ ] P3-BZ-T05 ♦ Glasswing Darts (3-dart fan, close flick, dart bounce)
+- [x] P3-BZ-T05 ♦ Glasswing Darts (3-dart fan, close flick, dart bounce)
 - [ ] P3-BZ-T06 ♥ Ardent Rapier (4-hit chain, lunge finisher, Ardor healing)
 - [ ] P3-BZ-T07 Tests: timings, damage, pogo ≥ base on surfaces, Ardor cap 2 per level; DPS within ±15% of the Edge (sustained, single target)
 
@@ -89,6 +89,7 @@ The stream's living status (brief: `docs/phases/PHASE_3_BAZAAR.md`). **Start eve
 | 2026-12-05 | T04 Maul: cycle 66 → 80 ticks (startup 12, active 8, recovery 60), 26 a hit (DPS band); hit-stop 18; slam 40 (startup 6, active 6, recovery 54, box 2.5×2.1 tiles); hold 60 ticks from the press. A side swing still held at the end of its startup becomes the charge (taps lose nothing; early release replays the swing); down swings never charge (a pogo stays a pogo). The wave starts 0.6 tiles out, runs 3 tiles (head ≤ 3.6 tiles), stops at walls and drops, skips targets the slam hit; plunge 30 tiles/s (the controller caps falls at 26: the rest moved in `post`) | `maul.ts`, `runtime.ts` |
 | 2026-12-05 | T04 art: weapon clips are Nil's own core frames with the Edge's blade lifted out and the weapon drawn along the blade's grip→tip ray at build time (`assets/bazaar/nilkit.ts`); the 16-colour budget leaves only Nil's colours (iron = blade, haft = lining, glass = ember); the Maul head (9×8) is kept inside the 32×40 frame | `nilkit.ts` |
 | 2026-12-05 | T04–T06: icons `weapon-maul|darts|rapier` live in `weapons/icons.ts` (not `icons.ts`, which the side builder edits) | `weapons/icons.ts` |
+| 2026-12-05 | T05 Darts: dart 6 → 4, flick 9 → 11 (DPS band); the darts leave at the end of the 3-tick startup; any hittable within 1.2 tiles of Nil's front gets the flick; a dart stops in walls, hits one target; the bounce counts hittables and spikes (not plain ground) within 3 tiles below the feet when the dart lands, once a throw; Nil falls almost as fast as the darts fly, so a falling throw that hits below nearly always bounces | `darts.ts`, `runtime.ts` |
 
 ## Session log
 

@@ -348,8 +348,6 @@ export function createBazaarWeapon(host: WeaponHost, ext: BazaarExt): WeaponRunt
         heals = ardorHeals();
         xs.ardor = 0;
       }
-      tickWaves();
-      tickDarts();
       const quiet = { ...input, attackPressed: false };
       // The slam's own swing (the base is idle meanwhile); Nil is rooted.
       if (ch && xs.slam >= 0) {
@@ -416,7 +414,12 @@ export function createBazaarWeapon(host: WeaponHost, ext: BazaarExt): WeaponRunt
       if (ext.lungeIframes && sw?.def.lunge && sw.tick >= sw.def.startup && sw.tick < sw.def.startup + sw.def.active) {
         p.iframes = Math.max(p.iframes, ext.lungeIframes);
       }
-      if (!ch) return;
+      // After movement and the swing's own strike: the waves roll and the darts fly (a bounce holds to the tick's end).
+      const fly = (): void => {
+        tickWaves();
+        tickDarts();
+      };
+      if (!ch) return fly();
       if (xs.plunging) {
         plungeTicks++;
         // The controller caps the fall at FEEL.maxFall: the rest of the plunge speed is moved here.
@@ -428,6 +431,7 @@ export function createBazaarWeapon(host: WeaponHost, ext: BazaarExt): WeaponRunt
           lockControllers(ch.slam.active + ch.slam.recovery);
         }
       } else if (slamLive()) strike(slamBox(), ch.slam, 'side', slamHit, 'melee');
+      fly();
     },
     activeBox() {
       if (ch && (xs.plunging || slamLive())) {

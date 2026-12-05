@@ -43,12 +43,14 @@ export interface Rig {
 }
 
 /** A room 40 wide, floor at interior row 20 (Nil stands on it at feet y = 20); `spikes` columns on row 19… no: on the floor. */
-export function rig(def: WeaponDef, opts: { spikes?: number[]; wallAt?: number } = {}): Rig {
+/** `pit`: columns open from the floor to the bottom. */
+export function rig(def: WeaponDef, opts: { spikes?: number[]; wallAt?: number; pit?: [number, number] } = {}): Rig {
   const W = 40;
   const rows = new Array<string>(26).fill('.'.repeat(W));
   if (opts.wallAt !== undefined) for (let r = 15; r < 20; r++) rows[r] = [...rows[r]!].map((c, i) => (i === opts.wallAt ? '#' : c)).join('');
   rows[20] = [...'#'.repeat(W)].map((c, i) => (opts.spikes?.includes(i) ? '^' : c)).join('');
   for (let r = 21; r < 26; r++) rows[r] = '#'.repeat(W);
+  if (opts.pit) for (let r = 20; r < 25; r++) rows[r] = [...rows[r]!].map((c, i) => (i >= opts.pit![0] && i <= opts.pit![1] ? '.' : c)).join('');
   const level = buildLevel({ id: '2C', name: 'Weapon test', grid: rows, legend: {}, test: true }, parseCard('2C'));
   const run = newRun(1, new RngStreams(1), {});
   run.weapon = def.id;
