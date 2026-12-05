@@ -83,9 +83,9 @@ const LEVEL: LevelDef = {
     '######..........######..|..###################...l...|....##', // 25 the tunnel's vault over sump 3 | the low room's lantern
     '....##===.......####....|.w...################......===...##', // 26 a root step (climb) | a flitter slot over sump 3 | a root step (shaft)
     '....%%..................|.................................##', // 27 the cracked wall (secret)
-    '....%%.................===................................##', // 28 the root one-way over sump 3
+    '....%%.................====...............................##', // 28 the root one-way over sump 3 (4 wide: the hop up from the east bank under the vault's low ceiling lands, T22b)
     '.u..%%.c.l.....l............l...P.......l......r..c.......##', // 29 urn (the oil cellar) | a crawler slot; lanterns on both banks of the glowcap | a lantern on sump 3's bank | the tunnel's seal | a ranged slot, a crawler slot | (T21) a lantern at 40,29
-    '##########~~*~~######~~~~~~~########~~~#####################', // 30 the glowcap in the overflow room's sump | sump 3 (7 wide) | sump 4 (3 wide)
+    '##########~~*~~#######~~~~~~########~~######################', // 30 the glowcap in the overflow room's sump | sump 3 (6 wide: its west cell is bank, so the jump off the one-way lands, T22b) | sump 4 (2 wide: a run-jump clears it under the tunnel's ceiling, T22b)
     '############################################################', // 31
   ],
   legend: {

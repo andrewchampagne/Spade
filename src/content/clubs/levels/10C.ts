@@ -26,8 +26,9 @@
  *    ledge, seal 8 in the side chapel, seal 9 on the east step), the nave floor (seal 6, a crawler slot, pews).
  * 6. The chancel arch: two crystal teeth round its lantern (they drop as Nil runs in), the gate, the apse: seal 10 on
  *    the altar under the chandelier locks it: two crawler|flitter slots, then the Lantern Revenant (a 16-wide flat
- *    floor, no pits; the gate stays in view). The index gate stands at the apse's east end, lit once the last seal
- *    breaks.
+ *    floor, no pits; the gate stays in view). The index gate stands in the chancel arch under its lantern, just
+ *    outside the altar's lock, lit once the last seal breaks: when seal 10 is the last, the lock holds Nil in the apse
+ *    until the Revenant falls (P3-CL-T22b; Request #15 is the framework fix).
  * Secret: the cracked '%' wall in the west bay (by seal 3) opens the reliquary between the gallery and the aisle: an
  *    urn, spores.
  *
@@ -148,7 +149,7 @@ const LEVEL: LevelDef = {
     '####====.............!...l........===##==.......==##===.............!................#####', // 36 the aisle shelf | aisle gate (!), a lantern in its arch | pier steps
     '####.................!...............##...........##................!................#####', // 37
     '####.................!...............##...........##................!................#####', // 38
-    '####........P.l......!...............##.l...P.c..l##................!..l.....P.l...E.#####', // 39 seal 5 (locks the aisle) | seal 6 on the nave floor between lanterns, a crawler slot | seal 10 on the altar between its two lanterns (locks the apse) | 'E' the index gate | (T21) a lantern by seal 5
+    '####........P.l......!...............##.l...P.c..l##...........E....!..l.....P.l.....#####', // 39 seal 5 (locks the aisle) | seal 6 on the nave floor between lanterns, a crawler slot | 'E' the index gate in the chancel arch under its lantern, outside the altar's lock (T22b: the Revenant can't be skipped) | seal 10 on the altar between its two lanterns (locks the apse) | (T21) a lantern by seal 5
     '##########################################################################################', // 40
     '##########################################################################################', // 41
     '##########################################################################################', // 42
@@ -174,7 +175,7 @@ const LEVEL: LevelDef = {
     'altar (seal 10; the Revenant in the last wave). Route: S in the bell loft → seal 1 → the clerestory walkway ' +
     '(seal 2; crystal teeth, a sentinel beam) → down the west bay (seal 3) → the aisle → back up to the gallery → ' +
     'the rood loft (seal 7) by its chains → the east bay (seals 8, 9) → the nave floor (seal 6) → the chancel arch ' +
-    '(crystal teeth) → the altar → the index gate at the apse end. Secret: % wall by seal 3 (the reliquary, an urn). ' +
+    '(crystal teeth) → the altar → back out to the index gate in the arch. Secret: % wall by seal 3 (the reliquary, an urn). ' +
     'Target 90–120 s.',
 };
 

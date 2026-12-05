@@ -63,7 +63,7 @@ const LEVEL: LevelDef = {
     '#####...................N........+...######......+++.###########.....+++############', // 24 nest 3 on the knoll | stalk A's leaf | stalk B's leaf
     '#####.................#####.....+++..######......+...###########.....+..############', // 25 the knoll | L2's leaf
     '#####.................#####......+...######......+...#........##.....+..############', // 26 the drowned sanctum (secret)
-    '#####.N.k..lg........r#####.N.lg.+....####.......+++.#........##.....+++############', // 27 the front bank: nest 1, a warden slot (faces the drop), lantern, bloom 1 | a crawler-or-flitter slot | nest 2, lantern, bloom 2 | stalk A's leaf | stalk B's leaf
+    '#####.N...klg........r#####.N.lg.+....####.......+++.#........##.....+++############', // 27 the front bank: nest 1, a warden slot (faces the drop; 5 tiles off the wall so it can't pin Nil as he lands, T22b), lantern, bloom 1 | a crawler-or-flitter slot | nest 2, lantern, bloom 2 | stalk A's leaf | stalk B's leaf
     '#############+++++++############......####.......+...%........##.....+..############', // 28 B1 (7 over the water) | I1 | the cracked wall
     '#############.......############......####.....Ng+l..%......u.##.N.lg+..############', // 29 the west porch: nest 5, bloom A, lantern | the sanctum's urn | the east porch: nest 8, lantern, bloom B
     '#############.......############......####.....######################...############', // 30 the porches' floor
