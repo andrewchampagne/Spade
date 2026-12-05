@@ -35,6 +35,8 @@ You are SPADE v2 Phase 3, stream <STREAM>. Read CLAUDE.md and follow it; your br
 | BAZAAR | 5197 | `p3/bazaar` |
 | UIAUDIO | 5198 | `p3/uiaudio` |
 
+**As run (2026-12-04, the user):** one stream at a time with 0–1 subagents, **CLUBS first** (it proves the free-form levels and is the suits' template). An extra PARTICLES stream (`p3/particles`, port 5189) was done before the `slice` tag; Phase 4 merges it.
+
 ## Phase 4: integration and polish
 **Start after all 8 streams report their gate passed.**
 ```
