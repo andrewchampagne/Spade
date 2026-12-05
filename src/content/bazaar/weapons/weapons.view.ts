@@ -61,11 +61,11 @@ const SHAPES: Record<Wid, Record<string, Shape>> = {
     up: { cx: 0, cy: -30, r: 16, a0: 200, a1: 340, t: 5 },
     down: { cx: 0, cy: 2, r: 16, a0: 20, a1: 160, t: 5 },
   },
-  // The Rapier: thrust streaks (2.9 tiles), alternating high and low; the lunge's runs the whole frame.
+  // The Rapier: thrust streaks (2.9 tiles) at the blade's height (Nil holds it at the hip), alternating; the lunge's runs the whole frame.
   rapier: {
-    side1: { dir: 'side', y: -17, len: 46, t: 4 },
-    side2: { dir: 'side', y: -10, len: 46, t: 4 },
-    side3: { dir: 'side', y: -17, len: 46, t: 4 },
+    side1: { dir: 'side', y: -12, len: 46, t: 4 },
+    side2: { dir: 'side', y: -8, len: 46, t: 4 },
+    side3: { dir: 'side', y: -12, len: 46, t: 4 },
     lunge: { dir: 'side', y: -14, len: 54, t: 6 },
     up: { dir: 'up', y: 0, len: 44, t: 4 },
     down: { dir: 'down', y: 0, len: 40, t: 4 },

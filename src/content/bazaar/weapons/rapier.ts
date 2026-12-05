@@ -14,7 +14,7 @@ import { bazaarHooks, type BazaarExt } from './runtime.ts';
 const THRUST: Omit<SwingDef, 'box'> = { damage: 7, startup: 2, active: 5, recovery: 17, knockback: 5, hitstop: 4 };
 
 /** Hit 4: 2.5 tiles (40 px) over 14 ticks (0.12 s), 14 damage; startup 4, recovery 18. */
-export const RAPIER_LUNGE: SwingDef = { damage: 14, startup: 4, active: 14, recovery: 18, box: { x: -4, y: -21, w: 50, h: 15 }, knockback: 9, hitstop: 8, lunge: 40 };
+export const RAPIER_LUNGE: SwingDef = { damage: 14, startup: 4, active: 14, recovery: 18, box: { x: -4, y: -20, w: 50, h: 15 }, knockback: 9, hitstop: 8, lunge: 40 };
 
 export const RAPIER_EXT: BazaarExt = { lungeIframes: 5 };
 
@@ -23,9 +23,10 @@ export const RAPIER: WeaponDef = {
   name: 'Ardent Rapier',
   suit: 'H',
   chain: [
-    { ...THRUST, box: { x: 0, y: -23, w: 46, h: 13 } },
-    { ...THRUST, box: { x: 0, y: -16, w: 46, h: 13 } },
-    { ...THRUST, box: { x: 0, y: -23, w: 46, h: 13 } },
+    // At the hip, where Nil holds the blade: −20…−6 px, then −14…0 (crawlers), then high again.
+    { ...THRUST, box: { x: 0, y: -20, w: 46, h: 14 } },
+    { ...THRUST, box: { x: 0, y: -14, w: 46, h: 14 } },
+    { ...THRUST, box: { x: 0, y: -20, w: 46, h: 14 } },
     RAPIER_LUNGE,
   ],
   chainWindow: secs(0.3),
