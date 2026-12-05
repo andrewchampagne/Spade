@@ -80,4 +80,17 @@ export const SPOTS = {
   stage: { x: 23, y: 24, w: 8, h: 3 },
   /** The exit flap: the pit over the bottom-right nook. */
   exit: { x: 45, y: 27, w: 5, h: 7 },
+  /**
+   * Understage dressing over the stage skirt (T01b; `bazaar-under-<v>` 48×48 frames, top-left tile): posters on the
+   * balcony's skirt and under the midway, two lamp-lit alcoves of crates and barrels. All over solid ground.
+   */
+  under: [
+    { frame: 'posterMask', x: 2, y: 19 },
+    { frame: 'posterCard', x: 11, y: 19 },
+    { frame: 'alcove', x: 5, y: 25 },
+    { frame: 'alcove', x: 14, y: 26 },
+    { frame: 'posterCard', x: 25, y: 28 },
+    { frame: 'posterMask', x: 33, y: 28 },
+    { frame: 'alcove', x: 39, y: 29 },
+  ],
 } as const;

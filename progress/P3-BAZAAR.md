@@ -6,10 +6,10 @@ The stream's living status (brief: `docs/phases/PHASE_3_BAZAAR.md`). **Start eve
 
 | Field | Value |
 |---|---|
-| **State** | Session 1 (2026-12-05). T01 done: Motley's tent end to end (JK1 red, JK2 black, JK* Loki), Motley, stall art, `shop.tooltip` + `fortune` overlays, shop/reel cues. |
-| **Last completed** | P3-BZ-T01 (with T00: the checklist below numbered as task ids). |
+| **State** | Session 2 (2026-12-05). T01 + T01b done: the tent (3 variants) with a bold Motley, a pleated stage skirt with posters and alcoves, tooltip + Fortune overlays, shop/reel cues. |
+| **Last completed** | P3-BZ-T01b (shop polish; snaps `artifacts/bazaar/t01b-*.png`). |
 | **Next task** | **P3-BZ-T02, icons:** 13 boon icons (24×32: gilt card frame, CSV rank in the corner, the §8.2 emblem) and 5 ware medallions (24×24) as pure grids in `src/content/bazaar/icons.ts` (UI key letters, `fromRows`); swap them into `icons.view.ts` (tooltip, Fortune verdict card, stall items); a review sheet at ×4, opened; a Request for the HUD to take pack icons. Then T03 (prism-reel). |
-| **How to verify** | `npm run typecheck`, `lint`, `test` (`tests/bazaar/`), `levels:check`; `npm run dev -- --port 5197 --strictPort`; snaps `?card=JK1&gold=600`, `?card=JK2&gold=60`, `?card=JKL1&boons=loki&gold=500`; drive with `__SPADE__.teleport(x, y)` (interior tiles: Fortune 37,26; altar 33/41,26; wares 4/7/10/13/16,17) and window keydown/keyup `KeyF` / `KeyJ`. |
+| **How to verify** | `npm run typecheck`, `lint`, `test` (`tests/bazaar/`), `levels:check`; `npm run dev -- --port 5197 --strictPort`; snaps `?card=JK1&gold=600`, `?card=JK2&gold=60`, `?card=JKL1&boons=loki&gold=500`; drive with `__SPADE__.teleport(x, y)` (interior tiles, x = centre, y = feet: Fortune 37.5,27; altar 33.5/41.5,27; wares 4/7/10/13/16 +.5, 18) and window keydown/keyup `KeyF` / `KeyJ`. A sure jackpot: `&seed=1&boons=hermes,iris,fujin,fafnir,achilles` (`boons=…loki,norns` hangs the snap). |
 | **Gotchas** | Tilesets/backwalls: `npx tsx assets/bazaar/build.ts` (not `art:build`; Request #2); sprites: `npm run art:build`. The stall dressing rides on VFX events Motley emits (`dress.view.ts`; Requests #1, #3). Never stop 5173/5180/5190/5191. Untracked `.agents/`, `AGENTS.md` are not ours. |
 
 ## Checklist (from the brief's §5; task ids in the §6 order of work)
@@ -20,6 +20,12 @@ The stream's living status (brief: `docs/phases/PHASE_3_BAZAAR.md`). **Start eve
 - [x] Pedestal, altar and cabinet art; the `shop.tooltip` overlay
 - [x] `fortune` overlay: 3 reels landing on the given result at 1.6 / 2.2 / 2.8 s, tease slip, fanfare or kazoo, the faces
 - [x] The shop's `shop.*` / `reel.*` cues (`shop.motley`, `shop.bells`, `reel.tick|stop|tease|jackpot|dud`; core keeps `shop.buy`, `shop.kazoo`, `reel.pull`)
+
+**Shop polish (P3-BZ-T01b, the orchestrator's review)**
+- [x] Motley redrawn bold (wide belled hat that droops in tragedy, a 12×12 ink-outlined mask, lozenge doublet, counterchanged legs, marotte); the head glow cut (rim + light pool)
+- [x] The brick masses become a pleated stage skirt under a plank deck and fringed valance; posters and lamp-lit alcoves over it
+- [x] Layering checked: stall items (depth 52) draw behind Nil (60)
+- [x] Fortune landing re-snapped: a dud and a jackpot
 
 **Icons (P3-BZ-T02)**
 - [ ] 13 boon icons (24×32, card frame, CSV rank, emblem)
@@ -68,6 +74,9 @@ The stream's living status (brief: `docs/phases/PHASE_3_BAZAAR.md`). **Start eve
 | 2026-12-05 | Motley parries: `onHit` returns 0 (no damage, no Ardor farming), a flinch clip and a struck bark; HP reset every tick | `shop/motley.ts` |
 | 2026-12-05 | Bark triggers: greeting on entry (first visit vs. owning a boon), reaching an offer he can't afford (once per offer), a purchase, Death Defiance, the Fortune verdict 0.25 s after its overlay closes, struck, dropping into the exit with nothing bought | `shop/motley.ts` |
 | 2026-12-05 | Tent art painted from the `SHOP` ramps (no sample pack has a harlequin tent or a jester at our sizes), so no ART_SOURCES §3 rows | `assets/bazaar/` |
+| 2026-12-05 | T01b: Motley has no additive glow (it washed out the mask); `rim` + a 3-tile light instead. Tragedy also droops his hat points, so the mood reads from the silhouette | `motleykit.ts`, `motley.ts` |
+| 2026-12-05 | T01b: tent terrain = plank deck (lip, planks, scalloped fringed valance) on exposed tops, a pleated canvas skirt everywhere under it (one step above the backwall, vertical folds vs its diamonds); `bazaar-under-<v>` posters + alcoves at `SPOTS.under` (depth 43, lamp flames 100) | `build.ts`, `shopkit.ts`, `layout.ts`, `dress.view.ts` |
+| 2026-12-05 | T01b: the "ware over Nil" was checked in game: items are at depth 52, Nil 60; centred on a pedestal Nil hides it (snap `t01b-layer.png`). No change | `dress.view.ts` |
 | 2026-12-05 | Fortune: F during the spin skips to the landing; on a dud reel 3 rests on the tease 2.45–2.62 s, then slips | `reels.ts`, `overlays.view.tsx` |
 
 ## Session log

@@ -4,7 +4,8 @@
  * VFX events (`motley.ts`) and these handlers dress the scene through the VFX registry (`src/phaser/vfx.ts`,
  * reaching the scene through `Fx.gfx.scene`):
  * - `bazaar.dress` (dir 1 red · 2 black · 3 loki): the wagon stage, the ware drums, the altar columns, the Fortune
- *   cabinet and card garlands across the big top, over the placeholders (depth 49) and under the actors (60);
+ *   cabinet and card garlands across the big top, over the placeholders (depth 49) and under the actors (60); the
+ *   understage posters and alcoves over the stage skirt (43);
  * - `bazaar.offer` / `bazaar.offer.<boon>` / `bazaar.offer.fortune`: an offer shows on its stall (the item floats
  *   and bobs above it), `bazaar.gone`: it sold out, was taken, or the Fortune is spent;
  * - `shop.buy` (the sim's): coins and a gilt star burst at the pedestal.
@@ -64,6 +65,16 @@ function dress(fx: Fx, xT: number, yT: number, dir: number): void {
   if (has(sheet('garland'))) {
     for (let x = 6; x < 46; x += 4) scene.add.image((x + FRAME) * TS, (7 + FRAME) * TS, sheet('garland'), 'idle/0').setOrigin(0).setDepth(35);
     for (let x = 18; x < 42; x += 4) scene.add.image((x + FRAME) * TS, (13 + FRAME) * TS, sheet('garland'), 'idle/0').setOrigin(0).setDepth(35);
+  }
+  // The understage (T01b): posters and lamp-lit alcoves over the stage skirt (above the terrain, under the edge decor);
+  // the alcove lamps' flames over the darkness.
+  if (has(sheet('under'))) {
+    for (const u of SPOTS.under) {
+      const x = (u.x + FRAME) * TS;
+      const y = (u.y + FRAME) * TS;
+      scene.add.image(x, y, sheet('under'), `${u.frame}/0`).setOrigin(0).setDepth(43);
+      if (u.frame === 'alcove') scene.add.image(x, y, sheet('under'), 'alcoveGlow/0').setOrigin(0).setDepth(100);
+    }
   }
   // The wagon stage: its box over the stage block, the proscenium behind Motley.
   if (has(sheet('wagon'))) {

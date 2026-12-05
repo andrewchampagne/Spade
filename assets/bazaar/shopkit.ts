@@ -207,6 +207,99 @@ function decor(): Record<string, Pix[]> {
   return { top, topGlow: glow, bottom, side };
 }
 
+/** A poster pinned to the stage skirt (24×32 at the frame's centre): Motley's grin over lines of print, stars. */
+function posterMask(): Pix {
+  const p = new Pix(48, 48);
+  const x0 = 12;
+  const y0 = 8;
+  p.r(x0, y0, 24, 32, k('3')).r(x0 + 2, y0 + 2, 20, 28, k('P'));
+  p.art(x0 + 7, y0 + 4, JESTER_FACE.replace(/G/g, 'G'), K);
+  // The hat over the mask: three little points.
+  p.r(x0 + 6, y0 + 3, 2, 2, k('2')).r(x0 + 11, y0 + 2, 2, 2, k('2')).r(x0 + 16, y0 + 3, 2, 2, k('2'));
+  for (const [x, y, w] of [[4, 15, 16], [6, 18, 12], [5, 21, 14], [8, 24, 8]] as const) p.r(x0 + x, y0 + y, w, 1, k(y === 15 ? '3' : 'k'));
+  for (const [x, y] of [[4, 6], [19, 7], [5, 26], [18, 26]] as const) p.p(x0 + x, y0 + y, k('T')).p(x0 + x - 1, y0 + y, k('t')).p(x0 + x + 1, y0 + y, k('t'));
+  // A torn corner and a brass tack.
+  p.p(x0 + 23, y0, 0).p(x0 + 22, y0, 0).p(x0 + 23, y0 + 1, 0);
+  p.p(x0 + 12, y0 + 1, k('T'));
+  return p.outline(k('k'));
+}
+
+/** A Joker card poster (24×32): a parchment card, the canvas jester-hat sigil, the JK corner index. */
+function posterCard(): Pix {
+  const p = new Pix(48, 48);
+  const x0 = 12;
+  const y0 = 8;
+  p.r(x0 + 1, y0, 22, 32, k('P')).r(x0, y0 + 1, 24, 30, k('P'));
+  p.r(x0 + 2, y0 + 2, 20, 1, k('t')).r(x0 + 2, y0 + 29, 20, 1, k('t'));
+  // The JK index in two corners.
+  p.art(x0 + 3, y0 + 4, `k.k
+k.k
+kk.
+k.k`, K).art(x0 + 18, y0 + 22, `k.k
+.kk
+k.k
+k.k`, K);
+  // The sigil: a jester's three-pointed hat with bells.
+  p.r(x0 + 7, y0 + 18, 10, 3, k('3')).r(x0 + 7, y0 + 20, 10, 1, k('t'));
+  for (const [tx, ty] of [[5, 10], [12, 8], [19, 10]] as const) {
+    for (let i = 0; i < 8; i++) {
+      const f = i / 7;
+      const cx = Math.round(x0 + 12 + (tx - 12) * f);
+      const cy = Math.round(y0 + 18 - (18 - ty) * f);
+      p.r(cx - 1, cy, 3 - Math.round(f * 2), 1, k(tx === 12 ? '2' : '3'));
+    }
+    p.r(x0 + tx - 1, y0 + ty - 2, 2, 2, k('T'));
+  }
+  return p.outline(k('k'));
+}
+
+/**
+ * An understage alcove (48×48) set into the stage skirt: a wooden arch with a gilt keystone, a dim recess with
+ * stacked crates, a barrel and a drum, lit by a hanging candle lamp (`glow` = the flame only). Scenery behind solid
+ * ground, so it is shut by a low rail.
+ */
+function alcove(glow: boolean): Pix {
+  const p = new Pix(48, 48);
+  const inArch = (x: number, y: number, r: number): boolean => (y >= 18 ? Math.abs(x - 23.5) <= r : Math.hypot(x - 23.5, y - 18) <= r);
+  if (!glow) {
+    for (let y = 0; y < 48; y++)
+      for (let x = 0; x < 48; x++) {
+        if (inArch(x, y, 22)) p.p(x, y, k(inArch(x, y, 17) ? '0' : inArch(x, y, 19) ? 'x' : 'y'));
+      }
+    // Keystone and the lamp's chain.
+    p.r(21, 0, 6, 5, k('t')).r(22, 1, 4, 3, k('T'));
+    p.r(23, 5, 1, 8, k('w'));
+    p.r(21, 13, 5, 1, k('t')).r(21, 14, 5, 5, k('1')).r(22, 15, 3, 3, k('c')).r(21, 19, 5, 1, k('t'));
+    // Warm light on the back of the recess: a lighter wash under the lamp.
+    for (let y = 20; y < 44; y++) for (let x = 12; x < 36; x++) if (inArch(x, y, 17) && Math.hypot(x - 23.5, (y - 18) * 0.8) < 13 && (x + y) % 2 === 0) p.p(x, y, k('1'));
+    // Crates (left), a barrel (right), a drum on the crates.
+    const crate = (x: number, y: number, w: number, h: number): void => {
+      p.r(x, y, w, h, k('x')).r(x, y, w, 1, k('y')).r(x, y + h - 1, w, 1, k('w'));
+      for (let i = 0; i < Math.min(w, h); i++) p.p(x + Math.round((i * (w - 1)) / Math.max(1, h - 1)), y + i, k('w'));
+    };
+    crate(9, 33, 13, 11);
+    crate(12, 24, 10, 9);
+    p.r(13, 19, 8, 5, k('3')).r(13, 19, 8, 1, k('P')).r(13, 23, 8, 1, k('t'));
+    p.r(27, 30, 11, 14, k('x')).r(28, 30, 9, 1, k('y'));
+    for (const y of [32, 37, 42]) p.r(27, y, 11, 1, k('t'));
+    p.r(29, 31, 1, 12, k('y'));
+    // The low rail across the arch and the sill.
+    p.r(3, 44, 42, 4, k('w')).r(3, 44, 42, 1, k('t'));
+    p.outline(k('k'));
+  } else {
+    p.r(22, 15, 3, 3, k('C')).p(23, 16, k('P'));
+  }
+  return p;
+}
+
+/** The understage dressing (T01b): two posters and an alcove, 48×48 frames. */
+export function underSheet(v: Variant): GridSheet {
+  return {
+    id: `bazaar-under-${v}`, palette: palette(v), frameW: 48, frameH: 48,
+    clips: { posterMask: [posterMask().rows()], posterCard: [posterCard().rows()], alcove: [alcove(false).rows()], alcoveGlow: [alcove(true).rows()] },
+  };
+}
+
 const rows = (list: Pix[]): string[][] => list.map((p) => p.rows());
 
 export function stallSheet(v: Variant): GridSheet {

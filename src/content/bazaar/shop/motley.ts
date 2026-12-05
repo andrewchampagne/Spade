@@ -1,6 +1,6 @@
 /**
- * Motley, the Joker's shopkeeper (DESIGN_BIBLE §9.1, §9.4; P3-BZ-T01): a tall thin jester on his wagon stage, two
- * faces on one head. An actor in the `hazard` role, harmless (no contact damage, never dies, no gold, no kill).
+ * Motley, the Joker's shopkeeper (DESIGN_BIBLE §9.1, §9.4; P3-BZ-T01, redrawn bold in T01b): a jester on his wagon
+ * stage, two faces on one head. An actor in the `hazard` role, harmless (no contact damage, never dies, no gold, no kill).
  * - **Masks:** comedy (gold, grin) while Nil can afford the offer nearest him, tragedy (silver) when not; a swivel
  *   between them. Nothing left to sell: comedy.
  * - **Barks** (12 lines, §9.4): a greeting, can't afford (on reaching an offer he can't pay for), a purchase, Death
@@ -227,8 +227,10 @@ export function motley(variant: ShopVariant): EnemyDef<MotleyState> {
         unswivel: { frames: 3, fps: 20, loop: false },
         struck: { frames: 2, fps: 12, loop: false },
       },
-      glow: { color: BELL[variant], radius: 6 },
-      light: { color: '#e0a040', radius: 2.5 },
+      // No additive glow: it sat on the mask and washed out the comedy/tragedy swivel (T01b). A rim (the bells' trim)
+      // keeps the readability rule; a warm light pool keeps him lit on his dark stage.
+      rim: BELL[variant],
+      light: { color: '#e0a040', radius: 3 },
     },
   };
 }

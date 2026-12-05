@@ -4,8 +4,9 @@
  * into `assets/bazaar/atlas/`, in the framework's formats (47-blob 8×6 tileset `bazaar-<v>-tiles`, mechanics +
  * backwall sheet `bazaar-<v>-mech` in the `MECH` layout). Deterministic. Colours: `SHOP` + `UNIVERSAL` ink only.
  *
- * - **Terrain:** dark stage planks (the `wood` ramp), staggered joints, a trim lip on exposed tops (gilt; silver for
- *   the Black Joker), a lit left edge, a dark underside. Square blocks: a stage, not a cave.
+ * - **Terrain:** an exposed top is a plank deck (the `wood` ramp) with a trim lip (gilt; silver for the Black Joker)
+ *   and a scalloped, fringed valance; under it the pleated stage skirt in the canvas (T01b: no brick masses); a lit
+ *   left edge, a gold hem on undersides. Square blocks: a stage, not a cave.
  * - **Backwall:** the harlequin canvas: tall diamonds (16×32) in two dark canvas steps over a 64×32 repeat (the
  *   view picks backwall frames by `x % 4`, `y % 2`), ink seams and a trim stitch where four diamonds meet.
  * - **Mechanics:** a plank one-way, a candy-striped rope, a drum-skin bounce pad; the rest plain (the tent has none).
@@ -29,6 +30,12 @@ const CANVAS: Readonly<Record<Variant, { a: string; b: string; seam: string; str
   red: { a: r['redCanvas']![0]!, b: r['redCanvas']![1]!, seam: UNIVERSAL.ramps['ink']![0]!, stripe: r['redCanvas']![3]! },
   black: { a: r['blackCanvas']![1]!, b: r['blackCanvas']![2]!, seam: r['blackCanvas']![0]!, stripe: r['blackCanvas']![4]! },
   loki: { a: r['lokiCanvas']![0]!, b: r['lokiCanvas']![1]!, seam: UNIVERSAL.ramps['ink']![0]!, stripe: r['lokiCanvas']![3]! },
+};
+/** The stage skirt's cloth: shadow, base, fold, highlight, the valance's lit top (one step above the backwall). */
+const CLOTH: Readonly<Record<Variant, readonly string[]>> = {
+  red: r['redCanvas']!.slice(0, 5),
+  black: r['blackCanvas']!.slice(1, 5).concat(r['silverTrim']![0]!),
+  loki: r['lokiCanvas']!.slice(0, 5),
 };
 const TRIM: Readonly<Record<Variant, readonly string[]>> = { red: r['trim']!, black: r['silverTrim']!, loki: r['trim']! };
 
@@ -65,27 +72,43 @@ function plank(x: number, y: number): RGBA {
   return wood[1]!;
 }
 
-/** One 47-blob frame: stage planks, a trim lip on open tops, a lit left edge, a dark right edge and underside. */
-function paintBlock(img: Image, ox: number, oy: number, m: number, trim: readonly RGBA[]): void {
+/** The stage skirt's pleats at (x, y) (8-px folds in the canvas's middle steps): what fills a block under its deck. */
+function pleat(x: number, y: number, c: readonly RGBA[]): RGBA {
+  void y;
+  return [c[0], c[1], c[2], c[2], c[3], c[2], c[1], c[1]][x & 7]!;
+}
+
+/**
+ * One 47-blob frame (T01b: no more brick masses). An exposed top is a stage deck: a trim lip, planks, then a scalloped
+ * valance with a gold fringe hanging over the skirt. Everything under a deck is the pleated stage skirt in the
+ * variant's canvas (vertical folds, so it never reads as the diamond backwall); a lit left edge, an ink right edge,
+ * a gold hem and ink on an exposed underside.
+ */
+function paintBlock(img: Image, ox: number, oy: number, m: number, trim: readonly RGBA[], cloth: readonly RGBA[]): void {
   const open = (bit: number): boolean => !(m & bit);
   for (let y = 0; y < TS; y++)
     for (let x = 0; x < TS; x++) {
-      let c = plank(x, y);
-      if (open(W) && x === 0) c = wood[0]!;
-      else if (open(W) && x === 1) c = wood[2]!;
-      if (open(E) && x === TS - 1) c = ink;
-      else if (open(E) && x === TS - 2) c = wood[0]!;
-      if (open(S) && y === TS - 1) c = ink;
-      else if (open(S) && y === TS - 2) c = wood[0]!;
+      let c = pleat(x, y, cloth);
       if (open(N)) {
+        // The deck (rows 0–7) and its valance: one scallop per tile, a fringe pixel at its lowest point.
+        const s = 10 + Math.round(4 * Math.sin(((x + 0.5) / TS) * Math.PI));
         if (y === 0) c = trim[1]!;
         else if (y === 1) c = trim[0]!;
-        else if (y === 2) c = wood[0]!;
+        else if (y < 7) c = plank(x, y + 1);
+        else if (y === 7) c = ink;
+        else if (y < s) c = y === s - 1 ? trim[1]! : y === 8 ? cloth[4]! : cloth[3]!;
+        else if (y === s && (x === 7 || x === 8)) c = trim[0]!;
       }
+      if (open(W) && x === 0) c = ink;
+      else if (open(W) && x === 1) c = open(N) && y < 7 ? wood[2]! : cloth[3]!;
+      if (open(E) && x === TS - 1) c = ink;
+      else if (open(E) && x === TS - 2) c = cloth[0]!;
+      if (open(S) && y === TS - 1) c = ink;
+      else if (open(S) && y === TS - 2) c = trim[0]!;
       // Inner corners: a notch of the edge where only the diagonal is open.
       if (!open(N) && !open(W) && open(NW) && x === 0 && y === 0) c = trim[0]!;
       if (!open(N) && !open(E) && open(NE) && x === TS - 1 && y === 0) c = trim[0]!;
-      if (!open(S) && !open(W) && open(SW) && x === 0 && y === TS - 1) c = wood[0]!;
+      if (!open(S) && !open(W) && open(SW) && x === 0 && y === TS - 1) c = ink;
       if (!open(S) && !open(E) && open(SE) && x === TS - 1 && y === TS - 1) c = ink;
       img.px(ox + x, oy + y, c);
     }
@@ -93,8 +116,9 @@ function paintBlock(img: Image, ox: number, oy: number, m: number, trim: readonl
 
 function tileset(v: Variant): void {
   const trim = TRIM[v].map(hexRgba);
+  const cloth = CLOTH[v].map(hexRgba);
   const img = new Image(8 * TS, 6 * TS);
-  BLOB_MASKS.forEach((m, i) => paintBlock(img, (i % 8) * TS, Math.floor(i / 8) * TS, m, trim));
+  BLOB_MASKS.forEach((m, i) => paintBlock(img, (i % 8) * TS, Math.floor(i / 8) * TS, m, trim, cloth));
   save(`bazaar-${v}-tiles`, img, Object.fromEntries(BLOB_MASKS.map((_, i) => [`blob/${i}`, [(i % 8) * TS, Math.floor(i / 8) * TS, TS, TS]])));
 }
 
