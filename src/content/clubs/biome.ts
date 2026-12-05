@@ -58,6 +58,8 @@ export const CLUBS_BIOME: BiomeDef = {
     bearer: 'clubs-bearer',
     // The Rising Dark (rank 7): clips `lip` (waterline on row 14) and `body`, 160 px wide, tiling (Request #2).
     threat: 'clubs-threat',
+    // The nest pod (rank 9): clips `idle` 3, `wobble` 2, `hatch` 2, `broken`, + `*Glow` overlays (Request #2).
+    nest: 'clubs-nest',
   },
   songs: { explore: 'clubs.explore', combat: 'clubs.combat' },
 };
