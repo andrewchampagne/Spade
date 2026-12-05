@@ -1,0 +1,34 @@
+{
+ "frames": {
+  "idle/0": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 112
+   }
+  }
+ },
+ "meta": {
+  "app": "spade art:build",
+  "image": "bazaar-wagon-black.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 128,
+   "h": 112
+  },
+  "scale": "1"
+ }
+}

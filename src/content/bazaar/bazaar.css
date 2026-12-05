@@ -1,0 +1,74 @@
+/* BAZAAR overlays (P3-BZ-T01): the price tag and Fool's Fortune. Whole pixels on the 640×360 UI grid. */
+
+/* ── shop.tooltip: a price tag hanging on a string ── */
+.screen.bz-tip { align-items: flex-end; padding-bottom: 72px; box-sizing: border-box; pointer-events: none; }
+.screen.bz-tip.anchored { display: block; padding: 0; }
+.bz-tip-anchor { position: absolute; left: 0; top: 0; }
+.bz-tag { position: relative; width: 172px; padding-top: 5px; }
+.bz-tag-string { position: absolute; left: 85px; top: 0; width: 2px; height: 6px; background: var(--gilt-dark); box-shadow: 0 -1px 0 var(--gilt); }
+.bz-tag-panel { padding: 6px 7px 5px; }
+.bz-tag-head { display: flex; gap: 6px; align-items: center; }
+.bz-tag-icon { flex: none; display: flex; align-items: center; justify-content: center; min-width: 24px; min-height: 24px; }
+.bz-tag-names { min-width: 0; }
+.bz-tag-name { color: var(--gilt-bright); line-height: 13px; }
+.bz-tag-kind { color: var(--parch-dim); line-height: 9px; }
+.bz-tag-rule { margin-top: 4px; color: var(--parch); line-height: 12px; }
+.bz-tag-foot { margin-top: 5px; display: flex; align-items: center; gap: 3px; min-height: 12px; }
+.bz-tag-price { color: var(--gilt-bright); }
+.bz-tag-price.poor { color: #ff5468; }
+.bz-tag-poor { color: #ff5468; }
+.bz-spacer { flex: 1; }
+.bz-tag.gone .bz-tag-panel { filter: saturate(0.4) brightness(0.8); }
+.bz-tag-stamp { color: #ff5468; border: 1px solid #c0263b; padding: 0 3px; margin: 0 auto; }
+.bz-tag.shake-a { animation: bz-shake-a 0.3s steps(6) 1; }
+.bz-tag.shake-b { animation: bz-shake-b 0.3s steps(6) 1; }
+@keyframes bz-shake-a { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-2px); } 40%, 80% { transform: translateX(2px); } }
+@keyframes bz-shake-b { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-2px); } 40%, 80% { transform: translateX(2px); } }
+
+/* ── fortune: Motley's slot cabinet ── */
+.bz-fortune { pointer-events: auto; }
+.bz-cab {
+  position: relative; width: 232px; padding: 18px 12px 10px; box-sizing: border-box;
+  background: #3a0a12; border: 2px solid #c9a352; outline: 2px solid #0d0a10;
+  box-shadow: inset 0 0 0 2px #6a1420, inset 0 0 0 3px #7a5a24, 0 4px 0 #0d0a10;
+  display: flex; flex-direction: column; align-items: center;
+}
+.bz-cab-hat { position: absolute; top: -10px; left: 0; right: 0; height: 10px; }
+.bz-bell { position: absolute; width: 6px; height: 6px; background: #f0d38a; box-shadow: 0 0 0 1px #0d0a10; top: 0; }
+.bz-bell.l { left: 30px; } .bz-bell.m { left: 113px; top: -4px; } .bz-bell.r { right: 30px; }
+.bz-cab-face { margin-top: -38px; padding: 3px; background: #0d0a10; box-shadow: 0 0 0 2px #c9a352; line-height: 0; }
+.bz-cab-marquee { margin-top: 6px; color: #f0d38a; text-shadow: 1px 1px 0 #7a5a24; letter-spacing: 0; }
+.bz-cab.spin .bz-cab-marquee { animation: bz-blink 0.24s steps(2) infinite; }
+@keyframes bz-blink { 50% { color: #e0a040; } }
+.bz-cab-window {
+  position: relative; margin-top: 6px; display: flex; gap: 4px; padding: 4px;
+  background: #0d0a10; box-shadow: 0 0 0 1px #c9a352, 0 0 0 2px #7a5a24;
+}
+.bz-reel { width: 40px; height: 84px; overflow: hidden; background: #ecdfc2; position: relative; box-shadow: inset 0 0 0 1px #b7a888; }
+.bz-reel::before, .bz-reel::after { content: ''; position: absolute; left: 0; right: 0; height: 10px; z-index: 1; }
+.bz-reel::before { top: 0; background: linear-gradient(#b7a888, transparent); }
+.bz-reel::after { bottom: 0; background: linear-gradient(transparent, #b7a888); }
+.bz-reel-strip { position: absolute; left: 0; top: 0; width: 40px; }
+.bz-reel-cell { height: 28px; display: flex; align-items: center; justify-content: center; }
+.bz-reel-cell img { background: #221a29; outline: 1px solid #0d0a10; }
+.bz-payline { position: absolute; left: 0; right: 0; top: 32px; height: 28px; box-shadow: inset 0 1px 0 #ff5468, inset 0 -1px 0 #ff5468; pointer-events: none; z-index: 2; }
+.bz-cab-foot { margin-top: 8px; height: 52px; display: flex; align-items: center; justify-content: center; }
+.bz-cab-hint { color: #b7a888; }
+.bz-verdict { display: flex; gap: 8px; align-items: center; }
+.bz-verdict-word { color: #b7a888; text-shadow: 1px 1px 0 #0d0a10; }
+.bz-verdict-word.won { color: #f0d38a; text-shadow: 1px 1px 0 #7a5a24; }
+.bz-verdict-name { color: #ecdfc2; }
+.bz-verdict-worth { color: #b7a888; }
+.bz-cab-prompt { margin-top: 4px; height: 12px; }
+.bz-cab.lost { animation: bz-sag 0.5s steps(5) 1; }
+@keyframes bz-sag { 0% { transform: translateY(0); } 40% { transform: translateY(2px); } 100% { transform: translateY(1px); } }
+.bz-cab.won { animation: bz-pop 0.4s steps(4) 1; }
+@keyframes bz-pop { 0% { transform: translateY(0); } 30% { transform: translateY(-3px); } 100% { transform: translateY(0); } }
+.bz-sparks { position: absolute; inset: -12px; pointer-events: none; }
+.bz-sparks::before, .bz-sparks::after {
+  content: ''; position: absolute; width: 2px; height: 2px; background: #fff4c8;
+  box-shadow: 20px 30px #f0d38a, 200px 20px #fff4c8, 230px 90px #f0d38a, 10px 120px #fff4c8, 120px -4px #f0d38a, 60px 170px #f0d38a, 180px 160px #fff4c8;
+  animation: bz-twinkle 0.5s steps(2) infinite;
+}
+.bz-sparks::after { left: 40px; top: 50px; animation-delay: 0.25s; }
+@keyframes bz-twinkle { 50% { opacity: 0; } }
