@@ -60,4 +60,31 @@ export const CLUBS_CUES: readonly CueDef[] = [
     tone('triangle', 2637, 0.45, 0.03, { at: 0.08 }),
     tone('triangle', 3136, 0.4, 0.02, { at: 0.14 }),
   ]),
+  // Candlewarden: armour thuds when struck; the shove's tell is a shield scrape with a small handbell, the thrust a
+  // heavy whump, the shove landing a dull bump; a blocked hit flares (a bright whoosh of flame on brass), the Maul's
+  // break is glass and a ringing clang, and it dies with a candle snuffed under a clatter of plates.
+  sfx('enemy.candlewarden.hurt', [noise(700, 0.06, 0.14, { q: 1.2 }), tone('square', 220, 0.08, 0.03, { freqEnd: 180, cutoff: 1200 })]),
+  sfx('enemy.candlewarden.tell', [
+    noise(1800, 0.35, 0.07, { q: 2, freqEnd: 900 }),
+    tone('triangle', 1175, 0.4, 0.035, { at: 0.08 }),
+    tone('triangle', 1568, 0.35, 0.02, { at: 0.12 }),
+  ], 0.03),
+  sfx('enemy.candlewarden.attack', [noise(400, 0.12, 0.16, { q: 0.8 }), tone('sine', 110, 0.15, 0.06, { freqEnd: 70 })]),
+  sfx('enemy.candlewarden.impact', [noise(300, 0.1, 0.12, { q: 1 }), tone('sine', 140, 0.12, 0.05, { freqEnd: 90 })]),
+  sfx('enemy.candlewarden.flare', [
+    noise(2400, 0.3, 0.1, { q: 0.7, freqEnd: 6000 }),
+    tone('triangle', 880, 0.25, 0.04, { freqEnd: 1760 }),
+    tone('square', 1320, 0.08, 0.02, { cutoff: 2600 }),
+  ]),
+  sfx('enemy.candlewarden.break', [
+    noise(5000, 0.2, 0.12, { q: 1 }),
+    tone('triangle', 1760, 0.5, 0.05),
+    tone('triangle', 2349, 0.45, 0.03, { at: 0.03 }),
+    tone('square', 196, 0.2, 0.04, { cutoff: 1400 }),
+  ]),
+  sfx('enemy.candlewarden.die', [
+    noise(900, 0.35, 0.12, { q: 0.9 }),
+    tone('square', 165, 0.3, 0.04, { freqEnd: 110, cutoff: 1000 }),
+    noise(5000, 0.25, 0.05, { at: 0.2, q: 0.6, freqEnd: 1200 }),
+  ]),
 ];
