@@ -18,6 +18,7 @@ import LEVEL_3C from './levels/3C.ts';
 import LEVEL_4C from './levels/4C.ts';
 import LEVEL_5C from './levels/5C.ts';
 import LEVEL_6C from './levels/6C.ts';
+import LEVEL_7C from './levels/7C.ts';
 import LEVEL_8C from './levels/8C.ts';
 import { CLUBS_PROPS } from './props.ts';
 
@@ -30,7 +31,7 @@ const clubs: ContentPack = {
   enemies: [enemy(GLOWMITE_DEF), enemy(WISP_DEF), enemy(LANTERN_MONK), enemy(PRISM_SENTINEL_DEF), enemy(CANDLEWARDEN_DEF), enemy(QUARTZ_HULK_DEF), enemy(LANTERN_REVENANT_DEF), enemy(STALACTITE_DEF)],
   props: CLUBS_PROPS,
   cues: CLUBS_CUES,
-  levels: [LEVEL_2C, LEVEL_3C, LEVEL_4C, LEVEL_5C, LEVEL_6C, LEVEL_8C],
+  levels: [LEVEL_2C, LEVEL_3C, LEVEL_4C, LEVEL_5C, LEVEL_6C, LEVEL_7C, LEVEL_8C],
 };
 
 export default clubs;
