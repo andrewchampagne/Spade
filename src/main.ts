@@ -195,6 +195,7 @@ async function boot(): Promise<void> {
     return s && p ? (s.spawn(id, (p.x + p.w / 2) / 32 - 2 + dx * p.facing, (p.y + p.h) / 32 - 2)?.uid ?? null) : null;
   };
   api.killAll = () => runFlow.sim?.killAll();
+  api.vfx = (id, dx, dy, dir) => (mode === 'level' && runFlow.sim ? view.scene.debugVfx(id, dx, dy, dir) : null);
   // P2-T10: grants a boon now (on-buy effects run; the level's movement mods refresh).
   api.giveBoon = (id) => {
     const b = id.trim().toLowerCase();

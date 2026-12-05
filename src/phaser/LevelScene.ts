@@ -89,6 +89,8 @@ export class LevelScene extends Phaser.Scene {
   private fill = 0xffffff;
   private boxes?: Phaser.GameObjects.Graphics;
   private biome?: BiomeView;
+  /** Where homing particles fly: Nil's chest (px), updated in place every frame. */
+  private readonly fxTarget = { x: 0, y: 0 };
 
   constructor() {
     super('level');
@@ -149,6 +151,14 @@ export class LevelScene extends Phaser.Scene {
     // Nil and the VFX layer.
     this.nil = new NilView(this, 'ph-nil');
     this.fx = new Fx(this);
+    // P3-PX-T02: debris bounces off the live terrain (one-ways only from above), dust takes the biome's rock colours.
+    this.fx.solid = (x, y, fromY) => {
+      const tx = Math.floor(x / TS);
+      const ty = Math.floor(y / TS);
+      return level.map.solid(tx, ty) || (level.map.oneWay(tx, ty) && Math.floor(fromY / TS) < ty);
+    };
+    this.fx.ground = [...pal.rock].reverse().slice(0, 3).map((c) => parseInt(c.slice(1), 16));
+    this.fx.target = this.fxTarget;
     this.slash = new SlashView(this);
     this.dummies = new DummyView(this);
     this.actors = new ActorView(this, this.fx);
@@ -227,6 +237,20 @@ export class LevelScene extends Phaser.Scene {
     return { x: ((x + p.w / 2) / SUB) * TS, feet: ((y + p.h) / SUB) * TS };
   }
 
+  /**
+   * Debug (`__SPADE__.vfx`, P3-PX): plays an effect at Nil + (dx, dy) tiles, facing his way unless `dir` is given;
+   * returns where it played on screen (grid px), so a snap can crop to it.
+   */
+  debugVfx(id: string, dx = 2, dy = -1, dir?: number): { x: number; y: number } {
+    const p = this.d.sim.state.player;
+    const pos = this.nilPos();
+    const x = pos.x / TS + dx * p.facing;
+    const y = pos.feet / TS + dy;
+    playVfx(this.fx, id, x, y, dir ?? p.facing);
+    const cam = this.cameras.main;
+    return { x: Math.round(x * TS - cam.scrollX), y: Math.round(y * TS - cam.scrollY) };
+  }
+
   private target() {
     const p = this.d.sim.state.player;
     const pos = this.nilPos();
@@ -257,6 +281,8 @@ export class LevelScene extends Phaser.Scene {
     this.actors.update(sim.state.actors, sim.state.projectiles, sim.state.hitstop > 0 ? 1 : this.alpha, dt);
     this.boons.update(sim.boons.state, Math.round(pos.x), Math.round(pos.feet), dt);
     this.mechanics.update(this.frames);
+    this.fxTarget.x = pos.x;
+    this.fxTarget.y = pos.feet - 14;
     this.fx.update(dt);
 
     // Tiles and seals that change (P2-T07: cells an actor changed with `setTile` join the refresh list).
@@ -305,6 +331,7 @@ export class LevelScene extends Phaser.Scene {
       this.light.draw(this.nilLight ? makeLightDisc(this, nr) : this.lightKey, lx, ly);
       this.actors.drawLights(this.light, cam, (r) => makeLightDisc(this, r));
       this.objectives.drawLights(this.light, cam, (r) => makeLightDisc(this, r));
+      this.fx.drawLights(this.light, cam, (r) => makeLightDisc(this, r));
     }
 
     // Hitboxes.
