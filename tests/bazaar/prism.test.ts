@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PRISM_ICONS, PRISM_WINDOW } from '../../src/content/bazaar/icons.ts';
+import { MASKS, PRISM_ICONS, PRISM_WINDOW } from '../../src/content/bazaar/icons.ts';
 import { PRISM, WEAPON_SIGIL, prismOffset, prismStrip } from '../../src/content/bazaar/reels.ts';
 import type { WeaponId } from '../../src/schema/index.ts';
 
@@ -43,12 +43,18 @@ describe('the Prism Reel (P3-BZ-T03, BIBLE §7.3)', () => {
     expect(prismOffset(9)).toBe(PRISM.len - 2);
   });
 
-  it('has its art: four 16×16 sigils, a 48×88 prism with a clear window, a card shard', () => {
-    for (const s of ['spade', 'club', 'diamond', 'heart']) expect(PRISM_ICONS[`sigil-${s}`]).toMatchObject({ w: 16, h: 16 });
+  it('has its art: four 32×32 sigils, a 96×176 prism (drawn at display size, T01c) with a clear window, a card shard', () => {
+    for (const s of ['spade', 'club', 'diamond', 'heart']) expect(PRISM_ICONS[`sigil-${s}`]).toMatchObject({ w: 32, h: 32 });
     const prism = PRISM_ICONS['prism']!;
-    expect(prism).toMatchObject({ w: 48, h: 88 });
+    expect(prism).toMatchObject({ w: 96, h: 176 });
     const w = PRISM_WINDOW;
     expect(prism.px[(w.y + 5) * prism.w + w.x + 5]).toBe('');
     expect(prism.px[(w.y - 6) * prism.w + w.x + 5]).not.toBe('');
+  });
+
+  it('has Motley’s two masks at the Fortune’s display size (30×26), each a different face', () => {
+    expect(MASKS.comedy).toMatchObject({ w: 30, h: 26 });
+    expect(MASKS.tragedy).toMatchObject({ w: 30, h: 26 });
+    expect(MASKS.comedy.px.join()).not.toBe(MASKS.tragedy.px.join());
   });
 });

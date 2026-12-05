@@ -7,7 +7,7 @@
  *   (the tease), then the deflating kazoo and the tragedy face; a jackpot gets the fanfare, the comedy face and gilt
  *   sparks. F during the spin skips to the landing; F after it takes the boon.
  * - `prism-reel` (P3-BZ-T03): the Prism Reel over the table (§7.3), below.
- * Pixel art comes from `icons.ts` (pure grids) painted at whole multiples; timings and the reel strips from
+ * Pixel art comes from `icons.ts` (pure grids), drawn at the size shown and painted at 1× (P3-BZ-T01c, no mixels); timings and the reel strips from
  * `reels.ts` (pure, tested).
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
@@ -17,7 +17,7 @@ import type { BoonId, OverlayComponent } from '../../schema/index.ts';
 import { Icon, Panel, Prompt } from '../../ui/kit.tsx';
 import type { FortuneData, OverlayProps, PrismReelData, ShopTooltipData } from '../../ui/registry.ts';
 import { store } from '../../ui/store.ts';
-import { MASKS, PRISM_ICONS, PRISM_WINDOW, type IconPix } from './icons.ts';
+import { MASKS, PRISM_ICONS, PRISM_WINDOW, SIGIL, type IconPix } from './icons.ts';
 import { boonIcon, emblemIcon, wareIcon } from './icons.view.ts';
 import { FORTUNE, PRISM, fortuneStrips, prismOffset, prismStrip, reelOffset, teaseFor } from './reels.ts';
 import './bazaar.css';
@@ -87,7 +87,7 @@ function ShopTooltip(props: OverlayProps<ShopTooltipData>) {
       <Panel class="bz-tag-panel">
         <div class="bz-tag-head">
           <div class="bz-tag-icon">
-            <Pix icon={icon} scale={icon.w <= 12 ? 2 : 1} />
+            <Pix icon={icon} />
           </div>
           <div class="bz-tag-names">
             <div class="f-title bz-tag-name">{d.name}</div>
@@ -140,7 +140,7 @@ function useClock(end: number): [number, (t: number) => void] {
   return [t, (to: number) => (base.current = performance.now() - to * 1000)];
 }
 
-const SYMBOL = 28; // px per reel symbol (an emblem ×2 is 20×24, plus a gap)
+const SYMBOL = 28; // px per reel symbol (a 16×16 emblem at 1× in a 22-px tile, plus a gap)
 
 function Fortune(props: OverlayProps<FortuneData>) {
   const d = props.data;
@@ -199,7 +199,7 @@ function Fortune(props: OverlayProps<FortuneData>) {
           <span class="bz-bell r" />
         </div>
         <div class="bz-cab-face">
-          <Pix icon={face} scale={3} />
+          <Pix icon={face} />
         </div>
         <div class="bz-cab-marquee f-title">Fool's Fortune</div>
         <div class="bz-cab-window">
@@ -245,7 +245,7 @@ function Fortune(props: OverlayProps<FortuneData>) {
 
 // ── prism-reel ─────────────────────────────────────────────────────────────────────────────────────────────
 
-const PITCH = 20; // px per sigil on the prism's reel (16 + a gap), in the prism's own pixels (shown ×2)
+const PITCH = 40; // px per sigil on the prism's reel (a 32-px sigil + a gap); everything shows at 1× (hard rule 3)
 const MOTE_COLOURS = ['#ff5468', '#ff9e5e', '#f0d38a', '#7fd89a', '#5fe3d2', '#c5d3ea', '#b48cff'];
 /** A 0–1 hash (stable per-mote variation; the view needs no randomness). */
 const hash01 = (n: number): number => {
@@ -358,32 +358,32 @@ function PrismReel(props: OverlayProps<PrismReelData>) {
           )}
         </div>
         <div class="bz-prism" style={{ transform: `translateY(${bob}px)` }}>
-          <div class="bz-prism-window" style={{ left: `${win.x * 2}px`, top: `${win.y * 2}px`, width: `${win.w * 2}px`, height: `${win.h * 2}px` }}>
-            <div class="bz-prism-strip" style={{ transform: `translateY(${(-y + (win.h - 16) / 2) * 2}px)` }}>
+          <div class="bz-prism-window" style={{ left: `${win.x}px`, top: `${win.y}px`, width: `${win.w}px`, height: `${win.h}px` }}>
+            <div class="bz-prism-strip" style={{ transform: `translateY(${-y + (win.h - SIGIL) / 2}px)` }}>
               {strip.current.map((s, k) => (
                 <div class="bz-prism-cell" key={k}>
-                  <Pix icon={PRISM_ICONS[`sigil-${s}`]!} scale={2} />
+                  <Pix icon={PRISM_ICONS[`sigil-${s}`]!} />
                 </div>
               ))}
             </div>
             {landed ? <div class="bz-prism-flash" /> : null}
           </div>
-          <Pix icon={PRISM_ICONS['prism']!} scale={2} class="bz-prism-glass" />
+          <Pix icon={PRISM_ICONS['prism']!} class="bz-prism-glass" />
         </div>
         <div class="bz-prism-foot">
           <div class="bz-prism-old">
-            {!landed ? <Icon id={`weapon-${d.from}`} scale={2} /> : null}
+            {!landed ? <Icon id={`weapon-${d.from}`} /> : null}
             {landed && st < 1
               ? shards.map((p, i) => (
                   <span key={i} class="bz-shard" style={{ transform: `translate(${p.x}px, ${p.y}px)`, opacity: p.o }}>
-                    <Pix icon={PRISM_ICONS['shard']!} scale={2} />
+                    <Pix icon={PRISM_ICONS['shard']!} />
                   </span>
                 ))
               : null}
           </div>
           <span class="f-caps bz-prism-arrow">{landed ? 'becomes' : 'the prism turns'}</span>
           <div class={`bz-prism-new ${landed ? 'on' : ''}`}>
-            {landed ? <Icon id={`weapon-${d.to}`} scale={2} /> : <span class="f-title bz-prism-q">?</span>}
+            {landed ? <Icon id={`weapon-${d.to}`} /> : <span class="f-title bz-prism-q">?</span>}
           </div>
         </div>
         <div class={`f-title bz-prism-name ${landed ? 'on' : ''}`}>{landed ? d.toName : ''}</div>
