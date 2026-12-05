@@ -6,9 +6,9 @@ The stream's living status (brief: `docs/phases/PHASE_3_BAZAAR.md`). **Start eve
 
 | Field | Value |
 |---|---|
-| **State** | Session 3 (2026-12-05): the weapons. T04 Maul, T05 Darts, T06 Rapier done (defs, BAZAAR runtime, Nil clips, slash skin, cues, icons, 17 weapon tests). |
-| **Last completed** | P3-BZ-T06 ♥ Ardent Rapier: `tests/bazaar/rapier.test.ts` (chain 7/7/7/14, lunge 2.5 tiles with i-frames, Ardor 40 → 1 heart, cap 2 a level, carry-over, waits full; the plain LevelSim path too); snaps `artifacts/bazaar/t06-rapier-thrust.png`, `t06-rapier-lunge.png`. |
-| **Next task** | **P3-BZ-T07 weapon tests**: `tests/bazaar/weapons.test.ts`: sustained single-target DPS of each weapon vs the Edge's (from data and measured on a dummy through the harness: Edge 35.3/s; Maul 39.0, Darts 37.9 (throw) / 34.7 (flick), Rapier 38.9, the Maul's slam loop), all within ±15%; every weapon's down attack pogoes ≥ 18 off pogo surfaces and spikes; up and down swings exist; cue ids resolve. Then T08 (the Ace sanctum: the side builder in `Spade_v2-bazaar-b` may own it, ask the orchestrator). |
+| **State** | Session 3 (2026-12-05) wrapped: T04 Maul, T05 Darts, T06 Rapier, T07 weapon tests done (23 weapon tests). In game the chains, up/down, stagger, shields, pogo, lunge and Ardor play now; the Maul's charge/slam/shockwave and the dart fan/bounce wait on Request #7 (tested through the harness). |
+| **Last completed** | P3-BZ-T07: `tests/bazaar/weapons.test.ts`. DPS (sim ticks, data / measured): Edge 35.3 / 35.8; Maul 39.0 / 39.0 (+9%); Darts throw 37.9 / 38.0 (+6%), flick 34.7 / 34.8 (−3%); Rapier 38.9 / 39.1 (+9%); Maul slam loop 38.1 / 37.8 (+6%). Pogo ≥ 18 off dummies and spikes for all four; cues resolve. |
+| **Next task** | **P3-BZ-T08 Ace sanctum layout** (brief §5), unless the side builder in `Spade_v2-bazaar-b` (branch `claude/bazaar-sanctum`) owns T08–T11: ask the orchestrator first. If it does, next is T12's remainder (any `shop.*`/`reel.*` cue still missing; the weapon cues are in) and T13's gate. Phase 4 needs Requests #7 and #9 to show the specials in game. |
 | **How to verify** | `npm run typecheck`, `lint`, `test`, `levels:check`; `npm run dev -- --port 5197 --strictPort`; frame-exact swing snaps: `artifacts/bazaar/snapswing.sh <weapon> <card> <out.png> <ticks>` (freeze, dummy 2 tiles ahead, press, step). Sheets: `npm run art:build`, `npm run art:sheet -- bazaar-nil-<w>`, `npx tsx assets/bazaar/weaponsheet.ts`. |
 | **Gotchas** | In game the specials don't run until Request #7 (hooks.runtime + attackHeld); the skin (Request #9) hooks the scene from `nil.carddust`. Colour budget 16: weapon clips use Nil's colours only. Tilesets: `npx tsx assets/bazaar/build.ts`. Never stop 5173/5180/5190/5191/5199. Untracked `.agents/`, `AGENTS.md` are not ours. Side builder in `Spade_v2-bazaar-b` edits `icons.ts`/`overlays.view.tsx`: keep out. |
 
@@ -38,7 +38,7 @@ The stream's living status (brief: `docs/phases/PHASE_3_BAZAAR.md`). **Start eve
 - [x] P3-BZ-T04 ♣ Lantern Maul (stagger, shield break, charged slam and shockwave, air plunge)
 - [x] P3-BZ-T05 ♦ Glasswing Darts (3-dart fan, close flick, dart bounce)
 - [x] P3-BZ-T06 ♥ Ardent Rapier (4-hit chain, lunge finisher, Ardor healing)
-- [ ] P3-BZ-T07 Tests: timings, damage, pogo ≥ base on surfaces, Ardor cap 2 per level; DPS within ±15% of the Edge (sustained, single target)
+- [x] P3-BZ-T07 Tests: timings, damage, pogo ≥ base on surfaces, Ardor cap 2 per level; DPS within ±15% of the Edge (sustained, single target)
 
 **Ace sanctum**
 - [ ] P3-BZ-T08 symmetric layout, god-rays, fountain centre-bottom; the layout uses biome `sanctum-<suit>` and prop `fountain-basin-<suit>` by id (fallbacks: the suit biome, a generic basin), chest on a dais
@@ -47,7 +47,7 @@ The stream's living status (brief: `docs/phases/PHASE_3_BAZAAR.md`). **Start eve
 
 **Faces and sound**
 - [ ] P3-BZ-T11 faces `A*` (by suit) and `JK*` (Red, Black, Loki)
-- [ ] P3-BZ-T12 cues `weapon.{maul,darts,rapier}.*` (and any `shop.*` / `reel.*` still missing)
+- [ ] P3-BZ-T12 cues `weapon.{maul,darts,rapier}.*` (and any `shop.*` / `reel.*` still missing) — the weapon cues are in (`weapons/cues.ts`, T04–T06)
 - [ ] P3-BZ-T13 Gate (brief §7) passed
 
 ## Requests (framework changes for Phase 4)
@@ -69,6 +69,7 @@ The stream's living status (brief: `docs/phases/PHASE_3_BAZAAR.md`). **Start eve
 
 | # | Found | Bug | Where | State |
 |---|---|---|---|---|
+| 1 | 2026-12-05 | `tests/unit/level.test.ts` "passes every graybox" times out (30 s) in about 1 of 3 full `npm test` runs while other sessions load the machine; alone it passes in seconds | framework test (not BAZAAR's) | Open: for Phase 4 (raise its timeout) |
 
 ## Decisions
 
@@ -91,6 +92,7 @@ The stream's living status (brief: `docs/phases/PHASE_3_BAZAAR.md`). **Start eve
 | 2026-12-05 | T04–T06: icons `weapon-maul|darts|rapier` live in `weapons/icons.ts` (not `icons.ts`, which the side builder edits) | `weapons/icons.ts` |
 | 2026-12-05 | T05 Darts: dart 6 → 4, flick 9 → 11 (DPS band); the darts leave at the end of the 3-tick startup; any hittable within 1.2 tiles of Nil's front gets the flick; a dart stops in walls, hits one target; the bounce counts hittables and spikes (not plain ground) within 3 tiles below the feet when the dart lands, once a throw; Nil falls almost as fast as the darts fly, so a falling throw that hits below nearly always bounces | `darts.ts`, `runtime.ts` |
 | 2026-12-05 | T06 Rapier: hit 4 (the lunge) cycle 24 → 36 (startup 4, active 14 = 0.12 s, recovery 18; DPS band); the lunge passes through every enemy (5 i-frames kept topped up while it moves: Hittables carry no size); thrusts at the hip where Nil holds the blade (−20…−6 px, then −14…0); Ardor counts landed (unblocked) hits, seals and dummies included; at the level cap or full hearts it waits full and heals on the next hit that can use it | `rapier.ts`, `ardor.ts` |
+| 2026-12-05 | T07: DPS = damage per sim tick ×120 over the side chain mashed at one target (hit-stop left out: it freezes the sim for every weapon alike); the Darts are measured both thrown (all three darts strike at ≤ 5 tiles) and flicked; the Maul's hold-and-slam loop counts the 60-tick hold. All within +9% / −3% of the Edge; no Edge number changed | `tests/bazaar/weapons.test.ts` |
 
 ## Session log
 
@@ -98,3 +100,4 @@ The stream's living status (brief: `docs/phases/PHASE_3_BAZAAR.md`). **Start eve
 |---|---|---|
 | 1 | 2026-12-05 | T00 + T01: the tent (3 variants), Motley, stall art, tooltip and Fortune overlays, shop/reel cues; 10 tests |
 | 2 | 2026-12-05 | T01b (bold Motley, stage skirt, posters, alcoves), T02 (18 icons), T03 (Prism Reel); 18 bazaar tests (248 total) |
+| 3 | 2026-12-05 | T04–T07: the three weapons (defs, BAZAAR's weapon runtime, Nil's clips, slash skin, cues, icons), 23 weapon tests (271 total); Requests #7–#10 |

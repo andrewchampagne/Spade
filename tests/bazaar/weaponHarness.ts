@@ -7,7 +7,7 @@ import { RngStreams } from '../../src/core/rng.ts';
 import type { HitInfo, SimEvent, WeaponDef } from '../../src/schema/index.ts';
 import { parseCard } from '../../src/sim/cards.ts';
 import { buildLevel, FRAME } from '../../src/sim/level/build.ts';
-import type { WeaponRuntime } from '../../src/sim/level/combat.ts';
+import { createWeapon, type WeaponRuntime } from '../../src/sim/level/combat.ts';
 import { addDummy, tickDummies, type DummyState } from '../../src/sim/level/dummy.ts';
 import { HitRegistry, type TileBox } from '../../src/sim/level/hits.ts';
 import { SUB } from '../../src/sim/platformer/collide.ts';
@@ -89,8 +89,11 @@ export function rig(def: WeaponDef, opts: { spikes?: number[]; wallAt?: number; 
     },
     cues: (prefix) => events.flatMap((e) => (e.kind === 'cue' && e.id.startsWith(prefix) ? [e.id] : [])),
   };
-  const hooks = def.hooks as unknown as BazaarHooks;
-  r.w = hooks.runtime({ map: level.map, player: p, mods: BASE_MODS, run, hits, rng: streams.get('combat:2C'), def, tick: () => r.tick, event: (e) => void events.push(e) });
+  const hooks = def.hooks as unknown as BazaarHooks | undefined;
+  const host = { map: level.map, player: p, mods: BASE_MODS, run, hits, rng: streams.get('combat:2C'), def, tick: () => r.tick, event: (e: SimEvent) => void events.push(e) };
+  // A weapon without BAZAAR's runtime (the Edge) runs the framework's, with an idle `ext`.
+  r.w = (hooks?.runtime ? hooks.runtime(host) : createWeapon(host)) as Rig['w'];
+  if (!hooks?.runtime) Object.assign(r.w.state, { ext: { charge: -1, charged: false, slam: -1, plunge: false, plunging: false, darts: [], waves: [], bounce: -1, ardor: -1 } });
   // Settle on the floor.
   for (let i = 0; i < 10; i++) r.step();
   events.length = 0;
