@@ -1,0 +1,23 @@
+/**
+ * CLUBS sound effects (cue ids `enemy.<id>.*`, DESIGN_BIBLE §16.3). Synth recipes in the `CueDef` format; audio files
+ * may override them by id later. The framework plays `enemy.<id>.hurt` and `.die` itself. Pure data.
+ */
+import type { CueDef, CueLayer } from '../../schema/index.ts';
+
+type Wave = CueLayer['wave'];
+const tone = (wave: Wave, freq: number, decay: number, gain: number, o: Partial<CueLayer> = {}): CueLayer => ({ wave, freq, attack: 0.004, decay, gain, ...o });
+const noise = (freq: number, decay: number, gain: number, o: Partial<CueLayer> = {}): CueLayer => ({ wave: 'noise', freq, attack: 0.002, decay, gain, ...o });
+const sfx = (id: string, layers: readonly CueLayer[], jitter = 0.06): CueDef => ({ id, bus: 'sfx', layers, jitter });
+
+export const CLUBS_CUES: readonly CueDef[] = [
+  // Glowmite: a chitin tick and a squeak when struck; a soft glassy pop and a rising shimmer when its pulse goes off.
+  sfx('enemy.glowmite.hurt', [
+    noise(3200, 0.05, 0.12, { q: 2 }),
+    tone('square', 1320, 0.06, 0.03, { freqEnd: 1760, cutoff: 3000 }),
+  ]),
+  sfx('enemy.glowmite.die', [
+    noise(2400, 0.08, 0.1, { q: 1.5 }),
+    tone('sine', 660, 0.35, 0.07, { freqEnd: 1320 }),
+    tone('triangle', 1980, 0.5, 0.025, { at: 0.04, freqEnd: 2640 }),
+  ]),
+];

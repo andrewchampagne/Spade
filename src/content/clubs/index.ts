@@ -2,12 +2,19 @@
  * The CLUBS content pack (Phase 3 stream CLUBS; brief: docs/phases/PHASE_3_CLUBS.md). Registered by
  * `src/content/packs.ts`. Pure except *.view.ts(x).
  */
-import type { ContentPack } from '../../schema/index.ts';
+import type { ContentPack, EnemyDef } from '../../schema/index.ts';
 import { CLUBS_BIOME } from './biome.ts';
+import { CLUBS_CUES } from './cues.ts';
+import { GLOWMITE_DEF } from './enemies/glowmite.ts';
+
+/** Brains are typed per state; the pack holds them erased (`EnemyDef<never>`). */
+const enemy = <S>(d: EnemyDef<S>): EnemyDef<never> => d as unknown as EnemyDef<never>;
 
 const clubs: ContentPack = {
   id: 'clubs',
   biomes: [CLUBS_BIOME],
+  enemies: [enemy(GLOWMITE_DEF)],
+  cues: CLUBS_CUES,
 };
 
 export default clubs;

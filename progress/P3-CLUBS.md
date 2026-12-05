@@ -6,9 +6,9 @@ The stream's living status (brief: `docs/phases/PHASE_3_CLUBS.md`). **Start ever
 
 | Field | Value |
 |---|---|
-| **State** | **In progress** (2026-12-04). Branch `p3/clubs` from `slice`, in the desktop app's worktree `.claude/worktrees/phase-3-stream-startup-6ccffe` (`npm ci` done). Brief §6 steps 1 (the look) and 2 (theme table) done; step 3 (2♣ → 10♣ with each rank's new enemy) next. |
-| **Last completed** | **P3-CL-T02**: the theme table (section below): 9 shapes, all different (gallery, shaft, terraces, loop, warren, tower, hub, islands, hollow), each with a name, landmark, signature kit feature and a size/route/threat sketch. Before it, **T01**: ♣ kit v2 (`assets/clubs/kit.ts`, `src/content/clubs/biome.ts`; snaps `artifacts/clubs/k2-*.png`). |
-| **Next task** | **P3-CL-T03: Glowmite** (crawler, rank 2; BIBLE §13.2: S 14×10, patrols 2.5 tiles/s, dies in a light pulse of 5 tiles for 3 s). `src/content/clubs/enemies/glowmite.ts` (brain, pure) + `glowmite.view.ts` if needed, grid `assets/clubs/grids/clubs-glowmite.grid.ts` + glow, cues `enemy.glowmite.*`, tests in `tests/clubs/` with `tests/helpers/actor.ts`. Read first: `src/schema/actor.ts`, `src/content/core/lanternMonk.ts` (the bar), `src/content/roster.ts`, BIOME_KIT §5, `spade-pixel-art`. Then **T04: 2♣ Glowcap Crossing** per its row. |
+| **State** | **In progress** (2026-12-04). Branch `p3/clubs` from `slice`, in the desktop app's worktree `.claude/worktrees/phase-3-stream-startup-6ccffe` (`npm ci` done). Brief §6 steps 1–2 done; step 3 under way (Glowmite built; 2♣ next). |
+| **Last completed** | **P3-CL-T03: Glowmite** (`src/content/clubs/enemies/glowmite.ts`: patrols 2.5 tiles/s, turns at walls/ledge ends, optional `patrol` prop, contact only, death light pulse 5 tiles × 3 s; sheet `clubs-glowmite` 16×12, 15 frames; cues `enemy.glowmite.hurt/.die` in `src/content/clubs/cues.ts`; 6 tests in `tests/clubs/glowmite.test.ts`). Sheet `artifacts/sheets/clubs-glowmite.png` and snap `artifacts/clubs/t03-4C.png` reviewed. Before: T02 theme table, T01 kit v2. |
+| **Next task** | **P3-CL-T04: 2♣ Glowcap Crossing** (theme table row 2): `src/content/clubs/levels/2C.ts` (free layout, `gallery`, ≈ 46×16, ~320 air, 2 seals, 4 crawler `mob` slots = budget 4; teach the bounce mushroom `*` over a dry dip, then over a short `~` pool onto the waystone; a lantern on the waystone; 1 `%` secret; a `:` sky window). Register it in `index.ts` (`levels`). Read first: `src/schema/level.ts`, `src/content/core/levels/4C.ts` (the format), ARCH §5.2 glyphs. Then `levels:check 2C`, `levels:preview 2C --seed 1/2/3` (open each), play `?card=2C&seed=1` and `seed=2`. |
 | **How to verify** | `npm run typecheck`, `lint`, `test` (230), `levels:check` (59/59); `npm run art:build` (deterministic: no diff in `assets/core`); dev: preview `spade-clubs` (5191); `SPADE_PORT=5191 npm run snap -- "?card=2C&seed=2" artifacts/clubs/x.png --wait 3500`. |
 | **Gotchas** | Framework frozen: changes go in Requests. The view reads only `decorTop/Bottom/Side`, `lantern`, `glowbloom` skins (Request #2). Parallax shows only through `:` sky windows: use them in levels. Tilesets must come from `kit.ts` (the scene slices the PNG as an 8-column grid, so a grid sheet can't stand in). Never stop 5173/5180/5190. Never push or merge into `main`. |
 
@@ -24,7 +24,7 @@ The stream's living status (brief: `docs/phases/PHASE_3_CLUBS.md`). **Start ever
 - [ ] Rank-7 threat visuals: Rising Dark, from below; nest pod; Pip-Bearer seal-carrier look
 
 **Enemies**
-- [ ] Glowmite (crawler, rank 2)
+- [x] Glowmite (crawler, rank 2)
 - [ ] Wisp (flitter, 3)
 - [ ] Lantern Monk (ranged, 4; polish the core one and override `lantern-monk`)
 - [ ] Prism Sentinel (5)
@@ -85,6 +85,7 @@ On paper: 9 shapes, all different (rule ≥ 6 holds; none repeats on consecutive
 |---|---|---|
 | 2026-12-04 | Biome `C` ramps start `void`, `bedrock` (`#07060f`, `#2f3a60`, `#56679a`), then the `CLUBS` ramps: the free-layout view paints the bound and the index gate from the 2nd ramp, so the bound is near-black with a rim-stone lip and the gate posts gain contrast | `src/content/clubs/biome.ts` |
 | 2026-12-04 | Tileset: interior void 3 (a step darker than the slice's), cracks void 2, rim stone 1–3; backwall void 0/1 with no slab lips (two steps under the terrain, BIBLE §12.7); seed 26 (quietest of 12 tried) | `assets/clubs/kit.ts` |
+| 2026-12-04 | Glowmite numbers left open by §13.2: 1 gold, knockback 1, pogo-able, glow 2 px (3 washed out its carapace in game), self-light 1.5 tiles flickering, patrol reach = the whole ledge unless a `patrol` prop caps it; no aware state (it only patrols) | `glowmite.ts` |
 | 2026-12-04 | Decor, lantern and glowbloom skins keep `core-clubs-*` until the decor and props pass (checklist item 3) | `biome.ts` |
 
 ## Session log
@@ -93,3 +94,4 @@ On paper: 9 shapes, all different (rule ≥ 6 holds; none repeats on consecutive
 |---|---|---|
 | 1 | 2026-12-04 | Stream started (the user: "start one of the streams", ≤ 1 subagent; CLUBS per PROGRESS). T01: ♣ kit v2 (tiles, mech, parallax, light, dark bound), snapped on 2♣ and 4♣, sheets reviewed. |
 | 2 | 2026-12-04 | T02: theme table for 2♣–10♣ (the user: "Yes, continue"). |
+| 3 | 2026-12-04 | T03: Glowmite (brain, sheet, cues, 6 tests); seen rolled into 4♣'s dip at seed 1. |
