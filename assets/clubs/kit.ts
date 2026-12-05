@@ -55,6 +55,12 @@ const kit: BiomeArtSpec = {
     { id: 'clubs-near', kind: 'import', from: [`${PFC}/background4a.png`], colors: [v[0]!, v[0]!, v[1]!, v[2]!, v[3]!], mirror: true, height: 480, seed: 33 },
     // Foreground: near-black roots, a root-brown rim (scroll ≈ 1.3); kept short so they never hide a threat.
     { id: 'clubs-fg', kind: 'roots', colors: [v[0]!, root[1]!], height: 56, roughness: 0.8, seed: 34 },
+    // The Ace sanctum (`sanctum-C`, BIOME_KIT §7, P3-CL-T20): a calmer crystal grotto. Three layers, no foreground
+    // roots; each a step lighter and lower in contrast than its Hollows twin, the light parts tinted teal (a lit pool),
+    // pale cyan crystal glints and a few warm amber ones (the sanctum's candles).
+    { id: 'clubs-sanctum-far', kind: 'import', from: [`${PFC}/background1.png`, `${PFC}/background2.png`, `${PFC}/background3.png`], colors: [v[3]!, stone[0]!, stone[1]!], mirror: true, height: 480, seed: 35, pinpricks: { colors: [bio[1]!, bio[0]!, bio[0]!, moss[3]!, amber[3]!], count: 70 } },
+    { id: 'clubs-sanctum-mid', kind: 'import', from: [`${PFC}/background4b.png`], colors: [v[2]!, v[3]!, stone[0]!, moss[0]!, stone[1]!], mirror: true, height: 480, seed: 36, pinpricks: { colors: [bio[1]!, bio[0]!, amber[2]!, amber[3]!], count: 28 } },
+    { id: 'clubs-sanctum-near', kind: 'import', from: [`${PFC}/background4a.png`], colors: [v[1]!, v[1]!, v[2]!, v[3]!, moss[0]!], mirror: true, height: 480, seed: 37, pinpricks: { colors: [bio[0]!, bio[1]!], count: 12 } },
   ],
 };
 

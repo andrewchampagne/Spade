@@ -22,4 +22,8 @@ export const CLUBS_PROPS: readonly PropDef[] = [
   { id: 'oil-barrel', sheet: 'clubs-prop-oil-barrel', w: 16, h: 16, layer: 'actor' },
   { id: 'lantern-chain', sheet: 'clubs-prop-lantern-chain', w: 16, h: 48, layer: 'back', glow: { color: amber, radius: 3 } },
   { id: 'spore-drift', sheet: 'clubs-prop-spore-drift', w: 32, h: 32, layer: 'back', glow: { color: cyan, radius: 2 } },
+  // The Ace sanctum (BIOME_KIT §7, P3-CL-T20). The fountain basin: `idle` 4 (the pool's shimmer) while full, `drained`
+  // after the gulp, each with its `*Glow`; bottom-centred on the fountain cell. The grotto's pale cyan crystals.
+  { id: 'fountain-basin-C', sheet: 'clubs-prop-fountain-basin-C', w: 48, h: 32, layer: 'actor', glow: { color: cyan, radius: 4 } },
+  { id: 'sanctum-crystals', sheet: 'clubs-prop-sanctum-crystals', w: 32, h: 32, layer: 'back', glow: { color: cyan, radius: 3 } },
 ];

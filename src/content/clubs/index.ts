@@ -3,7 +3,7 @@
  * `src/content/packs.ts`. Pure except *.view.ts(x).
  */
 import type { ContentPack, EnemyDef } from '../../schema/index.ts';
-import { CLUBS_BIOME } from './biome.ts';
+import { CLUBS_BIOME, CLUBS_SANCTUM_BIOME } from './biome.ts';
 import { CLUBS_CUES } from './cues.ts';
 import { CANDLEWARDEN_DEF } from './enemies/candlewarden.ts';
 import { GLOWMITE_DEF } from './enemies/glowmite.ts';
@@ -29,7 +29,7 @@ const enemy = <S>(d: EnemyDef<S>): EnemyDef<never> => d as unknown as EnemyDef<n
 
 const clubs: ContentPack = {
   id: 'clubs',
-  biomes: [CLUBS_BIOME],
+  biomes: [CLUBS_BIOME, CLUBS_SANCTUM_BIOME],
   enemies: [enemy(GLOWMITE_DEF), enemy(WISP_DEF), enemy(LANTERN_MONK), enemy(PRISM_SENTINEL_DEF), enemy(CANDLEWARDEN_DEF), enemy(QUARTZ_HULK_DEF), enemy(LANTERN_REVENANT_DEF), enemy(STALACTITE_DEF)],
   props: CLUBS_PROPS,
   cues: CLUBS_CUES,
