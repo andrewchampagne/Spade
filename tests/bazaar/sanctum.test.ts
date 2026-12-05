@@ -9,6 +9,7 @@ import core from '../../src/content/core/index.ts';
 import { createRegistry } from '../../src/content/registry.ts';
 import { SANCTUM_GRID, SANCTUM_SPOTS } from '../../src/content/bazaar/sanctum/layout.ts';
 import { keeper } from '../../src/content/bazaar/sanctum/keeper.ts';
+import { BASIN_H, BASIN_W, CHEST_H, CHEST_W, STATUES_H, STATUES_W, basinFrames, chestFrame, rayTexture, roseWindow, statueFrames } from '../../src/content/bazaar/sanctum/art.ts';
 import { sanctumBiome, setSanctumBiomeProbe } from '../../src/content/bazaar/sanctum/levels.ts';
 import type { Actor, HitInfo } from '../../src/schema/index.ts';
 import { parseCard } from '../../src/sim/cards.ts';
@@ -84,5 +85,26 @@ describe('the Ace sanctum (P3-BZ-T08, BIBLE §10)', () => {
     const dress = log.events.filter((e) => e.kind === 'vfx' && e.id === 'bazaar.sanctum');
     expect(dress).toHaveLength(1);
     expect(def.brain.onHit!(self, { damage: 9 } as HitInfo, ctx)).toBe(0);
+  });
+
+  it('has its art at display size per suit (P3-BZ-T09): basin 48×32 (4 idle, 4 drain, dry), statues, chest, window, rays', () => {
+    for (const suit of ['C', 'D', 'H', 'S'] as const) {
+      const b = basinFrames(suit);
+      expect(b.idle).toHaveLength(4);
+      expect(b.drain).toHaveLength(4);
+      for (const f of [...b.idle, ...b.drain, b.drained]) expect(f).toMatchObject({ w: BASIN_W, h: BASIN_H });
+      expect(new Set(b.idle.map((f) => f.px.join())).size).toBe(4); // it shimmers
+      expect(b.drained.px.join()).not.toBe(b.idle[0]!.px.join());
+      const st = statueFrames(suit);
+      for (const f of [...st.idle, st.dry]) {
+        expect(f).toMatchObject({ w: STATUES_W, h: STATUES_H });
+        // Mirror-symmetric (the pair faces the basin).
+        for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w / 2; x++) expect(f.px[y * f.w + x]).toBe(f.px[y * f.w + f.w - 1 - x]);
+      }
+      expect(chestFrame(suit, false)).toMatchObject({ w: CHEST_W, h: CHEST_H });
+      expect(chestFrame(suit, true).px.join()).not.toBe(chestFrame(suit, false).px.join());
+      expect(roseWindow(suit).w).toBe(80);
+      expect(rayTexture(suit).px.some((c) => c !== '')).toBe(true);
+    }
   });
 });

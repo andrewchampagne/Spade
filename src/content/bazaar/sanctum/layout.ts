@@ -8,13 +8,14 @@
  * no seals, no secret.
  *
  * Positions below are interior tiles (x right, y down); the dressing (`sanctum.view.ts`) and the tests read them.
- * Legend: f the fountain, c the chest, k the keeper (an unseen stage hand: `keeper.ts`), l lanterns. Pure.
+ * Legend: f the fountain, c the chest, k the keeper (an unseen stage hand and the hall's light, under the dais:
+ * `keeper.ts`), l lanterns. Pure.
  */
 
 /** Interior rows (35×18), mirror-symmetric about column 17 but for S, E and the keeper. */
 export const SANCTUM_GRID: readonly string[] = [
   '###################################',
-  '######.......|...k...|.......######',
+  '######.......|.......|.......######',
   '###..........|..:::..|..........###',
   '##...........|.:::::.|...........##',
   '##.S.........|.:::::.|...........##',
@@ -25,7 +26,7 @@ export const SANCTUM_GRID: readonly string[] = [
   '#######......|...c...|......#######',
   '#######......#########......#######',
   '#########.................#########',
-  '#########.................#########',
+  '#########........k........#########',
   '#########.................#########',
   '###########.............###########',
   '###########......f......###########',

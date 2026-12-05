@@ -328,7 +328,7 @@ export const BAZAAR_ICONS: Readonly<Record<string, IconPix>> = bazaarIcons(Objec
 // ── P3-BZ-T03: the Prism Reel's art ─────────────────────────────────────────────────────────────────────────────
 
 /** Inside tests on [-1, 1]² (y down) for the four suit shapes. */
-const SHAPES: Readonly<Record<string, (x: number, y: number) => boolean>> = {
+export const SHAPES: Readonly<Record<string, (x: number, y: number) => boolean>> = {
   heart: (x, y) => {
     const X = x * 1.15;
     const Y = -(y * 1.15) + 0.25;

@@ -3,10 +3,14 @@
  * the fountain and the chest as plain placeholders and has no prop drawing yet (Requests #1, #7), so the keeper's
  * first tick emits `bazaar.sanctum` (dir = the suit: 1 ♣, 2 ♦, 3 ♥, 4 ♠) and `sanctum.view.ts` dresses the hall: the
  * pouring statues, the basin (a pack's `fountain-basin-<S>` prop by id, else BAZAAR's own), the chest, the god-rays.
- * It floats in the dome's crown (no gravity, through walls), has no hurtbox, deals nothing, is never counted.
+ * It floats under the dais (no gravity, through walls), has no hurtbox, deals nothing, is never counted; its light
+ * (the suit's water-light, 8 tiles) is the hall's warm glow over the fountain and the dais (BIBLE §10).
  * Pure.
  */
 import type { EnemyDef, Suit } from '../../../schema/index.ts';
+
+/** The suit's light-water colour (the hall's glow, the statues' water, the god-rays). */
+export const SUIT_LIGHT: Readonly<Record<Suit, string>> = { C: '#5fe3d2', D: '#ffd2a8', H: '#ffc04a', S: '#dfe8f5' };
 
 export const SUIT_DIR: Readonly<Record<Suit, number>> = { C: 1, D: 2, H: 3, S: 4 };
 
@@ -40,7 +44,7 @@ export function keeper(suit: Suit): EnemyDef<{ t: number }> {
         return 0;
       },
     },
-    view: { sheet: 'bazaar-keeper', anims: { idle: { frames: 1, fps: 1 } } },
+    view: { sheet: 'bazaar-keeper', anims: { idle: { frames: 1, fps: 1 } }, light: { color: SUIT_LIGHT[suit], radius: 8 } },
   };
 }
 

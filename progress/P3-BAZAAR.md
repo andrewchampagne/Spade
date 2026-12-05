@@ -41,8 +41,8 @@ The stream's living status (brief: `docs/phases/PHASE_3_BAZAAR.md`). **Start eve
 - [ ] P3-BZ-T07 Tests: timings, damage, pogo ≥ base on surfaces, Ardor cap 2 per level; DPS within ±15% of the Edge (sustained, single target)
 
 **Ace sanctum**
-- [ ] P3-BZ-T08 symmetric layout, god-rays, fountain centre-bottom; the layout uses biome `sanctum-<suit>` and prop `fountain-basin-<suit>` by id (fallbacks: the suit biome, a generic basin), chest on a dais
-- [ ] P3-BZ-T09 fountain and chest art, drain animation
+- [x] P3-BZ-T08 symmetric layout, god-rays, fountain centre-bottom; the layout uses biome `sanctum-<suit>` and prop `fountain-basin-<suit>` by id (fallbacks: the suit biome, a generic basin), chest on a dais
+- [x] P3-BZ-T09 fountain and chest art, drain animation
 - [ ] P3-BZ-T10 cues `sanctum.fountain.gulp` (+ choir swell) and `sanctum.fountain.sip` (wimpy slurp + deflating whistle), chest open
 
 **Faces and sound**
@@ -60,6 +60,8 @@ The stream's living status (brief: `docs/phases/PHASE_3_BAZAAR.md`). **Start eve
 | 4 | `FortuneData.tease` (the sim's `pullFortune` already returns it) | The overlay shows reel 3 slipping past the priciest eligible boon | Low | Open. Workaround: `teaseFor()` rebuilds it from `store.hud.boons` (ignores Norns/Loki eligibility) |
 | 6 | The HUD (boon row, Q/E/R slots, ware counts) and `ui/icons.ts` consumers take pack icons by id: e.g. `ViewPack.icons: Record<string, IconPix>` (`card-<boon>` 24×32, `emblem-<boon>` 16×16, `medal-<ware>` 24×24, `ware-<ware>` 14×14 in BAZAAR's `BAZAAR_ICONS`), falling back to the framework grids | The 18 icons only show in BAZAAR's overlays and stall; the HUD still draws the 12×16 placeholders | Medium | Open. Workaround: none needed in BAZAAR's own views |
 | 5 | `say` as a speech bubble for barks (§9.4: pixel bubble 2.5 s), clamped on screen, e.g. `tone: 'bark'` | Motley's lines show as plain floaters; a long one near the view edge is cut off | Low | Open. Workaround: short lines; the `shop.motley` cue is the voice |
+| 7 | Draw `PropDef`s placed as entities, and a `prop` key on interactables (e.g. `fountain` → `fountain-basin-<S>`) with state clips (`idle`/`drained`, `<clip>Glow` at depth 100) | The Ace sanctum's basin is a suit stream's prop (CLUBS filed the same ask); the framework draws a stone-box placeholder | Medium | Open. Workaround: BAZAAR's keeper emits `bazaar.sanctum`; `sanctum.view.ts` looks the prop up by id (`registry.prop`) and animates it, else its own basin |
+| 8 | `registry.biome('sanctum-<S>')` (or the level build) falls back to the suit biome `<S>`, not `graybox`, when no pack registers the Ace skin | One `A*` layout names `sanctum-<S>`; until every suit ships a skin the sanctum would be grey | Medium | Open. Workaround: the sanctum `LevelDef.biome` is a getter asking a probe BAZAAR's view installs from the game registry (`sanctum/levels.ts`) |
 
 ## Known bugs
 
@@ -82,6 +84,9 @@ The stream's living status (brief: `docs/phases/PHASE_3_BAZAAR.md`). **Start eve
 | 2026-12-05 | T03: Prism Reel = one strip of 24 suit sigils (♠ edge, ♣ maul, ♦ darts, ♥ rapier) behind a 48×88 faceted prism (×2) with a clear window; constant speed to 1.0 s, linear slow to result + 0.3 at 2.1 s, smoothstep back at 2.4 s (`reels.ts` PRISM); shards ×2 0.6 s; auto-closes at 3.4 s (the flow dives on close); Space held = ×2; cues whisper (start, 1.0 s), chime per sigil while slowing, land + shatter at 2.4 s | `reels.ts`, `icons.ts`, `overlays.view.tsx` |
 | 2026-12-05 | Fortune: F during the spin skips to the landing; on a dud reel 3 rests on the tease 2.45–2.62 s, then slips | `reels.ts`, `overlays.view.tsx` |
 | 2026-12-05 | T01c (no mixels): the overlays show all pixel art at 1×. Redrawn at display size: the prism 96×176 (window 24,48 48×80, bevelled, rainbow seam 2 px), suit sigils 32×32 (rim, two-step shade, glint), the card shard 10×14, Motley's masks 30×26 (procedural, tapered chin: laughing eyes + grin + cheeks / brows + frown + tear); weapon icons and tooltip icons at 1×. Sheet `bazaar-prism.png` | `icons.ts`, `overlays.view.tsx`, `iconsheet.ts` |
+| 2026-12-05 | T08: the sanctum is one 35×18 free layout (338 air; 39×22 with the bound, so the whole hall fits one view, a composed tableau): left-balcony drop-in, terraced steps (rises 3/3/2), fountain centre-bottom on the floor, chest on a one-row dais hung on two chains (a 4-tile hop from the upper steps), rose window (`:`) above it, the gate on the right balcony; registered as AC/AD/AH/AS; no secret (a rest room) | `sanctum/layout.ts`, `levels.ts` |
+| 2026-12-05 | T08: an unseen keeper actor (zero hurtbox, no gravity, harmless) under the dais dresses the hall (`bazaar.sanctum`, dir = suit) and is its light (the suit's water-light, 8 tiles); a blank `bazaar-keeper` sheet so no placeholder draws | `sanctum/keeper.ts` |
+| 2026-12-05 | T09: sanctum art as pure grids at 1×: a pip-shaped gilt basin on a plinth (48×32; 4 shimmer, 4 drain, dry), two hooded statues tipping urns that pour arcs into it (128×48; 4 flow, dry), the chest (24×24, pip lock; open = gold heap), an 80-px rose window and dithered god-rays (additive, breathing 6 s, motes); per-suit colours from the suit palettes; gulp → pour stops, 0.6 s drain, heart pop + gold motes; sheet `bazaar-sanctum.png` | `sanctum/art.ts`, `sanctum.view.ts`, `sanctumsheet.ts` |
 
 ## Session log
 
