@@ -23,7 +23,7 @@ Bosses are the punctuation of a run: dramatic (Hades title cards, stingers) and 
 - A **punish window** in every cycle (`recover`), long enough for 2–3 Edge hits.
 - No off-screen damage; no attack starts during the title card; no contact damage during the roar.
 - Telegraph shapes on the ground (zones, beam lines, shockwave paths) before they hurt.
-- Arenas: open rooms (no gate lock), room to retreat; the suit hazard visible from the start.
+- Arenas: open rooms (no gate lock), room to retreat; the suit hazard visible from the start. Courts are free-form levels (court bucket, an antechamber from `S`, the index gate `E` opens when the boss falls; adds may be rolled mob slots); Void and God arenas keep the card frame (BIBLE §5).
 
 ## Phases
 - Phase 2 adds or changes **one** idea (afterimages, the dark, a doubled pattern), not a new fight.

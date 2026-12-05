@@ -16,7 +16,9 @@ How they are used (`ARCHITECTURE.md` §8, the `spade-pixel-art` skill):
 | *Gothicvania Cemetery* (`gothicvania-cemetery/`) | CC0 | Hero (160×90 frames: idle, run, jump, attack, crouch, hurt, death), enemies ghost (37×65), skeleton (44×52, walk and rise), hell-gato, enemy death; cemetery tileset (448×160), graveyard and mountains backgrounds, sliced objects; PSDs; a small Phaser demo |
 | Ansimuz *Explosion Pack 1* (`ansimuz-explosion-pack-1/`) | CC0 | Explosions 1-a … 1-g (frames and sheets), bonus explosion-b, a water-blob magic effect |
 | *Free Pixel Effects Pack* (`free-pixel-effects/`) | Public domain | 20 effect sheets at 100×100 frames: magic spell, magic8, blue fire, casting, magicka hit, flamelash, firespin, protection circle, bright fire, weapon hit, fire, nebula, vortex, phantom, loading, sunburn, felspell, midnight, freezing, magic bubbles |
-| *Pixel Fantasy Caves 1.0* (`pixel-fantasy-caves/`) | **Not in the zip: ask the user** | A 16 px cave tileset (`mainlev_build.png`, rock, wood beams, brick), 5 parallax backgrounds (960×480), 2 prop sheets; PSDs |
+| *Pixel Fantasy Caves 1.0* (`pixel-fantasy-caves/`) | Personal and commercial use (the user, 2026-12-04; no file in the zip) | A 16 px cave tileset (`mainlev_build.png`, rock, wood beams, brick), 5 parallax backgrounds (960×480), 2 prop sheets; PSDs |
+| Eder Muniz, *Free Pixel Art Forest* (`free-pixel-art-forest/`, added 2026-12-04) | Commercial use and edits OK; **credit**; **no redistribution of the files** | A dark, misty forest parallax: 12 layers at 928×793 (sky, canopy, 3 tree depths, foreground bushes and grass, ground) plus 2 god-ray "Lights" layers, 1–13 colours each; flattened preview; PSD |
+| Vicente Nitti, *Glacial Mountains* (`glacial-mountains/`, added 2026-12-04) | **CC BY 4.0** (credit) | A parallax set at 384×216: sky, far clouds, three mid cloud bands, a lone cloud, snowy peaks (normal and lightened), 1–7 colours each; flattened 384×216; PSD |
 
 ## 2. What could become what (starting suggestions; each stream decides)
 
@@ -25,9 +27,9 @@ How they are used (`ARCHITECTURE.md` §8, the `spade-pixel-art` skill):
 | **Nil** (32×40, hooded anti-hero) | Redraw at our size; influences: Gothicvania Cemetery hero (motion, cloak), death (hood), Terrible Knight (blade arcs) |
 | ♣ Lanternroot Hollows tiles and backdrops | Pixel Fantasy Caves (16 px tiles, 4 cave layers), Gothicvania caverns; remap to `CLUBS` |
 | ♣ enemies (light creatures) | flying-eye-demon (Wisp), Fire-Skull (Glowmite / Wisp glow), Ghost-Files (Lantern Monk robe reference); the effects packs for glows |
-| ♠ Pale Firmament | Gothicvania Cemetery and Gothic-Horror for gothic structure, remapped pale; death (Scythe Acolyte, Hollow Reaper), ghost / enemy-ghost (Wraith), crow (shade crows), skeleton (Inkling reference) |
-| ♦ Crimson Weald | HauntedForest and Gothic-Castle tiles; Terrible Knight (Squire, Shieldbearer, Knight-Errant), Nightmare (Lancer charge), werewolf / Hell-Hound (Brute reference) |
-| ♥ Ember Peaks | Mountain Dusk (sunset layers), Rocky Pass, Rocky-Tileset; flying-bird, crow (Harpy, War Hawk), the dragon boss (Ember Wyvern, Storm Roc reference) |
+| ♠ Pale Firmament | **Glacial Mountains** cloud bands, lone cloud and sky remapped to the pale `SPADES` greys and violets (an overcast cloud sea); Gothicvania Cemetery and Gothic-Horror for gothic structure, remapped pale; death (Scythe Acolyte, Hollow Reaper), ghost / enemy-ghost (Wraith), crow (shade crows), skeleton (Inkling reference) |
+| ♦ Crimson Weald | **Free Pixel Art Forest** backdrops remapped to `DIAMONDS` maroons (canopy, trunk depths, the god-ray layers as additive light shafts, foreground bushes at ≈ 1.3 scroll); HauntedForest and Gothic-Castle tiles; Terrible Knight (Squire, Shieldbearer, Knight-Errant), Nightmare (Lancer charge), werewolf / Hell-Hound (Brute reference) |
+| ♥ Ember Peaks | **Glacial Mountains** peaks and cloud bands remapped to the `HEARTS` sunset ramps (also the ♥ sanctum's terrace above the clouds); Mountain Dusk (sunset layers), Rocky Pass, Rocky-Tileset; flying-bird, crow (Harpy, War Hawk), the dragon boss (Ember Wyvern, Storm Roc reference) |
 | Courts | Gothic-Castle and Old-dark-Castle interiors (throne rooms); Terrible Knight, Ogre, demon as Knave / Sovereign references |
 | Void and the God | Living-Tissue and Gothic-Horror (remapped violet), demon, Ghost, Hell-Beast; vortex, nebula, midnight, felspell effects |
 | Shop and sanctum | treasure-hoard (chest, gold), gems (seals, coins), night-town (lanterns); fountain and tent are drawn new |
@@ -35,7 +37,25 @@ How they are used (`ARCHITECTURE.md` §8, the `spade-pixel-art` skill):
 | VFX | Explosion Pack 1 and Explosions and Magic (hits, deaths, Maul slam, Ra blast); Free Pixel Effects (Valkyrie, Zeus bolt, Achilles shield, Prism Reel shards, Void effects) |
 | Table | Nothing needed: the table is the demo's 3D scene |
 
+**Backdrop sizing:** the view is 640×360 and sprites are never scaled at runtime. Glacial Mountains layers are 216 px tall, so `art:build` (or a hand edit) extends each layer (sky gradient above, cloud sea below) and repeats it horizontally instead of scaling; Forest layers (793 px tall) are cropped, or used whole on tall cards.
+
 ## 3. Provenance (one row per shipped asset made from a pack)
 
 | Source file | Output | Changes | License |
 |---|---|---|---|
+| Pixel Fantasy Caves `background1.png` + `background2.png` + `background3.png` (composited back to front) | `assets/core/atlas/core-clubs-far.png` (♣ far, scroll 0.1) | `art:build` (`tools/art/kit.ts`, spec `assets/core/kit.ts`): 1-bit alpha, recoloured by luminance onto `CLUBS` void 1–3 (fogged, low contrast), mirrored to 1920×480 so it wraps seamlessly, 70 moss/biolume pinpricks added | The user's terms (personal and commercial) |
+| Pixel Fantasy Caves `background4b.png` | `core-clubs-mid.png` (scroll 0.3) | Luminance onto void 0–3 + stone 0, mirrored, 18 biolume pinpricks | The user's terms |
+| Pixel Fantasy Caves `background4a.png` | `core-clubs-near.png` (scroll 0.6) | Luminance onto void 0–2 + stone 0 (darkest plane before gameplay), mirrored | The user's terms |
+| Gothicvania `caverns-files-web/layers/tiles.png` (**reference only**) | `core-clubs-tiles.png` (47-blob), `core-clubs-mech.png` (mechanics + backwall) | Painted from the `CLUBS` ramps by `tools/art/kit.ts` after the caverns look (cobbled rims, a quiet dark interior); moss lip, crystal spikes, root planks, glow mushrooms and the stratified backwall are SPADE's own. No pixels copied | CC0 |
+| Pixel Fantasy Caves `props1/2.png`, Gothicvania night-town lanterns (**reference only**) | `core-clubs-decor.png`, `core-clubs-props.png` (grids in `assets/core/grids/`) | Drawn new as letter art (moss tufts, glow mushrooms, crystals, roots; the lantern and the glowbloom) | — |
+| (none) | `core-clubs-fg.png` (foreground roots, scroll 1.3) | Generated by `tools/art/kit.ts` ('roots') | — |
+| Gothicvania Ghost and death (reaper) robes (**reference only**: drape, hood) | `core-lantern-monk.png` (32×40, 21 frames; grid `assets/core/grids/core-lantern-monk.grid.ts`) | Redrawn at our size: letter-art body, staff, chain and lantern placed per frame; 16 colours (`CLUBS` + glint). No pixels copied | CC0 |
+| (none) | `core-lantern-orb.png` (12×12, 7 frames) | Drawn new | — |
+
+## 4. Credits owed (UIAUDIO's `credits` overlay lists these once their art ships)
+
+| Pack | Credit line | Terms |
+|---|---|---|
+| Free Pixel Art Forest | "Free Pixel Art Forest" by Eder Muniz | Credit required; the files may never be redistributed, even modified (keep this repo private) |
+| Glacial Mountains | "Glacial Mountains: Parallax Background" by Vicente Nitti (@vnitti), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), modified: recoloured and extended | Credit, link the license, say it was changed |
+| Ansimuz packs, Free Pixel Effects, Pixel Fantasy Caves | Optional (CC0, public domain, the user's terms) | A thank-you line is welcome |

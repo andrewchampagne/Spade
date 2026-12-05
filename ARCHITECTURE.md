@@ -12,7 +12,6 @@ Exact pins live in `package.json` (all installed as written on 2026-12-03). Cons
 - `three` stays below 0.188 (`postprocessing` 6.39.6); `typescript` below 6.1 (`typescript-eslint` 8.74).
 - `phaser` 3.90.0 is the level **view** only: no Arcade/Matter physics, no Phaser input for gameplay.
 - `@tauri-apps/cli` 2.13.0 joins in Phase 4. No Tone.js. Fonts via `@fontsource/*` (no baking).
-- npm 11 skips esbuild's postinstall: harmless (Vite 8 uses oxc; `tsx` still runs).
 
 | Layer | Tech | Folder |
 |---|---|---|
@@ -40,7 +39,7 @@ src/main.ts                          boot
 src/schema/                          types only: the data contracts
 src/core/                            loop, rng, events (pure); input, scaler, saveLocal (DOM)
 src/sim/                             PURE: deck, run, profile+save, economy, boons, tiers, combat, tuning.ts,
-                                     platformer/ (controller, collide, tilemap), level/ (size, build, model, objectives, actors)
+                                     platformer/ (controller, collide, tilemap), level/ (size, build, roll, model, objectives, actors)
 src/table/                           three + Rapier scene, pixel post, portal, faces registry, sequences registry
 src/phaser/                           Phaser: LevelScene, tiles, frame, parallax, light layer, VFX, camera, assets
 src/ui/                              Preact: store.ts, registry.ts, components, screens
@@ -54,16 +53,11 @@ tests/unit/  tests/e2e/  tests/<stream>/
 
 ### 2.1 Phase 3 ownership (hard rule 5)
 
-| Stream | Owns (edits only these + `progress/P3-<STREAM>.md`) | Port |
-|---|---|---|
-| CLUBS | `src/content/clubs/`, `assets/clubs/`, `tests/clubs/` | 5191 |
-| SPADES | `src/content/spades/`, `assets/spades/`, `tests/spades/` | 5192 |
-| DIAMONDS | `src/content/diamonds/`, `assets/diamonds/`, `tests/diamonds/` | 5193 |
-| HEARTS | `src/content/hearts/`, `assets/hearts/`, `tests/hearts/` | 5194 |
-| COURT | `src/content/court/`, `assets/court/`, `tests/court/` | 5195 |
-| VOID | `src/content/void/`, `assets/void/`, `tests/void/` | 5196 |
-| BAZAAR | `src/content/bazaar/`, `assets/bazaar/`, `tests/bazaar/` | 5197 |
-| UIAUDIO | `src/content/uiaudio/`, `assets/uiaudio/`, `tests/uiaudio/`, **plus `src/ui/**` and `src/audio/**` except the frozen contract files** | 5198 |
+Each stream edits only `src/content/<stream>/`, `assets/<stream>/`, `tests/<stream>/` (lower-case: `clubs/` … `uiaudio/`) and its `progress/P3-<STREAM>.md`; **UIAUDIO also owns `src/ui/**` and `src/audio/**` except the frozen contract files**.
+
+| Stream | CLUBS | SPADES | DIAMONDS | HEARTS | COURT | VOID | BAZAAR | UIAUDIO |
+|---|---|---|---|---|---|---|---|---|
+| Port | 5191 | 5192 | 5193 | 5194 | 5195 | 5196 | 5197 | 5198 |
 
 ### 2.2 Frozen after the `slice` tag
 Everything outside the stream folders is the framework, frozen. In particular these **contract files** (UIAUDIO may not edit them either): `src/schema/**`, `src/ui/store.ts`, `src/ui/registry.ts`, `src/audio/api.ts`, `src/audio/registry.ts`, `src/content/registry.ts`, `src/content/packs.ts`, `src/content/palettes.ts`, `src/content/roster.ts`, `src/table/faces.ts`, `src/table/sequences.ts`, `src/phaser/vfx.ts` (the VFX registry). A stream that needs a framework change writes a request in its progress file's **Requests** list; Phase 4 applies it.
@@ -78,7 +72,7 @@ Everything outside the stream folders is the framework, frozen. In particular th
   - `level`: the level sim steps in `tick`; three does not render (its canvas is hidden); Phaser renders.
   - During the dive and pull-out the table runs; Phaser renders **on demand**: one frame for the level miniature or snapshot, then the first level frame for the dissolve. Both canvases are visible only for the ≈ 0.3 s dissolve.
 - **Phaser does not own the clock.** After boot, `game.loop.sleep()`; each level frame calls `game.step(now, dtMs)` after the sim ticks, so `LevelScene.update()` only reads sim state. (P2-T04 verifies this on Phaser 3.90; the fallback is Phaser's own RAF reading the latest sim snapshot, logged as a decision.)
-- **Input:** `src/core/input.ts` (the demo's) maps keys and mouse to actions (bindings in DESIGN_BIBLE §2.2) and is sampled once per tick into a `PlayerInput`. UI buttons are non-focusable divs so Space stays the game's.
+- **Input:** `src/core/input.ts` (the demo's) maps keys and mouse to actions (bindings in DESIGN_BIBLE §2.2) and is sampled once per tick into a `PlayerInput`.
 
 ---
 
@@ -117,7 +111,7 @@ The FSM is plain data + handlers; `flow.ts` exposes `state` as a signal for the 
   - `RunState` changes (gold, hearts, kills) are applied by the sim to the run object it was given; the flow reads them at `LEVEL_CLEAR`.
 - **View side** (`src/phaser/LevelScene.ts`): builds the tilemap from `BuiltLevel`; one sprite per actor `uid` (created/destroyed by diffing `sim.state.actors`); position = lerp(prev, cur, alpha) snapped to whole pixels; clip = `actor.anim`; consumes events into VFX, `audio.play`, camera shake. **The view never writes to the sim.**
 - **Brains** follow `EnemyBrain`/`BossBrain` in `src/schema/actor.ts` and `boss.ts`: they set velocity, `anim`, and call `ctx.attackBox / shoot / spawn / emit`; the framework integrates and collides. The shared boss state machine (DESIGN_BIBLE §14.2) lives in `src/sim/level/boss.ts`.
-- **Determinism:** the same `seed`, level and input sequence give the same state hash (a unit test). RNG streams via `src/core/rng.ts` (`RngStreams`: `deck` (order, holo), `void` (the Void order), `level`, `actors`, `loot`, `shop`, `reel`), each derived from the run seed.
+- **Determinism:** the same `seed`, level and input sequence give the same state hash (a unit test). RNG streams via `src/core/rng.ts` (`RngStreams`: `deck` (order, holo), `void` (the Void order), `level`, `actors`, `loot`, `shop`, `reel`), each derived from the run seed; mob slots roll from a per-card stream (§5.3).
 
 ### 4.3 Content registry and fallbacks
 - Each pack: `src/content/<pack>/index.ts` default-exports a `ContentPack`; optional `index.view.ts` a `ViewPack` (`src/schema/pack.ts`). `core/` is the framework's own pack (Nil's weapon the Edge, the graybox kit, the test boss, the Lantern Monk until CLUBS polishes it).
@@ -128,7 +122,7 @@ The FSM is plain data + handlers; `flow.ts` exposes `state` as a signal for the 
 
 | Missing | Fallback (built in Phase 2, so every card is playable from day one) |
 |---|---|
-| Level | **Graybox** (`test: true`): the right size, solid mass with a carved switchback route, N seals at the pip spots, the exit; tinted by suit |
+| Level | **Graybox** (`test: true`): a carved switchback (free: the bucket's low end, `S`, the index gate, N spread seals, mob slots; card: the card's size), the rank's setup; tinted by suit |
 | Enemy | **Placeholder**: a silhouette box of the id's size with a generic brain for its role (crawler patrol, flitter dive, ranged lob…). Role and size come from **`src/content/roster.ts`** (every bible id), else `props.role`, else crawler |
 | Boss | **Test boss**: 2 attacks (lunge, fan) on the shared state machine, the def's HP |
 | Weapon | The Edge's data and sheets under the requested id, tinted by its suit (holo swaps work before BAZAAR merges) |
@@ -143,8 +137,8 @@ The FSM is plain data + handlers; `flow.ts` exposes `state` as a signal for the 
 ### 4.4 The UI store (`src/ui/store.ts`, frozen)
 Preact signals; the game writes, the UI reads:
 - `flow` (the FSM state), `prompt` (caption, sub, buttons), `hud` (hearts, maxHearts, gold, card, n, tier, potions, deathDefiance, weapon, boons, cooldowns, objective chip, seal arrow), `bossBar` (name, hp, max, phases) or null, `banner`, `toasts`, `floaters`, `overlay` (`{ id, data } | null`), `settings`, `paused`.
-- UI → game through `actions` (`riffle`, `wash`, `gather`, `draw`, `pause`, `resume`, `abandon`, `continue`, `toggleStatus`, `setSettings(partial)`, `buy(id)`, `closeOverlay()`), set by the game at boot. Components never import game modules.
-- The UI root is a 640×360 CSS-px div scaled by `transform: scale(s)` with the integer scale, so fonts render at native size then scale crisply. Starting native sizes (v1's measurements; P2-T13 verifies): Jacquarda Bastarda 9 at 13 px, Pixelify Sans 11 px, Silkscreen 8 px, or whole multiples.
+- UI → game through `actions` (`riffle`, `wash`, `gather`, `draw`, `pause`, `resume`, `abandon`, `continue`, `toggleStatus`, `openSettings`, `setSettings(partial)`, `buy(id)`, `closeOverlay()`), set by the game at boot. Components never import game modules. The game raises `showBanner`, `toast`, `floater` (they expire themselves).
+- The UI root is a 640×360 CSS-px div scaled by `transform: scale(s)` with the integer scale. Native sizes (P2-T13 measured): Silkscreen 8 px and Jacquarda Bastarda 9 at 13 px sit on the pixel grid (and whole multiples); Pixelify Sans fits no size exactly (11 px, body copy only). Text passes the `#px-crisp` alpha-threshold filter (Chromium antialiases glyph edges even at whole scales). Icons: palette-indexed grids, `src/ui/icons.ts`.
 
 ### 4.5 The Phase 3 seams
 | Seam | Registry (frozen) | Who registers | Ids |
@@ -163,57 +157,58 @@ Preact signals; the game writes, the UI reads:
 
 ## 5. Level format
 
+Two layouts (P2-T16.3, the user 2026-12-04; rules DESIGN_BIBLE §5): **`free`** (number cards, courts, Aces) and **`card`** (Jokers, Void, God, RULES). `LevelDef.layout` defaults from the kind (`layoutFor`, `src/sim/level/size.ts`).
+
 ### 5.1 A level module
 `src/content/<pack>/levels/<id>.ts` default-exports a `LevelDef` (`src/schema/level.ts`):
 ```ts
 import type { LevelDef } from '../../../schema/index.ts';
 export default {
-  id: '4C', name: 'The Ambush',
-  grid: [ /* exactly interior-height rows, each interior-width chars */ ],
-  legend: { P: 'seal', m: 'lantern-monk', g: 'glowmite', u: 'urn', b: 'glowbloom' },
+  id: '4C', name: 'The Ambush', shape: 'hollow',
+  grid: [ /* free: any rectangle, one 'S' and one 'E'; card: exactly the card's interior */ ],
+  legend: { P: 'seal', c: { id: 'mob', props: { role: 'crawler|flitter' } }, m: 'lantern-monk', u: 'urn' },
   arenas: [{ id: 'a1', rect: { x: 8, y: 17, w: 11, h: 8 }, trigger: 'seal', sealAt: { x: 14, y: 23 },
-             waves: [[{ enemy: 'glowmite', x: 10, y: 23 }], [{ enemy: 'lantern-monk', x: 16, y: 19 }]] }],
-  notes: 'Drop in, wind down the root shaft…',
+             waves: [[{ enemy: 'mob', role: 'crawler', x: 10, y: 23 }], [{ enemy: 'lantern-monk', x: 16, y: 19 }]] }],
+  notes: 'Landmark: the drowned chapel. Signature: glowblooms over the pit…',
 } satisfies LevelDef;
 ```
 
 ### 5.2 Glyphs
-Terrain (fixed; `TerrainGlyph`): `.` air + backwall · `:` open sky (no backwall) · `#` solid · `=` one-way · `^` spikes (facing from the solid neighbour: below > above > left > right; none is an error) · `-` crumble/dissolve (timing per biome) · `%` breakable wall (3 hits; secrets) · `~` liquid hazard · `|` vine/rope/chain (climbable) · `*` bounce pad · `&` updraft · `+` light-bridge (off until lit) · `!` arena gate.
-Anything else is a **legend letter**; `P` is reserved for a pip seal. **Seal count** = `seal` + `nest` entities + enemies with `props.bearer` (each bearer carries one). Entities with props go in `entities` or `arenas`. Coordinates: interior tiles, x right, y down, (0,0) top-left. An entity's (x, y) is the **air cell** it occupies; grounded ones stand on y + 1, `ceiling: true` ones hang from y − 1, zones use it as their top-left.
-
-These map onto the ported tilemap's `T` enum (`Empty, Solid, OneWay, Spike, Crumble, Breakable, Liquid, Updraft, Vine, Bounce, Gate, Door, Bridge, Frame`).
+Terrain (fixed; `TerrainGlyph`): `.` air + backwall · `:` open sky (no backwall) · `#` solid · `=` one-way · `^` spikes (facing from the solid neighbour: below > above > left > right; none is an error) · `-` crumble/dissolve (timing per biome) · `%` breakable wall (3 hits; secrets) · `~` liquid hazard · `|` vine/rope/chain (climbable) · `*` bounce pad · `&` updraft · `+` light-bridge (off until lit) · `!` arena gate. They map onto the ported tilemap's `T` enum (`Empty, Solid, OneWay, Spike, Crumble, Breakable, Liquid, Updraft, Vine, Bounce, Gate, Door, Bridge, Frame`).
+Reserved: `P` a pip seal; free only, one each, on air: `S` the start, `E` the exit (bottom-centre of the 3×4 index-gate doorway). Anything else is a **legend letter**. **Seal count** = `seal` + `nest` entities + enemies with `props.bearer`. Entities with props go in `entities` or `arenas`. Coordinates: interior tiles, x right, y down, (0,0) the grid's top-left (built = +`FRAME`). An entity's (x, y) is the **air cell** it occupies; grounded ones stand on y + 1, `ceiling: true` ones hang from y − 1, zones use it as their top-left.
+**Mob slots:** the entity `mob` and `SpawnSpec.enemy: 'mob'`, with `role` (a `|`-list allowed) and `chance` (`src/schema/level.ts`; DESIGN_BIBLE §13.1).
 
 ### 5.3 The builder (`src/sim/level/build.ts`, pure)
-`buildLevel(def, card): BuiltLevel` →
-1. Size from the card (`src/sim/level/size.ts`); orientation from the kind. The interior must match exactly.
-2. **Frame:** 2 tiles of `Frame` around the interior. The rounded corners are **visual only**: the gilt frame art draws a 2-tile outer radius inside the frame band, so no interior cell is ever forced solid.
-3. **Corner nooks:** 3 wide × 4 tall interior cells at the top-left (drop-in) and bottom-right (exit) are cleared to air. Spawn = the first floor below the top-left nook's centre; Nil appears 3 tiles above it in card dust. The exit trigger is the bottom-right nook.
+`buildLevel(def, card, opts?: BuildOptions): BuiltLevel` →
+1. **Size:** card, fixed by kind (`levelTiles`); free, the grid's rectangle.
+2. **Bound:** 2 tiles of `T.Frame` (`FRAME = 2`), impassable: card, the gilt frame (rounded corners visual only); free, dark bedrock.
+3. **`start` and `exit`** (3×4 rects). Card: the top-left and bottom-right corner nooks, cleared to air. Free: `start` centred on `S` (camera and drop-in only); `exit` the doorway over `E` (its 12 cells air, the 3 under it floor, else an error; nothing is carved). Spawn = the first floor at or below the start cell; Nil drops in from ≤ 3 tiles above, in card dust.
 4. **Tiles:** the glyph grid → `TileMap` (`src/sim/platformer/tilemap.ts`).
-5. **Entities:** legend + `entities` + arena waves, resolved through the registry (fallbacks §4.3).
-6. **View data:** a 47-blob mask per solid tile (8-neighbour), the backwall mask (every `.` cell), edge-decor slots (exposed solid edges), the pip spots, the index nooks.
+5. **Entities and the roll** (`roll.ts`): legend + `entities` + waves, resolved through the registry (§4.3). Slots roll from `opts.rng` in grid reading order, then `entities`, then arenas and waves: skip if `rng.next() >= chance`; a role uniformly from the list; an enemy uniformly from `ENEMY_ROSTER` rows of the level's suit and role (none: the role's placeholder); facing ±1 unless set. The result is an ordinary `BuiltEntity` (`props.role`, `props.rolled: true`). In a run `runFlow` passes a per-card stream seeded from the run seed and the card id (`spawnRng`): a seed replays its levels, `?seed=` reproduces a roll. Without `opts.rng` the default is seeded from the card id, so tools and tests stay stable.
+6. **View data:** a 47-blob mask per solid tile (8-neighbour), the backwall mask (every `.` cell), edge-decor slots, `start`, `exit`.
 
-Phaser draws: backwall layer, terrain (47-blob atlas frame per mask), frame ornament (gilt, from `assets/core`), decor. The 47-blob mapping is the standard one (corners count only when both adjacent edges are solid); `art:build` lays tilesets out as 8×6 frames, index 0–46.
+Phaser draws: backwall, terrain (47-blob atlas frame per mask; corners count only when both adjacent edges are solid; `art:build` lays tilesets out as 8×6 frames, index 0–46), the bound (gilt from `assets/core`, or dark rock), decor, the index gate at a free `exit`.
 
 ### 5.4 The validator (`npm run levels:check [id…]`)
-Errors fail the run; warnings print.
-- **Parse:** row count and widths = the card's interior; only terrain glyphs and legend keys; ids resolve (a fallback counts as a **warning**).
-- **Shape:** corner nooks clear; spikes have a solid neighbour; arena gates on their rect's edge.
-- **Seals:** exactly N on number cards (bearers matched by their start cell); matched one-to-one to pip spots within `max(3, 0.2 × interior w)` tiles (DESIGN_BIBLE §5.4).
-- **Setup and budget** (skipped for `test: true` levels): Hunt 3 bearers, Nest all seals nests, Crucible 3 arenas with the Elite last; placed threat within ±15% of `4 + 3(r−2)` (costs from `roster.ts`); roles allowed at this rank (DESIGN_BIBLE §6.1).
-- **Reachability (base kit):** port the demo's `src/levels/validate.ts`: it runs **the real controller** headless from every standing cell with discretised input macros (walks, jumps of several hold lengths and steering switches, drop-through, pogo) and builds a reachability graph, iterated to a fixed point (light-bridges open once their glowbloom is reachable). From the spawn every seal, then the exit, must be reachable, and every reachable cell must still reach the exit (no softlock). Simplifications: gates open, crumbles and clouds solid, gusts calm, ropes as vines, pursuit ignored; levels that lean on these record a manual playthrough.
-- Prints each card's pip spots in interior tiles to help authors.
+Errors fail; warnings print. `test: true` levels skip bucket, shape, budget, mob share, roles and setup.
+- **Parse:** equal rows (card: = the interior); only terrain glyphs, legend keys and reserved letters; ids resolve (a fallback is a **warning**).
+- **Layout:** card: nooks clear. Free: one `S`, one `E` with its doorway; the size bucket; `shape` on number levels. Spikes have a solid neighbour; gates on their arena's edge.
+- **Seals:** exactly N on number cards (bearers by start cell); the spread rule (`pips.ts`).
+- **Setup and budget:** Hunt 3 bearers, Nest all seals nests, Crucible 3 arenas with the Elite last; slot roles introduced by the rank (DESIGN_BIBLE §6.1); ≥ half the enemies from mob slots. **Threat** (`rollThreat`, costs from `roster.ts`): seeds 1–32, the mean within ±15% of `4 + 3(r−2)`, every roll within ±35%.
+- **Themes:** per suit, no shape on consecutive ranks; with all nine, ≥ 6 shapes.
+- **Reachability (base kit):** the demo's `validate.ts` runs **the real controller** headless from every standing cell with input macros (walks, jumps of several holds with steering, drop-through, pogo), iterated to a fixed point (bridges open once their glowbloom is reached). From the spawn every seal, then the exit, must be reachable, and every reachable cell must still reach the exit. Gates open, crumbles solid, gusts calm, ropes as vines, pursuit ignored: levels leaning on these record a manual playthrough.
 
-### 5.5 Preview (`npm run levels:preview <id>`)
-Writes `artifacts/levels/<id>.png`: the built level at 1 px = 1 px per tile pixel using the biome's ramps (or flat colours), entity letters as markers, seals, nooks and arenas outlined; ×2 for ranks ≤ 4. **Open it and look** (hard rule 4) against the "full, not floaty" rules (DESIGN_BIBLE §5.3).
+### 5.5 Preview (`npm run levels:preview <id> [--seed n] [--reach]`)
+Writes `artifacts/levels/<id>.png` (16 px per tile, flat biome colours): markers, `S`, `E`, seals, nooks, arenas, rolled mobs ringed; ×2 for ranks ≤ 4. `--seed n` rolls as run seed n (default: the card's own roll); `--reach` dots the base kit's reach. **Open it and look** (hard rule 4) against DESIGN_BIBLE §5.3.
 
 ---
 
 ## 6. The transition contract (table ↔ level)
 
-1. **Miniature.** At `REVEAL`, the flow builds the level and asks `LevelScene.renderMiniature(126, 176)`: Phaser renders the whole level once (no actors except static props and seals) to a render texture, downsampled nearest to fit the 126×176 face (landscape cards: 176×126 rotated into the face). The canvas goes onto the active card's face texture. The discard pile reuses it.
+1. **Miniature.** At `REVEAL`, the flow builds the level and asks `LevelScene.renderMiniature(126, 176)`: Phaser renders the whole level once (no actors except static props and seals) to a render texture, downsampled nearest to fit the 126×176 face (landscape cards: 176×126, rotated; a free level fits inside, its bound dark rock). The canvas goes onto the active card's face texture. The discard pile reuses it.
 2. **Dive.** v1's screen-space portal (`portal.ts`, `diveEndPose`) with the demo's `DiveDirector`: 1.05 s cubic, FOV 40°→20°; the face's level window fills the view so its last frame matches the level's first.
-3. **Handover.** Phaser renders the first level frame with the camera at "whole card" zoom; a **4×4 Bayer dissolve** (threshold 0→1 over ≈ 0.3 s) reveals the Phaser canvas over the three canvas; then three stops rendering.
-4. **Camera ease.** From "whole card" to zoom 1 on the spawn (≈ 0.6 s, ease-out) while Nil drops in. Non-integer zoom is allowed **only** during this ease (a transition effect); gameplay is always zoom 1.
+3. **Handover.** Phaser renders the first level frame with the camera at "whole level" zoom; a **4×4 Bayer dissolve** (threshold 0→1 over ≈ 0.3 s) reveals the Phaser canvas over the three canvas; then three stops rendering.
+4. **Camera ease.** From "whole level" to zoom 1 on the spawn (≈ 0.6 s, ease-out) while Nil drops in. Non-integer zoom is allowed **only** during this ease (a transition effect); gameplay is always zoom 1.
 5. **Pull-out.** At `LEVEL_CLEAR` Phaser renders a snapshot (miniature with seals broken) onto the face; three resumes; the portal plays reversed (0.95 s); the discard toss follows.
 Timings: DESIGN_BIBLE §4.2 and `DEMO_FACTS.md` (Transition).
 
@@ -233,7 +228,7 @@ Every canvas is 640×360 internally. `src/core/scaler.ts` sizes `#stage` to 640�
 |---|---|---|
 | 0–20 | Far, mid, near backdrops | `TileSprite`s or images, scroll 0.1–0.6, fogged toward the biome fog |
 | 30 | Backwall | Behind every `.` air cell |
-| 40 | Terrain + frame | 47-blob tiles; the gilt card frame |
+| 40 | Terrain + bound | 47-blob tiles; the gilt frame (card) or dark rock (free) |
 | 50 | Props (back), seals, urns | |
 | 60 | Actors and Nil | |
 | 70 | Projectiles | |
@@ -243,7 +238,7 @@ Every canvas is 640×360 internally. `src/core/scaler.ts` sizes `#stage` to 640�
 | 110 | VFX and particles | Phaser particle emitters; VFX may rotate and scale |
 | 120 | Foreground silhouettes | Scroll ≈ 1.3, never over enemies, hazards or pickups |
 
-The card frame shows up to 3 tiles past its edge; beyond it a dark felt backdrop. Small cards centre in the view.
+Camera: a free level clamps to its bound (≤ 1 tile shows), a card level shows up to 3 tiles past its frame onto dark felt; a level smaller than the view centres (free: over the far backdrop).
 
 ### 7.4 The table's pixel post (ported from v1)
 `src/table/render/frame.ts` (re-gridded to a fixed 640×360), `pixelRenderer.ts` (nearest-neighbour only; drop "sharp bilinear"), `tablePost.ts` (ordered Bayer dither + soft quantize toward the `TABLE` palette, on sRGB-encoded colour). Pixel flames, motes and stars from v1's `tableSprites.ts`.
@@ -252,7 +247,7 @@ The card frame shows up to 3 tiles past its edge; beyond it a dark felt backdrop
 
 ## 8. Art pipeline (small: about 800 lines of tools in total)
 
-1. **Hand-authored sprites** as palette-indexed text grids (`GridSheet`, `src/schema/art.ts`; generator input in `assets/<pack>/kit.ts` as a `BiomeArtSpec`, see `docs/BIOME_KIT.md`): `assets/<pack>/grids/<sheet>.grid.ts` exports `{ id, palette: string[] /* index 0 = transparent */, frameW, frameH, clips: Record<string, string[][]> }` where each row is a string of base-36 palette indices. `npm run art:build` compiles every grid into `assets/<pack>/atlas/<sheet>.png` + a Phaser atlas JSON, plus **47-blob tilesets** painted from a biome's ramps and **parallax backdrops** from silhouette generators (stalactite curtains, cloud banks, tree lines, ridges). Deterministic (seeded).
+1. **Hand-authored sprites** as palette-indexed text grids (`GridSheet`, `src/schema/art.ts`; generator input in `assets/<pack>/kit.ts` as a `BiomeArtSpec`, see `docs/BIOME_KIT.md`): `assets/<pack>/grids/<sheet>.grid.ts` exports a `GridSheet` (rows of base-36 palette indices, index 0 transparent). `npm run art:build` compiles every grid into `assets/<pack>/atlas/<sheet>.png` + a Phaser atlas JSON, plus **47-blob tilesets** painted from a biome's ramps and **parallax backdrops** from silhouette generators (stalactite curtains, cloud banks, tree lines, ridges). Deterministic (seeded).
 2. **Loading:** `src/phaser/assets.ts` finds every `assets/*/atlas/*.json` with `import.meta.glob(…, { query: '?url' })`; no per-pack registration. Sheet keys = file names, globally unique (prefix with the pack: `clubs-glowmite`).
 3. **Imports (the user's sample packs in `assets/source/`, inventory in `docs/ART_SOURCES.md`).** `npm run remap -- <src.png> <palette> <out.png> [--map map.json]` maps each source colour to the nearest colour of the target ramps (OKLab), or by an explicit map, then an edit pass by hand (silhouette, accessories); art at the wrong size is redrawn at ours using the pack as reference. Nothing ships unaltered; every output gets a provenance row in `docs/ART_SOURCES.md`.
 4. **Review.** `npm run art:sheet <sheet>` writes `artifacts/sheets/<sheet>.png` at ×4 with frame labels, on mid-grey and on the biome backwall colour. Open it and judge it against the `spade-pixel-art` checklist.
@@ -286,7 +281,7 @@ URL flags (`src/debug/flags.ts`), any combination:
 | `?hearts=`, `?gold=`, `?tier=1..3` | Set values (`?tier=2` starts the run at n = 18, `3` at n = 36) |
 | `?void=bishop` | Jump into a Void boss; `?god` jumps to the God (Nil invincible) |
 | `?hitboxes` | Draw hitboxes and hurtboxes |
-| `?overview` | Level camera shows the whole card |
+| `?overview` | Level camera shows the whole level |
 | `?save=local` | localStorage SaveStore |
 | `?debug` | Enables `window.__SPADE__` outside dev |
 
@@ -302,7 +297,7 @@ URL flags (`src/debug/flags.ts`), any combination:
 | E2E | Playwright (`channel: 'msedge'`, SwiftShader), `tests/e2e/` | Smoke: boot → shuffle → draw → dive → `clearLevel()` → discard. Phase 4: the full run |
 | Snaps | `npm run snap -- "<url>" <out.png>` | Screenshot a running page (e.g. `?card=4C&overview`). **Look at it** |
 
-Every session sets `SPADE_PORT` to its own port so `reuseExistingServer` never attaches to another session's server. Playwright `page.evaluate` on tsx-compiled code needs `window.__name = (f) => f`.
+Every session sets `SPADE_PORT` to its own port so `reuseExistingServer` never attaches to another session's server.
 
 ---
 
@@ -312,7 +307,7 @@ Every session sets `SPADE_PORT` to its own port so `reuseExistingServer` never a
 - **The `slice` tag:** set on `main` after Phase 2's gate merge. Phase 3 branches start from it.
 - **Worktrees** (the desktop app can create them per session; by hand):
   `git worktree add ../Spade_v2-<stream> -b p3/<stream> slice`, then `npm ci` in it, then run on its port (`npm run dev -- --port 519x --strictPort` or the `.claude/launch.json` entry).
-- **Ports:** main 5190; CLUBS 5191, SPADES 5192, DIAMONDS 5193, HEARTS 5194, COURT 5195, VOID 5196, BAZAAR 5197, UIAUDIO 5198. Never stop 5173 (the user's demo) or 5180 (v1).
+- **Ports:** main 5190; streams 5191–5198 (§2.1).
 - **Phase 4 merge order:** UIAUDIO → BAZAAR → CLUBS → SPADES → DIAMONDS → HEARTS → COURT → VOID, the gate (typecheck, lint, test, levels:check, smoke) after each.
 - Commit after every task; messages start with the task id (`P2-T05: …`).
 
@@ -320,39 +315,39 @@ Every session sets `SPADE_PORT` to its own port so `reuseExistingServer` never a
 
 ## 13. Porting map
 
-Port, don't rewrite. Read-only sources: the demo `C:\dev\Spade` (builds; has `node_modules`) and v1 `D:\ProductionLevelProducts\Spade\src` (exclude its `.claude/worktrees/` copies when grepping).
+Port, don't rewrite. Read-only sources: the demo `C:\dev\Spade` (builds; has `node_modules`) and v1 `D:\ProductionLevelProducts\Spade\src` (gotcha 9).
 
 **From the demo** (nearly as-is):
 
-| Target | Source (lines) | Changes |
+| Target | Source | Changes |
 |---|---|---|
-| `src/core/loop.ts`, `rng.ts`, `events.ts`, `input.ts` | `src/core/*` (94, 180, 34, 207) | Add v1's `peekRemix`, `previewRiffleCut` to rng (v1 `engine/rng.ts`, 192); bindings per DESIGN_BIBLE §2.2 |
-| `src/sim/deck/deck.ts`, `src/sim/cards.ts` | `src/sim/deck/deck.ts`, `card.ts` (158, 101) | Ids `JK1`/`JK2`/`JKL<n>` (was `JOKER_*`); types from `src/schema/cards.ts`; Void ids; the Void order on the `void` stream |
-| `src/sim/platformer/controller.ts`, `collide.ts`, `tilemap.ts` | `src/sim/platformer/*` (419, 119, 182) | **Feel constants and core logic unchanged** (constants move to `tuning.ts` as is); extended with vine/rope attachment, external forces (gust, push), gravity sign; `MoveMods` from boons |
-| `src/sim/level/build.ts`, `validate.ts`, `pips.ts` | `src/levels/build.ts` (252), `validate.ts` (531, macro reachability on the real controller), `pipLayout.ts` (55) | v2 format (§5) and sizes; the demo's `src/levels/cards/*.lvl` (♣ 2–10) are layout references only |
-| `src/table/TableScene.ts` | `src/scenes/table/TableScene.ts` (843) | Drop prop clicks; emit the same events (`riffleDone`, `gathered`, `drawn`, `revealed`, `discarded`) |
-| `src/table/props.ts` | `props.ts` (567) | **Remove the Altar and Wardrobe**; keep felt, candles, window, Dealer, motes |
-| `src/table/cards/geometry.ts`, `backArt.ts`, `pips.ts` | `cards/*` (130 incl. `BEND_GLSL`, 249, 35) | Back art at 126×176 pixel resolution |
-| `src/table/cards/deckMesh.ts` | **v1's** `scenes/table/cards/deckMesh.ts` (378) | v1's adds `createFaceMaterial`, `ActiveCardMesh`, `FacePatch` that the portal needs |
-| `src/table/physics/cardPhysics.ts` | demo `physics/cardPhysics.ts` (480) | Add v1's sleeping/frozen allocation skip (v1 489) |
-| `src/table/shuffle/spill.ts` | **v1's** (47) | v1's has the jitter fix |
-| `src/transition/director.ts` → `src/table/director.ts` | `src/transition/director.ts` (98) | None |
-| `src/audio/sfx.ts` | `src/audio/sfx.ts` (232) | Becomes the card-cue part of the synth |
-| `src/ui/TablePrompt.tsx`, `store.ts`, `app.css`, `theme.css` | `src/ui/*` (25, 27, 50, 142) | Pixel fonts; store grows per §4.4 |
+| `src/core/loop.ts`, `rng.ts`, `events.ts`, `input.ts` | `src/core/*` | Add v1's `peekRemix`, `previewRiffleCut` to rng (v1 `engine/rng.ts`); bindings per DESIGN_BIBLE §2.2 |
+| `src/sim/deck/deck.ts`, `src/sim/cards.ts` | `src/sim/deck/deck.ts`, `card.ts` | Ids `JK1`/`JK2`/`JKL<n>` (was `JOKER_*`); types from `src/schema/cards.ts`; Void ids; the Void order on the `void` stream |
+| `src/sim/platformer/controller.ts`, `collide.ts`, `tilemap.ts` | `src/sim/platformer/*` | **Feel constants and core logic unchanged** (constants move to `tuning.ts` as is); extended with vine/rope attachment, external forces (gust, push), gravity sign; `MoveMods` from boons |
+| `src/sim/level/build.ts`, `validate.ts`, `pips.ts` | `src/levels/build.ts`, `validate.ts` (macro reachability on the real controller), `pipLayout.ts` | v2 format (§5) and sizes; the demo's `src/levels/cards/*.lvl` (♣ 2–10) are layout references only |
+| `src/table/TableScene.ts` | `src/scenes/table/TableScene.ts` | Drop prop clicks; emit the same events (`riffleDone`, `gathered`, `drawn`, `revealed`, `discarded`) |
+| `src/table/props.ts` | `props.ts` | **Remove the Altar and Wardrobe**; keep felt, candles, window, Dealer, motes |
+| `src/table/cards/geometry.ts`, `backArt.ts`, `pips.ts` | `cards/*` (incl. `BEND_GLSL`) | Back art at 126×176 pixel resolution |
+| `src/table/cards/deckMesh.ts` | **v1's** `scenes/table/cards/deckMesh.ts` | v1's adds `createFaceMaterial`, `ActiveCardMesh`, `FacePatch` that the portal needs |
+| `src/table/physics/cardPhysics.ts` | demo `physics/cardPhysics.ts` | Add v1's sleeping/frozen allocation skip |
+| `src/table/shuffle/spill.ts` | **v1's** | v1's has the jitter fix |
+| `src/transition/director.ts` → `src/table/director.ts` | `src/transition/director.ts` | None |
+| `src/audio/sfx.ts` | `src/audio/sfx.ts` | Becomes the card-cue part of the synth |
+| `src/ui/TablePrompt.tsx`, `store.ts`, `app.css`, `theme.css` | `src/ui/*` | Pixel fonts; store grows per §4.4 |
 | `tests/unit/deck.test.ts`, `cardPhysics.test.ts`, `rng.test.ts` | `tests/unit/*` | Id renames |
-| Glue in `src/game/` | `src/game/Game.ts` lines 194–277, 356–463, 797–928 (of 1,117) | Split into flow handlers (§4.1) |
+| Glue in `src/game/` | `src/game/Game.ts` (the flow parts) | Split into flow handlers (§4.1) |
 | `src-tauri/` (Phase 4) | `src-tauri/` | Build offline from its `Cargo.lock` (`CARGO_NET_OFFLINE=true`) |
 
 **From v1** (the pixel table):
 
-| Target | Source (lines) | Changes |
+| Target | Source | Changes |
 |---|---|---|
-| `src/table/render/frame.ts` | `render/frame.ts` (74) | Hardcoded `GRID = { H: 270, W_MIN: 480, W_MAX: 640 }` → fixed 640×360 |
-| `src/table/render/pixelRenderer.ts` | `render/pixelRenderer.ts` (256) | Drop sharp-bilinear; integer nearest only, ink letterbox |
-| `src/table/render/tablePost.ts` | `render/tablePost.ts` (217) | Palette from `src/content/palettes.ts` `TABLE` |
-| `src/table/portal.ts` | `scenes/transition/portal.ts` (148) | `diveEndPose`; needs v1's deckMesh |
-| `src/table/art/*` | `art/tableSprites.ts` (69), `art/image.ts` (`PixelImage`, 93), `rgba` + `toOklab` from `art/color.ts` (93), `UI`/`TABLE` from `art/palette.ts` (73) | Palettes come from `palettes.ts` instead |
-| Face size | `art/cardFace.ts` (350): only `FACE_W`/`FACE_H` = 126×176 | v2 paints its own simpler pixel faces |
+| `src/table/render/frame.ts` | `render/frame.ts` | Hardcoded `GRID = { H: 270, W_MIN: 480, W_MAX: 640 }` → fixed 640×360 |
+| `src/table/render/pixelRenderer.ts` | `render/pixelRenderer.ts` | Drop sharp-bilinear; integer nearest only, ink letterbox |
+| `src/table/render/tablePost.ts` | `render/tablePost.ts` | Palette from `src/content/palettes.ts` `TABLE` |
+| `src/table/portal.ts` | `scenes/transition/portal.ts` | `diveEndPose`; needs v1's deckMesh |
+| `src/table/art/*` | `art/tableSprites.ts`, `art/image.ts` (`PixelImage`), `rgba` + `toOklab` from `art/color.ts`, `UI`/`TABLE` from `art/palette.ts` | Palettes come from `palettes.ts` instead |
+| Face size | `art/cardFace.ts`: only `FACE_W`/`FACE_H` = 126×176 | v2 paints its own simpler pixel faces |
 
 ---
 
@@ -367,6 +362,6 @@ Port, don't rewrite. Read-only sources: the demo `C:\dev\Spade` (builds; has `no
 7. Port 5173 may be the user's demo server and 5180 v1's: never stop them.
 8. In Bash, never put Markdown backticks inside double quotes; write long scripts to a file (multi-file heredocs also fail in this Git Bash: use the Write tool).
 9. v1 holds ~8 copies of `src/` under `.claude/worktrees/`: exclude them when grepping v1.
-10. npm 11 skips esbuild's postinstall (harmless).
+10. npm 11 skips esbuild's postinstall (harmless: Vite 8 uses oxc; `tsx` still runs).
 11. Hit-stop skips sim ticks; never scale `dt` inside the controller (it assumes a fixed tick).
 12. Phaser: keep `pixelArt` + `roundPixels`; never set camera zoom ≠ 1 during play; one `LevelScene` restarted per level (don't leak scenes); destroy textures made for miniatures.

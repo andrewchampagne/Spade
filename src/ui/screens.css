@@ -1,0 +1,102 @@
+/* Plain overlays (ARCHITECTURE §4.5): pause, settings, status, summary, title card, RULES, credits, BAZAAR's. */
+.screen { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: auto; }
+.screen.dim { background: rgba(13, 10, 16, 0.72); }
+.screen-title { text-align: center; color: var(--gilt-bright); text-shadow: 1px 1px 0 var(--gilt-dark); }
+.screen-rule { height: 1px; margin: 4px 8px 8px; background: var(--gilt-dark); box-shadow: 0 1px 0 var(--ink); }
+.screen-rule.wide { width: 320px; margin: 6px auto 10px; background: var(--gilt); }
+.screen-foot { margin-top: 8px; display: flex; justify-content: center; }
+.menu { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+
+/* Pause */
+.pause-panel { width: 152px; }
+.pause-line { margin-top: 10px; text-align: center; color: var(--parch-dim); }
+.pause-seed { margin-top: 3px; text-align: center; color: var(--mauve); }
+
+/* Settings */
+.settings-panel { width: 248px; }
+.settings-rows { display: flex; flex-direction: column; gap: 3px; }
+.settings-row { display: flex; align-items: center; gap: 6px; height: 11px; padding: 0 2px; color: var(--parch-dim); pointer-events: auto; }
+.settings-row.hot { color: var(--gilt-bright); }
+.settings-row.hot::before { content: ''; position: absolute; margin-left: -6px; width: 2px; height: 4px; background: var(--gilt-bright); }
+.settings-label { width: 98px; flex: none; }
+.settings-value { width: 30px; flex: none; text-align: right; color: var(--parch); }
+.settings-back { margin-top: 6px; display: flex; justify-content: center; }
+
+/* Run status */
+.status-panel { width: 392px; }
+.status-cols { display: flex; gap: 12px; }
+.status-left { width: 128px; display: flex; flex-direction: column; gap: 8px; }
+.status-card { display: flex; align-items: center; gap: 6px; }
+.status-card-label { color: var(--parch); }
+.status-stats { display: grid; grid-template-columns: 1fr auto; row-gap: 3px; margin: 0; color: var(--parch-dim); }
+.status-stats dt { margin: 0; }
+.status-stats dd { margin: 0; text-align: right; color: var(--parch); }
+.status-stats dd.gold { color: var(--gilt-bright); }
+.status-weapon { display: flex; align-items: center; gap: 4px; color: var(--parch); }
+.status-right { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+.status-head { color: var(--gilt); }
+.status-empty { color: var(--parch-dim); }
+.status-boons { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 6px; }
+.status-boon { display: flex; align-items: center; gap: 4px; height: 16px; color: var(--parch-dim); pointer-events: auto; }
+.status-boon.hot { color: var(--gilt-bright); }
+.status-boon-name { flex: 1; padding-top: 1px; }
+.status-boon-state { color: var(--parch); padding-top: 1px; }
+.status-rule { margin-top: 4px; padding: 4px 6px 5px; background: var(--ink); box-shadow: inset 0 0 0 1px var(--plum); color: var(--parch); min-height: 34px; }
+.status-rule-name { color: var(--gilt-bright); margin-bottom: 3px; }
+.status-norns { margin-top: 4px; display: flex; align-items: center; gap: 3px; color: var(--parch-dim); }
+
+/* Summary (full-screen ink) */
+.screen.summary { flex-direction: column; justify-content: flex-start; padding-top: 44px; box-sizing: border-box; background: var(--ink); }
+.summary-title { font-size: 26px; text-shadow: 1px 1px 0 var(--gilt-dark); }
+.summary-title.lost { color: var(--heart); text-shadow: 1px 1px 0 #6a0f24; }
+.summary-title.won { color: var(--gilt-bright); }
+.summary-cause { margin-top: 6px; color: var(--parch-dim); }
+.summary-stats { display: flex; gap: 14px; }
+.summary-stat { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.summary-k { color: var(--mauve); }
+.summary-v { color: var(--parch); }
+.summary-strip { margin-top: 16px; display: flex; height: 22px; padding-right: 8px; }
+.summary-strip img { margin-right: -8px; position: relative; box-shadow: 1px 0 0 var(--ink); }
+.summary-none { color: var(--mauve); padding-top: 7px; }
+.summary-boons { margin-top: 10px; display: flex; gap: 1px; }
+.summary-epitaph { margin-top: 18px; color: var(--gilt); max-width: 420px; text-align: center; }
+.summary-continue { margin-top: 18px; }
+
+/* Title card (a plain brush band) */
+.screen.title-card { pointer-events: none; }
+.title-band { width: 100%; padding: 6px 0 8px; background: var(--ink); display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.title-band-rule { width: 100%; height: 1px; background: var(--gilt-dark); }
+.title-card-title { color: var(--gilt-bright); text-shadow: 1px 1px 0 var(--gilt-dark); }
+.title-card-sub { color: var(--parch-dim); }
+
+/* RULES face, credits */
+.rules-panel { width: 300px; }
+.rules-line { margin-bottom: 5px; color: var(--parch); }
+.rules-keys { margin-top: 6px; display: grid; grid-template-columns: 1fr 1fr; gap: 3px 10px; }
+.rules-key { display: flex; align-items: center; gap: 2px; color: var(--parch-dim); }
+.rules-key .f-caps { margin-left: 3px; padding-top: 1px; }
+.credits-panel { width: 340px; }
+.credits-row { display: flex; gap: 8px; margin-bottom: 4px; }
+.credits-k { width: 64px; flex: none; color: var(--gilt); padding-top: 2px; }
+
+/* BAZAAR plain */
+.screen.shop-tip { align-items: flex-end; padding-bottom: 72px; box-sizing: border-box; pointer-events: none; }
+/* Anchored over its pedestal (placed in whole px by `placeTip`, plain.tsx). */
+.screen.shop-tip.anchored { display: block; padding: 0; }
+.tip-anchor { position: absolute; left: 0; top: 0; }
+.tooltip-spacer { flex: 1; }
+.price { color: var(--gilt-bright); padding-top: 1px; }
+.price.poor { color: var(--danger); }
+.sold { color: var(--mauve); }
+.fortune-panel { width: 240px; }
+.tablet-panel { width: 260px; }
+.tablet-text { color: var(--parch); line-height: 14px; white-space: pre-line; }
+.fortune-reels { display: flex; justify-content: center; gap: 6px; }
+.fortune-reel { padding: 3px; background: var(--ink); box-shadow: inset 0 0 0 1px var(--gilt-dark); }
+.fortune-result { margin-top: 8px; text-align: center; color: var(--parch-dim); }
+.fortune-result.won { color: var(--gilt-bright); }
+.prism-panel { width: 240px; }
+.prism-row { display: flex; justify-content: center; align-items: center; gap: 10px; }
+.prism-from { opacity: 0.6; }
+.prism-arrow { color: var(--parch-dim); }
+.prism-name { margin-top: 6px; text-align: center; color: var(--gilt-bright); }

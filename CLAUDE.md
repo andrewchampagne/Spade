@@ -1,6 +1,6 @@
 # SPADE v2
 
-A card-deck roguelike platformer. On page load, a physics-driven 3D deck sits on a candlelit table: shuffle it, then draw. Every card is a hand-built, **card-shaped 2D level** in **16-bit pixel art**, with Hollow Knight's mood (a shade darker) and a splash of Hades.
+A card-deck roguelike platformer. On page load, a physics-driven 3D deck sits on a candlelit table: shuffle it, then draw. Every card is a hand-built **2D level** in **16-bit pixel art**, with Hollow Knight's mood (a shade darker) and a splash of Hades. Levels are **free-form, themed per card** (not bounded by the card; rolled mob spawns), but the **deck-of-cards feel stays**: you dive into the card, rank = scale and setup, suit = biome, pip seals, the corner index as the exit gate; the shop, Void, God and RULES keep the card frame (the user, 2026-12-04; `DESIGN_BIBLE.md` §5).
 - Number cards are levels (break N pip seals to open the exit); the suit is the biome.
 - Faces are minibosses, Aces are fountain sanctums, Jokers are Motley's shop.
 - After the deck comes the 4-card Void hand and the God of Spades.
@@ -77,8 +77,8 @@ Your kickoff line names your phase (in Phase 3, your stream). Read, in order:
 | `npm run dev` | Vite on **5190** (`SPADE_PORT` or `-- --port <n> --strictPort` overrides; streams 5191–5198, `.claude/launch.json`). Never stop 5173 (the user's demo) or 5180 (v1) |
 | `npm run typecheck` · `lint` · `test` | The checks (Vitest runs in Node) |
 | `npm run e2e` | Playwright (Edge, SwiftShader) |
-| `npm run levels:check [id…]` | Validate levels (size, seals, budget, base-kit reachability) |
-| `npm run levels:preview <id>` | Level PNG in `artifacts/levels/` |
+| `npm run levels:check [id…]` | Validate levels (layout, size buckets, S/E, seal count and spread, shapes, rolled threat budgets, base-kit reachability) |
+| `npm run levels:preview <id> [--seed n]` | Level PNG in `artifacts/levels/` (`--seed`: that run seed's mob roll) |
 | `npm run art:build` · `art:sheet <sheet>` | Grids → atlases; ×4 review sheet |
 | `npm run remap -- <src> <palette> <out>` | Recolour an import from the sample packs (`assets/source/`) |
 | `npm run snap -- "<url>" <out.png>` | Screenshot a running page |

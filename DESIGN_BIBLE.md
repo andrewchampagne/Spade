@@ -1,6 +1,6 @@
 # SPADE v2: Design Bible
 
-The game's design in one place: intent plus **starting values**. Written in Phase 1 (2026-12-03) from `docs/MASTER_PLAN.md` (authoritative for the locked decisions) and v1's bible, condensed.
+The game's design in one place: intent plus **starting values**. Written in Phase 1 from `docs/MASTER_PLAN.md` (authoritative for the locked decisions) and v1's bible.
 
 **Numbers rule.** Every number here is a starting value. Once a number is in code (`src/sim/tuning.ts` or a content file, each citing its §), **the code is the source of truth**. Tuning changes are logged in `PROGRESS.md` decisions; this file is not re-edited for them.
 
@@ -10,14 +10,13 @@ The game's design in one place: intent plus **starting values**. Written in Phas
 
 | Reader | Sections |
 |---|---|
-| Phase 2 | All |
+| Phase 2, Phase 4 | All |
 | Every Phase 3 stream | §0–§3, plus its own below |
 | CLUBS, SPADES, DIAMONDS, HEARTS | §5, §6, §11, §12 (own suit + shared), §13 (rules, own suit, §13.6), §16.3; `docs/BIOME_KIT.md` |
-| COURT | §7.1, §12.6, §13.1, §14, §16, §17.2 |
+| COURT | §5.1–§5.2, §7.1, §12.6, §13.1, §14, §16, §17.2 |
 | VOID | §4.6, §7.1, §12.6, §14.2, §15, §16 |
-| BAZAAR | §4.5, §7, §8, §9, §10, §11, §12.6 |
+| BAZAAR | §4.5, §5.1–§5.2, §7, §8, §9, §10, §11, §12.6 |
 | UIAUDIO | §4.2–§4.4, §8.1, §9.4, §16, §17 |
-| Phase 4 | All |
 
 ---
 
@@ -26,7 +25,7 @@ The game's design in one place: intent plus **starting values**. Written in Phas
 - **Stack:** TS + Vite; three.js + Rapier table (the demo's); Phaser 3.90 as the level view; a pure-TS 120 Hz sim; Preact UI; Web Audio; Tauri in Phase 4.
 - **Look:** 16-bit discipline, 32-bit-era presentation, **one 640×360 grid**, whole-number scaling, ink letterbox `#0d0a10`.
 - **Cards:** number cards are levels (break N seals, N = rank; §5–§6), the suit is the biome; faces are minibosses (§14); Aces sanctums (§10); Jokers shops (§9). 54 cards + RULES on a fresh profile. HP ×1.0/×1.5/×2.0 every 18 cards.
-- **Sizes:** 2 smallest, 11 (J/Q/K) the full card (§5).
+- **Levels** (the user, 2026-12-04): free-form, themed per card, in rank buckets; shop, Void, God, RULES card-shaped; rolled mob spawns (§5, §13.1).
 - **Void:** a **4-card hand**: Bishop, Cultist, Horror (hidden order), then the God (user-confirmed).
 - **Weapons:** the Edge ♠ (start), Lantern Maul ♣, Glasswing Darts ♦, Ardent Rapier ♥; a holo card always swaps to another (§7).
 - **Boons:** the CSV's 13; Yasuo renamed **Fūjin** (user); prices average 200 (§8). **Save:** in memory; local behind `?save=local`.
@@ -43,7 +42,7 @@ The game's design in one place: intent plus **starting values**. Written in Phas
 | **1. Fun first: simple, pretty, smooth** (the user, Phase 1) | See §1.2. When two designs compete, pick the simpler one that feels better in the hands |
 | **2. Hollow Knight mood, a shade darker** | Dark readable silhouettes with a few bright features; deep parallax; fog; quiet melancholy; pogo combat; dense, carved, "full" levels |
 | **3. A splash of Hades** | The table as hub, god boons, a jester shopkeeper, the fountain room, title cards, a run summary, punchy combat audio |
-| **4. The card is the level** | Every level is card-shaped, gilt-framed, carries its corner indices and pip seals, and reads as its card |
+| **4. Every card is a place** (the deck feel) | The card is the doorway: the dive into its face (the miniature), rank = scale and setup, suit = biome and creatures, N pip seals, the corner index carved as the exit gate; shop, Void, God, RULES keep the gilt frame |
 | **5. Physical deck, honest odds** | Real shuffle physics, but the seeded RNG owns the order; gambles are fair and shown |
 
 ### 1.2 Fun-first rules (every stream checks its work against these)
@@ -51,7 +50,7 @@ The game's design in one place: intent plus **starting values**. Written in Phas
 1. **Forgiving inputs.** Coyote time, jump buffer, corner correction, attack buffering during recovery, generous pogo boxes. Nil's hurtbox (11×21) is smaller than the sprite.
 2. **One new idea at a time.** Each rank introduces at most one enemy role (§6); a level teaches its biome mechanic safely before it adds stakes.
 3. **Read it in a glance.** Every enemy has a rim light or an emissive accent; every attack shows a `#fff4c8` glint and lasts ≥ 0.45 s of windup; hazards glow at their tips; gameplay is always the nearest, highest-contrast plane.
-4. **Short and punchy.** Rank 2 plays in 20–40 s, rank 10 in about 2 minutes. No backtracking chores: seals sit near the route, and when 2 or fewer remain a small HUD arrow points to the nearest.
+4. **Short and punchy.** Rank 2 plays in 20–40 s, rank 10 in ≈ 2 min. No backtracking chores: seals sit near the route; at ≤ 2 left a HUD arrow points to the nearest.
 5. **Mistakes cost a little, not a lot.** Hazards cost 1 heart and respawn Nil at the last safe ground; death goes back to the table in a few seconds.
 6. **Juice every action.** Hit-stop, shake, sparks, a sound for every input; a big moment when the last seal breaks and the exit opens.
 7. **Visual simplicity.** Limited biome palettes, strong silhouettes, flat-shaded bodies (no dithering on actors), fogged backgrounds. Clean beats busy.
@@ -104,38 +103,16 @@ A misprinted card with no suit and no rank, crawling back into the Dealer's deck
 
 ## 3. Feel
 
-### 3.1 Movement (the demo's `FEEL` constants, ported unchanged)
-
-| Constant | Value |
-|---|---|
-| Run speed | 9 tiles/s; accel ground 90 / air 60 tiles/s²; decel ground 110 / air 60 |
-| Jump | Apex 4.2 tiles in 0.36 s at full hold (gravity ≈ 64.8 tiles/s², v₀ ≈ 23.3 tiles/s) |
-| Fall | Gravity ×1.6 when falling; max fall 26 tiles/s |
-| Jump cut | vy × 0.45 on release while rising (once per jump) |
-| Apex hang | Gravity × 0.5 while \|vy\| < 2 tiles/s and jump held |
-| Coyote / buffer | 12 ticks (0.10 s) / 14 ticks (0.12 s) |
-| Corner correction | 0.3 tiles, upward moves, prefers the input direction |
-| Drop-through | 10 ticks of one-way pass-through |
-| Bounce pad `*` | vy = 30 tiles/s up |
-| Updraft `&` | +150 tiles/s² up, capped at 14 tiles/s up |
-| Pogo | vy = 18 tiles/s up; resets dash and double jump |
-| Landing event | After > 6 ticks airborne (land anim, dust) |
+### 3.1 Movement (the demo's `FEEL`, ported unchanged: `src/sim/tuning.ts`, `DEMO_FACTS.md` §3)
+Run 9 tiles/s (accel ground 90 / air 60 tiles/s², decel 110 / 60). Jump apex 4.2 tiles in 0.36 s at full hold (gravity ≈ 64.8 tiles/s², v₀ ≈ 23.3 tiles/s); falling gravity ×1.6, max fall 26 tiles/s; jump cut vy × 0.45 on release while rising (once per jump); apex hang gravity × 0.5 while |vy| < 2 tiles/s and jump held. Coyote 12 ticks (0.10 s), buffer 14 (0.12 s); corner correction 0.3 tiles on upward moves, preferring the input direction; drop-through 10 ticks. Bounce pad `*` vy = 30 up; updraft `&` +150 tiles/s² up, cap 14 tiles/s; pogo vy = 18 up, resetting dash and double jump. Landing event after > 6 ticks airborne (land anim, dust).
 
 **Authoring envelope** (the validator is authoritative): full jump ≈ 4.2 tiles high; step-up 4 tiles (5 is not reachable); flat gap at full speed ≈ 6 tiles; pogo rise ≈ 2.5 tiles; Iris adds ≈ 3.6 tiles; Fūjin dash 6.5 tiles.
 
 ### 3.2 Camera
-
-| Rule | Value |
-|---|---|
-| View | 40×22.5 tiles (640×360) |
-| Follow | Critically damped: 0.12 s horizontal, 0.18 s vertical |
-| Look-ahead | 2.5 tiles in the facing direction, eased over 0.5 s |
-| Dead zone | ±1.5 tiles vertical; grounded target 2 tiles above the feet |
-| Look up/down | Hold W/S standing still 0.4 s: pan 4 tiles |
-| Rooms | Optional camera rooms clamp the view; changes ease over 0.35 s |
-| Card edge | May show up to 3 tiles past the frame, so the gilt and a sliver of felt read |
-| Small cards | A level smaller than the view is centred, floating on the felt |
-| Shake | Trauma 0–1; offset 4 px × trauma²; decays 1.6/s; scaled by the Shake setting |
+- **View** 40×22.5 tiles (640×360). **Follow** critically damped: 0.12 s horizontal, 0.18 s vertical. **Look-ahead** 2.5 tiles in the facing direction, eased over 0.5 s. **Dead zone** ±1.5 tiles vertical; grounded target 2 tiles above the feet. **Look up/down:** hold W/S standing still 0.4 s to pan 4 tiles.
+- **Rooms:** optional camera rooms clamp the view; changes ease over 0.35 s.
+- **Edges:** free levels clamp to the bound (≤ 1 tile shows); card levels show up to 3 tiles past the gilt frame onto the felt. A level smaller than the view is centred over the far backdrop (free) or the felt (card).
+- **Shake:** trauma 0–1; offset 4 px × trauma²; decays 1.6/s; scaled by the Shake setting.
 
 ### 3.3 Hearts, damage, hazards
 
@@ -149,15 +126,7 @@ A misprinted card with no suit and no rank, crawling back into the Dealer's deck
 | Death | Hearts reach 0; a held Death Defiance revives instead (§9.2) |
 | Interact radius | 1.5 tiles; the nearest target in front wins |
 
-**Feedback** (presentation only):
-
-| Event | Hit-stop | Trauma | Flash |
-|---|---|---|---|
-| Nil lands a hit | 6 ticks | 0.12 | Target white 10 ticks |
-| Nil kills | 10 | 0.25 | Target white 10 ticks |
-| Stagger (Maul) | 18 | 0.2 | — |
-| Nil is hurt | 10 | 0.45 (heavy 0.6) | Nil white 10 ticks; 1-px chromatic split 0.15 s |
-| Boss phase roar | — | 0.5 | Boss white 10 ticks |
+**Feedback** (presentation only; hit-stop ticks / trauma / flash 10 ticks): Nil lands a hit 6 / 0.12 / target white; Nil kills 10 / 0.25 / target white; Maul stagger 18 / 0.2; Nil is hurt 10 / 0.45 (heavy 0.6) / Nil white + a 1-px chromatic split 0.15 s; boss phase roar — / 0.5 / boss white.
 
 **Healing is scarce:** fountains (§10), Heart Tonic and Vessel (§9), court and Void clears (§11, §15), the Rapier's Ardor (§7.2), Death Defiance.
 
@@ -181,10 +150,10 @@ Death (no Death Defiance) → "THE HOUSE WINS" summary → back to the table, ne
 - The flow FSM and its states: `ARCHITECTURE.md` §4.1.
 
 ### 4.2 The table (the demo's scene; the user loves it: keep its feel)
-Look, layout, camera, riffle, wash, gather, flip, toss and every flow timing (flip 0.7/0.62 s, banner, dive 1.05 s, tally 1.7 s, pull-out 0.95 s, next card 0.35 s, death → summary 1.6 s) are **the demo's, ported with their numbers**: `docs/reference/SHUFFLE_SCENE.md` §2–§3 and `DEMO_FACTS.md` (Transition, Timings). It renders on the 640×360 grid through v1's pixel post (Bayer dither, soft quantize toward `TABLE`). v2 changes only:
+Look, layout, camera, riffle, wash, gather, flip, toss and every flow timing (dive 1.05 s, pull-out 0.95 s, the rest in `DEMO_FACTS.md`) are **the demo's, ported with their numbers**: `docs/reference/SHUFFLE_SCENE.md` §2–§3 and `DEMO_FACTS.md` (Transition, Timings). It renders on the 640×360 grid through v1's pixel post (Bayer dither, soft quantize toward `TABLE`). v2 changes only:
 - **No Altar or Wardrobe**; the deck, discard pile, candles, window and Dealer stay. The Dealer has **no dialogue**: his dim eyes brighten 1 s at a run's first draw and at its end.
 - Faces and backs are **126×176 px pixel art** (pixel indices and pips, holo shimmer, RULES text in Pixelify Sans).
-- The dive ends in a ≈ 0.3 s Bayer dissolve into the level; the discard lands face-up showing the level's miniature. Landscape cards turn 90° in their flip so the camera never rolls.
+- The dive ends in a ≈ 0.3 s Bayer dissolve into the level; the discard lands face-up showing the level's miniature (a free level fits inside the face). Landscape cards turn 90° in their flip so the camera never rolls.
 
 ### 4.3 Table prompts (lower-third caption with the ink brush-sweep)
 
@@ -212,56 +181,63 @@ Look, layout, camera, riffle, wash, gather, flip, toss and every flow timing (fl
 | Shop rolls | Skip owned boons, Ra once owned, Norns/Loki when no card qualifies |
 
 ### 4.6 The Void hand (table side)
-After the 54th discard the table, candles and room dissolve into a violet starfield (1.5 s pixel dissolve). The Dealer rises, eyes lit, and fans **4 face-down black-and-gold cards** (1.2 s): the three Void bosses in a hidden seeded order, then the God. Each reveal flips the card to its portrait face, then the dive. Hearts carry over; **each Void boss win heals 3 hearts**. VOID registers this sequence through the table-sequence hook (`ARCHITECTURE.md` §4.5).
+After the 54th discard the table, candles and room dissolve into a violet starfield (1.5 s pixel dissolve). The Dealer rises, eyes lit, and fans **4 face-down black-and-gold cards** (1.2 s): the three Void bosses in a hidden seeded order, then the God. Each reveal flips the card to its portrait face, then the dive. Hearts carry over; **each Void boss win heals 3 hearts**. VOID registers it via the table-sequence hook (`ARCHITECTURE.md` §4.5).
 
 ---
 
-## 5. Card sizes and level rules
+## 5. Levels: layouts, sizes and rules
 
-### 5.1 Sizes ("2 smallest, 11 = the full card")
-`k = 3 + 7·(r−2)/9`, `w = round(5k)`, `h = round(7k)` in tiles, portrait, frame included (code: `src/sim/level/size.ts`).
+*Amended 2026-12-04 by the user (`ORIGINAL_PROMPT.md` §9): replaces card-shaped levels, "2 smallest, 11 = the full card" and the printed pip spots.*
 
-| Card | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
-|---|---|---|---|---|---|---|---|---|---|
-| Size | 15×21 | 19×26 | 23×32 | 27×37 | 31×43 | 34×48 | 38×54 | 42×59 | 46×65 |
-| Interior | 11×17 | 15×22 | 19×28 | 23×33 | 27×39 | 30×44 | 34×50 | 38×55 | 42×61 |
+### 5.1 Layouts and sizes (code: `src/sim/level/size.ts`)
+- **`free`** (2–10, J/Q/K, A): any rectangle; carve the silhouette (L, ring, tower, islands) from solid mass. A 2-tile bound of the biome's deep bedrock (impassable, not gilt) wraps it.
+- **`card`** (Jokers, Void ×3, God, RULES): unchanged. Fixed sizes, frame included (Joker 54×38 and Void/God 70×50 landscape, RULES 27×37 portrait); the 2-tile gilt frame; 3×4 corner-index nooks stamped clear (top-left drop-in, bottom-right exit).
 
-Number cards are portrait. **J, Q, K, Void and God:** the full card 50×70 dealt sideways, so **landscape 70×50** (interior 66×46). **Ace sanctum** portrait 31×43; **Joker shop** landscape 54×38; **RULES** portrait 27×37. The interior is the size minus the 2-tile frame on each side.
+Free sizes grow with rank in buckets. Grid = the interior, ≥ 20×12; air = cells not `#`/`%`; both checked. Higher ranks sit toward a bucket's top. The view is 40×22.5 tiles.
 
-Rank 2 fits on one screen; a full card is ≈ 1.25 × 3 screens.
+| Bucket | Small: 2–4 | Medium: 5–7 | Large: 8–10 | Court: J/Q/K | Sanctum: A |
+|---|---|---|---|---|---|
+| Max grid | 48×36 | 72×48 | 96×60 | 80×48 | 48×36 |
+| Air cells | 250–650 | 650–1100 | 1100–1700 | 700–1400 | 250–650 |
 
-### 5.2 The card shape (generated; authors write only the interior)
-- **Frame:** 2 tiles of gilt ornament; its rounded corners are drawn inside the frame band.
-- **Corner indices:** the rank and suit as carved monuments. **Top-left index = Nil's drop-in nook. Bottom-right index = the exit portal** (rotated 180°, like a real card). Each nook is 3×4 interior tiles the builder stamps clear; authors leave them `.`.
-- Shared layouts: Aces, Jokers and each court face use one layout across suits, reskinned per suit: 36 unique number levels + 3 courts, 1 sanctum, 1 shop, 1 tutorial, 3 Void, 1 God.
+Aces, Jokers and each court face share one layout across suits, reskinned per suit: 36 unique number levels + 3 courts, 1 sanctum, 1 shop, 1 tutorial, 3 Void, 1 God.
+
+### 5.2 Start and the index gate (free levels: one of each)
+- **`S`:** Nil drops in through a ribbon of card dust onto the first floor at or below it.
+- **`E`:** the bottom-centre cell of a 3×4-tile doorway, the **index gate**: the card's corner index (rank over suit) carved as a standing monument. Its 12 cells must be air, the 3 under it floor (none carved for you). Once lit (§5.4), touching it clears the level.
+- Both go anywhere; signpost the gate from its approach. In card levels `S`/`E` are errors.
 
 ### 5.3 "Full, not floaty" (the user: "levels appear full … very similar to hollow knight")
 Authoring rules, checked by eye on the preview (no lints):
-1. **Carve, don't scatter.** Start from solid mass; carve rooms, shafts and tunnels. Walls and floors ≥ 2 tiles thick (one-ways, crumbles, gates and supported platforms excepted).
-2. **Every platform is supported** by a chain, pillar, ruin or branch, or grows from a wall.
-3. **A backwall behind every air tile** (automatic), except `:` sky windows, used sparingly.
-4. **At least one prop cluster per room**, edge decor on exposed edges (automatic, from the biome).
+1. **Carve, don't scatter:** start from solid mass; carve rooms, shafts, tunnels. Walls and floors ≥ 2 tiles (one-ways, crumbles, gates, supported platforms excepted).
+2. **Every platform supported** by a chain, pillar, ruin or branch, or grown from a wall.
+3. **A backwall behind every air tile** (automatic), except sparing `:` sky windows.
+4. **≥ 1 prop cluster per room**; edge decor on exposed edges (automatic).
 5. **One secret per level** (a breakable `%` wall hiding an urn or a shortcut).
 6. **Beatable with no boons** (§3.4).
-7. **Distinct:** each level is its own place with a landmark (a chapel, a bell gallery, a fallen keep, a rope gorge).
 
 ### 5.4 Pip seals
-- Every number card holds exactly **N seals** (`P`), N = rank. A seal is a gold suit sigil in a crystal cage on a small plinth: **one hit breaks it** (1 gold, a chime; it is also a pogo surface). When the last one breaks: a choir swell, the exit index lights up, the camera nudges toward it, and the HUD reads "The way is open".
-- **Seals sit near the printed pip spots,** each within `max(3, 0.2 × interior width)` tiles of a distinct spot (matched one-to-one). Spots are normalized over the interior (x: L .25, C .5, R .75; y from the top):
+- Every number card holds exactly **N seals** (`P`), N = rank. A seal is a gold suit sigil in a crystal cage on a small plinth: **one hit breaks it** (1 gold, a chime; it is also a pogo surface). When the last one breaks: a choir swell, the index gate lights, the camera nudges toward it, and the HUD reads "The way is open".
+- **Spread** (checked): every pair ≥ 5 tiles apart, none within 6 tiles of `S`; on or just off the route.
 
-| Rank | Portrait spots |
-|---|---|
-| 2 | C .15, C .85 |
-| 3 | C .15, C .5, C .85 |
-| 4 | L/R .15, L/R .85 |
-| 5 | rank 4 + C .5 |
-| 6 | L/R at .15, .5, .85 |
-| 7 | rank 6 + C .325 |
-| 8 | rank 6 + C .325, C .675 |
-| 9 | L/R at .15, .383, .617, .85 + C .5 |
-| 10 | L/R at .15, .383, .617, .85 + C .267, C .733 |
+### 5.5 Themes (rules only; each suit stream invents its nine)
 
-- Seals sit on or just off the route. The bottom-right exit stays sealed until all break; touching it then clears the level.
+| `shape` | Is | `shape` | Is |
+|---|---|---|---|
+| `hollow` | One great chamber, ledges and alcoves round it | `loop` | A ring route back near the start |
+| `shaft` | Tall and narrow: a descent or climb | `fork` | Two branches that rejoin, seals split |
+| `gallery` | Long and wide: a horizontal crossing | `terraces` | A stepped diagonal descent or ascent |
+| `tower` | A climb up or around a central structure | `islands` | Masses joined by the biome's traversal |
+| `warren` | Small rooms joined by tunnels | `hub` | A central room, spokes out to the seals |
+
+1. A suit's nine number levels use **≥ 6 shapes**, none on consecutive ranks (checked).
+2. Every number level sets `shape` (checked); courts and the sanctum may.
+3. A name, a **landmark** (a chapel, a fallen keep) and **one signature feature** from the biome kit used freshly; both in `notes`.
+4. Only the suit's creatures (§13) and framework entities; the suit's look.
+5. The setup (§6.1) is *what you do*; the shape is *where*.
+6. **Reuse is welcome:** kits, props, tiles, room chunks; suits may share a shape at a rank.
+7. Start and exit go anywhere (§5.2).
+8. Shapes still obey §5.3.
 
 ---
 
@@ -272,7 +248,7 @@ Authoring rules, checked by eye on the preview (no lints):
 | Rank | Setup | What it is | Introduces | Target time |
 |---|---|---|---|---|
 | 2 | **Pilgrim's Path** | A gentle route that shows the biome's traversal mechanic safely, then once with mild stakes | Crawler | 20–40 s |
-| 3 | **The Ascent** | Drop down the left, climb a central tower past the seals, slide down a right-hand chute to the exit | Flitter | 30–50 s |
+| 3 | **The Ascent** | A vertical climb past the seals, then a chute or fall to the exit (any side; `shaft`, `tower`) | Flitter | 30–50 s |
 | 4 | **The Ambush** | One seal locks an arena (gates `!` slam) for **2 waves** | Ranged | 40–60 s |
 | 5 | **Trapwork** | A hazard gauntlet from the biome's traps | Sentinel | 45–70 s |
 | 6 | **The Hunt** | **3 of the 6 seals are carried by fleeing Pip-Bearers**; kill a bearer and its seal drops | Warden | 50–80 s |
@@ -282,11 +258,11 @@ Authoring rules, checked by eye on the preview (no lints):
 | 10 | **The Crucible** | **3 arena locks**, the last against the suit's Elite; the other seals lie between | Elite | 90–120 s |
 
 - A level uses only roles introduced at its rank or below. Hazard density: ranks 2–4 at most 1 hazard cluster per room and never a precise jump; 5–7 one or two; 8–10 two or three, combined allowed.
-- **Threat budget** `4 + 3·(r−2)` (4, 7, 10 … 28): the placed enemies' role costs (§13.1) sum to within ±15%. Arena waves count; nest hatchlings, splits and summons don't.
+- **Threat budget** `4 + 3·(r−2)` (4, 7, 10 … 28) of role costs (§13.1); over seeds 1–32 the **mean** within ±15%, **every** roll within ±35%. Waves count; hatchlings, splits and summons don't.
 
 ### 6.2 The objective kit (framework code, built once in Phase 2)
 
-Seals and exit (§5.4), pursuit (§6.3), plus:
+Seals and the gate (§5.2, §5.4), pursuit (§6.3), plus:
 
 | Piece | Rule |
 |---|---|
@@ -359,7 +335,7 @@ Every weapon has up and down attacks and pogoes (on pogo surfaces at least the b
 | K | `zeus` | 280 | **E**, 5 s: a homing bolt (30 tiles/s, 720°/s), 2 hits of 12, through walls, at the enemy nearest the cursor within 20 tiles (none: 12 tiles toward the cursor) |
 | A | `ra` | 350 | **R**, once per run: every living non-boss dies; courts lose 35% max HP, Void and God 20%. With nothing alive it is not spent |
 
-Names are "Boon of Hermes", "Boon of Fūjin", "Boon of the Norns", "Boon of the Valkyrie" and so on. Emblems: winged sandal, rainbow arc, wind bag, dragon on a coin, cleaving claw, wolf head, serpent mask, three threads, armoured heel, lion pelt, winged sword, thunderbolt, sun disk.
+Names: "Boon of Hermes", "Boon of the Norns" and so on. Emblems: winged sandal, rainbow arc, wind bag, dragon on a coin, cleaving claw, wolf head, serpent mask, three threads, armoured heel, lion pelt, winged sword, thunderbolt, sun disk.
 
 **Ability timings:** Valkyrie: cast 0.15 s (Nil keeps moving), the first strike lands at 0.4 s, the rest 0.12 s apart. Zeus: cast 0.1 s, hits 0.1 s apart. Ra: a 0.6 s windup (sun disk raised, gold wash; dimmed under reduced motion), then the blast; enemies not yet spawned are untouched.
 
@@ -397,7 +373,7 @@ First visit of a run, can't afford, purchase, Fortune jackpot, Fortune dud, Deat
 
 ## 10. Ace sanctum (a Hades-style fountain room)
 
-Portrait 31×43, one shared layout, skinned per suit: ♣ crystal grotto with a glowing pool; ♠ cloud temple with pearl columns; ♦ crimson shrine under rose-gold leaves; ♥ sunset terrace above the clouds. Symmetric, no enemies, god-rays, its own music. The exit is open from the start.
+Free layout (sanctum bucket, §5.1); one shared layout, skinned per suit: ♣ crystal grotto with a glowing pool; ♠ cloud temple with pearl columns; ♦ crimson shrine under rose-gold leaves; ♥ sunset terrace above the clouds. Symmetric, no enemies, god-rays, its own music. The exit is open from the start.
 
 | Piece | Rule |
 |---|---|
@@ -426,7 +402,7 @@ Levers: rank (size, setup, budget, roles, hazards; §5–§6), run position (HP 
 ## 12. Biomes and palettes
 
 ### 12.1 What a biome kit supplies (`BiomeDef`, `src/schema/pack.ts`)
-Palette ramps (dark → light), a fog colour, light colours and an ambient darkness; a 47-blob tileset (terrain, edge band, backwall); 3–4 parallax layers + foreground silhouettes; edge decor and props; ambient particles and background life; the traversal mechanics below; explore and combat songs. Sprites use the biome palette plus the universal colours (§12.6).
+Ramps (dark → light), fog, lights, darkness; a 47-blob tileset; 3–4 parallax layers + foreground silhouettes; decor, props, particles, background life; the mechanics below; explore and combat songs (format: `docs/BIOME_KIT.md`). Sprites use the biome palette plus the universal colours (§12.6).
 
 **Every hex lives in `src/content/palettes.ts`** (v1's palettes, reused as they are), drawn by `npm run palette:sheet` into `docs/art/palettes.png`. Below: mood, ramps by name, darkness.
 
@@ -440,7 +416,7 @@ Layers: far cavern pillars in fog with cyan pinpricks; mid root curtains and lan
 | Glowbloom light-bridges | `glowbloom` + `+` cells | Striking a glowbloom lights 7 tiles around it for 6 s and turns its `+` cells into one-way platforms; re-strike to relight |
 | Bounce mushrooms | `*` | Bounce pad |
 | Lanterns | `lantern` | A light source, radius 6 tiles |
-| Hazard: falling stalactites | `stalactite` | Shakes 0.4 s when Nil passes beneath (≤ 10 tiles), falls, 1 heart, pogo-able, regrows after 4 s |
+| Hazard: falling stalactites | `stalactite` | Falls when Nil passes beneath; 1 heart, pogo-able, regrows (`BIOME_KIT.md` §4) |
 | Liquid | `~` | Black water |
 
 ### 12.3 ♠ Pale Firmament: overcast, eerie white cloud terrain, grey-violet shadows, ink-black enemies
@@ -475,7 +451,7 @@ Layers: the sunset gradient with violet ranges; cliffs with rope bridges and pra
 
 | Mechanic | Glyph / entity | Rule |
 |---|---|---|
-| Wind gusts | `gust` (a zone) | Every 4 s: 0.8 s of telegraph streaks, then a 1.5 s horizontal push (12 tiles/s², max 6 tiles/s) |
+| Wind gusts | `gust` (a zone) | Telegraphed periodic horizontal pushes (`BIOME_KIT.md` §4) |
 | Thermals | `&` | Updraft (warm skin) |
 | Crumbling ledges | `-` | Gives way 0.5 s after Nil first stands on it, gone 3 s, reforms |
 | Hazard: falling rocks | `rockfall` | 0.6 s dust trickle, then rocks fall; 1 heart |
@@ -485,7 +461,7 @@ Layers: the sunset gradient with violet ranges; cliffs with rope bridges and pra
 All in `src/content/palettes.ts`:
 - **`VOID`:** black-violet with gold edges, void-fire, bone, blood, eye teal, the Dealer's ember. Darkness 0.6.
 - **`SHOP`:** shared wood, candle-gold, ink and parchment, Motley's masks (comedy gold, tragedy silver); a canvas ramp per variant (Red, Black, Loki) and gilt or silver trim.
-- **`TABLE`:** the demo's felt, room, walnut, brass, candles, the Dealer, the Midnight card back. Faces: parchment stock with a gilt-dark frame; ♥ ♦ in heart red `#c0263b`, ♠ ♣ in panel plum `#221a29`.
+- **`TABLE`:** the demo's felt, room, walnut, brass, candles, the Dealer, the Midnight card back. Faces: parchment stock with a gilt-dark frame; ♥ ♦ in heart red, ♠ ♣ in panel plum.
 - **`UI`:** ink and plum panels, gilt, parchment text, status (heart, danger, heal), suit accents (always shown with the glyph).
 - **`UNIVERSAL`** (any sprite): ink `#0d0a10`, hit flash white, **telegraph glint `#fff4c8`**, gold, damage pop.
 
@@ -519,70 +495,60 @@ All in `src/content/palettes.ts`:
 
 - HP × tier. Contact damage 1. States: idle, aware, attack(s), hurt, death. **Aware** when Nil is in sight within 6 tiles (crawlers), 10 (others), 14 (Elites); loses interest after 4 s unseen and returns home.
 - Enemies never respawn in a level and never walk off ledges unless designed to.
+- **Mob slots** (the user, 2026-12-04): a `mob` with `role` (or a list, `crawler|flitter`) and `chance` (default 1). At build a per-card seeded stream skips misses, picks a role, then the suit's enemy for it; waves roll alike. Same seed, same level. Bearer slots have chance 1. Number levels take **≥ half their enemies from slots**; fixed ids are set pieces (the Monk on its perch, an Elite, a gate Warden).
 - Animations: idle 2–4, move 4–6, windup 2, attack 2–3, hurt 1, death 4 (master plan budget).
-- Each suit mixes sizes: at least 2 S, 3 M and 1 L, plus the Elite. Defaults for numbers a row leaves out, hazard actors and Elites: `docs/BIOME_KIT.md` §4–§5.
+- Ids are the kebab-case names (`lantern-monk`), listed in `src/content/roster.ts`. Each suit mixes sizes: at least 2 S, 3 M and 1 L, plus the Elite. Defaults for numbers a row leaves out, hazard actors and Elites: `docs/BIOME_KIT.md` §4–§5.
 
 ### 13.2 ♣ Lanternroot Hollows (light creatures)
 
-| Role | Enemy (`id`) | Size px | Moves (tell → action) | Twist / counterplay |
+| Role | Enemy | Size px | Moves (tell → action) | Twist / counterplay |
 |---|---|---|---|---|
-| Crawler | Glowmite (`glowmite`) | S 14×10 | Patrols 2.5 tiles/s | Dies in a light pulse (5 tiles, 3 s) |
-| Flitter | Wisp (`wisp`) | S 12×12 | Drifts to Nil 2.5 tiles/s within 8. Dive: 0.5 s glint → 12 tiles/s for 1.2 s → 0.8 s hover (punish) | Douses its glow before diving; only the eye glint shows |
-| Ranged | **Lantern Monk** (`lantern-monk`) | M 20×30 | §13.6 | Orbs leave pools of light |
-| Sentinel | Prism Sentinel (`prism-sentinel`) | M 24×32 | Every 3 s: 0.6 s charge glint → 1 s laser along a fixed line | Beams refract off crystal props |
-| Warden | Candlewarden (`candlewarden`) | M 26×34 | Patrols 1.5 tiles/s, lantern-shield forward. Shove: 0.6 s → pushes 2 tiles | Striking the shield flares it: Nil's light shrinks to 2 tiles for 2 s |
-| Brute | Quartz Hulk (`quartz-hulk`) | L 48×44 | Walks 1.5. Charge: 0.7 s stamp + glint → 10 tiles/s ≤ 12 tiles, heavy; a wall stuns it 1.2 s | Wall hits throw 3 crystal shards (1 heart each) |
-| Elite | Lantern Revenant (`lantern-revenant`) | L 56×64 | 2-hit combo (0.55 s), overhead slam (0.7 s, heavy), lantern throw (0.6 s, arcing) | **Lights Out:** 0.8 s gutter → the room's lights die for 4 s; it lunges, shown by its ember eye |
+| Crawler | Glowmite | S 14×10 | Patrols 2.5 tiles/s | Dies in a light pulse (5 tiles, 3 s) |
+| Flitter | Wisp | S 12×12 | Drifts to Nil 2.5 tiles/s within 8. Dive: 0.5 s glint → 12 tiles/s for 1.2 s → 0.8 s hover (punish) | Douses its glow before diving; only the eye glint shows |
+| Ranged | **Lantern Monk** | M 20×30 | §13.6 | Orbs leave pools of light |
+| Sentinel | Prism Sentinel | M 24×32 | Every 3 s: 0.6 s charge glint → 1 s laser along a fixed line | Beams refract off crystal props |
+| Warden | Candlewarden | M 26×34 | Patrols 1.5 tiles/s, lantern-shield forward. Shove: 0.6 s → pushes 2 tiles | Striking the shield flares it: Nil's light shrinks to 2 tiles for 2 s |
+| Brute | Quartz Hulk | L 48×44 | Walks 1.5. Charge: 0.7 s stamp + glint → 10 tiles/s ≤ 12 tiles, heavy; a wall stuns it 1.2 s | Wall hits throw 3 crystal shards (1 heart each) |
+| Elite | Lantern Revenant | L 56×64 | 2-hit combo (0.55 s), overhead slam (0.7 s, heavy), lantern throw (0.6 s, arcing) | **Lights Out:** 0.8 s gutter → the room's lights die for 4 s; it lunges, shown by its ember eye |
 
 ### 13.3 ♠ Pale Firmament (dark scythes and wraiths)
 
-| Role | Enemy (`id`) | Size px | Moves | Twist / counterplay |
+| Role | Enemy | Size px | Moves | Twist / counterplay |
 |---|---|---|---|---|
-| Crawler | Inkling (`inkling`) | S 14×12 | Hops 1.5 tiles toward Nil every 0.8 s | Splits into 2 inklets (8 HP) on death |
-| Flitter | Wraith (`wraith`) | S 16×16 | Floats 2 tiles/s through walls. Swipe: 0.5 s → 3-tile lunge | Intangible 1 s every 3 s (fades to outline) |
-| Ranged | Scythe Acolyte (`scythe-acolyte`) | M 22×30 | Keeps 5–8 tiles. Boomerang scythe: 0.6 s → 7 tiles at 12 tiles/s and back | The returning scythe is a pogo surface |
-| Sentinel | Gloom Totem (`gloom-totem`) | S 14×16 | Every 4 s: 0.6 s → a dark zone, radius 3, 1.5 s | Slows Nil 40%; no damage |
-| Warden | Bell Warden (`bell-warden`) | M 28×36 | Patrols behind a funeral-bell shield | Ringing the bell: after 0.45 s, Nil within 2 tiles is stunned 0.5 s |
-| Brute | Scythebearer (`scythebearer`) | L 52×56 | Walks 1.2. Sweep: 0.9 s → 180° arc, radius 4 tiles in front, heavy | The sweep dissolves cloud platforms it touches |
-| Elite | Hollow Reaper (`hollow-reaper`) | L 64×72 | Teleports between ink pools (0.5 s pool tell); scythe combo (0.55 s); downward reap (0.7 s, heavy) | **Reaping Line:** 0.8 s tell → a full-width sweep at foot height. Jump it |
+| Crawler | Inkling | S 14×12 | Hops 1.5 tiles toward Nil every 0.8 s | Splits into 2 inklets (8 HP) on death |
+| Flitter | Wraith | S 16×16 | Floats 2 tiles/s through walls. Swipe: 0.5 s → 3-tile lunge | Intangible 1 s every 3 s (fades to outline) |
+| Ranged | Scythe Acolyte | M 22×30 | Keeps 5–8 tiles. Boomerang scythe: 0.6 s → 7 tiles at 12 tiles/s and back | The returning scythe is a pogo surface |
+| Sentinel | Gloom Totem | S 14×16 | Every 4 s: 0.6 s → a dark zone, radius 3, 1.5 s | Slows Nil 40%; no damage |
+| Warden | Bell Warden | M 28×36 | Patrols behind a funeral-bell shield | Ringing the bell: after 0.45 s, Nil within 2 tiles is stunned 0.5 s |
+| Brute | Scythebearer | L 52×56 | Walks 1.2. Sweep: 0.9 s → 180° arc, radius 4 tiles in front, heavy | The sweep dissolves cloud platforms it touches |
+| Elite | Hollow Reaper | L 64×72 | Teleports between ink pools (0.5 s pool tell); scythe combo (0.55 s); downward reap (0.7 s, heavy) | **Reaping Line:** 0.8 s tell → a full-width sweep at foot height. Jump it |
 
 ### 13.4 ♦ Crimson Weald (knights and archers)
 
-| Role | Enemy (`id`) | Size px | Moves | Twist / counterplay |
+| Role | Enemy | Size px | Moves | Twist / counterplay |
 |---|---|---|---|---|
-| Crawler | Squire (`squire`) | S 14×16 | Patrols 2; jab after 0.45 s | Its buckler blocks the first hit it takes |
-| Flitter | War Hawk (`war-hawk`) | S 16×12 | Circles high. Swoop: 0.6 s shadow + screech → 14 tiles/s dive → 1 s climb (punish) | Comes from off-screen; the shadow is the tell |
-| Ranged | Longbow Archer (`longbow-archer`) | M 20×30 | Keeps 6–9 tiles. Draw 0.6 s (arrowhead glint) → arcing 3-arrow volley | Ducks behind cover between volleys; needs sight to fire |
-| Sentinel | Ballista (`ballista`) | M 32×24 | Every 3.5 s: 1.0 s crank + glint → piercing bolt 20 tiles/s | Bolts stick in walls 3 s as one-way ledges |
-| Warden | Shieldbearer (`shieldbearer`) | M 30×38 | Advances 1.2 behind a tower shield. Bash: 0.6 s | Pogo its helm, hit from behind, or Maul it |
-| Brute | Lancer Knight (`lancer-knight`) | L 56×52 | Lance charge: 0.8 s (lowers lance, glint) → 11 tiles/s ≤ 14 tiles, heavy | A wall embeds the lance: stuck 1.0 s |
-| Elite | Knight-Errant (`knight-errant`) | L 48×64 | 3-hit combo (0.5 s); parry stance (0.45 s blue flash; hitting it triggers a riposte); shield charge (0.6 s) | **Oath Charge:** three dashing thrusts, each after a 0.45 s glint |
+| Crawler | Squire | S 14×16 | Patrols 2; jab after 0.45 s | Its buckler blocks the first hit it takes |
+| Flitter | War Hawk | S 16×12 | Circles high. Swoop: 0.6 s shadow + screech → 14 tiles/s dive → 1 s climb (punish) | Comes from off-screen; the shadow is the tell |
+| Ranged | Longbow Archer | M 20×30 | Keeps 6–9 tiles. Draw 0.6 s (arrowhead glint) → arcing 3-arrow volley | Ducks behind cover between volleys; needs sight to fire |
+| Sentinel | Ballista | M 32×24 | Every 3.5 s: 1.0 s crank + glint → piercing bolt 20 tiles/s | Bolts stick in walls 3 s as one-way ledges |
+| Warden | Shieldbearer | M 30×38 | Advances 1.2 behind a tower shield. Bash: 0.6 s | Pogo its helm, hit from behind, or Maul it |
+| Brute | Lancer Knight | L 56×52 | Lance charge: 0.8 s (lowers lance, glint) → 11 tiles/s ≤ 14 tiles, heavy | A wall embeds the lance: stuck 1.0 s |
+| Elite | Knight-Errant | L 48×64 | 3-hit combo (0.5 s); parry stance (0.45 s blue flash; hitting it triggers a riposte); shield charge (0.6 s) | **Oath Charge:** three dashing thrusts, each after a 0.45 s glint |
 
 ### 13.5 ♥ Ember Peaks (flyers)
 
-| Role | Enemy (`id`) | Size px | Moves | Twist / counterplay |
+| Role | Enemy | Size px | Moves | Twist / counterplay |
 |---|---|---|---|---|
-| Crawler | Cragling (`cragling`) | S 16×14 | Every 1.0 s: 0.45 s crouch glint → hops 2 tiles toward Nil (stops at ledges), headbutt on landing | Its landing triggers crumbling ledges |
-| Flitter | Harpy (`harpy`) | S 16×16 | Hovers. Dive-bomb: 0.5 s screech → 13 tiles/s dive → 1.0 s grounded (punish) | Dives faster with a gust |
-| Ranged | Ember Wyvern (`ember-wyvern`) | M 32×24 | Hovers 5–9 tiles. Fireball: 0.6 s throat glow → 9 tiles/s straight | Fireballs set rope bridges burning 2 s |
-| Sentinel | Bellows Totem (`bellows-totem`) | M 24×36 | Every 3 s: 0.6 s inhale → a wind blast along a line, pushes 6 tiles, no damage | Placed where there is room to recover |
-| Warden | Griffin Guard (`griffin-guard`) | M 32×32 | Flies, shield-wing toward Nil. Buffet: 0.6 s → pushes 2 tiles | Hit from above or behind; the Maul breaks the wing |
-| Brute | Thunder Roc (`thunder-roc`) | L 64×48 | Swoop charge: 0.8 s rear + crackle → arc across the screen 12 tiles/s, heavy | Leaves a static trail 1.5 s (1 heart) |
-| Elite | Storm Roc (`storm-roc`) | XL 96×64 | Wing gust (0.6 s), talon dive (0.7 s, heavy), feather volley (0.6 s) | **Eye of the Storm:** circles, then a lightning dive at a 0.8 s reticle |
+| Crawler | Cragling | S 16×14 | Every 1.0 s: 0.45 s crouch glint → hops 2 tiles toward Nil (stops at ledges), headbutt on landing | Its landing triggers crumbling ledges |
+| Flitter | Harpy | S 16×16 | Hovers. Dive-bomb: 0.5 s screech → 13 tiles/s dive → 1.0 s grounded (punish) | Dives faster with a gust |
+| Ranged | Ember Wyvern | M 32×24 | Hovers 5–9 tiles. Fireball: 0.6 s throat glow → 9 tiles/s straight | Fireballs set rope bridges burning 2 s |
+| Sentinel | Bellows Totem | M 24×36 | Every 3 s: 0.6 s inhale → a wind blast along a line, pushes 6 tiles, no damage | Placed where there is room to recover |
+| Warden | Griffin Guard | M 32×32 | Flies, shield-wing toward Nil. Buffet: 0.6 s → pushes 2 tiles | Hit from above or behind; the Maul breaks the wing |
+| Brute | Thunder Roc | L 64×48 | Swoop charge: 0.8 s rear + crackle → arc across the screen 12 tiles/s, heavy | Leaves a static trail 1.5 s (1 heart) |
+| Elite | Storm Roc | XL 96×64 | Wing gust (0.6 s), talon dive (0.7 s, heavy), feather volley (0.6 s) | **Eye of the Storm:** circles, then a lightning dive at a 0.8 s reticle |
 
-### 13.6 Reference enemy: the Lantern Monk (Phase 2 builds it in full; the bar for all others)
-
-| Aspect | Spec |
-|---|---|
-| Look | Hooded monk in pale crystal robes (`#b48cf0` `#7c4fc0`, hood shadow `#4b2a7a`), cyan eyes `#a8fff0`, a brass lantern (amber ramp) on a chain-staff, club sigils on the hem |
-| Stats | M 20×30; 30 HP × tier; threat 2; contact 1 |
-| Patrol / aware | 1.2 tiles/s within its range, never off ledges. Aware: faces Nil, keeps 5–8 tiles (backs off 1.6 when closer than 5, approaches 1.2 when farther than 8) |
-| Lantern Lob | Windup 72 ticks: lantern overhead, glint, rising glass chime → one 8×8 light orb on a ballistic arc (gravity 30 tiles/s²) at Nil's position, apex ≥ 2 tiles above the higher of the two, ≈ 1.0 s flight; 1 heart |
-| Recovery / cooldown | 0.5 s lantern lowered (punish) / 2.8 s between lobs |
-| Twist | The orb bursts into a pool of light (radius 3, 2 s; harmless) |
-| Interrupt | A hit during the windup cancels the throw; cooldown resets to 1.2 s |
-| Pogo / death | Its hood is a pogo target / the lantern shatters into 6 cyan motes |
-| Anims / cues | idle 4, move 6, windup 2, attack 2, recover 2, hurt 1, death 4 · `enemy.lantern-monk.tell / attack / impact / hurt / die` |
+### 13.6 Reference enemy: the Lantern Monk (the bar for all others; `src/content/core/lanternMonk.ts` owns its numbers)
+A hooded monk in pale crystal robes, cyan eyes, a brass lantern on a chain-staff, club sigils on the hem; M 20×30, 30 HP × tier, threat 2. Patrols 1.2 tiles/s, never off ledges; aware, it keeps 5–8 tiles. **Lantern Lob:** a 72-tick windup (lantern overhead, glint, rising chime) → a light orb on a ballistic arc at Nil (≈ 1.0 s, 1 heart) that bursts into a harmless pool of light (radius 3, 2 s) → a 0.5 s punish window → 2.8 s between lobs. A hit during the windup cancels the throw. The hood is a pogo target; at death the lantern shatters into cyan motes. Cues `enemy.lantern-monk.tell / attack / impact / hurt / die`.
 
 ---
 
@@ -591,7 +557,7 @@ All in `src/content/palettes.ts`:
 ### 14.1 Rules
 - **The face sets the mechanic; the suit adds** look, an arena hazard and one twist ("introducing every biome to every face").
 - HP Jack 300, Queen 360, King 420, × tier (a little weaker than Void bosses).
-- Landscape 70×50: a short antechamber from the drop-in, then an **open arena ≈ 40×18 tiles** (a camera room); the exit index stays sealed until the boss falls. No gate lock.
+- Free layout (court bucket, §5.1): a short antechamber from `S`, then an **open arena ≈ 40×18 tiles** (a camera room); the index gate stays sealed until the boss falls. No gate lock. Adds may be mob slots.
 - A Hades-style title card ("THE LAMPLIT KNAVE") and a modest 160×5 bar. Defeat: gold (J 35, Q 40, K 45) and +1 heart.
 - The demo's bot beat its Knave in 16 s: **lengthen idles and recoveries before raising HP.**
 
@@ -642,20 +608,20 @@ Armoured front (frontal hits blocked unless the weapon breaks shields); his back
 
 ### 14.6 The twelve courts
 
-| Card | Id | Name | Arena hazard | Signature twist |
-|---|---|---|---|---|
-| J♣ | `lamplit-knave` | Lamplit Knave | Darkness lit by 4 lanterns | Afterimages are light that detonates after 2 s (radius 2); each lunge snuffs a lantern; striking one relights it |
-| Q♣ | `queen-of-lanterns` | Queen of Lanterns | Pockets of darkness | Prism Wards linked by beams: a laser triangle to weave through |
-| K♣ | `king-beneath` | King Beneath | Stalactites | Slams drop pogo-able stalactites; phase 2 goes dark, only his crown lit |
-| J♠ | `pale-knave` | Pale Knave | Cloud banks | Lunges out of cloud; his daggers become boomerang scythe-daggers |
-| Q♠ | `queen-of-mourning` | Queen of Mourning | Updraft columns | Bell Wards: each rung releases a wraith |
-| K♠ | `king-of-the-pale-throne` | King of the Pale Throne | Dissolving cloud ledges | Phase 2 dissolves the floor into floating clouds; the cleave becomes a scythe sweep |
-| J♦ | `crimson-knave` | Crimson Knave | Bramble edges | Parry stance (0.45 s blue flash): hitting it triggers a riposte; wait it out or pogo |
-| Q♦ | `queen-of-thorns` | Queen of Thorns | Thorn vines creep across the floor each cycle | Rose-briar Wards; 2 archers on balconies |
-| K♦ | `iron-oak-king` | Iron Oak King | A charge lane | A cavalry charge down the lane after a 0.8 s lane glow; phase 2 calls 2 squires |
-| J♥ | `ember-knave` | Ember Knave | Thermals | Rides thermals, dive-lunges from above leaving fire trails (1.5 s) |
-| Q♥ | `queen-of-skies` | Queen of Skies | Wind gusts | Kite Wards that fly; harpy calls |
-| K♥ | `summit-king` | Summit King | Falling boulders | Phase 1 mounted on a roc (aerial passes, boulder drops); phase 2 dismounts with a wind slam |
+| Card | Name (id: kebab-case) | Arena hazard | Signature twist |
+|---|---|---|---|
+| J♣ | Lamplit Knave | Darkness lit by 4 lanterns | Afterimages are light that detonates after 2 s (radius 2); each lunge snuffs a lantern; striking one relights it |
+| Q♣ | Queen of Lanterns | Pockets of darkness | Prism Wards linked by beams: a laser triangle to weave through |
+| K♣ | King Beneath | Stalactites | Slams drop pogo-able stalactites; phase 2 goes dark, only his crown lit |
+| J♠ | Pale Knave | Cloud banks | Lunges out of cloud; his daggers become boomerang scythe-daggers |
+| Q♠ | Queen of Mourning | Updraft columns | Bell Wards: each rung releases a wraith |
+| K♠ | King of the Pale Throne | Dissolving cloud ledges | Phase 2 dissolves the floor into floating clouds; the cleave becomes a scythe sweep |
+| J♦ | Crimson Knave | Bramble edges | Parry stance (0.45 s blue flash): hitting it triggers a riposte; wait it out or pogo |
+| Q♦ | Queen of Thorns | Thorn vines creep across the floor each cycle | Rose-briar Wards; 2 archers on balconies |
+| K♦ | Iron Oak King | A charge lane | A cavalry charge down the lane after a 0.8 s lane glow; phase 2 calls 2 squires |
+| J♥ | Ember Knave | Thermals | Rides thermals, dive-lunges from above leaving fire trails (1.5 s) |
+| Q♥ | Queen of Skies | Wind gusts | Kite Wards that fly; harpy calls |
+| K♥ | Summit King | Falling boulders | Phase 1 mounted on a roc (aerial passes, boulder drops); phase 2 dismounts with a wind slam |
 
 ---
 
@@ -753,34 +719,35 @@ Pixel UI on the 640×360 grid. Ink panels with gilt 9-slice frames, parchment te
 
 ## Appendix A: requirements traceability
 
-Every sentence of `docs/reference/ORIGINAL_PROMPT.md` §1–§7 → its §. P*n* = sentence *n* of the prompt (§1).
+Every sentence of `docs/reference/ORIGINAL_PROMPT.md` §1–§9 → its §. P*n* = sentence *n* of the prompt (§1).
 
 | Sentences | Requirement (abridged) | Where |
 |---|---|---|
 | P1–P2 | Deck on page load, prompted to shuffle; physics; draw cards | §4.1–§4.3 |
 | P3, P9 | Every drawn card is a fixed level, the instructions card included | §5, §6, §4.4 |
-| P4–P7 | Retro 16-bit or cozy 3D; 3D physics table + 2D 16/32-bit platformer; "you decide" | §0, §1.3 |
-| P8, P38, P51 | Hollow Knight + Hades + 16-bit indie; Hades elements; HK look with a splash of Hades | §1.1, §12 |
+| P4–P7 | 16-bit or cozy 3D; a 3D physics table + a 2D platformer; "you decide" | §0, §1.3 |
+| P8, P38, P51 | Hollow Knight + Hades + 16-bit indie; HK look, a splash of Hades | §1.1, §12 |
 | P10–P11 | Instructions card only on first load; save in memory for now | §4.4; `src/sim/save.ts` |
 | P12 | Game-design and 3D physics skills | `.claude/skills/` |
-| P13–P14 | First card flipped by hand; the character drops in; simple roguelike platformer levels | §4.1, §5.2 |
+| P13–P14 | First card flipped by hand; the character drops in; simple platformer levels | §4.1, §5.2 |
 | P15–P17 | The card means something; 2–10 are setups/enemies; "brainstorm" | §6 |
-| P18–P22 | Suits are biomes: ♣ night cave, light enemies; ♠ white clouds, dark scythes and wraiths; ♦ maroon forest, knights and archers; ♥ sunset mountain, flyers | §12, §13 |
+| P18–P22 | Suits are biomes (♣ night cave, ♠ white clouds, ♦ maroon forest, ♥ sunset mountain), each with its enemies | §12, §13 |
 | P23, P35–P37 | Aces are treasure rooms; a Hades-like fountain heals ≈ 5; a wimpy sip at full health | §10, §16.3 |
-| P24–P26, P47 | Joker shops: health, strength, potions, Death Defiance (1 held, 3 hearts), 5 s invincibility, 13 boons from the CSV | §9.2, §8, §4.5 |
-| P27–P29 | Void hand ending with the God of Spades; Bishop, Cultist, Horror; modest bars; semi-mini | §4.6, §15 (4 cards: user, 2026-12-03), §17.2 |
-| P30–P34 | Shop sells items + boons; 2 random boons + a gamble at the average price; varied prices; an icon per item; jester theme | §9, §8.1, §11.1 |
+| P24–P26, P47 | Joker shops: health, strength, potions, Death Defiance, invincibility, the CSV's 13 boons | §9.2, §8, §4.5 |
+| P27–P29 | Void hand (Bishop, Cultist, Horror), then the God; modest bars | §4.6, §15 (4 cards: user, 2026-12-03), §17.2 |
+| P30–P34 | Items + 2 random boons + a gamble at the average price; varied prices; icons; a jester | §9, §8.1, §11.1 |
 | P39–P40 | Higher numbers harder; enemy HP +50% every 18 levels | §6, §11.2, §4.5 |
-| P41–P43 | Platformer feel; every level card-shaped; scenery and movement; unique enemies | §3, §5, §12, §13 |
+| P41–P43 | Platformer feel; every level card-shaped (superseded by §9); scenery and movement; unique enemies | §3, §5, §12, §13 |
 | P44–P45 | J/Q/K minibosses (a bit weaker); the face sets the mechanic, the biome is cosmetic + a twist | §14 |
 | P46, P48, P56 | Plan extra; desktop, "the best choice"; process | §0 |
 | P49–P50 | Normal movement; Q/E recharging boons, R Ra; standard dash; double jump on Space | §2.2, §8.2 |
 | P52–P53 | Mysterious anti-hero; enemies easy to see, large and small | §2.1, §12.7, §13.1 |
 | P54–P55 | Holo cards (2–10, 20%) change the weapon; a quick, mystical slot reel | §4.5, §7.3 |
 | §2 | 16/32-bit art; mimic the shuffle; 4 phases; context in files | §0, §4.2, `CLAUDE.md` |
-| §3 | Simple and sleek; altered art, "its own"; 2 smallest, 11 full; HK but darker | §1, §5.1 |
+| §3 | Simple and sleek; altered art, "its own"; 2 smallest, 11 full (superseded by §9); HK but darker | §1, §5.1 |
 | §4 | Answers: 4-card Void, 8 streams, engine, Fūjin | §0, §4.6, §8.2 |
 | §5 | HK/Hades music and SFX; levels full; the progress rule | §16, §5.3, `CLAUDE.md` |
 | §6 | Branches; fun, simple, pretty, smooth | `ARCHITECTURE.md` §12, §1.2 |
-| §7 | Use and take influence from the sample packs, not bedrock io | §1.3, `ART_SOURCES.md` |
+| §7–§8 | Use and take influence from the sample packs, not bedrock io | §1.3, `ART_SOURCES.md` |
+| §9 | Free-form themed levels, rolled spawns, the deck feel kept | §1.1, §5, §13.1 |
 | v1 24–29 | Four core files | Repo root |

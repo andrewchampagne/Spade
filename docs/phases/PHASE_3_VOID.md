@@ -8,7 +8,7 @@ The run's finale. After the 54th card the table dissolves into a violet starfiel
 ## 2. Read list (§s only)
 - `CLAUDE.md`, your Handoff, this brief.
 - `docs/ART_SOURCES.md` §1–§2: the user's sample packs (in `assets/source/`), which you take influence from and use; §3 is where your provenance rows go.
-- DESIGN_BIBLE §0–§3, **§4.6**, **§7.1**, **§8.2** (Ra on Void, Excommunicate), **§12.6** (Void palette), §12.7, **§14.2** (the state machine), **§15** (all), §16, §17.2.
+- DESIGN_BIBLE §0–§3, **§4.6**, **§5** (the card layout), **§7.1**, **§8.2** (Ra on Void, Excommunicate), **§12.6** (Void palette), §12.7, **§14.2** (the state machine), **§15** (all), §16, §17.2.
 - ARCHITECTURE §1–§4 (seams: table sequences, faces, VFX), §5, §6 (transition), §8.
 - Skills: `boss-design`, `spade-pixel-art`, `card-table-physics` (for the sequences), `spade-playtest`.
 
@@ -23,7 +23,7 @@ The run's finale. After the 54th card the table dissolves into a violet starfiel
 ## 5. Deliverables
 - [ ] Table sequences `void.deal` (dissolve, the Dealer rises, 4 cards fanned) and `god.reveal` (ViewPack.sequences)
 - [ ] Void biome kit (`BiomeDef` `void`, in the `docs/BIOME_KIT.md` format): black cards edged in gold, violet void-fire, floating card debris, starfield parallax, light
-- [ ] Arenas `V-BISHOP`, `V-CULTIST`, `V-HORROR`, `GOD` (landscape 66×46 interiors)
+- [ ] Arenas `V-BISHOP`, `V-CULTIST`, `V-HORROR`, `GOD` (**card layout**, as the user asked: landscape 70×50 in the gilt frame, 66×46 interiors, drop-in and exit in the two corner nooks; `S`/`E` are errors here)
 - [ ] **Void Bishop**: censer smoke, Litany rings with gaps, Pillars of Judgment, Excommunicate; phase 2 healing choir wisps
 - [ ] **Void Cultist**: candle blinks, dagger fan, Tether, Ritual (interrupt with 60 damage); phase 2 doubled blinks and a Ritual every cycle
 - [ ] **Void Horror**: background colossus, 3 eye stalks with shared HP open in windows, tentacles from ink cracks, gaze beam with rising pillars; phase 2 doubled tentacles, two-way beam

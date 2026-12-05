@@ -64,6 +64,11 @@ export interface HitInfo {
   readonly stagger: boolean;
   /** Breaks bucklers and shields (Maul). */
   readonly breaksShield: boolean;
+  /**
+   * Knockback dealt (tiles/s) before the target's size and `EnemyDef.knockback` scale it; `knockbackFor()` in
+   * `src/sim/level/hits.ts` applies DESIGN_BIBLE §7.1's size rule. Omitted = none.
+   */
+  readonly knockback?: number;
 }
 
 /** A projectile request (enemy or weapon). */
@@ -94,6 +99,11 @@ export interface ProjectileSpec {
   readonly returnAfter?: number;
   /** On hitting a one-way platform, that platform span burns (a hazard) for this many ticks (the Ember Wyvern). */
   readonly ignite?: number;
+  /**
+   * A heavy shot (boulders, boss slams) shrugs off Nil's sword. Every other hostile shot is light: any swing whose
+   * active box touches it destroys it (P2-T16.2, the user's ask; `Projectiles.cut`). Omitted = light.
+   */
+  readonly heavy?: boolean;
   /** On impact, leaves a light pool of this radius (tiles) for `ticks` (the Lantern Monk's orb). */
   readonly impactLight?: { readonly radius: number; readonly ticks: number; readonly color: string };
 }
@@ -114,7 +124,14 @@ export type SimEvent =
   /** Every light in view goes out for `ticks` except emissive eyes (Lights Out). */
   | { readonly kind: 'lightsOut'; readonly ticks: number }
   /** Nil's self-light radius (tiles) for `ticks` (the Candlewarden's flare). */
-  | { readonly kind: 'playerLight'; readonly radius: number; readonly ticks: number };
+  | { readonly kind: 'playerLight'; readonly radius: number; readonly ticks: number }
+  /**
+   * For the UI (P2-T08; the game routes these to `src/ui/store.ts`): open an overlay (`id` and `data` per
+   * `src/ui/registry.ts`; the level pauses until it closes), a floating line over a point (tiles), a toast.
+   */
+  | { readonly kind: 'overlay'; readonly id: string; readonly data?: unknown }
+  | { readonly kind: 'say'; readonly text: string; readonly x: number; readonly y: number; readonly tone?: 'heal' | 'gold' | 'hurt' | 'crit' }
+  | { readonly kind: 'toast'; readonly text: string };
 
 /** Read-only facts about Nil that brains may use. */
 export interface PlayerView {
@@ -176,10 +193,16 @@ export interface ActorContext {
   readonly tick: number;
   /** The level's seeded stream for actors. */
   readonly rng: Rng;
-  /** Nil, read-only. */
+  /** Nil, read-only (centre x, feet y: the same full-grid tile space as `Actor.x/y`). */
   readonly player: PlayerView;
-  /** Is this tile solid right now? (interior tile coordinates; out of bounds = solid) */
+  /**
+   * Is this tile solid right now? Tile coordinates are **full-grid** (frame included), the space `Actor.x/y`,
+   * `player` and `spawn` use, so `ctx.solid(Math.floor(self.x), Math.floor(self.y))` is the tile under the feet.
+   * Out of bounds = solid.
+   */
   solid(tx: number, ty: number): boolean;
+  /** Can an actor stand on this tile: solid, or a one-way top (ledge checks for patrols). Full-grid tiles. */
+  ground(tx: number, ty: number): boolean;
   /** Clear line of sight between two points (tiles)? */
   sightClear(x0: number, y0: number, x1: number, y1: number): boolean;
   /** Deals damage to Nil this tick if `box` (relative to the actor) overlaps Nil's hurtbox. */

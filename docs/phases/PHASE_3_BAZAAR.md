@@ -8,7 +8,7 @@ Everything you buy, win, drink or swing that isn't the Edge: **Motley's carnival
 ## 2. Read list (§s only)
 - `CLAUDE.md`, your Handoff, this brief.
 - `docs/ART_SOURCES.md` §1–§2: the user's sample packs (in `assets/source/`), which you take influence from and use; §3 is where your provenance rows go.
-- DESIGN_BIBLE §0–§3, **§4.5** (holo, Norns, Loki), **§7** (weapons, pipeline, Prism Reel), **§8** (boons, icons), **§9** (shop), **§10** (sanctum), **§11** (economy), **§12.6** (shop palettes), §16.3 (shop, reel, sanctum cues).
+- DESIGN_BIBLE §0–§3, **§4.5** (holo, Norns, Loki), **§5** (the two layouts: the shop's card frame, the sanctum's free layout), **§7** (weapons, pipeline, Prism Reel), **§8** (boons, icons), **§9** (shop), **§10** (sanctum), **§11** (economy), **§12.6** (shop palettes), §16.3 (shop, reel, sanctum cues).
 - ARCHITECTURE §1–§4 (overlays, weapon hooks, faces, framework interactables in §4.3), §5, §8.
 - Skills: `spade-pixel-art`, `card-level-authoring`, `platformer-feel` (weapons), `spade-playtest`.
 
@@ -20,7 +20,7 @@ Everything you buy, win, drink or swing that isn't the Edge: **Motley's carnival
 `src/content/bazaar/` · `assets/bazaar/` · `tests/bazaar/` · `progress/P3-BAZAAR.md`. Dev port **5197** (`spade-bazaar`).
 
 ## 5. Deliverables
-**Joker shop** (`JK*`, landscape 50×34 interior; one layout for Red, Black and Loki's Jokers):
+**Joker shop** (`JK*`, **card layout**, as the user asked: landscape 54×38 in the gilt frame, 50×34 interior, drop-in and exit in the two corner nooks; one layout for Red, Black and Loki's Jokers):
 - [ ] Tent layout per BIBLE §9.1 (drop-in, wares boardwalk, Motley's stage, boon altar + cabinet, exit flap); 3 palette variants
 - [ ] Motley: an actor (`hazard` role, harmless) whose head swivels comedy/tragedy from `ctx.run.gold` vs the nearest price; barks on hit; 8–12 bark lines
 - [ ] Pedestal, altar and cabinet art; the `shop.tooltip` overlay
@@ -37,7 +37,7 @@ Everything you buy, win, drink or swing that isn't the Edge: **Motley's carnival
 - [ ] 13 boon icons (24×32, card frame, CSV rank, emblem)
 - [ ] 5 ware icons (24×24 medallions)
 
-**Ace sanctum** (`A*`, portrait 27×39 interior):
+**Ace sanctum** (`A*`, **free layout** in the sanctum bucket: grid ≤ 48×36 without the bound, 250–650 air cells; `S` the drop-in, `E` the index gate, open from the start; `levels:check` green):
 - [ ] symmetric layout, god-rays, fountain centre-bottom; the layout uses biome `sanctum-<suit>` and prop `fountain-basin-<suit>` by id (fallbacks: the suit biome, a generic basin), chest on a dais
 - [ ] fountain and chest art, drain animation
 - [ ] cues `sanctum.fountain.gulp` (+ choir swell) and `sanctum.fountain.sip` (wimpy slurp + deflating whistle), chest open

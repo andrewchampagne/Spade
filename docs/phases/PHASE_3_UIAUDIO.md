@@ -8,7 +8,7 @@ Make SPADE look and sound finished: the **final HUD**, menus and settings, the r
 ## 2. Read list (§s only)
 - `CLAUDE.md`, your Handoff, this brief.
 - `docs/ART_SOURCES.md` §1–§2: the user's sample packs (in `assets/source/`), which you take influence from and use; §3 is where your provenance rows go.
-- DESIGN_BIBLE §0–§3, **§4.2–§4.4** (table prompts, RULES), §8.1 (icons), §9.4 (barks), **§16** (all), **§17** (all), §12.6 (UI palette).
+- DESIGN_BIBLE §0–§3, **§4.2–§4.4** (table prompts, RULES), §5 (RULES keeps the card layout; free levels' index gate), §8.1 (icons), §9.4 (barks), **§16** (all), **§17** (all), §12.6 (UI palette).
 - ARCHITECTURE §1–§4 (store, overlays, seams, cue ownership), **§7.1** (grid, UI root), **§9** (audio engine).
 - Skills: `spade-pixel-art`, `card-level-authoring` (RULES), `spade-playtest`.
 
@@ -22,12 +22,12 @@ Make SPADE look and sound finished: the **final HUD**, menus and settings, the r
 
 ## 5. Deliverables
 **UI** (overlays by id, BIBLE §17):
-- [ ] `hud` final (hearts, gold, badge, tier, n/54, objective chip, seal arrow, boss bars, Q/E/R slots with sweeps and states, potions, weapon, boons)
-- [ ] `title-card` (brush sweep, stinger), banner, toasts, floaters
+- [ ] `hud` final (hearts, gold, the card badge (the card's corner index, rank over suit), tier, n/54, objective chip, seal arrow, boss bars, Q/E/R slots with sweeps and states, potions, weapon, boons)
+- [ ] `title-card` (brush sweep, stinger), the level banner (the card's index and the level's name: "IV ♣ · The Ambush"), toasts, floaters
 - [ ] `pause`, `settings` (volumes, shake, reduced motion, fullscreen), `status` (Tab)
-- [ ] `summary` ("THE HOUSE WINS" / "THE DEALER FALLS", stats, the cleared-card strip, the cause, an epitaph) and `credits`
+- [ ] `summary` ("THE HOUSE WINS" / "THE DEALER FALLS", stats, the cleared-card strip, the cause, an epitaph) and `credits` (with the credit lines of `docs/ART_SOURCES.md` §4)
 - [ ] The table prompt polish (pixel-font brush sweep, card buttons, key caps)
-- [ ] **RULES**: the tutorial level (portrait, 23×33 interior: tablets, dummy, 2 seals, no death) and its face (`rules-face` overlay + face painter)
+- [ ] **RULES**: the tutorial level (**card layout**, as the user asked: portrait 27×37 in the gilt frame, 23×33 interior, drop-in and exit in the corner nooks; tablets, dummy, 2 seals, no death) and its face (`rules-face` overlay + face painter)
 
 **Music** (songs by id, BIBLE §16.2):
 Biome songs register as `<suit-name>.explore` and `<suit-name>.combat` (`clubs.explore` …); the others under their own id.
@@ -44,7 +44,7 @@ Biome songs register as `<suit-name>.explore` and `<suit-name>.combat` (`clubs.e
 - [ ] Nil's, the Dealer's and Motley's motifs woven in
 
 **SFX and mix:**
-- [ ] The library for `table`, `player`, `weapon.edge`, `ability`, `level`, `ui`, `run` (BIBLE §16.3), layered for weight
+- [ ] The library for `table`, `player`, `weapon.edge`, `ability`, `level`, `ui`, `run` (BIBLE §16.3), layered for weight; `level.exit-open` is the index gate lighting (it lands with the last seal's choir swell), `player.dropin` Nil's fall through card dust
 - [ ] Family fallbacks feel right for streams' missing cues; ducking under big hits and title cards; volume settings
 
 ## 6. Order of work

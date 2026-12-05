@@ -1,0 +1,331 @@
+/**
+ * The level view (ARCHITECTURE §4.2, §7.3). Builds tile layers from the `BuiltLevel`, draws the frame, seals,
+ * Nil (`nilView.ts`) and the light layer, and runs the camera. It only reads the sim: positions are
+ * lerp(prev, cur, alpha) snapped to whole pixels; events become shake and VFX (audio: P2-T14). One scene, restarted
+ * per level.
+ */
+import Phaser from 'phaser';
+import type { BiomeDef, SimEvent } from '../schema/index.ts';
+import { SUB } from '../sim/platformer/collide.ts';
+import { T } from '../sim/platformer/tilemap.ts';
+import type { LevelSim } from '../sim/level/sim.ts';
+import { ActorView } from './actorView.ts';
+import { BoonView } from './boonView.ts';
+import { CameraRig } from './camera.ts';
+import { DummyView } from './dummyView.ts';
+import { MechanicsView } from './mechanicsView.ts';
+import { NilView } from './nilView.ts';
+import { SlashView } from './slashView.ts';
+import { Fx, playVfx } from './vfx.ts';
+import { backwallFrame, makeFrame, makeLightDisc, makeMechSheet, makeNilBox, makeSeal, makeTileset, MECH, type TilePalette } from './placeholderArt.ts';
+import { BiomeView } from './biomeView.ts';
+import { drawIndexGate, FREE_PAST, makeBound } from './freeLayout.ts';
+import { mechSheet } from './levelLook.ts';
+import { ObjectiveView } from './objectiveView.ts';
+
+const TS = 16;
+const VIEW_W = 640;
+const VIEW_H = 360;
+/** DESIGN_BIBLE §2.1: Nil's self-light radius, 4 tiles, centred on the mask (px above the feet). */
+const NIL_LIGHT = 4 * TS;
+const MASK_Y = 23;
+
+export interface LevelSceneData {
+  readonly sim: LevelSim;
+  /** Biome id (texture keys) and its tile colours. */
+  readonly biome: string;
+  readonly pal: TilePalette;
+  /** Darkness layer: 0 = none; ambient colour it multiplies toward. */
+  readonly darkness: number;
+  readonly ambient: string;
+  /** The registered biome: its real sheets replace the placeholders by key (`levelLook.ts`, `biomeView.ts`). */
+  readonly def?: BiomeDef;
+  readonly overview: boolean;
+  readonly hitboxes: boolean;
+  /** 0–1, the Shake setting. */
+  readonly shake: () => number;
+  /** Sim events for the view, drained by the game each frame. */
+  readonly events: () => SimEvent[];
+  /** Start on the "whole card" camera for the dive's camera ease (ARCHITECTURE §6.4); the flow drives `intro`. */
+  readonly intro?: boolean;
+}
+
+/** ARCHITECTURE §6.4: the camera ease's curve (ease-out cubic). */
+const easeOut3 = (t: number): number => 1 - Math.pow(1 - t, 3);
+
+/** Mixes a hex colour toward white by (1 − darkness): the MULTIPLY layer's fill. */
+function darkFill(ambient: string, darkness: number): number {
+  const n = parseInt(ambient.slice(1), 16);
+  const mix = (c: number): number => Math.round(255 + (c - 255) * darkness);
+  return (mix((n >> 16) & 255) << 16) | (mix((n >> 8) & 255) << 8) | mix(n & 255);
+}
+
+export class LevelScene extends Phaser.Scene {
+  /** Interpolation alpha and the look input for this frame, set by the game before `game.step`. */
+  alpha = 0;
+  look: -1 | 0 | 1 = 0;
+  frames = 0;
+  /**
+   * The camera ease (ARCHITECTURE §6.4), set by the flow: 0 = the whole card, 1 = gameplay (zoom 1 on Nil); null when
+   * no ease runs. Non-integer zoom only while it is below 1 (a transition effect).
+   */
+  intro: number | null = null;
+  private d!: LevelSceneData;
+  private rig!: CameraRig;
+  private nil!: NilView;
+  private fx!: Fx;
+  private slash!: SlashView;
+  private dummies!: DummyView;
+  private actors!: ActorView;
+  private boons!: BoonView;
+  private tileVersion = 0;
+  private mechanics!: MechanicsView;
+  private objectives!: ObjectiveView;
+  /** A `playerLight` event's radius (px) and the frame it ends (the Candlewarden's flare). */
+  private nilLight: { r: number; until: number } | null = null;
+  private mech!: Phaser.Tilemaps.TilemapLayer;
+  private dynamicTiles: [number, number][] = [];
+  private light?: Phaser.GameObjects.RenderTexture;
+  private lightKey = '';
+  private fill = 0xffffff;
+  private boxes?: Phaser.GameObjects.Graphics;
+  private biome?: BiomeView;
+
+  constructor() {
+    super('level');
+  }
+
+  create(data: LevelSceneData): void {
+    this.d = data;
+    this.frames = 0;
+    this.intro = data.intro && !data.overview ? 0 : null;
+    const { sim, pal } = data;
+    const level = sim.level;
+    const { w: W, h: H } = level;
+    // P2-T16.3: a free level sits in the biome's dark (no felt) inside its dark bound; a card layout keeps the felt and gilt.
+    const free = level.layout === 'free';
+    this.cameras.main.setBackgroundColor(free ? (pal.back[0] ?? '#0d0a10') : '#121a3a');
+
+    // Textures (cached by key across restarts): the biome's atlases when loaded, else placeholders.
+    const def = data.def;
+    const realTiles = def && this.textures.exists(def.tileset) ? def.tileset : null;
+    const realMech = def && this.textures.exists(mechSheet(def)) ? mechSheet(def) : null;
+    const tilesKey = realTiles ?? `ph-tiles-${data.biome}`;
+    const mechKey = realMech ?? `ph-mech-${data.biome}`;
+    const frameKey = free ? makeBound(this, level, pal) : `ph-frame-${W}x${H}`;
+    if (!realTiles) makeTileset(this, tilesKey, pal);
+    if (!realMech) makeMechSheet(this, mechKey, pal);
+    if (!free) makeFrame(this, frameKey, W, H);
+    makeNilBox(this, 'ph-nil');
+    makeSeal(this, 'ph-seal');
+
+    // Tile layers: backwall (30), terrain (40), mechanics (40), frame (40).
+    const map = this.make.tilemap({ width: W, height: H, tileWidth: TS, tileHeight: TS });
+    const tiles = map.addTilesetImage('terrain', tilesKey, TS, TS, 0, 0, 1)!;
+    const mechTiles = map.addTilesetImage('mech', mechKey, TS, TS, 0, 0, 1)!;
+    const back = map.createBlankLayer('back', mechTiles)!.setDepth(30);
+    const terrain = map.createBlankLayer('terrain', tiles)!.setDepth(40);
+    this.mech = map.createBlankLayer('mech', mechTiles)!.setDepth(41);
+    this.dynamicTiles = [];
+    // The backwall also goes under terrain edges and mechanics next to it, so jagged tile outlines show wall, not sky.
+    const walled = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < W && y < H && level.backwall[y * W + x] === 1;
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        const i = y * W + x;
+        const t0 = level.map.get(x, y);
+        const under = t0 !== T.Empty && t0 !== T.Frame && (walled(x - 1, y) || walled(x + 1, y) || walled(x, y - 1) || walled(x, y + 1));
+        if (level.backwall[i] || under) back.putTileAt(1 + backwallFrame(x, y), x, y);
+        const b = level.blob[i]!;
+        if (b !== 255) terrain.putTileAt(1 + b, x, y);
+        const t = level.map.get(x, y);
+        const frame = this.mechFrame(x, y, t);
+        if (frame !== null) this.mech.putTileAt(1 + frame, x, y);
+        if (t === T.Crumble || t === T.Gate || t === T.Bridge || t === T.Breakable) this.dynamicTiles.push([x, y]);
+      }
+    this.add.image(0, 0, frameKey).setOrigin(0).setDepth(42);
+    if (free) drawIndexGate(this, level, pal);
+    this.biome = def ? new BiomeView(this, level, def) : undefined;
+
+    // Seals, nests, urns, the exit and the rank-7 front (P2-T08); it refreshes terrain when walls break.
+    this.objectives = new ObjectiveView(this, sim, terrain, back, backwallFrame);
+    this.nilLight = null;
+
+    // Nil and the VFX layer.
+    this.nil = new NilView(this, 'ph-nil');
+    this.fx = new Fx(this);
+    this.slash = new SlashView(this);
+    this.dummies = new DummyView(this);
+    this.actors = new ActorView(this, this.fx);
+    this.boons = new BoonView(this);
+    this.tileVersion = 0;
+    this.mechanics = new MechanicsView(this, sim, pal);
+
+    // Light layer (90): screen-space, MULTIPLY.
+    this.light = undefined;
+    if (data.darkness > 0 && !data.overview) {
+      this.fill = darkFill(data.ambient, data.darkness);
+      this.lightKey = makeLightDisc(this, NIL_LIGHT);
+      this.light = this.add.renderTexture(VIEW_W / 2, VIEW_H / 2, VIEW_W, VIEW_H).setOrigin(0.5).setScrollFactor(0).setDepth(90).setBlendMode(Phaser.BlendModes.MULTIPLY);
+    }
+    this.boxes = data.hitboxes ? this.add.graphics().setDepth(130) : undefined;
+
+    // Camera.
+    const cam = this.cameras.main;
+    this.rig = new CameraRig(VIEW_W, VIEW_H, W * TS, H * TS, free ? FREE_PAST : undefined);
+    if (data.overview) {
+      const zoom = Math.min(VIEW_W / ((W + 2) * TS), VIEW_H / ((H + 2) * TS));
+      cam.setZoom(zoom);
+      cam.centerOn((W * TS) / 2, (H * TS) / 2);
+    } else {
+      cam.setZoom(1);
+      this.rig.snap(this.target());
+    }
+  }
+
+  private mechFrame(x: number, y: number, t: T): number | null {
+    const map = this.d.sim.level.map;
+    switch (t) {
+      case T.OneWay:
+        return MECH.oneway;
+      case T.Spike:
+        return [MECH.spikeUp, MECH.spikeDown, MECH.spikeLeft, MECH.spikeRight][map.spikeDir[map.idx(x, y)]!]!;
+      case T.Crumble:
+        return map.crumbleState(x, y) === 'gone' ? null : map.crumbleState(x, y) === 'shaking' ? MECH.crumbleShake : MECH.crumble;
+      case T.Liquid:
+        return MECH.liquid;
+      case T.Vine:
+        return MECH.vine;
+      case T.Bounce:
+        return MECH.bounce;
+      case T.Updraft:
+        return MECH.updraft;
+      case T.Bridge:
+        return map.oneWay(x, y) ? MECH.bridgeLit : MECH.bridgeOff;
+      case T.Gate:
+        return map.solid(x, y) ? MECH.gateClosed : MECH.gateOpen;
+      default:
+        return null;
+    }
+  }
+
+  /** The camera ease: from the whole card (centred, contained) to the gameplay scroll `sx, sy` at zoom 1. */
+  private easeCamera(sx: number, sy: number, t: number): void {
+    const cam = this.cameras.main;
+    const W = this.d.sim.level.w * TS;
+    const H = this.d.sim.level.h * TS;
+    const whole = Math.min(VIEW_W / (W + 2 * TS), VIEW_H / (H + 2 * TS));
+    const e = easeOut3(Math.max(0, t));
+    // The view's extent (1 / zoom) eases evenly; the centre slides from the card's middle onto Nil.
+    const zoom = 1 / (1 / whole + (1 - 1 / whole) * e);
+    cam.setZoom(zoom);
+    cam.centerOn(W / 2 + (sx + VIEW_W / 2 - W / 2) * e, H / 2 + (sy + VIEW_H / 2 - H / 2) * e);
+  }
+
+  /** Nil's interpolated centre x / feet y in px. */
+  private nilPos(): { x: number; feet: number } {
+    const p = this.d.sim.state.player;
+    const prev = this.d.sim.state.prev;
+    const a = this.alpha;
+    const x = prev.x + (p.x - prev.x) * a;
+    const y = prev.y + (p.y - prev.y) * a;
+    return { x: ((x + p.w / 2) / SUB) * TS, feet: ((y + p.h) / SUB) * TS };
+  }
+
+  private target() {
+    const p = this.d.sim.state.player;
+    const pos = this.nilPos();
+    return { x: pos.x, feet: pos.feet, facing: p.facing, grounded: p.grounded, look: this.look, still: Math.abs(p.vx) < 0.5 };
+  }
+
+  override update(_time: number, delta: number): void {
+    this.frames++;
+    const dt = Math.min(0.1, delta / 1000);
+    const { sim } = this.d;
+    const p = sim.state.player;
+
+    let snapCamera = false;
+    for (const ev of this.d.events()) {
+      if (ev.kind === 'shake') this.rig.addTrauma(ev.trauma);
+      else if (ev.kind === 'vfx') {
+        playVfx(this.fx, ev.id, ev.x, ev.y, ev.dir ?? 1);
+        if (ev.id === 'nil.respawn') snapCamera = true;
+      } else if (ev.kind === 'glint' || ev.kind === 'light' || ev.kind === 'lightsOut') this.actors.event(ev, sim.state.actors);
+      else if (ev.kind === 'playerLight') this.nilLight = { r: Math.max(1, Math.round(ev.radius * TS)), until: this.frames + Math.round((ev.ticks / 120) * 60) };
+    }
+
+    // Nil: interpolate, then snap.
+    const pos = this.nilPos();
+    this.nil.update(sim.state.nil, p, Math.round(pos.x), Math.round(pos.feet), dt);
+    this.slash.update(sim.state.weapon, p, Math.round(pos.x), Math.round(pos.feet), sim.state.hitstop);
+    this.dummies.update(sim.state.dummies);
+    this.actors.update(sim.state.actors, sim.state.projectiles, sim.state.hitstop > 0 ? 1 : this.alpha, dt);
+    this.boons.update(sim.boons.state, Math.round(pos.x), Math.round(pos.feet), dt);
+    this.mechanics.update(this.frames);
+    this.fx.update(dt);
+
+    // Tiles and seals that change (P2-T07: cells an actor changed with `setTile` join the refresh list).
+    if (sim.state.tileVersion !== this.tileVersion) {
+      this.tileVersion = sim.state.tileVersion;
+      for (const [x, y] of sim.state.tileEdits) if (!this.dynamicTiles.some(([a, b]) => a === x && b === y)) this.dynamicTiles.push([x, y]);
+    }
+    for (const [x, y] of this.dynamicTiles) {
+      const f = this.mechFrame(x, y, sim.level.map.get(x, y));
+      const cur = this.mech.getTileAt(x, y)?.index ?? -1;
+      const want = f === null ? -1 : 1 + f;
+      if (cur !== want) {
+        if (want < 0) this.mech.removeTileAt(x, y);
+        else this.mech.putTileAt(want, x, y);
+      }
+    }
+    this.objectives.update(this.frames, sim.state.hitstop > 0 ? 1 : this.alpha);
+
+    // Camera.
+    const cam = this.cameras.main;
+    if (!this.d.overview) {
+      if (snapCamera) this.rig.snap(this.target());
+      this.rig.update(this.target(), dt);
+      const s = this.rig.scroll(this.d.shake());
+      if (this.intro !== null && this.intro < 1) this.easeCamera(s.x, s.y, this.intro);
+      else {
+        if (cam.zoom !== 1) cam.setZoom(1);
+        cam.setScroll(s.x, s.y);
+      }
+    }
+    this.biome?.update(this.frames, dt);
+
+    // Light layer: darkness everywhere, Nil's dithered self-light around the mask.
+    if (this.light) {
+      // World → screen (zoom is 1 in play; the camera ease scales about the view's centre), the darkness fading in.
+      const z = cam.zoom;
+      // Nil's self-light: 4 tiles, or a `playerLight` event's radius while it lasts.
+      if (this.nilLight && this.frames >= this.nilLight.until) this.nilLight = null;
+      const nr = this.nilLight?.r ?? NIL_LIGHT;
+      const lx = Math.round((pos.x - cam.scrollX - VIEW_W / 2) * z + VIEW_W / 2 - nr);
+      const ly = Math.round((pos.feet - MASK_Y - cam.scrollY - VIEW_H / 2) * z + VIEW_H / 2 - nr);
+      this.light.setScale(1 / z).setAlpha(this.intro === null ? 1 : easeOut3(Math.min(1, this.intro)));
+      this.light.clear();
+      this.light.fill(this.fill);
+      for (const l of this.biome?.pools(this.frames) ?? []) this.light.draw(l.key, Math.round(l.x - cam.scrollX - l.r), Math.round(l.y - cam.scrollY - l.r), 1, l.tint);
+      this.light.draw(this.nilLight ? makeLightDisc(this, nr) : this.lightKey, lx, ly);
+      this.actors.drawLights(this.light, cam, (r) => makeLightDisc(this, r));
+      this.objectives.drawLights(this.light, cam, (r) => makeLightDisc(this, r));
+    }
+
+    // Hitboxes.
+    if (this.boxes) {
+      this.boxes.clear();
+      this.boxes.lineStyle(1, 0x7fd89a, 1);
+      this.boxes.strokeRect(Math.round((p.x / SUB) * TS) + 0.5, Math.round((p.y / SUB) * TS) + 0.5, Math.round((p.w / SUB) * TS) - 1, Math.round((p.h / SUB) * TS) - 1);
+      // Hurtboxes of everything hittable (amber) and Nil's live weapon box (red).
+      const rect = (b: { x0: number; y0: number; x1: number; y1: number }): void =>
+        void this.boxes!.strokeRect(Math.round(b.x0 * TS) + 0.5, Math.round(b.y0 * TS) + 0.5, Math.round((b.x1 - b.x0) * TS) - 1, Math.round((b.y1 - b.y0) * TS) - 1);
+      this.boxes.lineStyle(1, 0xf0b040, 1);
+      for (const h of sim.hits.all()) rect(h.box());
+      const ab = sim.attackBox();
+      if (ab) {
+        this.boxes.lineStyle(1, 0xff4040, 1);
+        rect(ab);
+      }
+    }
+  }
+}

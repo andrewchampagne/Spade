@@ -1,59 +1,65 @@
 ---
 name: card-level-authoring
-description: How to author SPADE's card-shaped levels — the LevelDef module format and glyphs, sizes by rank (2 smallest, 11 the full card), the generated frame and corner-index nooks, pip seals at the printed pip spots, the nine rank setups and threat budgets, the "full, not floaty" Hollow Knight rules, the fun-first rules, levels:check and levels:preview, and the review checklist. Use before writing or changing any src/content/*/levels/*.ts file, or the level builder and validator.
+description: How to author SPADE's levels, free-form and themed per card — the two layouts (free for number cards, courts and the Ace sanctum; card frame for the shop, Void, God and RULES), the LevelDef format and glyphs (S start, E index-gate exit, P seals), size buckets, shape archetypes and the theme rules, rolled mob slots and threat budgets, the seal spread rule, the nine rank setups, the "full, not floaty" Hollow Knight rules, levels:check and levels:preview --seed, and the review checklist. Use before writing or changing any src/content/*/levels/*.ts file, or the level builder, roll and validator.
 ---
 
-# Card level authoring
+# Level authoring
 
-Every number card is a hand-built level shaped like its card. The user: "make the levels appear full … not just a bunch of random platforms … very similar to hollow knight", and "fun to play … simple and smooth". BIBLE = `DESIGN_BIBLE.md`, ARCH = `ARCHITECTURE.md`.
+Every card is a place. Levels are no longer bounded by a card (the user, 2026-12-04, `docs/reference/ORIGINAL_PROMPT.md` §9), but the deck feel stays: you dive into the card, rank = scale and setup, suit = biome and creatures, N pip seals, the corner index carved as the exit gate. The user: "levels appear full … very similar to hollow knight", "fun to play … simple and smooth". BIBLE = `DESIGN_BIBLE.md`, ARCH = `ARCHITECTURE.md`.
 
 ## Read first
-- BIBLE §5 (sizes, card shape, full rules, seals and pip spots), §6 (the nine setups, budgets, objective kit, the rank-7 threats), §1.2 (fun-first), §3.1 (the jump envelope), §12 (your biome's mechanics), §13.1 (role costs).
-- ARCH §5 (module format, glyphs, builder, validator, preview).
-- The schema: `src/schema/level.ts`.
+BIBLE §5 (layouts, buckets, S/E, seals, themes, full rules), §6 (setups, budgets, objective kit), §1.2, §3.1 (jump envelope), §12 (your mechanics), §13.1 (role costs, mob slots). ARCH §5. `src/schema/level.ts`.
 
-## The format (ARCH §5)
-- One module per card: `src/content/<pack>/levels/<id>.ts` default-exporting a `LevelDef`.
-- `grid`: exactly the **interior** (the size minus the 2-tile frame on each side), top to bottom. Terrain glyphs: `. : # = ^ - % ~ | * & + !`. Every other character is a legend letter; `P` = pip seal.
-- The builder adds the frame, the rounded corners and the two **corner nooks** (3×4 interior tiles at top-left = drop-in, bottom-right = exit). Leave those cells `.`.
-- Enemies, props, urns and glowblooms go in `legend` (or `entities` when they need props). Arena waves go in `arenas`.
+## Two layouts (`LevelDef.layout`, default by kind)
+- **`free`** (2–10, J/Q/K, A): any rectangle (rows equal; pad with `#`), wrapped in a 2-tile bedrock bound. Carve the shape from solid mass.
+- **`card`** (Jokers, Void, God, RULES): unchanged: exactly the card's interior, gilt frame, corner nooks (top-left drop-in, bottom-right exit) left `.`; `S`/`E` are errors.
 
-## Sizes (BIBLE §5.1)
-2: 11×17 interior … 10: 42×61. Rank 2 fits on one screen; plan around the view (40×22.5 tiles). Courts, Void and God are landscape 66×46 interiors.
+## Free format
+- `S` = start: Nil drops in through card dust onto the first floor at or below it.
+- `E` = exit: bottom-centre of a 3×4 doorway, the **index gate** (rank over suit). Its 12 cells air, the 3 under it floor; nothing is carved for you. One `S`, one `E`.
+- `P` = pip seal. Other letters → `legend` (`entities` for props; `arenas` for waves).
+- **Buckets** (grid w×h max; air cells = not `#`/`%`): 2–4 48×36, 250–650 · 5–7 72×48, 650–1100 · 8–10 96×60, 1100–1700 · J/Q/K 80×48, 700–1400 · A 48×36, 250–650. Min 20×12; higher ranks toward the top. View: 40×22.5 tiles.
+- `shape` (number levels): `hollow` `shaft` `gallery` `tower` `warren` `loop` `fork` `terraces` `islands` `hub` (BIBLE §5.5).
+
+## Themes (your suit invents its nine)
+- ≥ 6 shapes across 2–10, never the same on consecutive ranks.
+- Each level: a name, a **landmark**, **one signature feature** from your kit used freshly; both in `notes`.
+- Only your suit's creatures (+ framework entities). The setup is *what*, the shape is *where*.
+- Reuse kits, props, tiles and room chunks freely.
+
+## Mob slots and the roll
+- `mob` with `role` (`'crawler'` or `'crawler|flitter'`) and `chance` (default 1). Waves: `{ enemy: 'mob', role, chance, x, y }`. Other props pass through.
+- At build a seeded stream picks the suit's enemy per slot: same seed, same level; `?seed=` replays it.
+- **≥ half the enemies from slots.** Fixed ids only for set pieces (the Monk on its perch, an Elite, a gate Warden). Bearer slots chance 1. Roles introduced by the rank.
+- Budget `4 + 3(r−2)` over seeds 1–32: mean ±15%, every roll ±35%. Optional slots (`chance` < 1) widen the spread: keep them few or cheap.
 
 ## Authoring order
-1. **Solid card.** Start every row as `#`.
-2. **Route.** Carve from the top-left nook to the bottom-right nook: rooms, shafts, tunnels. Walls and floors ≥ 2 thick.
-3. **Seals.** Run `npm run levels:check <id>`: it prints the pip spots in interior tiles. Put N seals near them, on or just off the route (a short detour, never a backtrack chore).
-4. **Setup.** Build the rank's set piece (ambush arena, trap gauntlet, Pip-Bearers, pursuit route, siege rooms, nests, crucible arenas).
-5. **Support every platform:** ledges grow from walls; free platforms hang on chains, stand on pillars or ruins, or are branches.
-6. **Teach, then test.** Show the biome mechanic safely once, then with stakes. One new idea per level.
-7. **Enemies** within the threat budget (±15%), only roles introduced at this rank or below.
-8. **Dress:** at least one prop cluster per room, a landmark, one secret (`%` wall hiding an urn or a shortcut), 0–2 urns.
-9. **Validate and look:** `levels:check`, `levels:preview`, then play it.
+1. Pick the shape, landmark and signature feature.
+2. Solid mass; carve the route from `S` to `E`: rooms, shafts, tunnels; walls and floors ≥ 2.
+3. N seals: ≥ 5 tiles apart, none within 6 of `S`, on or just off the route.
+4. The rank's set piece (BIBLE §6.1).
+5. Support every platform (wall, chain, pillar, ruin, branch).
+6. Teach the mechanic safely, then with stakes.
+7. Mob slots, then set pieces, inside the budget.
+8. Dress: a prop cluster per room, 1 secret (`%`), 0–2 urns; the gate visible or signposted.
+9. `levels:check`, `levels:preview`, play it.
 
-## Fun-first rules for levels
-- Short: hit the target time (BIBLE §6.1). Cut anything that's just walking.
-- Readable: hazards glow; the route reads from the drop-in; the exit nook is visible once it opens.
-- Fair: no blind drops onto hazards; enemies placed so their windup is seen; checkpoints aren't needed because hazards respawn you nearby.
-- Flow: let a skilled player chain jumps, pogoes and kills without stopping.
-- Use the jump envelope (BIBLE §3.1): rise ≤ 4 tiles, gaps ≤ 6 at full speed. Ranks 2–4 never need a precise jump.
+## Fun-first
+Hit the target time (BIBLE §6.1); cut plain walking. Hazards glow; the route reads. No blind drops onto hazards; windups seen. Let a skilled player chain jumps, pogoes and kills. Envelope: rise ≤ 4, gaps ≤ 6; ranks 2–4 no precise jumps.
 
 ## Tools
-- `npm run levels:check [id…]`: parse, size, nooks, seal count and pip matching, budget, roles, base-kit reachability BFS (every seal, then the exit; no softlocks). Fallback ids are warnings.
-- `npm run levels:preview <id>` → `artifacts/levels/<id>.png`. **Open it** (hard rule 4). It should read like a densely illustrated card, not a grid of floating bars.
-- Play: `npm run dev`, `?card=<id>`; `?overview` shows the whole card; `?hitboxes`.
+- `npm run levels:check [id…]`: layout, bucket, S/E, seal count and spread, shape, roles, mob share, rolled budget, suit variety, base-kit reachability (every seal, then the exit; no softlocks).
+- `npm run levels:preview <id> [--seed n]` → `artifacts/levels/<id>.png` (rolled mobs ringed). **Open it** (hard rule 4); try a few seeds.
+- Play: `npm run dev`, `?card=<id>&seed=n`; `?overview`; `?hitboxes`.
 
-## Suit streams: order of work
-Author **small to large: 2 → 10**, and review each level's preview and an in-game snap before starting the next. The first level sets your biome's look; get it right before breadth.
+Suit streams: author **2 → 10**, reviewing each preview and snap before the next.
 
 ## Checklist
-- [ ] Interior size exact; nooks clear; only known glyphs and legend letters
-- [ ] Exactly N seals (rank 6: 3 on Pip-Bearers; rank 9: all nests), each near its pip spot
-- [ ] Setup matches the rank (BIBLE §6.1); budget within ±15%; only allowed roles
-- [ ] Carved from mass; walls ≥ 2 thick; every platform supported; backwall everywhere but `:`
-- [ ] A landmark, ≥ 1 prop cluster per room, 1 secret
-- [ ] Biome mechanic taught safely, then used with stakes
-- [ ] `levels:check` green (beatable with the base kit)
-- [ ] Preview PNG opened and judged "full, not floaty"
-- [ ] Played start to finish: in the target time, and fun
+- [ ] Layout right; bucket size and air; one `S`, one `E` with a clear, floored doorway
+- [ ] `shape` set; suit variety holds; landmark and signature feature in `notes`
+- [ ] N seals spread (rank 6: 3 Pip-Bearers; rank 9: nests)
+- [ ] Setup matches the rank; roles allowed; ≥ half from mob slots; budget green over seeds
+- [ ] Carved from mass; walls ≥ 2; platforms supported; backwall but `:`
+- [ ] ≥ 1 prop cluster per room, 1 secret
+- [ ] `levels:check` green; previews opened (2–3 seeds), "full, not floaty"
+- [ ] Played start to finish: in time, and fun

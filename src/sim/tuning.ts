@@ -1,0 +1,394 @@
+/**
+ * The game's numbers, each citing its DESIGN_BIBLE §. Once a number is here, the code owns it: tuning
+ * changes are logged in PROGRESS.md decisions, not re-edited into the bible. Pure data.
+ * Time is in ticks at 120 Hz unless the name says seconds.
+ */
+export const TICK_HZ = 120;
+/** Seconds → ticks (rounded). */
+export const secs = (s: number): number => Math.round(s * TICK_HZ);
+
+/**
+ * §3.1: Nil's movement, the demo's `FEEL` ported unchanged (seconds and tiles; ticks converted once).
+ * The validator runs this exact controller, so a change here can change every level's reachability.
+ * Attack and hurt values are the demo's placeholders until P2-T05/T06 move them to the weapon defs (§7.2).
+ */
+export const FEEL = {
+  hitboxW: 0.7,
+  hitboxH: 1.3,
+  run: 9,
+  accelGround: 90,
+  accelAir: 60,
+  decelGround: 110,
+  decelAir: 60,
+  jumpHeight: 4.2,
+  jumpTime: 0.36,
+  fallMult: 1.6,
+  maxFall: 26,
+  jumpCut: 0.45,
+  apexThreshold: 2,
+  apexMult: 0.5,
+  coyoteTicks: secs(0.1),
+  bufferTicks: secs(0.12),
+  cornerCorrection: 0.3,
+  dropThroughTicks: 10,
+  landAirTicks: 6,
+  attackTicks: secs(0.28),
+  attackActiveTicks: 7,
+  slashW: 1.6,
+  slashH: 1.0,
+  damage: 10,
+  pogoVy: 18,
+  iframesTicks: secs(1.0),
+  knockVx: 8,
+  knockVy: 10,
+  knockTicks: secs(0.12),
+  hitStopHit: 6,
+  hitStopKill: 10,
+  hitStopParry: 18,
+  hitStopHurt: 10,
+  dashTicks: secs(0.16),
+  dashDistance: 6.5,
+  dashCooldownTicks: secs(0.5),
+  bounceVy: 30,
+  updraftAccel: 150,
+  updraftMax: 14,
+  // P2-T16.2, the user's ask ("the user can wall jump, and crouch"), Hollow Knight style:
+  /** Airborne and holding into a wall while falling: Nil slides down it at most this fast (tiles/s). */
+  wallSlideMax: 6,
+  /** A wall jump: a full jump, kicked off the wall at this speed (tiles/s)… */
+  wallJumpVx: 8,
+  /** …steering locked away from the wall this long (then holding toward it climbs back, so one wall can be scaled). */
+  wallJumpLockTicks: secs(0.1),
+  /** A jump still counts as a wall jump this long after leaving a wall (wall coyote, §1.2 rule 1). */
+  wallCoyoteTicks: secs(0.08),
+  /** How near a wall counts as touching it (px). */
+  wallReachPx: 2,
+  /** Hold S on the ground: Nil crouches in place (turning only), his body this tall (tiles) to duck shots. */
+  crouchH: 0.8,
+  /** Crouched with no room to stand (S let go under something low): Nil crawls at this share of `run`, never stuck. */
+  crouchCrawl: 0.4,
+} as const;
+
+/**
+ * §12 (the biomes' traversal mechanics), §15.2 (the Flip), §3.3 (interact): the framework's movement mechanics and
+ * interactables (P2-T08), built once so the streams only skin them. Bounce and updraft live in `FEEL` (§3.1);
+ * crumble timing per biome in `BiomeDef.crumble` (BIOME_KIT §2).
+ */
+export const MECHANICS = {
+  /** §12.4 vines: W/S climb 4 tiles/s; Space jumps off (a full jump + 6 tiles/s sideways). */
+  climbSpeed: 4,
+  vineJumpVx: 6,
+  /** Ticks before a vine or rope can be grabbed again after leaving one (a jump-off never re-grabs at once). */
+  regrabTicks: 16,
+  /** §12.4 ropes: 3–6 tiles; A/D pump +15° per half-swing up to 60°; Space jumps off with the swing + 80% of a jump. */
+  ropeMin: 3,
+  ropeMax: 6,
+  ropeDefault: 4,
+  ropePumpDeg: 15,
+  ropeMaxDeg: 60,
+  ropeJump: 0.8,
+  /** The rope's grab box around its end, in tiles: generous (§1.2 rule 1). */
+  ropeGrabW: 1.2,
+  ropeGrabH: 1.6,
+  /** Nil's hands hang this far below his body top (tiles) on a rope; his centre sits on a vine. */
+  ropeHands: 0.2,
+  /** A rope nobody holds settles back to rest (ω × this per tick). */
+  ropeDamp: 0.994,
+  /** §12.5 gusts: every 4 s, 0.8 s of telegraph streaks, then a 1.5 s push of 12 tiles/s² up to 6 tiles/s. */
+  gustPeriod: secs(4),
+  gustTell: secs(0.8),
+  gustBlow: secs(1.5),
+  gustAccel: 12,
+  gustMax: 6,
+  /** The gust's push on Nil decays this fast (tiles/s²) once it stops blowing. */
+  gustDecay: 24,
+  /** §12.2 glowbloom: a strike lights 7 tiles around it for 6 s and turns its '+' cells into one-ways. */
+  bloomRadius: 7,
+  bloomTicks: secs(6),
+  /** The lit bridge blinks this long before it goes out (fair warning, §1.2 rule 3). */
+  bloomWarn: secs(1),
+  /** §15.2: the Flip lands with a jolt (the deep bell is the cue `level.flip`). */
+  flipTrauma: 0.3,
+  /** §3.3: interact radius; the nearest target in front wins. */
+  interactRadius: 1.5,
+} as const;
+
+/** §4.5: the deck and its tiers. */
+export const DECK = {
+  size: 54,
+  /** Cards per HP tier; `tier = floor((n − 1) / 18)`. */
+  tierSize: 18,
+  /** Enemy and court HP multiplier per tier. */
+  hpMults: [1.0, 1.5, 2.0] as const,
+  /** Each 2–10 rolls holo at build (≈ 7 per run). */
+  holoChance: 0.2,
+  /** Norns moves this many cards to the top. */
+  nornsCards: 3,
+} as const;
+
+/** §2.1, §3.3: Nil's hearts. */
+export const HEARTS = {
+  start: 10,
+  cap: 14,
+} as const;
+
+/**
+ * §3.3 (hurt, hazards, death), §2.1 (the drop-in), §9.2 (potion, Death Defiance): Nil in a level.
+ * Knockback and i-frames are `FEEL.knock*` / `FEEL.iframesTicks` (the controller applies them).
+ */
+export const NIL = {
+  /** §3.3 feedback: Nil is hurt → white 10 ticks, trauma 0.45 (heavy 0.6), hit-stop `FEEL.hitStopHurt`. */
+  flashTicks: 10,
+  hurtTrauma: 0.45,
+  heavyTrauma: 0.6,
+  /** §3.3: a hazard costs 1 heart, then a 0.35 s fade and a respawn at the last safe ground. */
+  hazardHearts: 1,
+  hazardFade: secs(0.35),
+  /** §3.3: safe ground is solid, not crumbling, at least 1 tile from a hazard. */
+  safeMargin: 1,
+  /** §2.1 death 8 frames (shatters into card shards); then the level reports 'dead'. */
+  deathTicks: secs(1.25),
+  /** The death frame at which the card shards burst (the `nil.shatter` VFX). */
+  shatterFrame: 5,
+  /** §2.1 drop-in: Nil forms from card dust (frames 0–2, frozen), falls (3), lands (4–5). */
+  dropInFormTicks: 18,
+  dropInLandTicks: 14,
+  /** §9.2 Invincibility Potion: 5 s; Death Defiance: revive at 3 hearts with 2 s of invulnerability. */
+  potionTicks: secs(5),
+  defyHearts: 3,
+  defyTicks: secs(2),
+  /** §2.1 land 2 frames (dust puff): ticks the land clip plays when Nil lands standing still. */
+  landTicks: 10,
+  /** §2.1 double jump 4 frames (gilt card-flash). */
+  airJumpTicks: 16,
+} as const;
+
+/**
+ * §2.1: Nil's clips (frame counts) and their timing in ticks per frame. The sheet (`assets/core/grids/nil.grid.ts`)
+ * must match these counts (a unit test checks). `run` advances by distance (one cycle per 2 tiles), the attack
+ * clips are locked to the swing's ticks, and `fall` loops.
+ */
+export const NIL_CLIPS = {
+  idle: { frames: 6, ticks: 17 },
+  run: { frames: 8, ticks: 0 },
+  rise: { frames: 2, ticks: 6 },
+  apex: { frames: 2, ticks: 0 },
+  fall: { frames: 3, ticks: 7 },
+  land: { frames: 2, ticks: 5 },
+  airjump: { frames: 4, ticks: 4 },
+  dash: { frames: 3, ticks: 0 },
+  side1: { frames: 4, ticks: 0 },
+  side2: { frames: 4, ticks: 0 },
+  side3: { frames: 4, ticks: 0 },
+  up: { frames: 4, ticks: 0 },
+  down: { frames: 4, ticks: 0 },
+  hurt: { frames: 1, ticks: 0 },
+  death: { frames: 8, ticks: 9 },
+  dropin: { frames: 6, ticks: 6 },
+  interact: { frames: 3, ticks: 7 },
+  drink: { frames: 4, ticks: 9 },
+  castQ: { frames: 3, ticks: 6 },
+  castE: { frames: 2, ticks: 6 },
+  castR: { frames: 3, ticks: 24 },
+  /** P2-T16.2: crouching, and sliding down a wall (drawn facing away from it). */
+  crouch: { frames: 1, ticks: 0 },
+  wall: { frames: 1, ticks: 0 },
+} as const;
+
+/** §2.1 run: one cycle (8 frames) per 2 tiles. Frames 0 and 4 plant a foot (the `player.step` cue). */
+export const NIL_RUN_CYCLE_TILES = 2;
+/** §7.2 the Edge: active ticks 0–6 of a 34-tick cycle; the 4 attack frames start at these fractions of the swing. */
+export const NIL_ATTACK_FRAMES = [0, 3 / 34, 9 / 34, 19 / 34] as const;
+
+/**
+ * §7.1, §3.3, §1.2: combat (Nil → targets). Each swing's timing, boxes, knockback and hit-stop live in its weapon def
+ * (`src/content/core/weapons.ts` for the Edge); these are the shared rules.
+ */
+export const COMBAT = {
+  /** §1.2 forgiving inputs: an attack press is remembered this long, so a press anywhere in the recovery queues the next swing. */
+  bufferTicks: secs(0.25),
+  /**
+   * §3.3 feedback. Hit and kill trauma raised from 0.12 / 0.25 (P2-T06 tuning): at 4 px × trauma² a hit moved the
+   * camera 0.06 px, which never shows on the pixel grid; with the camera's curve (`src/phaser/camera.ts`) a hit now
+   * jolts 1 px for about 0.06 s and a kill 1–2 px for about 0.16 s.
+   */
+  hitTrauma: 0.25,
+  killTrauma: 0.4,
+  /** §3.3: a kill freezes 10 ticks (a hit uses its swing's `hitstop`, the Edge 6). */
+  killHitstop: 10,
+  /** §3.3: the target flashes white 10 ticks. */
+  flashTicks: 10,
+  /** §7.1: a side hit pushes Nil back 4 tiles/s for 3 ticks. */
+  recoilVx: 4,
+  recoilTicks: 3,
+  /** §7.1: knockback dealt by size: S full and 10 ticks of stagger, M half, L and XL none. */
+  staggerTicks: 10,
+  sizeKnock: { S: 1, M: 0.5, L: 0, XL: 0 },
+  /** P2-T16.2 (the user's ask): a swing that cuts a light shot freezes this long (a hit's beat, a touch shorter). */
+  cutHitstop: 4,
+  /** §1.2 rule 6: the last seal is a big moment (P2-T08 adds the rest of it). */
+  lastSealTrauma: 0.5,
+  lastSealHitstop: 14,
+  /** The training dummy (`src/sim/level/dummy.ts`): hurtbox px (bottom-centre), sway after a hit. */
+  dummyBox: { x: -7, y: -26, w: 14, h: 26 },
+  dummySwayTicks: secs(0.3),
+} as const;
+
+/** §11.1: gold. */
+export const GOLD = {
+  /** Number card clear: `base + perRank × r` (9 … 25). */
+  numberClearBase: 5,
+  numberClearPerRank: 2,
+  /** Court clear gold, and the court's heal. */
+  courtClear: { J: 35, Q: 40, K: 45 } as const,
+  courtHeal: 1,
+  kill: 1,
+  eliteKill: 3,
+  seal: 1,
+  /** Urns: 2–5 gold each. */
+  urnMin: 2,
+  urnMax: 5,
+} as const;
+
+/** §8.2: Fafnir multiplies level-clear gold, then adds. */
+export const FAFNIR = { mult: 1.4, add: 5 } as const;
+
+/** §5.4, §6.2, §6.3, §5.3: the objective kit (P2-T08, `src/sim/level/objectives.ts` and its parts). */
+export const OBJECTIVES = {
+  /** §6.2 arena lock: each spawn point glows 0.6 s before its enemy appears. */
+  spawnGlowTicks: secs(0.6),
+  /** §6.2 Pip-Bearer: flees Nil within 9 tiles; calms after 1 s out of sight; ground flee 4.5 tiles/s (Nil runs 9). */
+  bearerFlee: 9,
+  bearerCalmTicks: secs(1),
+  bearerSpeed: 4.5,
+  /** ARCHITECTURE §4.3: a flying bearer keeps 8 tiles away. */
+  bearerFlyKeep: 8,
+  /** §6.2 nest: hatches while Nil is within 10 tiles and < 2 hatchlings live, every 4 s after a 0.6 s wobble; 3 hits. */
+  nestRange: 10,
+  nestCap: 2,
+  nestCadence: secs(4),
+  nestWobble: secs(0.6),
+  nestHits: 3,
+  /** §6.2: hatchlings have half HP (and no gold or threat). */
+  hatchlingHp: 0.5,
+  /** The hatchling's little pop out of the pod (tiles/s up). */
+  hatchPop: 7,
+  /** §5.2 `%`: a breakable wall takes 3 hits (its 4-connected group breaks as one). */
+  wallHits: 3,
+  /** §6.3 the rank-7 threat: 8 tiles behind Nil, 2 s grace, 0.9 tiles/s, stops 4 short of an unbroken seal. */
+  threatStart: 8,
+  threatGrace: secs(2),
+  threatSpeed: 0.9,
+  threatSealGap: 4,
+  /** §6.3: a touch respawns Nil at safe ground ≥ 4 tiles ahead, else the front recedes 6 tiles; 2 s recede at the end. */
+  threatSafeAhead: 4,
+  threatKnockBack: 6,
+  threatRecedeTicks: secs(2),
+  /** §6.3: ♣ Rising Dark and ♦ Wildfire rise from below; ♠ Cloudbank and ♥ Rockslide come from above. */
+  threatFrom: { C: 'below', D: 'below', S: 'above', H: 'above' } as const,
+} as const;
+
+/** §10: the Ace sanctum. */
+export const SANCTUM = {
+  /** Fountain heal (to max), one use; at full it is not used up. */
+  fountainHeal: 5,
+  /** Chest purse `base + perTier × tier` (tier 0–2), plus one random eligible ware; none eligible: +fallback. */
+  chestBase: 80,
+  chestPerTier: 20,
+  chestFallbackGold: 40,
+} as const;
+
+/** §4.6: each Void boss win heals. */
+export const VOID = { winHeal: 3 } as const;
+
+/** §9.2: ware caps. */
+export const WARES = {
+  maxPotions: 2,
+  maxStrength: 3,
+  /** +10% damage per Strength Draught. */
+  strengthBonus: 0.1,
+  tonicHeal: 3,
+} as const;
+
+/** §4.2 (the demo's timings, DEMO_FACTS), §17.2: flow timers in ticks. Space-hold runs table timers ×3. */
+export const FLOW = {
+  flip: secs(0.7),
+  autoFlip: secs(0.62),
+  banner: secs(1.5),
+  dive: secs(1.05),
+  dissolve: secs(0.3),
+  cameraEase: secs(0.6),
+  tally: secs(1.7),
+  pullOut: secs(0.95),
+  nextCard: secs(0.35),
+  deathToSummary: secs(1.6),
+  spaceHoldScale: 3,
+  /** The dive starts this long after the reveal: the first draw, then the auto-flips (DEMO_FACTS Timings). */
+  diveDelayFirst: secs(0.9),
+  diveDelay: secs(0.45),
+  /** The title banner: the first draw, then the auto-flips (ms; DEMO_FACTS Timings). */
+  titleFirstMs: 1700,
+  titleAutoMs: 1300,
+  /** The miniature beat inside the dive delay: the face dithers into the level's miniature (§4.2, ARCH §6.1). */
+  miniature: secs(0.25),
+  /** The holo sweep plays before the Prism Reel opens (§4.5: 0.5 s). */
+  holoSweep: secs(0.5),
+  /** Void stub (§4.6): the four face-down cards are dealt this far apart; the flip of each Void card. */
+  voidDealEach: secs(0.3),
+  voidFlip: secs(0.62),
+} as const;
+
+/**
+ * §13.1, `docs/BIOME_KIT.md` §5: the actor framework (P2-T07, `src/sim/level/actors.ts`). Per-enemy numbers live in
+ * each enemy's content file; these are the shared rules and the placeholder defaults.
+ */
+export const ACTORS = {
+  /** Body gravity for grounded actors (tiles/s²; Nil's rise is ≈ 65) and the max fall (FEEL.maxFall). */
+  gravity: 60,
+  maxFall: 26,
+  /** §13.1: aware when Nil is in sight within 6 tiles (crawlers), 10 (others), 14 (Elites). */
+  awareCrawler: 6,
+  aware: 10,
+  awareElite: 14,
+  /** §13.1: loses interest after 4 s unseen and returns home. */
+  loseInterestTicks: secs(4),
+  /** BIOME_KIT §5: every attack's windup is ≥ 54 ticks with a glint; 2.5 s between attacks. */
+  minWindup: 54,
+  cooldownTicks: secs(2.5),
+  /** BIOME_KIT §5: summons and spawned hazards cap at 3 alive (per summoner). */
+  summonCap: 3,
+  /** §13.1: the death clip (4 frames); the body lingers this long, unhittable, then goes. */
+  deathTicks: 40,
+  /** §13.1 base HP by role (× the tier multiplier, `DECK.hpMults`). Minions and hazards: BIOME_KIT §4–§5. */
+  hp: { crawler: 20, flitter: 20, ranged: 30, sentinel: 40, warden: 60, brute: 80, elite: 150, minion: 10, hazard: 20 },
+  /** Placeholder hurtboxes by size class (px, bottom-centre; §12.7: S ≤ 16, M 24–40, L 48–80, XL ≥ 96). */
+  box: {
+    S: { x: -7, y: -14, w: 14, h: 14 },
+    M: { x: -10, y: -30, w: 20, h: 30 },
+    L: { x: -24, y: -44, w: 48, h: 44 },
+    XL: { x: -48, y: -64, w: 96, h: 64 },
+  },
+  /** `ProjectileSpec.gravity` 1 = this (tiles/s²): §13.6, the Lantern Monk's orb arcs at 30. */
+  projectileGravity: 30,
+} as const;
+
+/** §14.2, the `boss-design` skill: the shared boss state machine (`src/sim/level/boss.ts`). */
+export const BOSS = {
+  /** The title card ≈ 1.8 s: the boss is inactive (no attacks, no contact damage, unhittable). */
+  introTicks: 216,
+  /** Every windup is at least this long, with a glint and an audio tell. */
+  minWindup: 54,
+  /** Default idle gap between attacks (`BossDef.gap` overrides). §14.1: lengthen idles before raising HP. */
+  gapTicks: secs(0.6),
+  /** Phase change: a 0.6 s invulnerable roar that knocks an adjacent Nil (≤ 3 tiles) back 3 tiles, trauma 0.5. */
+  roarTicks: secs(0.6),
+  roarReach: 3,
+  roarPush: 3,
+  roarTrauma: 0.5,
+  /** Defeat: 0.5 s at ≈ 30% speed (each sim tick adds 2 ticks of hit-stop: 20 sim ticks = 60 real), then the shatter. */
+  defeatTicks: 20,
+  defeatSlow: 2,
+  shatterTrauma: 0.6,
+  /** §14.1, §15: HP by boss id (courts × tier; the Void three and the God fixed). The test boss uses its id's row. */
+  hp: { knave: 300, matriarch: 360, sovereign: 420, 'v-bishop': 900, 'v-cultist': 900, 'v-horror': 900, god: 2700 } as Readonly<Record<string, number>>,
+} as const;

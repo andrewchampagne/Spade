@@ -80,6 +80,8 @@ export interface BossDef<S = unknown> {
   readonly gold: number;
   /** Hearts restored on defeat (courts 1, Void 3). */
   readonly heal: number;
+  /** Idle ticks between attacks (default `BOSS.gapTicks`, 0.6 s). Too short a fight? Lengthen this first (§14.1). */
+  readonly gap?: number;
   /** Behaviour. */
   readonly brain: BossBrain<S>;
   /** Look. */

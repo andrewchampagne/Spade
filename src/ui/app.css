@@ -1,0 +1,84 @@
+/* The UI on the 640×360 grid (DESIGN_BIBLE §17.1). Sizes are native grid px; the root is scaled whole. */
+:root {
+  --ink: #0d0a10;
+  --ink-2: #120e16;
+  --ink-3: #221a29;
+  --gilt-dark: #7a5a24;
+  --gilt: #c9a352;
+  --gilt-bright: #f0d38a;
+  --parch-dim: #b7a888;
+  --parch: #ecdfc2;
+  --title: 'Jacquarda Bastarda 9', serif;
+  --body: 'Pixelify Sans', sans-serif;
+  --caps: 'Silkscreen', monospace;
+}
+
+#ui {
+  width: 640px;
+  height: 360px;
+  transform-origin: 0 0;
+  font-family: var(--body);
+  font-size: 11px;
+  color: var(--parch);
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+  user-select: none;
+}
+
+.prompt {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 40px;
+  text-align: center;
+}
+.prompt-caption {
+  font-family: var(--title);
+  font-size: 13px;
+  line-height: 16px;
+  color: var(--parch);
+  text-shadow: 1px 1px 0 var(--ink);
+}
+.prompt-sub {
+  margin-top: 2px;
+  font-size: 11px;
+  line-height: 12px;
+  color: var(--parch-dim);
+  text-shadow: 1px 1px 0 var(--ink);
+}
+.prompt-buttons {
+  margin-top: 8px;
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  pointer-events: auto;
+}
+.card-button {
+  padding: 2px 6px;
+  background: var(--ink-2);
+  border: 1px solid var(--gilt-dark);
+  color: var(--parch);
+  cursor: pointer;
+}
+.card-button:hover {
+  border-color: var(--gilt);
+}
+.keycap {
+  font-family: var(--caps);
+  font-size: 8px;
+  margin-right: 4px;
+  padding: 0 2px;
+  border: 1px solid var(--parch-dim);
+}
+
+.debug {
+  position: absolute;
+  left: 4px;
+  bottom: 4px;
+  padding: 2px 3px;
+  font-family: var(--caps);
+  font-size: 8px;
+  line-height: 9px;
+  color: var(--gilt-bright);
+  background: rgba(13, 10, 16, 0.7);
+}

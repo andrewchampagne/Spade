@@ -3,29 +3,30 @@
 **One stream session (extra-high or Max), maybe in parts.** Progress file: `progress/P3-COURT.md` (start at its Handoff).
 
 ## 1. Goal
-Every Jack, Queen and King is a miniboss fight on its card: **the face sets the mechanic, the suit adds its look, an arena hazard and one twist** (the user: "introducing every biome to every face"). Deliver the Knave, Matriarch and Sovereign brains, their 3 landscape arena layouts (`J*`, `Q*`, `K*`), the 12 suit variants (art + signature), and the 12 card-face portraits. Minibosses are a little weaker than the Void bosses, dramatic and fair.
+Every Jack, Queen and King is a miniboss fight on its card: **the face sets the mechanic, the suit adds its look, an arena hazard and one twist** (the user: "introducing every biome to every face"). Deliver the Knave, Matriarch and Sovereign brains, their 3 free-form arena layouts (`J*`, `Q*`, `K*`), the 12 suit variants (art + signature), and the 12 card-face portraits. Minibosses are a little weaker than the Void bosses, dramatic and fair.
 
 ## 2. Read list (§s only)
 - `CLAUDE.md`, your Handoff, this brief.
 - `docs/ART_SOURCES.md` §1–§2: the user's sample packs (in `assets/source/`), which you take influence from and use; §3 is where your provenance rows go.
-- DESIGN_BIBLE §0–§3, **§7.1**, **§12** (the four suits' moods and palettes; §12.7), **§13.1** (minion roles), **§14** (all), §11.2 (fight lengths), §16 (cue names), §17.2 (boss bar).
+- DESIGN_BIBLE §0–§3, **§5** (free layout, the court bucket, `S`/`E`, the index gate), **§7.1**, **§12** (the four suits' moods and palettes; §12.7), **§13.1** (minion roles, mob slots), **§14** (all), §11.2 (fight lengths), §16 (cue names), §17.2 (boss bar).
 - ARCHITECTURE §1–§4 (seams: faces, VFX), §5 (level format), §8.
 - Skills: `boss-design`, `spade-pixel-art`, `card-level-authoring`, `spade-playtest`.
 
 ## 3. What Phase 2 provides
 - The shared boss state machine, `BossDef`/`BossBrain` (`src/schema/boss.ts`), the modest boss bar, title cards, defeat shatter, the test boss as fallback.
 - `ctx.setTile` (thorn vines, dissolving floors), `ctx.spawn` for minions by id (suit crawlers, `longbow-archer`, `squire`, `harpy`, `wraith`: placeholders until the suit streams merge), the suit biome kits by id (`C`, `S`, `D`, `H`; graybox until merged).
-- Every court card already plays a graybox arena with the test boss (`?card=JC`).
+- Every court card already plays a free graybox arena with the test boss (`?card=JC`).
+- `levels:check` (court bucket, `S`/`E`, mob roles) and `levels:preview <id> --seed n`.
 
 ## 4. Owned folders and port
 `src/content/court/` · `assets/court/` · `tests/court/` · `progress/P3-COURT.md`. Dev port **5195** (`spade-court`).
 
 ## 5. Deliverables
-**Arenas** (landscape, 66×46 interior; a short antechamber from the drop-in, an open arena ≈ 40×18 as a camera room, the exit nook sealed until the boss falls):
+**Arenas** (free layout, the user's 2026-12-04 change: any shape that serves the fight, in the **court bucket**: grid ≤ 80×48 without the bound, 700–1400 air cells; one layout per face. `S` the drop-in and a short antechamber, an open arena ≈ 40×18 as a camera room, `E` the **index gate**, sealed until the court falls. The boss stays fixed (placed by id, or the framework spawns it on the arena floor); any adds you place may be `mob` slots (role-picked from the suit's roster by the run seed); a `shape` tag is optional):
 - [ ] `J*` the Knave's hall
 - [ ] `Q*` the Matriarch's court
 - [ ] `K*` the Sovereign's throne room
-- [ ] Each reskins by suit (biome tileset by id) and places its suit hazard (BIBLE §14.6)
+- [ ] Each reskins by suit (biome tileset by id) and places its suit hazard (BIBLE §14.6); `levels:check` green; previews opened (3 seeds if adds roll)
 
 **Brains** (`src/content/court/bosses/`):
 - One `BossDef` per face (`knave`, `matriarch`, `sovereign`) with four `variants` whose ids come from `COURT_VARIANTS` in `src/content/roster.ts` (`src/schema/boss.ts`)
@@ -52,7 +53,7 @@ Every Jack, Queen and King is a miniboss fight on its card: **the face sets the 
 
 ## 7. Gate
 - All 12 courts play start to finish on their cards (`?card=JC` … `?card=KH`) with the base kit; fight lengths within BIBLE §11.2.
-- Tests green; faces and sheets reviewed; final Handoff.
+- The 3 arenas pass `levels:check`; tests green; faces, sheets and previews reviewed; final Handoff.
 
 ## 8. Shared rules (word for word in all eight briefs)
 
