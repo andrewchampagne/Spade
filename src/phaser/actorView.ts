@@ -13,7 +13,7 @@ import type { Projectile } from '../sim/level/projectiles.ts';
 import type { SimEvent } from '../schema/index.ts';
 import { ACTORS, TICK_HZ } from '../sim/tuning.ts';
 import { glowTexture, placeholderSheet, projectileTexture } from './actorArt.ts';
-import { registerVfx, type Fx } from './vfx.ts';
+import { chips, coins, confetti, motes, puff, RAMP, registerVfx, type Fx } from './vfx.ts';
 
 const TS = 16;
 
@@ -157,32 +157,60 @@ export class ActorView {
   }
 }
 
-// ---- VFX (DESIGN_BIBLE §13.6, §14.2): enemy deaths, the Monk's six cyan motes, orb impacts, gold, the boss shatter.
+// ---- VFX (DESIGN_BIBLE §13.6, §14.2), re-juiced by PARTICLES (P3-PX-T05): a kill pops, flings gibs that bounce and
+// settle and lets a soul rise; the Monk's lantern shatters into six cyan motes; orbs burst into skipping embers; gold
+// pops out as spinning coins that fly into Nil; a boss shatters into cards on an impact frame.
 const PAL = { ink: 0x0d0a10, white: 0xffffff, glint: 0xfff4c8, cyan: 0xa8fff0, teal: 0x5fe3d2, amber: 0xf0a33a, amberHi: 0xffd98a, brass: 0xc26a1e, gilt: 0xe6c27a, violet: 0xb48cf0 };
+/** Gibs: an enemy's dark body catching the light, and a pale puff of its passing. */
+const GIBS = [0x8f8aa8, 0x3e3a48, 0x2b2834] as const;
+const POOF = [0xb9b1a8, 0x8f8aa8, 0x3e3a48] as const;
 
 registerVfx('enemy', (fx, x, y) => {
-  fx.star(x, y, 4, PAL.white, 0.1);
-  fx.burst(x, y, { n: 16, colors: [PAL.ink, PAL.white, PAL.glint], speed: [40, 120], life: [0.25, 0.5], g: 220, drag: 1, sizes: [[2, 2], [1, 1], [2, 1]] });
+  fx.star(x, y, 6, PAL.white, 0.1);
+  fx.ring(x, y, 3, 18, PAL.glint, 0.2);
+  chips(fx, x, y, 10, GIBS, 1.1);
+  fx.burst(x, y, { n: 10, ramp: RAMP.steel, speed: [90, 210], life: [0.12, 0.26], drag: 6, streak: 0.022, glow: 1 });
+  puff(fx, x, y + 2, 0, -10, 2, 6, 0.5, POOF);
+  motes(fx, x, y - 4, 5, RAMP.bone, 34, 5);
+  fx.light(x, y, 40, 0xfff4c8, 0.22);
+  fx.juice.rumble(0.35, 0.45, 90);
 });
 registerVfx('enemy.lantern-monk', (fx, x, y) => {
-  // The lantern shatters into 6 cyan motes that drift up; brass and crystal chips fall.
-  fx.burst(x, y - 6, { n: 6, colors: [PAL.cyan, PAL.teal], speed: [10, 26], angle: -Math.PI / 2, spread: Math.PI * 0.9, life: [0.9, 1.4], g: -14, drag: 1.5, sizes: [[2, 2]], jitter: 4 });
-  fx.burst(x, y, { n: 14, colors: [PAL.brass, PAL.amber, PAL.violet], speed: [40, 110], angle: -Math.PI / 2, spread: Math.PI * 1.2, life: [0.3, 0.6], g: 300, drag: 1, sizes: [[2, 1], [1, 1]] });
-  fx.star(x, y - 6, 5, PAL.amberHi, 0.12);
+  // The lantern shatters into 6 cyan motes that drift up; brass and crystal chips fall, bounce and settle.
+  fx.burst(x, y - 6, { n: 6, ramp: RAMP.cyan, speed: [10, 26], angle: -Math.PI / 2, spread: Math.PI * 0.9, life: [1.1, 1.6], g: -14, drag: 1.5, shape: 'mote', glow: 1, flicker: 5, jitter: 4 });
+  chips(fx, x, y, 12, [PAL.amberHi, PAL.brass, 0x6a3a14], 1);
+  chips(fx, x, y - 6, 6, RAMP.cyan, 0.8, -Math.PI / 2, Math.PI * 1.3, false);
+  fx.star(x, y - 6, 6, PAL.amberHi, 0.12);
+  fx.ring(x, y - 6, 3, 20, PAL.cyan, 0.25);
+  fx.light(x, y - 6, 56, 0xc8fff6, 0.4);
+  fx.juice.rumble(0.4, 0.5, 110);
 });
 /** Built projectile atlases by `ProjectileSpec.sprite` (frames `fly/0..2`); others use the generated texture. */
 const SHOT_ATLAS: Record<string, string> = { 'lantern-monk-orb': 'core-lantern-orb' };
 
-registerVfx('proj', (fx, x, y) => fx.burst(x, y, { n: 8, colors: [PAL.glint, PAL.amber], speed: [30, 80], life: [0.1, 0.25], drag: 3 }));
+registerVfx('proj', (fx, x, y) => {
+  fx.burst(x, y, { n: 8, ramp: RAMP.heat, cool: 0.3, speed: [30, 90], life: [0.15, 0.35], drag: 3, glow: 1 });
+  fx.light(x, y, 24, 0xffe0a8, 0.15);
+});
 registerVfx('proj.lantern-monk-orb', (fx, x, y) => {
   fx.ring(x, y, 2, 14, PAL.amberHi, 0.25);
-  fx.burst(x, y, { n: 14, colors: [PAL.amberHi, PAL.amber, PAL.white], speed: [30, 90], angle: -Math.PI / 2, spread: Math.PI * 1.4, life: [0.2, 0.45], g: 160, drag: 2, sizes: [[1, 1], [2, 1]] });
+  fx.burst(x, y, { n: 14, ramp: RAMP.ember, speed: [30, 100], angle: -Math.PI / 2, spread: Math.PI * 1.4, life: [0.3, 0.6], g: 300, drag: 1.5, bounce: 0.35, glow: 1, flicker: 8, sizes: [[1, 1], [2, 1]] });
+  fx.light(x, y, 36, 0xffd98a, 0.3);
 });
-registerVfx('gold.pop', (fx, x, y, n) =>
-  fx.burst(x, y, { n: 3 + Math.min(6, n), colors: [PAL.gilt, PAL.amberHi], speed: [40, 80], angle: -Math.PI / 2, spread: 1.2, life: [0.3, 0.5], g: 260, sizes: [[2, 2]] }),
-);
+registerVfx('gold.pop', (fx, x, y, n) => coins(fx, x, y, Math.max(1, Math.min(12, Math.round(n)))));
 registerVfx('boss', (fx, x, y) => {
   for (let i = 0; i < 5; i++) fx.card(x + (i - 2) * 9, y + ((i * 7) % 5) - 4);
-  fx.ring(x, y, 4, 40, PAL.gilt, 0.5);
-  fx.burst(x, y, { n: 40, colors: [PAL.gilt, PAL.glint, PAL.ink, PAL.white], speed: [60, 180], life: [0.4, 0.9], g: 180, drag: 1, sizes: [[2, 2], [2, 1], [1, 2]] });
+  fx.shock(x, y, 130, PAL.gilt, 0.6, 340);
+  fx.ring(x, y, 4, 70, PAL.glint, 0.5, 2);
+  fx.lines(x, y, 18, 12, 110, PAL.glint, 0.32);
+  confetti(fx, x, y, 44, 1.3);
+  chips(fx, x, y, 16, GIBS, 1.4);
+  motes(fx, x, y, 20, RAMP.gilt, 40, 20);
+  fx.burst(x, y, { n: 30, ramp: RAMP.gilt, speed: [90, 240], life: [0.3, 0.7], drag: 2.5, streak: 0.025, glow: 1 });
+  fx.light(x, y, 170, 0xfff4c8, 0.8);
+  fx.juice.impact(3);
+  fx.juice.flash(0xfff4c8, 0.35, 3);
+  fx.juice.kick(0, 4);
+  fx.juice.rumble(1, 1, 650);
+  fx.juice.rumble(0.45, 0.3, 500, 650);
 });

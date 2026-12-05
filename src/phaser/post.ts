@@ -1,9 +1,10 @@
 /**
  * The juice post pass (P3-PX-T03): one fragment shader over the level camera for the big beats. A chromatic split of
  * whole pixels (red one way, blue the other), a colour drain, a two-tone impact frame (bright things paper, the rest
- * ink, the manga beat on a killing blow) and a full-screen flash. Per-pixel colour work on the 640×360 target with
- * nearest sampling, so the pixel grid stays exact (no mixels, no zoom). Attached to the camera once per level and
- * active only while an effect runs (`juice.ts` drives it); an inactive post pipeline costs nothing.
+ * ink, the manga beat on a killing blow), a full-screen flash and a dithered vignette (the last heart's beat).
+ * Per-pixel colour work on the 640×360 target with nearest sampling, so the pixel grid stays exact (no mixels, no
+ * zoom). Attached to the camera once per level and active only while an effect runs (`juice.ts` drives it); an
+ * inactive post pipeline costs nothing.
  */
 import Phaser from 'phaser';
 
@@ -22,7 +23,12 @@ uniform float uImpact;
 uniform vec3 uInk;
 uniform vec3 uPaper;
 uniform vec4 uFlash;
+uniform float uVig;
+uniform vec3 uVigColor;
 varying vec2 outTexCoord;
+// Ordered dither (Bayer 4×4) on whole pixels, so the vignette is pixel art too.
+float bayer2(vec2 a) { a = floor(a); return fract(dot(a, vec2(0.5, a.y * 0.75))); }
+float bayer4(vec2 a) { return bayer2(0.5 * a) * 0.25 + bayer2(a); }
 void main() {
   vec4 c = texture2D(uMainSampler, outTexCoord);
   if (uSplit > 0.0) {
@@ -32,6 +38,11 @@ void main() {
   float l = dot(c.rgb, vec3(0.299, 0.587, 0.114));
   c.rgb = mix(c.rgb, vec3(l), uDesat);
   if (uImpact > 0.0) c.rgb = l > uImpact ? uPaper : uInk;
+  if (uVig > 0.0) {
+    vec2 q = (outTexCoord - 0.5) * vec2(2.0, 1.8);
+    float cover = clamp((length(q) - 0.5) / 0.65, 0.0, 1.0) * uVig;
+    if (cover > bayer4(outTexCoord / uTexel)) c.rgb = mix(c.rgb, uVigColor, 0.85);
+  }
   c.rgb = mix(c.rgb, uFlash.rgb, uFlash.a);
   gl_FragColor = c;
 }
@@ -53,6 +64,9 @@ export class JuicePipeline extends Phaser.Renderer.WebGL.Pipelines.PostFXPipelin
   /** Flash colour (0xRRGGBB) and its mix 0–1. */
   flashColor = 0xffffff;
   flash = 0;
+  /** The vignette's reach 0–1 and colour. */
+  vig = 0;
+  vigColor = 0x2a0a12;
 
   constructor(game: Phaser.Game) {
     super({ game, name: JUICE_PIPELINE, fragShader: FRAG });
@@ -66,6 +80,8 @@ export class JuicePipeline extends Phaser.Renderer.WebGL.Pipelines.PostFXPipelin
     this.set3f('uInk', ...rgb(this.ink));
     this.set3f('uPaper', ...rgb(this.paper));
     this.set4f('uFlash', ...rgb(this.flashColor), this.flash);
+    this.set1f('uVig', this.vig);
+    this.set3f('uVigColor', ...rgb(this.vigColor));
   }
 }
 

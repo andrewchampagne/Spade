@@ -6,7 +6,7 @@ const F = 1 / 60;
 
 function make(reduced = false) {
   const rig = { kicks: [] as [number, number][], trauma: 0, kick(dx: number, dy: number) { this.kicks.push([dx, dy]); }, addTrauma(a: number) { this.trauma += a; } };
-  const pass: JuicePass = { active: false, split: 0, desat: 0, impact: 0, flashColor: 0, flash: 0 };
+  const pass: JuicePass = { active: false, split: 0, desat: 0, impact: 0, flashColor: 0, flash: 0, vig: 0, vigColor: 0 };
   const settings = { reduced, reducedMotion: () => settings.reduced };
   const juice = new Juice(rig, pass, settings);
   return { rig, pass, settings, juice };
@@ -102,6 +102,22 @@ describe('juice (P3-PX-T03)', () => {
     expect(pass.desat).toBeCloseTo(0.8);
     for (let i = 0; i < 60; i++) juice.update(F);
     expect(pass.desat).toBe(0);
+    expect(pass.active).toBe(false);
+  });
+
+  it('swells a vignette pulse, then fades it and sleeps the pass', () => {
+    const { juice, pass } = make();
+    juice.pulse(0x5a1e27, 0.6, 0.5);
+    const seen: number[] = [];
+    for (let i = 0; i < 40; i++) {
+      juice.update(F);
+      seen.push(pass.vig);
+    }
+    const peak = Math.max(...seen);
+    expect(peak).toBeGreaterThan(0.5);
+    expect(seen.indexOf(peak)).toBeGreaterThan(0);
+    expect(seen.at(-1)).toBe(0);
+    expect(pass.vigColor).toBe(0x5a1e27);
     expect(pass.active).toBe(false);
   });
 

@@ -7,7 +7,7 @@
 
 const TILE = 16;
 
-export type Shape = 'bit' | 'shard' | 'card' | 'puff' | 'mote';
+export type Shape = 'bit' | 'shard' | 'card' | 'puff' | 'mote' | 'coin';
 
 export interface Particle {
   x: number;

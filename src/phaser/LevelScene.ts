@@ -16,7 +16,7 @@ import { DummyView } from './dummyView.ts';
 import { MechanicsView } from './mechanicsView.ts';
 import { NilView } from './nilView.ts';
 import { SlashView } from './slashView.ts';
-import { Fx, playVfx } from './vfx.ts';
+import { cueVfx, Fx, playVfx } from './vfx.ts';
 import { Juice } from './juice.ts';
 import { attachJuicePass } from './post.ts';
 import { store } from '../ui/store.ts';
@@ -29,6 +29,8 @@ import { ObjectiveView } from './objectiveView.ts';
 const TS = 16;
 const VIEW_W = 640;
 const VIEW_H = 360;
+type Player = LevelSim['state']['player'];
+
 /** DESIGN_BIBLE §2.1: Nil's self-light radius, 4 tiles, centred on the mask (px above the feet). */
 const NIL_LIGHT = 4 * TS;
 const MASK_Y = 23;
@@ -97,6 +99,10 @@ export class LevelScene extends Phaser.Scene {
   private readonly fxTarget = { x: 0, y: 0 };
   /** Screen juice (P3-PX-T03): kicks, shake and the post pass; none on the overview camera. */
   private juice?: Juice;
+  /** Movement juice (P3-PX-T05): Nil's last fall speed (tiles/s) for his landing, the wall-slide and heartbeat timers. */
+  private fallSpeed = 0;
+  private slideT = 0;
+  private beatT = 0;
 
   constructor() {
     super('level');
@@ -263,6 +269,25 @@ export class LevelScene extends Phaser.Scene {
     return { x: Math.round(x * TS - cam.scrollX), y: Math.round(y * TS - cam.scrollY) };
   }
 
+  /** P3-PX-T05: juice read from Nil's state: his fall speed, grit off a wall he slides down, the last heart's beat. */
+  private moveJuice(p: Player, pos: { x: number; feet: number }, dt: number): void {
+    if (!p.grounded) this.fallSpeed = Math.abs(p.vy);
+    if (p.wallSlide !== 0) {
+      this.slideT -= dt;
+      if (this.slideT <= 0) {
+        this.slideT = 0.06;
+        playVfx(this.fx, 'nil.wallslide', (pos.x + (p.wallSlide * p.w * TS) / SUB / 2) / TS, (pos.feet - 8) / TS, p.wallSlide);
+      }
+    } else this.slideT = 0;
+    if (store.hud.value?.hearts === 1 && !this.d.sim.result) {
+      this.beatT -= dt;
+      if (this.beatT <= 0) {
+        this.beatT = 1.1;
+        playVfx(this.fx, 'nil.heartbeat', pos.x / TS, pos.feet / TS);
+      }
+    } else this.beatT = 0.4;
+  }
+
   private target() {
     const p = this.d.sim.state.player;
     const pos = this.nilPos();
@@ -282,10 +307,20 @@ export class LevelScene extends Phaser.Scene {
         else this.rig.addTrauma(ev.trauma);
       }
       else if (ev.kind === 'vfx') {
-        playVfx(this.fx, ev.id, ev.x, ev.y, ev.dir ?? 1);
+        // P3-PX-T05: a landing (dust with no direction) plays by how fast he fell.
+        if (ev.id === 'nil.dust' && ev.dir === undefined) playVfx(this.fx, 'nil.land', ev.x, ev.y, this.fallSpeed);
+        else playVfx(this.fx, ev.id, ev.x, ev.y, ev.dir ?? 1);
         if (ev.id === 'nil.respawn') snapCamera = true;
       } else if (ev.kind === 'glint' || ev.kind === 'light' || ev.kind === 'lightsOut') this.actors.event(ev, sim.state.actors);
       else if (ev.kind === 'playerLight') this.nilLight = { r: Math.max(1, Math.round(ev.radius * TS)), until: this.frames + Math.round((ev.ticks / 120) * 60) };
+      else if (ev.kind === 'cue') {
+        // P3-PX-T05: some cues also get an effect (a boss's roar and defeat, tells, gates, the flip, footsteps).
+        const id = cueVfx(ev.id);
+        if (id) {
+          const at = this.nilPos();
+          playVfx(this.fx, id, ev.x ?? at.x / TS, ev.y ?? at.feet / TS, p.facing);
+        }
+      }
     }
 
     // Nil: interpolate, then snap.
@@ -298,6 +333,7 @@ export class LevelScene extends Phaser.Scene {
     this.mechanics.update(this.frames);
     this.fxTarget.x = pos.x;
     this.fxTarget.y = pos.feet - 14;
+    if (!store.paused.value) this.moveJuice(p, pos, dt);
     this.fx.update(dt);
     this.juice?.update(dt);
 

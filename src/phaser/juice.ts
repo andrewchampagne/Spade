@@ -1,6 +1,7 @@
 /**
  * Screen juice (P3-PX-T03): the `JuiceHooks` the effects call (`fx.juice`). Camera kicks (the rig's spring) and trauma,
- * and the post pass (`post.ts`): full-screen flashes, two-tone impact frames, a chromatic split and a colour drain.
+ * and the post pass (`post.ts`): full-screen flashes, two-tone impact frames, a chromatic split, a colour drain and
+ * a dithered vignette pulse (the last heart's beat).
  * Controller rumble goes to a sink (`haptics.ts`); camera trauma rumbles too (the effects' own patterns win the mix).
  *
  * The Shake setting scales kicks and shake (in the rig). Reduced motion halves them and turns off flashes, impact
@@ -31,6 +32,8 @@ export const JUICE = {
   traumaMs: 300,
   /** The drain holds this share of its time, then eases back. */
   desatHold: 0.35,
+  /** A vignette pulse swells over this share of its time, then fades. */
+  pulseRise: 0.15,
 } as const;
 
 /** The camera side (`CameraRig`). */
@@ -47,6 +50,8 @@ export interface JuicePass {
   impact: number;
   flashColor: number;
   flash: number;
+  vig: number;
+  vigColor: number;
 }
 
 export interface JuiceSettings {
@@ -76,6 +81,10 @@ export class Juice implements JuiceHooks {
   private desatAmt = 0;
   private desatDur = 1;
   private desatAge = 1;
+  private vigC = 0;
+  private vigA = 0;
+  private vigDur = 1;
+  private vigAge = 1;
 
   constructor(
     private readonly rig: JuiceRig,
@@ -135,6 +144,14 @@ export class Juice implements JuiceHooks {
     this.desatAge = 0;
   }
 
+  pulse(color: number, amount: number, seconds: number): void {
+    if (amount < this.vigNow()) return;
+    this.vigC = color;
+    this.vigA = Math.min(1, amount);
+    this.vigDur = Math.max(0.1, seconds);
+    this.vigAge = 0;
+  }
+
   rumble(strong: number, weak: number, ms: number, delay = 0): void {
     this.rumbleSink?.rumble(strong, weak, ms, delay);
   }
@@ -156,6 +173,14 @@ export class Juice implements JuiceHooks {
     return this.desatAmt * (1 - smooth((u - JUICE.desatHold) / (1 - JUICE.desatHold)));
   }
 
+  /** The vignette now (swells, then fades). */
+  private vigNow(): number {
+    const u = this.vigAge / this.vigDur;
+    if (u >= 1) return 0;
+    const r = JUICE.pulseRise;
+    return this.vigA * (u < r ? u / r : 1 - smooth((u - r) / (1 - r)));
+  }
+
   /** Once per rendered frame, after the frame's effects played: writes the pass, then ages everything by `dt` (s). */
   update(dt: number): void {
     const impact = this.impactN > 0 && this.frame(this.impactAge) < this.impactN;
@@ -169,6 +194,7 @@ export class Juice implements JuiceHooks {
     }
     const split = this.splitNow();
     const desat = this.desatNow();
+    const vig = this.vigNow();
     const p = this.pass;
     if (p) {
       p.impact = impact ? JUICE.impactThreshold : 0;
@@ -176,12 +202,15 @@ export class Juice implements JuiceHooks {
       p.flashColor = this.flashC;
       p.split = split;
       p.desat = desat;
-      p.active = impact || flash > 0 || Math.round(split) > 0 || desat > 0.004;
+      p.vig = vig;
+      p.vigColor = this.vigC;
+      p.active = impact || flash > 0 || Math.round(split) > 0 || desat > 0.004 || vig > 0.01;
     }
     this.now += dt;
     if (impact) this.impactAge += dt;
     else if (this.flashN > 0) this.flashAge += dt;
     this.splitAge += dt;
     this.desatAge += dt;
+    this.vigAge += dt;
   }
 }

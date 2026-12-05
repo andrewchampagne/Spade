@@ -35,10 +35,12 @@ export interface JuiceHooks {
   desat(amount: number, seconds: number): void;
   /** Controller rumble: the strong (low) and weak (high) motors 0–1, for `ms`, after `delay` ms (`haptics.ts`). */
   rumble(strong: number, weak: number, ms: number, delay?: number): void;
+  /** A dithered vignette of `color` that swells to `amount` (0–1) and fades over `seconds` (the last heart's beat). */
+  pulse(color: number, amount: number, seconds: number): void;
 }
 
 const none = (): void => undefined;
-export const NO_JUICE: JuiceHooks = { kick: none, trauma: none, flash: none, impact: none, split: none, desat: none, rumble: none };
+export const NO_JUICE: JuiceHooks = { kick: none, trauma: none, flash: none, impact: none, split: none, desat: none, rumble: none, pulse: none };
 
 export interface BurstOpts {
   n: number;
@@ -141,6 +143,18 @@ interface Flash {
   t: number;
   max: number;
 }
+/** A lightning zap: a jagged line re-rolled every other frame. */
+interface Zap {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+  color: number;
+  t: number;
+  max: number;
+  roll: number;
+  pts: number[];
+}
 
 const mono = new Map<number, readonly number[]>();
 /** A one-colour ramp, cached (no allocation per particle). */
@@ -180,12 +194,29 @@ export class Fx {
   private rays: Rays[] = [];
   private flashes: Flash[] = [];
   private gashes: Gash[] = [];
+  private zaps: Zap[] = [];
   private t = 0;
+  private tickAt = -1;
 
   constructor(scene: Phaser.Scene) {
     this.matter = scene.add.graphics().setDepth(85);
     this.glow = scene.add.graphics().setDepth(109).setBlendMode('ADD');
     this.gfx = scene.add.graphics().setDepth(110);
+    this.onArrive = (p) => this.arrive(p);
+  }
+
+  /** A coin reaching Nil: a twinkle on his chest and a tick the hand can feel (one per 45 ms, so a purse purrs). */
+  private arrive(p: Particle): void {
+    if (p.shape !== 'coin' || !this.target) return;
+    this.star(this.target.x + Math.round((Math.random() - 0.5) * 8), this.target.y + Math.round((Math.random() - 0.5) * 10), 2, 0xfff4c8, 0.06);
+    if (this.t - this.tickAt < 0.045) return;
+    this.tickAt = this.t;
+    this.juice.rumble(0, 0.3, 22);
+  }
+
+  /** A jagged lightning line from (x0, y0) to (x1, y1), flickering for `max` s. */
+  zap(x0: number, y0: number, x1: number, y1: number, color: number, max = 0.1): void {
+    this.zaps.push({ x0, y0, x1, y1, color, t: 0, max, roll: -1, pts: [] });
   }
 
   /** Real seconds since the scene began (for twinkles). */
@@ -231,7 +262,7 @@ export class Fx {
       if (p.shape === 'card') {
         p.w = Math.max(p.w, 3);
         p.h = Math.max(p.h, 4);
-      }
+      } else if (p.shape === 'coin') p.w = p.h = 3;
       // Born inside rock (a wall breaking): let it fly free rather than stick.
       if (p.bounce >= 0 && this.solid?.(p.x, p.y + p.h - 1, p.y + p.h - 1)) p.bounce = -1;
     }
@@ -352,6 +383,29 @@ export class Fx {
         gfx.fillRect(Math.round(g.x + c * i) - o, Math.round(g.y + s * i) - o, tk, tk);
       }
     }
+    // Lightning: a white core on a jagged path, re-rolled every other frame, with a halo at the kinks.
+    this.zaps = this.zaps.filter((z) => (z.t += dt) < z.max);
+    for (const z of this.zaps) {
+      const step = Math.floor(z.t * 30);
+      if (step !== z.roll) {
+        z.roll = step;
+        const dx = z.x1 - z.x0;
+        const dy = z.y1 - z.y0;
+        const len = Math.hypot(dx, dy) || 1;
+        const n = Math.max(2, Math.round(len / 7));
+        z.pts = [z.x0, z.y0];
+        for (let i = 1; i < n; i++) {
+          const k = i / n;
+          const off = (Math.random() - 0.5) * Math.min(10, len * 0.3);
+          z.pts.push(z.x0 + dx * k - (dy / len) * off, z.y0 + dy * k + (dx / len) * off);
+        }
+        z.pts.push(z.x1, z.y1);
+      }
+      gfx.fillStyle(z.t < z.max * 0.5 ? 0xffffff : z.color, 1);
+      for (let i = 2; i < z.pts.length; i += 2) this.seg(gfx, z.pts[i - 2]!, z.pts[i - 1]!, z.pts[i]!, z.pts[i + 1]!);
+      this.glow.fillStyle(dim(z.color, 0.5), 1);
+      for (let i = 0; i < z.pts.length; i += 2) this.glow.fillRect(Math.round(z.pts[i]!) - 1, Math.round(z.pts[i + 1]!) - 1, 3, 3);
+    }
     this.flashes = this.flashes.filter((f) => (f.t += dt) < f.max);
   }
 
@@ -372,6 +426,7 @@ export class Fx {
     this.rays = [];
     this.flashes = [];
     this.gashes = [];
+    this.zaps = [];
     this.gfx.clear();
     this.glow.clear();
     this.matter.clear();
@@ -426,6 +481,23 @@ export class Fx {
         if (p.glow && !p.lit) {
           this.glow.fillStyle(dim(c, HALO), 1);
           this.glow.fillRect(x - p.glow, y - L + 1 - p.glow, L + 2 * p.glow, L + 2 * p.glow);
+        }
+        return;
+      }
+      case 'coin': {
+        // A spinning coin: face-on 3×3 with a glint, then narrower, then edge-on (1 px), and round again.
+        const o = p.rest ? 0 : Math.floor((p.phase + age * p.spin) * 4) & 3;
+        const w = o === 0 ? 3 : o === 2 ? 1 : 2;
+        const cx = x + ((3 - w) >> 1);
+        g.fillStyle(p.ramp[Math.min(n - 1, o === 2 ? 2 : 1)]!, 1);
+        g.fillRect(cx, y, w, 3);
+        if (w > 1) {
+          g.fillStyle(p.ramp[0]!, 1);
+          g.fillRect(cx, y, 1, 1);
+        }
+        if (p.glow && !p.lit) {
+          this.glow.fillStyle(dim(p.ramp[Math.min(n - 1, 1)]!, HALO), 1);
+          this.glow.fillRect(x - p.glow, y - p.glow, 3 + 2 * p.glow, 3 + 2 * p.glow);
         }
         return;
       }
@@ -534,6 +606,8 @@ export const RAMP = {
   hurt: [0xffffff, 0xff5468, 0xb9524f, 0x5a1e27],
   cyan: [0xffffff, 0xa8fff0, 0x5fe3d2, 0x1f8a7f, 0x0f3b3f],
   ember: [0xffe0a8, 0xff8a3a, 0xb9524f, 0x5a1e27],
+  /** A coin: glint, gold, its edge. */
+  coin: [0xfff4c8, 0xe0a040, 0x8a6a2a],
   /** Card confetti: face, pip, back. */
   cardRed: [0xece6dc, 0x8e3039, 0x5a1e27],
   cardInk: [0xece6dc, 0x0d0a10, 0x8a6a2a],
@@ -566,6 +640,16 @@ export function confetti(fx: Fx, x: number, y: number, n: number, power = 1, ang
 /** Rising motes that twinkle and glow (souls, magic, the fountain). */
 export function motes(fx: Fx, x: number, y: number, n: number, ramp: readonly number[], rise = 30, jitter = 8): void {
   fx.burst(x, y, { n, ramp, speed: [6, 26], angle: -Math.PI / 2, spread: Math.PI * 0.9, life: [0.6, 1.3], g: -rise, drag: 1.2, shape: 'mote', glow: 1, flicker: 6, jitter, wobble: 1 });
+}
+
+/** Coins that pop up spinning, bounce, then fly into Nil, each with a twinkle and a tick (`Fx.arrive`). */
+export function coins(fx: Fx, x: number, y: number, n: number, power = 1): void {
+  for (let i = 0; i < n; i++) {
+    fx.burst(x, y, {
+      n: 1, ramp: RAMP.coin, speed: [60 * power, 135 * power], angle: -Math.PI / 2, spread: 1.4, life: [2.2, 2.6], g: 540, drag: 0.3,
+      bounce: 0.5, shape: 'coin', spin: 2.5 + Math.random() * 2, glow: 1, home: 0.5 + Math.random() * 0.4 + i * 0.03, jitter: 2,
+    });
+  }
 }
 
 // ---- Nil (DESIGN_BIBLE §2.1): jump and land dust, the dash, the card-flash, the drop-in, hurt, the shatter, Defiance.
@@ -643,6 +727,18 @@ registerVfx('nil.shatter', (fx, x, y) => {
   fx.juice.kick(0, 3);
   fx.juice.rumble(1, 0.8, 520);
 });
+/** Sliding down a wall (`dir` = the wall's side): grit rasps off it and the hand feels a soft purr. */
+registerVfx('nil.wallslide', (fx, x, y, dir) => {
+  fx.burst(x, y, { n: 1, ramp: fx.ground, speed: [10, 40], angle: -Math.PI / 2 - dir * 0.9, spread: 0.7, life: [0.25, 0.45], g: 160, drag: 1, lit: true });
+  if (Math.random() < 0.25) puff(fx, x - dir, y + 4, -dir * 6, -10, 1, 3, 0.3);
+  fx.juice.rumble(0, 0.1, 110);
+});
+/** The last heart: a dark-red vignette swells at the edges, and the hand feels lub-dub. */
+registerVfx('nil.heartbeat', (fx) => {
+  fx.juice.pulse(0x3a0a14, 0.55, 0.5);
+  fx.juice.rumble(0.45, 0.1, 70);
+  fx.juice.rumble(0.3, 0.05, 60, 170);
+});
 registerVfx('nil.defy', (fx, x, y) => {
   fx.shock(x, y - 12, 70, NIL_PAL.giltHi, 0.45, 320);
   fx.lines(x, y - 12, 12, 12, 56, NIL_PAL.giltHi, 0.22);
@@ -716,4 +812,91 @@ registerVfx('seal.break.last', (fx, x, y) => {
   fx.juice.flash(0xfff4c8, 0.3, 3);
   fx.juice.kick(0, 3);
   fx.juice.rumble(0.95, 0.9, 560);
+});
+
+// ---- Moments with no effect until P3-PX-T05: the shop, the fountain (BIBLE §10: gold motes), the chest, glowblooms.
+registerVfx('shop.buy', (fx, x, y) => {
+  fx.card(x, y - 10);
+  fx.ring(x, y - 10, 3, 22, SEAL_PAL.giltHi, 0.3);
+  fx.burst(x, y - 10, { n: 16, ramp: RAMP.gilt, speed: [40, 110], life: [0.25, 0.5], drag: 3, streak: 0.02, glow: 1 });
+  motes(fx, x, y - 10, 8, RAMP.gilt, 30, 10);
+  fx.light(x, y - 10, 50, 0xfff4c8, 0.35);
+  fx.juice.rumble(0.15, 0.45, 90);
+});
+registerVfx('fountain.gulp', (fx, x, y) => {
+  fx.burst(x, y - 8, { n: 16, ramp: RAMP.cyan, cool: 0.3, speed: [40, 110], angle: -Math.PI / 2, spread: 1.4, life: [0.4, 0.8], g: 420, drag: 0.6, bounce: 0.3, glow: 1, sizes: [[1, 1], [1, 2]] });
+  motes(fx, x, y - 14, 16, RAMP.gilt, 26, 12);
+  fx.ring(x, y - 14, 3, 30, SEAL_PAL.giltHi, 0.45);
+  fx.light(x, y - 12, 80, 0xffe0a8, 0.5);
+  fx.juice.rumble(0.3, 0.25, 180);
+  fx.juice.rumble(0.15, 0.2, 140, 220);
+});
+registerVfx('chest.open', (fx, x, y) => {
+  fx.star(x, y - 8, 8, 0xfff4c8, 0.16);
+  fx.lines(x, y - 8, 12, 8, 54, 0xfff4c8, 0.3, -Math.PI / 2, Math.PI * 0.9);
+  coins(fx, x, y - 8, 12, 1.2);
+  fx.burst(x, y - 8, { n: 20, ramp: RAMP.gilt, speed: [60, 160], angle: -Math.PI / 2, spread: 1.4, life: [0.3, 0.6], drag: 2.5, streak: 0.02, glow: 1 });
+  fx.light(x, y - 8, 96, 0xffe0a8, 0.6);
+  fx.juice.kick(0, -2);
+  fx.juice.rumble(0.5, 0.6, 240);
+});
+registerVfx('glowbloom.lit', (fx, x, y) => {
+  fx.ring(x, y, 2, 30, 0xa8fff0, 0.45);
+  fx.ring(x, y, 2, 16, 0xffffff, 0.25);
+  motes(fx, x, y, 14, RAMP.cyan, 20, 8);
+  fx.light(x, y, 90, 0xc8fff6, 0.6);
+  fx.juice.rumble(0.1, 0.35, 100);
+});
+
+// ---- Cues that also get an effect (P3-PX-T05). The scene plays these where the cue happened (or on Nil).
+const CUE_FX: readonly (readonly [RegExp, string])[] = [
+  [/^boss\.[^.]+\.roar$/, 'cue.roar'],
+  [/^boss\.[^.]+\.defeat$/, 'cue.defeat'],
+  [/^boss\.[^.]+\.[^.]+\.tell$/, 'cue.tell'],
+  [/^level\.gate$/, 'cue.gate'],
+  [/^level\.flip$/, 'cue.flip'],
+  [/^player\.step$/, 'cue.step'],
+];
+
+/** The effect a sim `cue` also plays, if any. */
+export function cueVfx(id: string): string | null {
+  for (const [re, fx] of CUE_FX) if (re.test(id)) return fx;
+  return null;
+}
+
+/** A boss's phase roar: shockwaves, speed lines, dust shaken from the ceiling, a split, a tremor in four pulses. */
+registerVfx('cue.roar', (fx, x, y) => {
+  fx.shock(x, y - 8, 110, 0xfff4c8, 0.55, 260);
+  fx.ring(x, y - 8, 6, 84, 0xb9524f, 0.6, 2);
+  fx.lines(x, y - 8, 16, 18, 120, 0xfff4c8, 0.4);
+  fx.burst(x, y - 120, { n: 26, ramp: fx.ground, speed: [0, 12], g: 300, life: [0.9, 1.5], jitter: 90, lit: true, sizes: [[1, 1], [2, 1]] });
+  fx.juice.split(3, 0.5);
+  fx.juice.kick(0, 3);
+  for (const [d, s, w, ms] of [[0, 0.8, 0.45, 130], [140, 0.62, 0.35, 130], [280, 0.45, 0.25, 140], [430, 0.3, 0.15, 170]] as const) fx.juice.rumble(s, w, ms, d);
+});
+/** The killing blow on a boss: the slow-motion beat opens with an impact frame and a white flash. */
+registerVfx('cue.defeat', (fx, x, y) => {
+  fx.star(x, y - 8, 12, 0xffffff, 0.2);
+  fx.lines(x, y - 8, 20, 14, 130, 0xffffff, 0.35);
+  fx.shock(x, y - 8, 70, 0xffffff, 0.35, 200);
+  fx.light(x, y - 8, 120, 0xffffff, 0.5);
+  fx.juice.impact(2);
+  fx.juice.flash(0xffffff, 0.25, 2);
+  fx.juice.kick(0, 3);
+  fx.juice.rumble(1, 0.7, 280);
+});
+/** A boss's tell: a faint tick in the hand alongside the glint (a telegraph you can feel). */
+registerVfx('cue.tell', (fx) => fx.juice.rumble(0, 0.2, 36));
+registerVfx('cue.gate', (fx) => {
+  fx.juice.kick(0, 2);
+  fx.juice.rumble(0.55, 0.3, 150);
+});
+registerVfx('cue.flip', (fx) => {
+  fx.juice.split(3, 0.4);
+  fx.juice.rumble(0.4, 0.6, 260);
+});
+/** A footfall while running: a small puff kicked back and, now and then, a grain of grit. */
+registerVfx('cue.step', (fx, x, y, dir) => {
+  puff(fx, x - dir * 4, y - 1, -dir * 14, -3, 1, 2, 0.22);
+  if (Math.random() < 0.5) fx.burst(x - dir * 3, y - 1, { n: 1, ramp: fx.ground, speed: [20, 50], angle: -Math.PI / 2 - dir * 0.7, spread: 0.6, life: [0.25, 0.4], g: 420, bounce: 0.3, lit: true });
 });
