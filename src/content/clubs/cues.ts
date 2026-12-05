@@ -41,4 +41,23 @@ export const CLUBS_CUES: readonly CueDef[] = [
     tone('triangle', 1320, 0.12, 0.03, { at: 0.01 }),
     tone('triangle', 1760, 0.1, 0.02, { at: 0.05 }),
   ]),
+  // Prism Sentinel: a glassy knock when struck; the charge is a rising crystal hum (the tell), the beam a bright
+  // singing buzz, its sizzle where it meets stone (retriggers are throttled), and it shatters like a chandelier.
+  sfx('enemy.prism-sentinel.hurt', [noise(2600, 0.04, 0.1, { q: 3 }), tone('triangle', 1480, 0.18, 0.04, { freqEnd: 1400 })]),
+  sfx('enemy.prism-sentinel.tell', [
+    tone('sine', 440, 0.6, 0.05, { freqEnd: 1320 }),
+    tone('triangle', 880, 0.55, 0.025, { at: 0.05, freqEnd: 2640 }),
+  ], 0.02),
+  sfx('enemy.prism-sentinel.attack', [
+    tone('saw', 1320, 0.9, 0.035, { cutoff: 3200 }),
+    tone('square', 660, 0.9, 0.02, { cutoff: 1800 }),
+    noise(5000, 0.25, 0.05, { q: 1 }),
+  ], 0.02),
+  sfx('enemy.prism-sentinel.impact', [noise(3600, 0.05, 0.035, { q: 2 })], 0.1),
+  sfx('enemy.prism-sentinel.die', [
+    noise(5200, 0.3, 0.1, { q: 1.2 }),
+    tone('triangle', 2093, 0.5, 0.04, { at: 0.02 }),
+    tone('triangle', 2637, 0.45, 0.03, { at: 0.08 }),
+    tone('triangle', 3136, 0.4, 0.02, { at: 0.14 }),
+  ]),
 ];

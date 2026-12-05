@@ -1,0 +1,34 @@
+{
+ "frames": {
+  "fly/0": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 12,
+    "h": 6
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 12,
+    "h": 6
+   },
+   "sourceSize": {
+    "w": 12,
+    "h": 6
+   }
+  }
+ },
+ "meta": {
+  "app": "spade art:build",
+  "image": "proj-clubs-prism-beam.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 12,
+   "h": 6
+  },
+  "scale": "1"
+ }
+}
