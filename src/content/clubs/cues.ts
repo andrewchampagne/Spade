@@ -138,4 +138,18 @@ export const CLUBS_CUES: readonly CueDef[] = [
     noise(5400, 0.3, 0.1, { at: 0.5, q: 1.2 }),
     tone('triangle', 2349, 0.4, 0.03, { at: 0.52 }),
   ]),
+  // Stalactite (hazard): the tell is stone grinding loose with grit trickling and a thin crystal creak; the drop a short
+  // falling whistle; the landing a glassy shatter over a stone knock; the regrow a soft rising crystal chime.
+  sfx('enemy.stalactite.tell', [
+    noise(900, 0.45, 0.1, { q: 0.8, freqEnd: 1400 }),
+    tone('triangle', 2093, 0.4, 0.02, { freqEnd: 1976 }),
+  ], 0.08),
+  sfx('enemy.stalactite.attack', [noise(3000, 0.25, 0.06, { q: 2, freqEnd: 1200 }), tone('sine', 1320, 0.22, 0.03, { freqEnd: 660 })]),
+  sfx('enemy.stalactite.impact', [
+    noise(4800, 0.18, 0.14, { q: 1.4 }),
+    tone('sine', 120, 0.12, 0.08, { freqEnd: 70 }),
+    tone('triangle', 2637, 0.25, 0.03, { at: 0.02 }),
+    tone('triangle', 3520, 0.2, 0.02, { at: 0.05 }),
+  ], 0.1),
+  sfx('enemy.stalactite.regrow', [tone('sine', 1047, 0.5, 0.03, { freqEnd: 1568 }), tone('triangle', 2093, 0.4, 0.015, { at: 0.08, freqEnd: 3136 })]),
 ];

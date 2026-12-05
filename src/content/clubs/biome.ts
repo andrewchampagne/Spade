@@ -39,12 +39,21 @@ export const CLUBS_BIOME: BiomeDef = {
   light: { ambient: v[0]!, darkness: CLUBS.darkness ?? 0.75, colors: CLUBS.lights ?? ['#5fe3d2', '#f0a33a'] },
   crumble: { delay: 60, gone: 360 },
   skins: {
-    // The slice's decor and lantern art until the CLUBS decor and props pass replaces them (checklist: edge decor).
-    lantern: 'core-clubs-props',
-    glowbloom: 'core-clubs-props',
-    decorTop: 'core-clubs-decor',
-    decorBottom: 'core-clubs-decor',
-    decorSide: 'core-clubs-decor',
+    // Read by the view today (`src/phaser/biomeView.ts`): decor (one sheet holds the top/bottom/side clips), the
+    // lantern and the glowbloom (P3-CL-T13).
+    lantern: 'clubs-props',
+    glowbloom: 'clubs-props',
+    decorTop: 'clubs-decor',
+    decorBottom: 'clubs-decor',
+    decorSide: 'clubs-decor',
+    // Drawn for Phase 4 (Request #2): one clip per slot in `clubs-skins` (`bounce`, `liquid`, `bridge` with `*Glow`
+    // overlays; `spikes` frames follow `TileMap.spikeDir`). Until it reads them the mech tiles come from `clubs-mech`.
+    oneway: 'clubs-skins',
+    spikes: 'clubs-skins',
+    crumble: 'clubs-skins',
+    liquid: 'clubs-skins',
+    bounce: 'clubs-skins',
+    bridge: 'clubs-skins',
   },
   songs: { explore: 'clubs.explore', combat: 'clubs.combat' },
 };
