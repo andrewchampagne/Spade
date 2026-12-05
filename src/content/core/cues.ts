@@ -415,6 +415,11 @@ const LOOSE: CueDef[] = [
     noise(800, 0.12, 0.06, { q: 0.6, freqEnd: 500 }),
     tone('sine', 140, 0.06, 0.1, { freqEnd: 90 }),
   ], { jitter: 0.12 }, 1.6),
+  // A ladder taken (2026-12-05): two dry wooden knocks, a hand and a foot on the rungs.
+  cue('level.ladder', [
+    noise(1400, 0.025, 0.07, { q: 1.2, repeat: { times: 2, every: 0.07 } }),
+    tone('triangle', 230, 0.05, 0.08, { freqEnd: 160, repeat: { times: 2, every: 0.07 } }),
+  ], { jitter: 0.1 }, 1.4),
   // The God's Flip: two sweeps crossing (the world turning over) on a hollow whoosh, then the new floor.
   cue('level.flip', [
     tone('sine', 220, 0.5, 0.09, { attack: 0.08, freqEnd: 880 }),

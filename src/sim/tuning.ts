@@ -80,6 +80,13 @@ export const MECHANICS = {
   vineJumpVx: 6,
   /** Ticks before a vine or rope can be grabbed again after leaving one (a jump-off never re-grabs at once). */
   regrabTicks: 16,
+  /**
+   * Ladders ('H'; the user, 2026-12-05: the chains were "too slow … something more like a ladder"): W/S climb this
+   * fast (tiles/s; the run is 9, a vine 4); Space jumps off (a full jump, this sideways toward the input).
+   */
+  ladderUp: 8,
+  ladderDown: 12,
+  ladderJumpVx: 6,
   /** §12.4 ropes: 3–6 tiles; A/D pump +15° per half-swing up to 60°; Space jumps off with the swing + 80% of a jump. */
   ropeMin: 3,
   ropeMax: 6,

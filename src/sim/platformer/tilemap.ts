@@ -18,6 +18,8 @@ export const T = {
   Door: 11,
   Bridge: 12,
   Frame: 13,
+  /** 'H' (2026-12-05, the user's ask): climbed fast with W/S; its top cell is a one-way Nil stands on. */
+  Ladder: 14,
 } as const;
 export type T = (typeof T)[keyof typeof T];
 
@@ -96,6 +98,8 @@ export class TileMap {
     const t = this.tiles[i] as T;
     if (t === T.OneWay) return true;
     if (t === T.Bridge) return (this.state[i]! & S_LIT) !== 0;
+    // A ladder's top cell is stood on (Nil climbs past it onto the top; S climbs back down).
+    if (t === T.Ladder) return this.get(x, y - 1) !== T.Ladder;
     return false;
   }
 

@@ -160,6 +160,9 @@ export function createNil(host: NilHost): Nil {
       case 'vine':
         cue('level.vine');
         break;
+      case 'ladder':
+        cue('level.ladder');
+        break;
       case 'rope':
         cue('level.rope');
         break;
@@ -259,7 +262,9 @@ export function createNil(host: NilHost): Nil {
       const clip: NilClip = sw.kind === 'side' ? (`side${(sw.index % 3) + 1}` as NilClip) : sw.kind;
       return [clip, frame];
     }
-    // P2-T08: hanging on a vine or rope holds the reach-up apex frame until a climb clip is drawn.
+    // P2-T08: hanging on a vine or rope holds the reach-up apex frame until a climb clip is drawn; on a ladder the
+    // two apex frames alternate every half tile climbed (hand over hand).
+    if (p.ladder >= 0) return ['apex', Math.floor(((p.y + p.h) / SUB) * 2) & 1];
     if (p.vine >= 0 || p.rope >= 0) return ['apex', 0];
     if (s.pose) return [s.pose.clip, Math.min(NIL_CLIPS[s.pose.clip].frames - 1, Math.floor((s.pose.tick * NIL_CLIPS[s.pose.clip].frames) / s.pose.len))];
     if (p.wallSlide !== 0) return ['wall', 0];
