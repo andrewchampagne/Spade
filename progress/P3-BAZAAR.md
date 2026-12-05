@@ -46,7 +46,7 @@ The stream's living status (brief: `docs/phases/PHASE_3_BAZAAR.md`). **Start eve
 - [x] P3-BZ-T10 cues `sanctum.fountain.gulp` (+ choir swell) and `sanctum.fountain.sip` (wimpy slurp + deflating whistle), chest open
 
 **Faces and sound**
-- [ ] P3-BZ-T11 faces `A*` (by suit) and `JK*` (Red, Black, Loki)
+- [x] P3-BZ-T11 faces `A*` (by suit) and `JK*` (Red, Black, Loki)
 - [ ] P3-BZ-T12 cues `weapon.{maul,darts,rapier}.*` (and any `shop.*` / `reel.*` still missing)
 - [ ] P3-BZ-T13 Gate (brief §7) passed
 
@@ -89,6 +89,7 @@ The stream's living status (brief: `docs/phases/PHASE_3_BAZAAR.md`). **Start eve
 | 2026-12-05 | T08: an unseen keeper actor (zero hurtbox, no gravity, harmless) under the dais dresses the hall (`bazaar.sanctum`, dir = suit) and is its light (the suit's water-light, 8 tiles); a blank `bazaar-keeper` sheet so no placeholder draws | `sanctum/keeper.ts` |
 | 2026-12-05 | T09: sanctum art as pure grids at 1×: a pip-shaped gilt basin on a plinth (48×32; 4 shimmer, 4 drain, dry), two hooded statues tipping urns that pour arcs into it (128×48; 4 flow, dry), the chest (24×24, pip lock; open = gold heap), an 80-px rose window and dithered god-rays (additive, breathing 6 s, motes); per-suit colours from the suit palettes; gulp → pour stops, 0.6 s drain, heart pop + gold motes; sheet `bazaar-sanctum.png` | `sanctum/art.ts`, `sanctum.view.ts`, `sanctumsheet.ts` |
 | 2026-12-05 | T10: the two sips, measured offline (`src/audio/offline.ts`): gulp 3.4 s, loud −17.7 dB, three deep gulps (118→45 Hz) + F-major add-9 choir + falling/rising chime; sip 1.5 s, loud −24 dB, a thin 3.6–5.2 kHz slurp + squeak + a slide whistle 1500→420 Hz wobbling down and sputtering, no choir, no chime; drain gurgle 0.35 s after a gulp (view); chest = creak, latch, coin spill, bell. Verified in game by spying `audio.play`: full → `fountain.sip` (twice: not used up), below max → `fountain.gulp` + `sanctum.fountain.drain`, then nothing; chest → `sanctum.chest` | `sanctum/cues.ts`, `sanctum.view.ts` |
+| 2026-12-05 | T11: faces in the table's card style at 1×: `A*` = the framework's bold "A" index + pip, a gilt rose-window ring (8 spokes, rays) round a 43-px pip with a gilt keyline, three fountain drops, "Sanctum"; `JK1`/`JK2`/`JK*` (landscape) = the Joker star corners, Motley's 60×52 mask (`maskRows(kind, 2)`: comedy Red, tragedy Black, split for Loki) under a three-pointed belled harlequin hat, a ruff, the name in blackletter; Loki's green darkened to `lokiCanvas[3]` for contrast. Snap `t11-faces.png` (painted via `paintFaceUpright`) | `faces.view.ts`, `icons.ts` |
 
 ## Session log
 

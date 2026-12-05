@@ -49,55 +49,56 @@ export const MASK_H = 26;
  * Motley's two masks for the Fortune (§9.1), 30×26: comedy gold with laughing eyes, rosy cheeks and a wide grin;
  * tragedy silver with sorrowful brows, a frown and a tear. Ink outline, lit top-left rim, shaded right and chin.
  */
-export function maskRows(kind: 'comedy' | 'tragedy'): string[] {
-  const W = MASK_W;
-  const H = MASK_H;
-  const cx = 14.5;
-  const cy = 11;
+export function maskRows(kind: 'comedy' | 'tragedy', s = 1): string[] {
+  const W = Math.round(MASK_W * s);
+  const H = Math.round(MASK_H * s);
+  const cx = 14.5 * s;
+  const cy = 11 * s;
   const happy = kind === 'comedy';
   const [body, shade, lit] = happy ? ['Y', 'G', 'w'] : ['T', 'm', 'w'];
   const face = (x: number, y: number): boolean => {
     if (x < 0 || y < 0 || x >= W || y >= H) return false;
-    const below = Math.max(0, y + 0.5 - cy) / 14;
-    const dx = (x + 0.5 - cx - 0.5) / (13.6 * (1 - 0.3 * below * below));
-    const dy = (y + 0.5 - cy) / (y + 0.5 > cy ? 14.2 : 10.6);
+    const below = Math.max(0, y + 0.5 - cy) / (14 * s);
+    const dx = (x + 0.5 - cx - 0.5 * s) / (13.6 * s * (1 - 0.3 * below * below));
+    const dy = (y + 0.5 - cy) / ((y + 0.5 > cy ? 14.2 : 10.6) * s);
     return dx * dx + dy * dy <= 1;
   };
   const d = (x: number, y: number, ax: number, ay: number): number => Math.hypot(x + 0.5 - ax, y + 0.5 - ay);
-  const eyeXs = [cx - 5.5, cx + 6.5];
-  const ey = cy - 1;
+  const eyeXs = [cx - 5.5 * s, cx + 6.5 * s];
+  const ey = cy - 1 * s;
   const feature = (x: number, y: number): string | null => {
     for (const ex of eyeXs) {
       if (happy) {
         // Laughing eyes: thick upturned arcs (closed, ^ shaped).
-        const r = d(x, y, ex, ey + 2.2);
-        if (r >= 2.2 && r <= 3.7 && y + 0.5 <= ey + 1.6) return 'k';
+        const r = d(x, y, ex, ey + 2.2 * s);
+        if (r >= 2.2 * s && r <= 3.7 * s && y + 0.5 <= ey + 1.6 * s) return 'k';
       } else {
         // Sorrowful eyes: almond holes under brows rising toward the middle.
-        if (((x + 0.5 - ex) / 3.1) ** 2 + ((y + 0.5 - ey - 0.6) / 1.7) ** 2 <= 1) return 'k';
+        if (((x + 0.5 - ex) / (3.1 * s)) ** 2 + ((y + 0.5 - ey - 0.6 * s) / (1.7 * s)) ** 2 <= 1) return 'k';
         const side = ex < cx ? 1 : -1;
-        const by = ey - 3.4 - side * ((x + 0.5 - ex) * 0.45);
-        if (Math.abs(x + 0.5 - ex) <= 3.2 && Math.abs(y + 0.5 - by) <= 0.7) return 'k';
+        const by = ey - 3.4 * s - side * ((x + 0.5 - ex) * 0.45);
+        if (Math.abs(x + 0.5 - ex) <= 3.2 * s && Math.abs(y + 0.5 - by) <= 0.7 * s) return 'k';
       }
     }
     if (happy) {
       // A wide grin: a crescent, a row of teeth and a red tongue.
-      const inner = d(x, y, cx + 0.5, cy + 1) <= 8.6;
-      const cut = d(x, y, cx + 0.5, cy - 4.5) <= 11.2;
-      if (inner && !cut && y + 0.5 > cy + 3) {
-        if (d(x, y, cx + 0.5, cy - 4.5) <= 12.2) return 'w';
-        return d(x, y, cx + 0.5, cy + 9.6) <= 2.6 ? 'r' : 'k';
+      const mx = cx + 0.5 * s;
+      const inner = d(x, y, mx, cy + 1 * s) <= 8.6 * s;
+      const cut = d(x, y, mx, cy - 4.5 * s) <= 11.2 * s;
+      if (inner && !cut && y + 0.5 > cy + 3 * s) {
+        if (d(x, y, mx, cy - 4.5 * s) <= 12.2 * s) return 'w';
+        return d(x, y, mx, cy + 9.6 * s) <= 2.6 * s ? 'r' : 'k';
       }
       // Rosy cheeks.
-      for (const ex of eyeXs) if (Math.abs(x + 0.5 - (ex + (ex < cx ? -1 : 1))) <= 1.5 && Math.abs(y + 0.5 - (ey + 4.5)) <= 0.6) return 'e';
+      for (const ex of eyeXs) if (Math.abs(x + 0.5 - (ex + (ex < cx ? -1 : 1) * s)) <= 1.5 * s && Math.abs(y + 0.5 - (ey + 4.5 * s)) <= 0.6 * s) return 'e';
     } else {
       // A frown: an arch, thick in the middle.
-      const r = d(x, y, cx + 0.5, cy + 14.5);
-      if (r >= 6 && r <= 7.8 && y + 0.5 <= cy + 9.5) return 'k';
+      const r = d(x, y, cx + 0.5 * s, cy + 14.5 * s);
+      if (r >= 6 * s && r <= 7.8 * s && y + 0.5 <= cy + 9.5 * s) return 'k';
       // A tear under the left eye.
-      const tx = eyeXs[0]! - 1;
-      if (Math.abs(x + 0.5 - tx) <= 0.6 && y + 0.5 >= ey + 3 && y + 0.5 <= ey + 6) return y + 0.5 <= ey + 4 ? 'w' : 'c';
-      if (Math.abs(x + 0.5 - tx) <= 1.2 && Math.abs(y + 0.5 - (ey + 6.5)) <= 0.8) return 'c';
+      const tx = eyeXs[0]! - 1 * s;
+      if (Math.abs(x + 0.5 - tx) <= 0.6 * s && y + 0.5 >= ey + 3 * s && y + 0.5 <= ey + 6 * s) return y + 0.5 <= ey + 4 * s ? 'w' : 'c';
+      if (Math.abs(x + 0.5 - tx) <= 1.2 * s && Math.abs(y + 0.5 - (ey + 6.5 * s)) <= 0.8 * s) return 'c';
     }
     return null;
   };
@@ -107,13 +108,13 @@ export function maskRows(kind: 'comedy' | 'tragedy'): string[] {
       const f = feature(x, y);
       if (f) return f;
       if (!face(x - 1, y) || !face(x, y - 1)) return lit;
-      const dx = x + 0.5 - cx - 0.5;
-      const dy = y + 0.5 - cy;
+      const dx = (x + 0.5 - cx) / s - 0.5;
+      const dy = (y + 0.5 - cy) / s;
       if (!face(x + 1, y) || !face(x, y + 1) || !face(x + 2, y + 1)) return shade;
       // A soft shade down the right cheek and under the chin, dithered at its seam.
-      const s = dx * 0.75 + dy * 0.55;
-      if (s > 8.5) return shade;
-      if (s > 7 && (x + y) % 2 === 0) return shade;
+      const sh = dx * 0.75 + dy * 0.55;
+      if (sh > 8.5) return shade;
+      if (sh > 7 && (x + y) % 2 === 0) return shade;
       return body;
     }).join(''));
 }
