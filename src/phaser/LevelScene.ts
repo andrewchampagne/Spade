@@ -17,6 +17,9 @@ import { MechanicsView } from './mechanicsView.ts';
 import { NilView } from './nilView.ts';
 import { SlashView } from './slashView.ts';
 import { Fx, playVfx } from './vfx.ts';
+import { Juice } from './juice.ts';
+import { attachJuicePass } from './post.ts';
+import { store } from '../ui/store.ts';
 import { backwallFrame, makeFrame, makeLightDisc, makeMechSheet, makeNilBox, makeSeal, makeTileset, MECH, type TilePalette } from './placeholderArt.ts';
 import { BiomeView } from './biomeView.ts';
 import { mechSheet } from './levelLook.ts';
@@ -91,6 +94,8 @@ export class LevelScene extends Phaser.Scene {
   private biome?: BiomeView;
   /** Where homing particles fly: Nil's chest (px), updated in place every frame. */
   private readonly fxTarget = { x: 0, y: 0 };
+  /** Screen juice (P3-PX-T03): kicks, shake and the post pass; none on the overview camera. */
+  private juice?: Juice;
 
   constructor() {
     super('level');
@@ -186,6 +191,9 @@ export class LevelScene extends Phaser.Scene {
       cam.setZoom(1);
       this.rig.snap(this.target());
     }
+    // P3-PX-T03: the effects' screen juice (kicks, flashes, impact frames, split, drain) through `fx.juice`.
+    this.juice = data.overview ? undefined : new Juice(this.rig, attachJuicePass(this, cam), { reducedMotion: () => store.settings.value.reducedMotion });
+    if (this.juice) this.fx.juice = this.juice;
   }
 
   private mechFrame(x: number, y: number, t: T): number | null {
@@ -265,7 +273,10 @@ export class LevelScene extends Phaser.Scene {
 
     let snapCamera = false;
     for (const ev of this.d.events()) {
-      if (ev.kind === 'shake') this.rig.addTrauma(ev.trauma);
+      if (ev.kind === 'shake') {
+        if (this.juice) this.juice.trauma(ev.trauma);
+        else this.rig.addTrauma(ev.trauma);
+      }
       else if (ev.kind === 'vfx') {
         playVfx(this.fx, ev.id, ev.x, ev.y, ev.dir ?? 1);
         if (ev.id === 'nil.respawn') snapCamera = true;
@@ -284,6 +295,7 @@ export class LevelScene extends Phaser.Scene {
     this.fxTarget.x = pos.x;
     this.fxTarget.y = pos.feet - 14;
     this.fx.update(dt);
+    this.juice?.update(dt);
 
     // Tiles and seals that change (P2-T07: cells an actor changed with `setTile` join the refresh list).
     if (sim.state.tileVersion !== this.tileVersion) {

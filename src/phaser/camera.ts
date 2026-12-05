@@ -3,6 +3,8 @@
  * 2.5-tile look-ahead eased over 0.5 s, a ±1.5-tile vertical dead zone with the grounded target 2 tiles above
  * the feet, look up/down after holding W/S still for 0.4 s, at most 3 tiles past the card frame, small cards
  * centred, trauma shake. Plain TS on px; it runs in real (visual) time and never touches the sim.
+ * P3-PX-T03 (PARTICLES): camera kicks, a whole-pixel spring offset that punches toward an impact and settles back with
+ * a little overshoot, on top of the trauma shake; both scale with the Shake setting.
  */
 const T = 16;
 
@@ -23,6 +25,10 @@ export const CAMERA = {
   shakePx: 6,
   shakeMin: 0.35,
   traumaDecay: 1.6,
+  /** Kicks (P3-PX-T03): the spring's angular frequency (rad/s), damping ratio (< 1 overshoots a little), the most px. */
+  kickOmega: 34,
+  kickDamping: 0.45,
+  kickMax: 7,
 } as const;
 
 /** Unity-style SmoothDamp: a critically damped spring reaching the target in about `smooth` seconds. */
@@ -61,6 +67,11 @@ export class CameraRig {
   private lookV = { v: 0 };
   trauma = 0;
   private t = 0;
+  /** The kick spring's offset (px) and velocity (px/s). */
+  private kx = 0;
+  private ky = 0;
+  private kvx = 0;
+  private kvy = 0;
 
   constructor(
     private readonly viewW: number,
@@ -83,6 +94,33 @@ export class CameraRig {
     this.trauma = Math.min(1, this.trauma + amount);
   }
 
+  /** A camera punch (px): the view jumps by (dx, dy) toward the impact, then springs back (P3-PX-T03). */
+  kick(dx: number, dy: number): void {
+    const m = CAMERA.kickMax;
+    this.kx = Math.max(-m, Math.min(m, this.kx + dx));
+    this.ky = Math.max(-m, Math.min(m, this.ky + dy));
+  }
+
+  /** The kick's whole-pixel offset now (for tests and the view). */
+  get kickOffset(): { x: number; y: number } {
+    return { x: Math.round(this.kx), y: Math.round(this.ky) };
+  }
+
+  private spring(dt: number): void {
+    const w = CAMERA.kickOmega;
+    const c = 2 * CAMERA.kickDamping * w;
+    const n = Math.max(1, Math.ceil(dt * 240));
+    const h = dt / n;
+    for (let i = 0; i < n; i++) {
+      this.kvx += (-w * w * this.kx - c * this.kvx) * h;
+      this.kvy += (-w * w * this.ky - c * this.kvy) * h;
+      this.kx += this.kvx * h;
+      this.ky += this.kvy * h;
+    }
+    if (Math.abs(this.kx) < 0.05 && Math.abs(this.kvx) < 0.5) this.kx = this.kvx = 0;
+    if (Math.abs(this.ky) < 0.05 && Math.abs(this.kvy) < 0.5) this.ky = this.kvy = 0;
+  }
+
   update(t: CameraTarget, dt: number): void {
     this.t += dt;
     // Vertical: grounded → 2 tiles above the feet; airborne → only leave the dead zone.
@@ -98,6 +136,7 @@ export class CameraRig {
     this.cx = smoothDamp(this.cx, t.x + this.ahead, this.vx, CAMERA.smoothX, dt);
     this.cy = smoothDamp(this.cy, this.targetY + this.lookOff, this.vy, CAMERA.smoothY, dt);
     this.trauma = Math.max(0, this.trauma - CAMERA.traumaDecay * dt);
+    this.spring(dt);
   }
 
   /** The top-left scroll (whole px), clamped to the card plus 3 tiles; a card smaller than the view is centred. */
@@ -108,8 +147,8 @@ export class CameraRig {
     };
     const amp = Math.pow(this.trauma, 1.5) * CAMERA.shakePx * shakeScale;
     const jolt = (v: number): number => (amp < CAMERA.shakeMin ? 0 : Math.sign(v) * Math.max(1, Math.round(Math.abs(v) * amp)));
-    const sx = jolt(Math.sin(this.t * 61.7 + 1.3));
-    const sy = jolt(Math.sin(this.t * 53.3 + 4.1));
+    const sx = jolt(Math.sin(this.t * 61.7 + 1.3)) + Math.round(this.kx * shakeScale);
+    const sy = jolt(Math.sin(this.t * 53.3 + 4.1)) + Math.round(this.ky * shakeScale);
     return { x: Math.round(axis(this.cx, this.viewW, this.cardW) + sx), y: Math.round(axis(this.cy, this.viewH, this.cardH) + sy) };
   }
 }

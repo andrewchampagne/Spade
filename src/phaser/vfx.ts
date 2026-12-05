@@ -25,9 +25,9 @@ export interface JuiceHooks {
   kick(dx: number, dy: number): void;
   /** Camera trauma 0–1 (as a sim `shake` event). */
   trauma(amount: number): void;
-  /** A full-screen flash of `color` at `alpha` (≤ 0.5) for `frames` render frames. */
+  /** A full-screen flash of `color` at `alpha` (≤ 0.5) for `frames` frames (counted at 60 Hz), stepping down. */
   flash(color: number, alpha: number, frames?: number): void;
-  /** An impact frame: the screen inverted for `frames` render frames. */
+  /** An impact frame: two tones (bright things paper, the rest ink) for `frames` frames; a flash waits for it. */
   impact(frames?: number): void;
   /** A chromatic split of `px` whole pixels, easing out over `seconds`. */
   split(px: number, seconds: number): void;
@@ -626,7 +626,7 @@ registerVfx('nil.hurt', (fx, x, y) => {
   fx.juice.kick(Math.random() < 0.5 ? -3 : 3, -2);
   fx.juice.rumble(0.8, 0.55, 210);
 });
-/** The death: the mask shatters into bone shards, the cloak tears, cards burst; an inverted frame, the colour drains. */
+/** The death: the mask shatters into bone shards, the cloak tears, cards burst; a two-tone impact frame, the colour drains. */
 registerVfx('nil.shatter', (fx, x, y) => {
   chips(fx, x, y - 14, 22, RAMP.bone, 1.3);
   fx.burst(x, y - 12, {
@@ -663,7 +663,8 @@ const spark = (fx: Fx, x: number, y: number, angle: number): void => {
   sparks(fx, x, y, angle, 12);
   fx.burst(x, y, { n: 4, colors: [HIT_PAL.gilt], speed: [30, 70], angle: angle + Math.PI, spread: 1.6, life: [0.08, 0.14], drag: 5 });
   fx.light(x, y, 30, 0xfff4c8, 0.14);
-  fx.juice.kick(Math.round(Math.cos(angle) * 2), Math.round(Math.sin(angle) * 2));
+  // The camera kicks against the blow, so the struck thing seems to fly with it.
+  fx.juice.kick(-Math.round(Math.cos(angle) * 2), -Math.round(Math.sin(angle) * 2));
   fx.juice.rumble(0.18, 0.42, 50);
 };
 registerVfx('hit.spark', (fx, x, y, dir) => spark(fx, x, y, dir > 0 ? 0 : Math.PI));
@@ -701,7 +702,7 @@ registerVfx('seal.break', (fx, x, y) => {
   fx.juice.kick(0, -1);
   fx.juice.rumble(0.35, 0.5, 120);
 });
-/** The last seal: an inverted impact frame, twin shockwaves, speed lines, a shower of card confetti, a long rumble. */
+/** The last seal: a two-tone impact frame then a flash, twin shockwaves, speed lines, card confetti, a long rumble. */
 registerVfx('seal.break.last', (fx, x, y) => {
   sealBurst(fx, x, y, 1.6);
   fx.star(x, y, 9, SEAL_PAL.giltHi, 0.22);
