@@ -87,4 +87,27 @@ export const CLUBS_CUES: readonly CueDef[] = [
     tone('square', 165, 0.3, 0.04, { freqEnd: 110, cutoff: 1000 }),
     noise(5000, 0.25, 0.05, { at: 0.2, q: 0.6, freqEnd: 1200 }),
   ]),
+  // Quartz Hulk: a stone thud and a crystal chime when struck; the tell is a fist stamped down with a grinding of
+  // quartz, the charge a rumbling rush, a wall a huge crack of stone and shattering glass; its thrown shards tinkle
+  // where they land; it dies as a rockslide with a last falling chime.
+  sfx('enemy.quartz-hulk.hurt', [noise(500, 0.08, 0.15, { q: 1 }), tone('triangle', 1760, 0.12, 0.03, { at: 0.01 })]),
+  sfx('enemy.quartz-hulk.tell', [
+    tone('sine', 70, 0.3, 0.12, { freqEnd: 45 }),
+    noise(300, 0.25, 0.16, { q: 0.8 }),
+    noise(2600, 0.45, 0.06, { at: 0.12, q: 2.5, freqEnd: 1400 }),
+  ], 0.03),
+  sfx('enemy.quartz-hulk.attack', [noise(250, 0.6, 0.14, { q: 0.7, freqEnd: 500 }), tone('saw', 55, 0.5, 0.04, { cutoff: 400 })]),
+  sfx('enemy.quartz-hulk.crash', [
+    noise(180, 0.35, 0.24, { q: 0.7 }),
+    tone('sine', 60, 0.4, 0.14, { freqEnd: 35 }),
+    noise(5200, 0.35, 0.1, { at: 0.03, q: 1.2 }),
+    tone('triangle', 2349, 0.4, 0.035, { at: 0.05 }),
+    tone('triangle', 3136, 0.35, 0.025, { at: 0.1 }),
+  ]),
+  sfx('enemy.quartz-hulk.impact', [noise(4200, 0.06, 0.06, { q: 2 }), tone('triangle', 2637, 0.15, 0.025)], 0.12),
+  sfx('enemy.quartz-hulk.die', [
+    noise(220, 0.7, 0.2, { q: 0.6, freqEnd: 120 }),
+    tone('sine', 55, 0.6, 0.1, { freqEnd: 35 }),
+    tone('triangle', 1976, 0.6, 0.03, { at: 0.3, freqEnd: 1320 }),
+  ]),
 ];
