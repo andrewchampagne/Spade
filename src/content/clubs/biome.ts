@@ -54,6 +54,8 @@ export const CLUBS_BIOME: BiomeDef = {
     liquid: 'clubs-skins',
     bounce: 'clubs-skins',
     bridge: 'clubs-skins',
+    // The Pip-Bearer's seal (clips `carry` while fleeing, `cower` when cornered; Request #2).
+    bearer: 'clubs-bearer',
   },
   songs: { explore: 'clubs.explore', combat: 'clubs.combat' },
 };
