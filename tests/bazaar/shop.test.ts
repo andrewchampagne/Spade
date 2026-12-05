@@ -138,9 +138,9 @@ describe("Fool's Fortune reels", () => {
 });
 
 describe('cues', () => {
-  it('registers shop.*, reel.* and weapon.{maul,darts,rapier}.* cues beside core without clashing', () => {
+  it('registers shop.*, reel.*, weapon.{maul,darts,rapier}.* and sanctum cues (and the fountain.* overrides) beside core without clashing', () => {
     const ids = bazaar.cues!.map((c) => c.id);
-    for (const id of ids) expect(/^(shop|reel|weapon\.(maul|darts|rapier))\./.test(id)).toBe(true);
+    for (const id of ids) expect(/^(shop|reel|sanctum|weapon\.(maul|darts|rapier))\.|^fountain\.(gulp|sip)$/.test(id)).toBe(true);
     for (const id of ['shop.motley', 'reel.tick', 'reel.stop', 'reel.tease', 'reel.jackpot', 'reel.dud']) expect(reg.cue(id)).toBeDefined();
   });
 });

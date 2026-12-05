@@ -1,6 +1,6 @@
 /**
  * BAZAAR's icons as pure data (DESIGN_BIBLE §8.1, §9.2): a colour per pixel, '' transparent. The overlays and the
- * stall dressing paint them at their own size (never scaled at runtime; overlays may show whole multiples).
+ * stall dressing paint them at their own size, 1× (never scaled: what must show big is drawn big, P3-BZ-T01c).
  * Letters follow the UI icon key (`src/ui/icons.ts`), rebuilt here from the palettes because pure code may not
  * import the UI. Pure.
  */
@@ -41,30 +41,88 @@ export function art(s: string): IconPix {
   return fromRows(rows);
 }
 
-/** Motley's two masks for the overlays (§9.1): comedy gold with a grin, tragedy silver with a frown and a tear. */
+/** The mask's size (drawn at the size the Fortune shows it: no enlarging, hard rule 3). */
+export const MASK_W = 30;
+export const MASK_H = 26;
+
+/**
+ * Motley's two masks for the Fortune (§9.1), 30×26: comedy gold with laughing eyes, rosy cheeks and a wide grin;
+ * tragedy silver with sorrowful brows, a frown and a tear. Ink outline, lit top-left rim, shaded right and chin.
+ */
+export function maskRows(kind: 'comedy' | 'tragedy', s = 1): string[] {
+  const W = Math.round(MASK_W * s);
+  const H = Math.round(MASK_H * s);
+  const cx = 14.5 * s;
+  const cy = 11 * s;
+  const happy = kind === 'comedy';
+  const [body, shade, lit] = happy ? ['Y', 'G', 'w'] : ['T', 'm', 'w'];
+  const face = (x: number, y: number): boolean => {
+    if (x < 0 || y < 0 || x >= W || y >= H) return false;
+    const below = Math.max(0, y + 0.5 - cy) / (14 * s);
+    const dx = (x + 0.5 - cx - 0.5 * s) / (13.6 * s * (1 - 0.3 * below * below));
+    const dy = (y + 0.5 - cy) / ((y + 0.5 > cy ? 14.2 : 10.6) * s);
+    return dx * dx + dy * dy <= 1;
+  };
+  const d = (x: number, y: number, ax: number, ay: number): number => Math.hypot(x + 0.5 - ax, y + 0.5 - ay);
+  const eyeXs = [cx - 5.5 * s, cx + 6.5 * s];
+  const ey = cy - 1 * s;
+  const feature = (x: number, y: number): string | null => {
+    for (const ex of eyeXs) {
+      if (happy) {
+        // Laughing eyes: thick upturned arcs (closed, ^ shaped).
+        const r = d(x, y, ex, ey + 2.2 * s);
+        if (r >= 2.2 * s && r <= 3.7 * s && y + 0.5 <= ey + 1.6 * s) return 'k';
+      } else {
+        // Sorrowful eyes: almond holes under brows rising toward the middle.
+        if (((x + 0.5 - ex) / (3.1 * s)) ** 2 + ((y + 0.5 - ey - 0.6 * s) / (1.7 * s)) ** 2 <= 1) return 'k';
+        const side = ex < cx ? 1 : -1;
+        const by = ey - 3.4 * s - side * ((x + 0.5 - ex) * 0.45);
+        if (Math.abs(x + 0.5 - ex) <= 3.2 * s && Math.abs(y + 0.5 - by) <= 0.7 * s) return 'k';
+      }
+    }
+    if (happy) {
+      // A wide grin: a crescent, a row of teeth and a red tongue.
+      const mx = cx + 0.5 * s;
+      const inner = d(x, y, mx, cy + 1 * s) <= 8.6 * s;
+      const cut = d(x, y, mx, cy - 4.5 * s) <= 11.2 * s;
+      if (inner && !cut && y + 0.5 > cy + 3 * s) {
+        if (d(x, y, mx, cy - 4.5 * s) <= 12.2 * s) return 'w';
+        return d(x, y, mx, cy + 9.6 * s) <= 2.6 * s ? 'r' : 'k';
+      }
+      // Rosy cheeks.
+      for (const ex of eyeXs) if (Math.abs(x + 0.5 - (ex + (ex < cx ? -1 : 1) * s)) <= 1.5 * s && Math.abs(y + 0.5 - (ey + 4.5 * s)) <= 0.6 * s) return 'e';
+    } else {
+      // A frown: an arch, thick in the middle.
+      const r = d(x, y, cx + 0.5 * s, cy + 14.5 * s);
+      if (r >= 6 * s && r <= 7.8 * s && y + 0.5 <= cy + 9.5 * s) return 'k';
+      // A tear under the left eye.
+      const tx = eyeXs[0]! - 1 * s;
+      if (Math.abs(x + 0.5 - tx) <= 0.6 * s && y + 0.5 >= ey + 3 * s && y + 0.5 <= ey + 6 * s) return y + 0.5 <= ey + 4 * s ? 'w' : 'c';
+      if (Math.abs(x + 0.5 - tx) <= 1.2 * s && Math.abs(y + 0.5 - (ey + 6.5 * s)) <= 0.8 * s) return 'c';
+    }
+    return null;
+  };
+  return Array.from({ length: H }, (_, y) =>
+    Array.from({ length: W }, (_, x) => {
+      if (!face(x, y)) return face(x + 1, y) || face(x - 1, y) || face(x, y + 1) || face(x, y - 1) ? 'k' : '.';
+      const f = feature(x, y);
+      if (f) return f;
+      if (!face(x - 1, y) || !face(x, y - 1)) return lit;
+      const dx = (x + 0.5 - cx) / s - 0.5;
+      const dy = (y + 0.5 - cy) / s;
+      if (!face(x + 1, y) || !face(x, y + 1) || !face(x + 2, y + 1)) return shade;
+      // A soft shade down the right cheek and under the chin, dithered at its seam.
+      const sh = dx * 0.75 + dy * 0.55;
+      if (sh > 8.5) return shade;
+      if (sh > 7 && (x + y) % 2 === 0) return shade;
+      return body;
+    }).join(''));
+}
+
+/** Motley's two masks (see `maskRows`). */
 export const MASKS: Readonly<Record<'comedy' | 'tragedy', IconPix>> = {
-  comedy: art(`
-    ...kkkkkk...
-    ..kYYYYYYk..
-    .kYYYYYYYGk.
-    kYkkYYYkkYGk
-    kYYYYYYYYYGk
-    kYYkYYYYkYGk
-    kYYYkkkkYYGk
-    .kYYYkkYYGk.
-    ..kYYYYYGk..
-    ...kkkkkk...`),
-  tragedy: art(`
-    ...kkkkkk...
-    ..kbbbbbbk..
-    .kbbbbbbbmk.
-    kbbbkbbkbbmk
-    kbbkbbbbkbmk
-    kbbbbbbbbbmk
-    kbbbkkkkbbmk
-    .kbbkbbkbmk.
-    ..kbcbbbmk..
-    ...kkkkkk...`),
+  comedy: fromRows(maskRows('comedy')),
+  tragedy: fromRows(maskRows('tragedy')),
 };
 
 // ── P3-BZ-T02: the 13 boon cards (24×32) and the 5 ware medallions (24×24), DESIGN_BIBLE §8.1, §8.2, §9.2 ─────────
@@ -271,7 +329,7 @@ export const BAZAAR_ICONS: Readonly<Record<string, IconPix>> = bazaarIcons(Objec
 // ── P3-BZ-T03: the Prism Reel's art ─────────────────────────────────────────────────────────────────────────────
 
 /** Inside tests on [-1, 1]² (y down) for the four suit shapes. */
-const SHAPES: Readonly<Record<string, (x: number, y: number) => boolean>> = {
+export const SHAPES: Readonly<Record<string, (x: number, y: number) => boolean>> = {
   heart: (x, y) => {
     const X = x * 1.15;
     const Y = -(y * 1.15) + 0.25;
@@ -294,67 +352,107 @@ const SHAPES: Readonly<Record<string, (x: number, y: number) => boolean>> = {
 /** Each sigil's body letter (UI suit colours) and its shade. */
 const SIGIL_INK: Readonly<Record<string, [string, string]>> = { spade: ['b', 'm'], club: ['c', 'U'], diamond: ['o', 'd'], heart: ['e', 'r'] };
 
-/** A suit sigil (16×16): an ink outline, a lit top-left rim, a shaded lower right. */
-export function sigilRows(suit: string): string[] {
+/** The sigil's size in the Prism Reel (drawn at its display size, hard rule 3). */
+export const SIGIL = 32;
+
+/**
+ * A suit sigil (32×32): an ink outline, a lit top-left rim, a two-step shade down the lower right and a small glint
+ * on the upper left lobe.
+ */
+export function sigilRows(suit: string, n = SIGIL): string[] {
   const inside = SHAPES[suit]!;
   const [body, shade] = SIGIL_INK[suit]!;
-  const at = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < 16 && y < 16 && inside((x + 0.5 - 8) / 7, (y + 0.5 - 8) / 7);
-  return Array.from({ length: 16 }, (_, y) =>
-    Array.from({ length: 16 }, (_, x) => {
+  const r = (n / 2) * (7 / 8);
+  const at = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < n && y < n && inside((x + 0.5 - n / 2) / r, (y + 0.5 - n / 2) / r);
+  const lit = suit === 'spade' ? 'T' : 'w';
+  return Array.from({ length: n }, (_, y) =>
+    Array.from({ length: n }, (_, x) => {
       if (!at(x, y)) return at(x + 1, y) || at(x - 1, y) || at(x, y + 1) || at(x, y - 1) ? 'k' : '.';
-      if (!at(x - 1, y) || !at(x, y - 1)) return 'w';
+      if (!at(x - 1, y) || !at(x, y - 1)) return lit;
       if (!at(x + 1, y + 1) || !at(x + 1, y) || !at(x, y + 1)) return shade;
+      if (!at(x + 2, y + 2) || !at(x + 2, y) || !at(x, y + 2)) return (x + y) % 2 ? shade : body;
+      // A glint: a short diagonal on the upper-left lobe.
+      const gx = x + 0.5 - n * 0.36;
+      const gy = y + 0.5 - n * (suit === 'heart' || suit === 'club' ? 0.3 : 0.36);
+      if (Math.abs(gx + gy) <= 0.6 && Math.abs(gx - gy) <= 2.2 && n >= 24) return lit;
       return body;
     }).join(''));
 }
 
-/** The prism's window (where the reel shows through), in its own pixels. */
-export const PRISM_WINDOW = { x: 12, y: 24, w: 24, h: 40 } as const;
+/** The prism's size and window (where the reel shows through), in its own pixels (shown at 1×). */
+export const PRISM_W = 96;
+export const PRISM_H = 176;
+export const PRISM_WINDOW = { x: 24, y: 48, w: 48, h: 80 } as const;
 
 /**
- * The floating prism (48×88): a long hexagonal crystal, pointed top and bottom, faceted in midnight, violet, cyan
- * and pale steel, a rainbow seam down its left facet and a clear window (transparent) for the reel.
+ * The floating prism (96×176): a long hexagonal crystal, pointed top and bottom, faceted in midnight, violet, cyan
+ * and pale steel, a rainbow seam down its left facet, glints, and a clear window (transparent) for the reel with a
+ * lit bevel.
  */
 export function prismRows(): string[] {
-  const W = 48;
-  const H = 88;
-  const half = (y: number): number => (y < 20 ? (y / 20) * 23.5 : y > 68 ? ((H - 1 - y) / 19) * 23.5 : 23.5);
+  const W = PRISM_W;
+  const H = PRISM_H;
+  const CAP = 40;
+  const half = (y: number): number => (y < CAP ? (y / CAP) * 47.5 : y > H - 1 - CAP ? ((H - 1 - y) / CAP) * 47.5 : 47.5);
   const RAINBOW = ['r', 'e', 'Y', 'h', 'c', 'v'];
   const win = PRISM_WINDOW;
   const inWin = (x: number, y: number): boolean => x >= win.x && x < win.x + win.w && y >= win.y && y < win.y + win.h;
   const fill = (x: number, y: number): boolean => Math.abs(x + 0.5 - W / 2) <= half(y) + 0.01;
+  const near = (x: number, y: number, f: (x: number, y: number) => boolean): boolean => f(x + 1, y) || f(x - 1, y) || f(x, y + 1) || f(x, y - 1);
   return Array.from({ length: H }, (_, y) =>
     Array.from({ length: W }, (_, x) => {
-      if (!fill(x, y)) return fill(x + 1, y) || fill(x - 1, y) || fill(x, y + 1) || fill(x, y - 1) ? 'k' : '.';
+      if (!fill(x, y)) return near(x, y, fill) ? 'k' : '.';
       if (inWin(x, y)) return '.';
-      if (inWin(x + 1, y) || inWin(x - 1, y) || inWin(x, y + 1) || inWin(x, y - 1)) return 'l';
+      // The window's bevel: ink inside, then a lit top-left and a shaded bottom-right frame.
+      if (near(x, y, inWin)) return 'k';
+      const bx = x >= win.x - 3 && x < win.x + win.w + 3 && y >= win.y - 3 && y < win.y + win.h + 3;
+      if (bx) return x < win.x || y < win.y ? (x < win.x && y >= win.y + win.h ? 'p' : 'l') : 'p';
+      // The outer rim: a lit edge on the left, a dark one on the right.
       const dx = x + 0.5 - W / 2;
-      // Glints: two thin diagonal streaks of light across the glass (not on the rainbow seam).
-      const streak = (((x - Math.floor(y * 0.6)) % 26) + 26) % 26;
-      if (x !== 5 && (streak === 0 || streak === 13) && (y < 20 || y > 68 || Math.abs(dx) > 12)) return y % 7 === 3 ? 'w' : 'l';
-      // Facet seams: the cap ridges, the long edges, a diagonal facet in each cap half.
-      if (y === 20 || y === 68) return 'b';
-      if (Math.abs(dx) < 1 && (y < 20 || y > 68)) return 'w';
-      if (x === 5) return RAINBOW[Math.floor(y / 3) % 6]!;
-      const capY = y < 20 ? y : y > 68 ? H - 1 - y : -1;
+      if (!fill(x - 1, y) || (!fill(x, y - 1) && dx < 0)) return 'l';
+      if (!fill(x + 1, y) || (!fill(x, y + 1) && dx > 0)) return 'p';
+      // Glints: two thin diagonal streaks of light across the glass (not on the rainbow seam), a sparkle on each.
+      const streak = (((x - Math.floor(y * 0.6)) % 52) + 52) % 52;
+      const seam = x === 10 || x === 11;
+      if (!seam && streak === 0 && (y < CAP || y > H - 1 - CAP || Math.abs(dx) > 36)) return y % 13 === 6 ? 'w' : 'l';
+      // Facet seams: the cap ridges, the centre ridge of each cap, a diagonal facet in each cap half.
+      if (y === CAP || y === H - 1 - CAP) return 'b';
+      if (Math.abs(dx) < 1 && (y < CAP || y > H - 1 - CAP)) return y < CAP ? 'w' : 'l';
+      if (seam) return RAINBOW[Math.floor(y / 5) % 6]!;
+      const capY = y < CAP ? y : y > H - 1 - CAP ? H - 1 - y : -1;
       if (capY >= 0) {
         const inner = Math.abs(dx) < capY * 0.55;
-        const top = y < 20;
-        if (dx < 0) return inner ? (top ? 'w' : 'v') : top ? 'b' : 'p';
+        const top = y < CAP;
+        if (Math.abs(Math.abs(dx) - capY * 0.55) < 0.6) return top ? 'l' : 'p';
+        if (dx < 0) return inner ? (top ? (Math.abs(dx) < capY * 0.2 ? 'w' : 'c') : 'v') : top ? 'b' : 'p';
         return inner ? (top ? 'c' : 'U') : top ? 'U' : 'u';
       }
       // The long facets, dithered at their seams: midnight, violet, steel-blue, cyan, deep.
-      const band = (v: number): string => (v < -18 ? 'U' : v < -12 ? 'v' : v > 18 ? 'u' : v > 12 ? 'c' : y < win.y ? 'b' : 'U');
+      const band = (v: number): string => (v < -36 ? 'U' : v < -24 ? 'v' : v > 36 ? 'u' : v > 24 ? 'c' : y < win.y ? 'b' : 'U');
       const here = band(dx);
-      const left = band(dx - 1);
+      const left = band(dx - 2);
       return here !== left && (x + y) % 2 === 0 ? left : here;
     }).join(''));
 }
 
-/** A card shard (5×7): parchment with a gilt edge, for the old weapon's shatter. */
-export const SHARD = fromRows(['kkkkk', 'kGGGk', 'kTTTk', 'kTtTk', 'kTTTk', 'kGGGk', 'kkkkk']);
+/** A card shard (10×14): a jagged sliver of parchment with a gilt edge and a corner of a pip, for the shatter. */
+export const SHARD = art(`
+  .kkkkk....
+  kGGGGGk...
+  kGTTTTTk..
+  kGTttTTTk.
+  kGTtTTTTk.
+  kGTTTeTTTk
+  kGTTeeeTTk
+  kGTTTeTTk.
+  kGTTTTTTk.
+  kGTTTTTk..
+  kGTTTTk...
+  kGTTTk....
+  kGGTk.....
+  .kkk......`);
 
-/** The Prism Reel's icons: `sigil-<suit>` 16×16 and `prism` 48×88. */
+/** The Prism Reel's icons: `sigil-<suit>` 32×32, `prism` 96×176, `shard` 10×14. */
 export const PRISM_ICONS: Readonly<Record<string, IconPix>> = {
   ...Object.fromEntries(['spade', 'club', 'diamond', 'heart'].map((s) => [`sigil-${s}`, fromRows(sigilRows(s))])),
   prism: fromRows(prismRows()),

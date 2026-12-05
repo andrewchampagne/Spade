@@ -36,17 +36,24 @@ for (const [y0] of [[420], [490]] as const) {
 img.save('artifacts/sheets/bazaar-icons.png');
 console.log('iconsheet: artifacts/sheets/bazaar-icons.png');
 
-// T03: the Prism Reel's art, ×4 (prism), ×4 (sigils, shard), on a second sheet.
-const pr = new Image(560, 400);
+// T03 (T01c: drawn at display size): the Prism Reel's art at ×1 and ×2 (prism 96×176, sigils 32, shard), the
+// Fortune masks (30×26) at ×1 and ×3, on a second sheet.
+import { MASKS } from '../../src/content/bazaar/icons.ts';
+const pr = new Image(640, 400);
 pr.rect(0, 0, pr.w, pr.h, hexRgba('#0b0a12'));
 const draw2 = (icon: IconPix, x: number, y: number, s: number): void =>
   icon.px.forEach((c, i) => {
     if (c) pr.rect(x + (i % icon.w) * s, y + Math.floor(i / icon.w) * s, s, s, hexRgba(c));
   });
-draw2(PRISM_ICONS['prism']!, 8, 8, 4);
-['spade', 'club', 'diamond', 'heart'].forEach((s, i) => draw2(PRISM_ICONS[`sigil-${s}`]!, 220 + i * 72, 16, 4));
-['spade', 'club', 'diamond', 'heart'].forEach((s, i) => draw2(PRISM_ICONS[`sigil-${s}`]!, 220 + i * 24, 100, 1));
-draw2(PRISM_ICONS['shard']!, 220, 140, 4);
-draw2(PRISM_ICONS['prism']!, 320, 140, 1);
+draw2(PRISM_ICONS['prism']!, 8, 8, 2);
+draw2(PRISM_ICONS['prism']!, 210, 8, 1);
+['spade', 'club', 'diamond', 'heart'].forEach((s, i) => draw2(PRISM_ICONS[`sigil-${s}`]!, 320 + i * 72, 8, 2));
+['spade', 'club', 'diamond', 'heart'].forEach((s, i) => draw2(PRISM_ICONS[`sigil-${s}`]!, 320 + i * 40, 90, 1));
+draw2(PRISM_ICONS['shard']!, 500, 90, 3);
+draw2(PRISM_ICONS['shard']!, 540, 90, 1);
+draw2(MASKS.comedy, 320, 150, 3);
+draw2(MASKS.tragedy, 420, 150, 3);
+draw2(MASKS.comedy, 520, 150, 1);
+draw2(MASKS.tragedy, 560, 150, 1);
 pr.save('artifacts/sheets/bazaar-prism.png');
 console.log('iconsheet: artifacts/sheets/bazaar-prism.png');

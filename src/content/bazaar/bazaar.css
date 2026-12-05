@@ -36,7 +36,7 @@
 .bz-cab-hat { position: absolute; top: -10px; left: 0; right: 0; height: 10px; }
 .bz-bell { position: absolute; width: 6px; height: 6px; background: #f0d38a; box-shadow: 0 0 0 1px #0d0a10; top: 0; }
 .bz-bell.l { left: 30px; } .bz-bell.m { left: 113px; top: -4px; } .bz-bell.r { right: 30px; }
-.bz-cab-face { margin-top: -38px; padding: 3px; background: #0d0a10; box-shadow: 0 0 0 2px #c9a352; line-height: 0; }
+.bz-cab-face { margin-top: -30px; padding: 3px; background: #0d0a10; box-shadow: 0 0 0 2px #c9a352; line-height: 0; }
 .bz-cab-marquee { margin-top: 6px; color: #f0d38a; text-shadow: 1px 1px 0 #7a5a24; letter-spacing: 0; }
 .bz-cab.spin .bz-cab-marquee { animation: bz-blink 0.24s steps(2) infinite; }
 @keyframes bz-blink { 50% { color: #e0a040; } }
