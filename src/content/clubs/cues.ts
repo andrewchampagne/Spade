@@ -110,4 +110,32 @@ export const CLUBS_CUES: readonly CueDef[] = [
     tone('sine', 55, 0.6, 0.1, { freqEnd: 35 }),
     tone('triangle', 1976, 0.6, 0.03, { at: 0.3, freqEnd: 1320 }),
   ]),
+  // Lantern Revenant: cloth and a hollow knock when struck, its lantern rattling. Each tell is distinct: the combo a
+  // pole drawn back with a creak and a chain's jingle; the slam a rising groan and a bell; the throw a hook's scrape and
+  // the lantern's roar; Lights Out a guttering hiss and a low tolling bell, the dark a breath sucked in, each lunge in
+  // the dark a sharp ember crackle (the eye's tell) before the rush; the lights return with a soft whoomp. It dies with
+  // a long sigh and its lantern's glass breaking.
+  sfx('enemy.lantern-revenant.hurt', [noise(600, 0.08, 0.13, { q: 0.9 }), tone('triangle', 196, 0.12, 0.04, { freqEnd: 150 }), tone('triangle', 1568, 0.1, 0.02, { at: 0.03 })]),
+  sfx('enemy.lantern-revenant.combo.tell', [noise(900, 0.3, 0.06, { q: 3, freqEnd: 1500 }), tone('triangle', 2093, 0.2, 0.025, { at: 0.1 }), tone('triangle', 2637, 0.15, 0.02, { at: 0.18 })], 0.03),
+  sfx('enemy.lantern-revenant.combo', [noise(1200, 0.18, 0.12, { q: 0.8, freqEnd: 3000 }), noise(1400, 0.18, 0.1, { at: 0.25, q: 0.8, freqEnd: 3200 })]),
+  sfx('enemy.lantern-revenant.slam.tell', [tone('saw', 98, 0.7, 0.04, { freqEnd: 147, cutoff: 700 }), tone('triangle', 392, 0.8, 0.04, { at: 0.2 })], 0.02),
+  sfx('enemy.lantern-revenant.slam', [noise(200, 0.35, 0.22, { q: 0.7 }), tone('sine', 65, 0.4, 0.12, { freqEnd: 40 }), noise(4800, 0.2, 0.06, { q: 1.2 })]),
+  sfx('enemy.lantern-revenant.throw.tell', [noise(2200, 0.25, 0.06, { q: 2.5, freqEnd: 900 }), noise(500, 0.45, 0.09, { at: 0.1, q: 0.6, freqEnd: 1200 })], 0.03),
+  sfx('enemy.lantern-revenant.throw', [noise(700, 0.3, 0.1, { q: 0.7, freqEnd: 2400 })]),
+  sfx('enemy.lantern-revenant.impact', [noise(5200, 0.25, 0.12, { q: 1.1 }), noise(400, 0.4, 0.12, { q: 0.6, freqEnd: 1600 }), tone('triangle', 1760, 0.3, 0.03)]),
+  sfx('enemy.lantern-revenant.lightsOut.tell', [
+    noise(3000, 0.8, 0.07, { q: 0.8, freqEnd: 600 }),
+    tone('sine', 110, 1.2, 0.08),
+    tone('triangle', 220, 1.0, 0.03, { at: 0.02 }),
+  ], 0.01),
+  sfx('enemy.lantern-revenant.lightsOut', [noise(1500, 0.5, 0.1, { q: 0.6, freqEnd: 200 }), tone('sine', 82, 1.4, 0.07, { freqEnd: 55 })], 0.01),
+  sfx('enemy.lantern-revenant.lunge.tell', [noise(3800, 0.12, 0.08, { q: 3 }), noise(3200, 0.1, 0.06, { at: 0.12, q: 3 }), tone('square', 880, 0.3, 0.015, { at: 0.05, freqEnd: 1320, cutoff: 2400 })], 0.03),
+  sfx('enemy.lantern-revenant.lunge', [noise(900, 0.3, 0.14, { q: 0.8, freqEnd: 2800 }), tone('sine', 140, 0.25, 0.05, { freqEnd: 90 })]),
+  sfx('enemy.lantern-revenant.lightsBack', [noise(800, 0.3, 0.1, { q: 0.6, freqEnd: 3000 }), tone('sine', 330, 0.4, 0.03, { freqEnd: 440 })], 0.01),
+  sfx('enemy.lantern-revenant.die', [
+    noise(1200, 1.0, 0.1, { q: 0.5, freqEnd: 300 }),
+    tone('sine', 196, 1.1, 0.06, { freqEnd: 98 }),
+    noise(5400, 0.3, 0.1, { at: 0.5, q: 1.2 }),
+    tone('triangle', 2349, 0.4, 0.03, { at: 0.52 }),
+  ]),
 ];
