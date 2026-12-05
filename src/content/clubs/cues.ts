@@ -20,4 +20,18 @@ export const CLUBS_CUES: readonly CueDef[] = [
     tone('sine', 660, 0.35, 0.07, { freqEnd: 1320 }),
     tone('triangle', 1980, 0.5, 0.025, { at: 0.04, freqEnd: 2640 }),
   ]),
+  // Wisp: a breathy flicker when struck; the douse is a soft hiss with a falling whistle (the tell), the dive a rushing
+  // whoosh, a damp thud when it strikes terrain, and it gutters out like a candle.
+  sfx('enemy.wisp.hurt', [noise(4200, 0.05, 0.1, { q: 1.2 }), tone('sine', 1560, 0.08, 0.04, { freqEnd: 1100 })]),
+  sfx('enemy.wisp.tell', [
+    noise(6000, 0.4, 0.08, { q: 0.8, freqEnd: 1800 }),
+    tone('sine', 1760, 0.45, 0.04, { freqEnd: 880 }),
+  ], 0.03),
+  sfx('enemy.wisp.attack', [noise(1400, 0.3, 0.14, { q: 1, freqEnd: 3800 }), tone('triangle', 330, 0.22, 0.04, { freqEnd: 660 })]),
+  sfx('enemy.wisp.impact', [noise(600, 0.08, 0.12, { q: 1.5 }), tone('sine', 180, 0.1, 0.05, { freqEnd: 120 })]),
+  sfx('enemy.wisp.die', [
+    noise(3000, 0.25, 0.08, { q: 0.7, freqEnd: 600 }),
+    tone('sine', 990, 0.4, 0.05, { freqEnd: 330 }),
+    tone('triangle', 1980, 0.3, 0.02, { at: 0.05, freqEnd: 2640 }),
+  ]),
 ];
