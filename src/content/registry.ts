@@ -12,7 +12,10 @@ import { parseCard } from '../sim/cards.ts';
 import { makeGraybox } from '../sim/level/graybox.ts';
 import { ENEMY_ROSTER, THREAT_COST, type RosterEntry } from './roster.ts';
 
-/** Framework entities (`FrameworkEntityId`, src/schema/level.ts). */
+/**
+ * Framework entities (`FrameworkEntityId`, src/schema/level.ts). `mob` is not listed: the builder rolls it into the
+ * suit's enemy, and a suitless one stays `mob` with its `role`, which must resolve as that role's placeholder.
+ */
 export const FRAMEWORK_ENTITIES: ReadonlySet<string> = new Set([
   'seal', 'nest', 'urn', 'dummy', 'glowbloom', 'lantern', 'rope', 'gust', 'pedestal', 'fortune', 'fountain', 'chest', 'tablet',
 ]);

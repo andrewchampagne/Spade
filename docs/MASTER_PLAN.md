@@ -4,7 +4,7 @@
 
 ## Context
 
-SPADE is a card-deck roguelike platformer. A physics-driven 3D deck on a candlelit table is the main menu. Every card drawn is a hand-built, card-shaped 2D level in 16-bit pixel art: Hollow Knight's mood, made a little darker, with a splash of Hades.
+SPADE is a card-deck roguelike platformer. A physics-driven 3D deck on a candlelit table is the main menu. Every card drawn is a hand-built 2D level in 16-bit pixel art: Hollow Knight's mood, made a little darker, with a splash of Hades. *(Amended 2026-12-04 by the user, `ORIGINAL_PROMPT.md` §9: levels are free-form and themed per card, no longer card-shaped; the deck-of-cards feel stays.)*
 
 **Why a v2.** v1 (`D:\ProductionLevelProducts\Spade`) collapsed under its own weight:
 - About 600 KB of specs: a 152 KB bible, a 143 KB architecture doc and 260 KB of briefs. Every session burned its context just reading them.
@@ -123,22 +123,23 @@ Phase 1 expands these into the spec. It does not re-decide them.
 
   The palettes are v1's (BIBLE §11), reused as they are.
 
-### 3. Card-shaped levels and sizes (the user's "2 smallest, 11 = full card")
-- **The frame is generated.** Every level sits inside a card silhouette: 5:7 aspect, rounded corners, a 2-tile ornamented frame. The builder makes the frame from the size; authors write only the interior.
-- **The corner indices matter.** The top-left index (rank and suit) is where Nil drops in. The bottom-right index is the exit portal.
-- **Size by rank:** `k = 3 + 7·(r−2)/9`, then `w = round(5k)` and `h = round(7k)`, in tiles. The view is 40×22.5 tiles.
+### 3. Levels: free-form and themed per card; the deck feel stays
+*Amended 2026-12-04 by the user (`ORIGINAL_PROMPT.md` §9): "i dont like how the layout is bounded by a card", "the level layouts dont have to fit the shape", and "i still want the deck of cards feel". This replaces the 2026-12-03 rule "card-shaped levels, 2 smallest, 11 = full card" (a generated 5:7 gilt frame, corner-index nooks, sizes by a formula, seals at the printed pip spots).*
+- **Two layouts.**
+  - **Free** (number cards, courts J/Q/K, the Ace sanctum): the author draws any rectangle and carves the shape from solid mass (L, ring, tower, islands…). The builder wraps it in a 2-tile bound of the biome's deep bedrock, not gilt.
+  - **Card** (Motley's shop, the 3 Void bosses, the God, RULES; "shop void god and rules keep the card shaped layouts"): unchanged, a fixed size inside the 2-tile gilt card frame with the two corner-index nooks. Joker shop 54×38 landscape, Void and God 70×50 landscape, RULES 27×37 portrait.
+- **Sizes grow with rank, in buckets** ("so 2-4 have similar sizes, 5-7 have similar sizes … dont make the sizes insanely egregious"). Grid = the interior, at least 20×12; air = cells not `#` or `%`; both checked by `levels:check`. The view is 40×22.5 tiles.
 
-| Rank | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 = the full card (J; also Q and K) |
-|---|---|---|---|---|---|---|---|---|---|---|
-| Tiles (portrait) | 15×21 | 19×26 | 23×32 | 27×37 | 31×43 | 34×48 | 38×54 | 42×59 | 46×65 | 50×70 |
+| Bucket | Cards | Max grid | Air cells |
+|---|---|---|---|
+| Small | 2, 3, 4 | 48×36 | 250–650 |
+| Medium | 5, 6, 7 | 72×48 | 650–1100 |
+| Large | 8, 9, 10 | 96×60 | 1100–1700 |
+| Court | J, Q, K | 80×48 | 700–1400 |
+| Sanctum | A | 48×36 | 250–650 |
 
-  Rank 2 fits on one screen, floating on the felt. A full card is about 1.25×3 screens.
-- **Other cards:**
-  - **Courts:** the full card (50×70), dealt sideways, so they play **landscape at 70×50**. The arena is carved inside it.
-  - **Ace sanctum:** portrait, 31×43.
-  - **Joker shop:** landscape, 54×38.
-  - **RULES tutorial:** portrait, 27×37.
-  - **Void and God:** full card, landscape.
+- **The deck feel stays.** The table, the shuffle and the draw are untouched ("make sure everything involving the 3d card physics stays the same"). Nil dives *into the card*; its face dithers into the level's miniature and the discard keeps it. Rank = scale and setup; suit = biome and creatures. N pip seals. The exit is the card's corner index carved as a standing doorway, the **index gate**; Nil drops in through card dust at the start. The HUD shows the corner index.
+- **Themes per card** ("different shapes, different features … as long as they still belong to their four biomes"): each number level takes a shape archetype (hollow, shaft, gallery, tower, warren, loop, fork, terraces, islands, hub), a landmark and one signature feature from its biome kit; a suit's nine use at least 6 shapes, none on two consecutive ranks. Each suit stream invents its own themes from these rules (`DESIGN_BIBLE.md` §5). Reuse of kits, props and room chunks is welcome.
 - **Shared layouts save time.** Aces, Jokers and each court face share one layout across suits, reskinned by the suit's tileset with small variants. That leaves **36 unique number levels**, plus 3 court arenas, 1 sanctum, 1 shop, 1 tutorial, 3 Void arenas and 1 God arena.
 - **"Full, not floaty" rules** (v1 §14.2, kept as authoring rules, not lints):
   - Carve rooms out of solid mass; walls at least 2 tiles thick.
@@ -162,13 +163,14 @@ Death (no Death Defiance) → "THE HOUSE WINS" summary → back to the table, ne
 - **Void carry-over:** hearts carry over, and each Void boss win heals +3 hearts.
 
 ### 5. What each rank means (number = setup, suit = biome and enemies)
-- **Objective on every number card:** break all **N pip seals** (N = rank) to open the exit index. Seals sit roughly where that card's printed pips are.
-- **Threat budget:** `4 + 3·(rank−2)`.
+- **Objective on every number card:** break all **N pip seals** (N = rank) to open the exit index gate. Seals are spread through the level (at least 5 tiles apart, none near the start). *(Amended 2026-12-04 by the user, `ORIGINAL_PROMPT.md` §9: was "where that card's printed pips are".)*
+- **Threat budget:** `4 + 3·(rank−2)`; with rolled spawns, the mean over seeds within ±15% and every roll within ±35%.
+- **Rolled spawns** *(added 2026-12-04 by the user, `ORIGINAL_PROMPT.md` §9: "some randomess … in mob spawns", "Rolled slots")*: authors mark mob slots by role (some optional); each visit the run seed picks which of the suit's creatures fills each slot, and arena waves roll the same way. Set pieces stay fixed. The same seed gives the same level. At least half of a number level's enemies come from slots.
 
 | Rank | Setup | Introduces |
 |---|---|---|
 | 2 | Pilgrim's Path: gentle route, the biome's traversal mechanic | Crawler |
-| 3 | The Ascent: vertical climb | Flitter |
+| 3 | The Ascent: a vertical climb past the seals, then a chute or fall to the exit | Flitter |
 | 4 | The Ambush: one seal locks an arena for 2 waves | Ranged |
 | 5 | Trapwork: hazard gauntlet | Sentinel |
 | 6 | The Hunt: 3 seals carried by fleeing Pip-Bearers | Warden |
@@ -356,7 +358,7 @@ Spade_v2/
     sim/       PURE TS: deck, run, profile+SaveStore, economy, boons, tiers, combat, platformer/(controller, collide, tilemap), level/(model, objectives)
     schema/    TS types = the data schemas (CardId, LevelDef, EnemyDef, BossDef, BoonDef, WareDef, WeaponDef, RunState, Profile)
     table/     three.js + Rapier scene ported from the demo, plus v1's pixel post; portal dive/pull-out
-    level/     Phaser view: LevelScene, tile renderer + autotile, card frame, parallax, light layer, VFX, camera
+    level/     Phaser view: LevelScene, tile renderer + autotile, bound/card frame, parallax, light layer, VFX, camera
     ui/        Preact overlay: prompts, HUD, boss bar, shop panel, reels, pause, summary
     audio/     sfx synth, music sequencer
     game/      flow FSM + glue (the only place that knows every system)
@@ -378,11 +380,11 @@ Spade_v2/
 - **UIAUDIO's ownership.** UIAUDIO owns `src/ui/**` and `src/audio/**` *except* the frozen contract files Phase 2 names (`src/ui/store.ts`, the registries, the audio API). It also owns `src/content/uiaudio/**`.
 - **Registry with fallbacks.** Content registers by id. A missing level becomes an **auto-generated graybox of the right size with N seals**. A missing enemy becomes a placeholder; a missing boss becomes a test boss. The full run is traversable from Phase 2 on, and every stream runs on its own.
 - **Level format.** A `.ts` module per card (`content/clubs/levels/4C.ts`) holding:
-  - an interior ASCII grid (terrain glyphs: solid, one-way, hazard, ladder/vine…);
-  - a legend that maps letters to entity ids;
+  - an interior ASCII grid (terrain glyphs: solid, one-way, hazard, ladder/vine…; in free levels `S` start and `E` exit);
+  - a legend that maps letters to entity ids, including rolled `mob` slots;
   - optional camera rooms.
 
-  The builder adds the frame and the corner indices, and autotiles 47-blob tilesets.
+  The builder adds the 2-tile bound (free: bedrock; card: the gilt frame and the corner-index nooks), rolls the mob slots from a seeded stream, and autotiles 47-blob tilesets. *(Amended 2026-12-04 by the user, `ORIGINAL_PROMPT.md` §9.)*
 - **Transition.**
   1. The card face shows a **miniature of the whole level**, rendered once by Phaser into a texture. The discard pile reuses it.
   2. v1's screen-space portal: the dive ends with the face filling the view.
@@ -495,7 +497,7 @@ Spade_v2/
 | **SPADES** | Same for ♠ (Collapsing Cloudbank) |
 | **DIAMONDS** | Same for ♦ (Wildfire) |
 | **HEARTS** | Same for ♥ (Rockslide) |
-| **COURT** | Jack, Queen and King brains; 3 landscape arena layouts; 12 suit variants (art plus signature); card-face portraits |
+| **COURT** | Jack, Queen and King brains; 3 arena layouts (free-form, court bucket: amended 2026-12-04 by the user, `ORIGINAL_PROMPT.md` §9); 12 suit variants (art plus signature); card-face portraits |
 | **VOID** | Void hand table sequence, Void biome kit, Bishop, Cultist, Horror, God of Spades (3 phases), victory flow |
 | **BAZAAR** | Joker shop level, Motley, 5 wares, boon altar, Fool's Fortune, Prism Reel, the 3 other weapons (Maul, Darts, Rapier), all 18 icons, Ace sanctum layout, fountain (both sips), chest, Joker and Ace card faces |
 | **UIAUDIO** | HUD final, menus and settings, run summary, tooltips; every music theme; the SFX library; mixing and ducking |

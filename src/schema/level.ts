@@ -1,8 +1,10 @@
 /**
  * Level data (DESIGN_BIBLE §5–§6, ARCHITECTURE §5). Types only.
  *
- * Coordinates are interior tiles: x right, y DOWN, (0,0) = the top-left interior tile. The builder adds the
- * 2-tile card frame, the rounded corners and the two corner-index nooks; authors write only the interior.
+ * Coordinates are interior tiles: x right, y DOWN, (0,0) = the top-left grid cell. Two layouts (P2-T16.3, the
+ * user 2026-12-04): `free` (number cards, courts, the Ace sanctum) is any rectangle the author draws, wrapped in a
+ * 2-tile dark bound, with 'S' (start) and 'E' (the index gate exit) in the grid; `card` (Jokers' shop, the Void,
+ * the God, RULES) is today's fixed card size with the gilt frame, rounded corners and the two corner-index nooks.
  */
 import type { CardId, Orientation } from './cards.ts';
 
@@ -12,8 +14,23 @@ import type { CardId, Orientation } from './cards.ts';
  * '^' spikes (facing is auto from the neighbouring solid) · '-' crumbling ledge · '%' breakable wall (secrets)
  * '~' liquid hazard (biome-coloured) · '|' climbable vine, rope or chain · '*' bounce pad (biome-skinned)
  * '&' updraft column · '+' light-bridge (off until lit) · '!' arena gate (closed while an arena is locked)
+ * Reserved letters (never legend keys): 'P' pip seal; free layout only: 'S' the start (Nil's drop-in cell; air) and
+ * 'E' the exit (the bottom-centre cell of a 3-wide × 4-tall doorway, the index gate; air).
  */
 export type TerrainGlyph = '.' | ':' | '#' | '=' | '^' | '-' | '%' | '~' | '|' | '*' | '&' | '+' | '!';
+
+/** `free`: any rectangle in a 2-tile dark bound, with 'S' and 'E'. `card`: the card frame, nooks and fixed size. */
+export type LevelLayout = 'free' | 'card';
+
+/**
+ * A level's shape archetype (DESIGN_BIBLE §5): the theme's "where". Number levels (non-test) must set one; within a
+ * suit the nine use at least 6 shapes and never the same shape on two consecutive ranks (`levels:check`).
+ * hollow: one great carved chamber · shaft: tall and narrow, a descent or climb · gallery: long and wide, a crossing ·
+ * tower: a climb up or around a central structure · warren: small rooms joined by tunnels · loop: a ring route back
+ * near the start · fork: two branches that rejoin, seals split · terraces: a stepped diagonal · islands: separate
+ * masses joined by the biome's traversal · hub: a central room with spokes out to the seals.
+ */
+export type ShapeArchetype = 'hollow' | 'shaft' | 'gallery' | 'tower' | 'warren' | 'loop' | 'fork' | 'terraces' | 'islands' | 'hub';
 
 /** A rectangle in interior tiles. */
 export interface TileRect {
@@ -39,13 +56,16 @@ export type LegendEntry = string | { readonly id: string; readonly props?: Entit
  * - `seal` · `nest` · `urn` · `dummy` · `glowbloom` [bridge: the '+' group it lights is the nearest]
  * - `lantern` (a light) · `rope` [length 3–6] · `gust`* [w, h, dir ±1, period ticks, phase ticks]
  * - `pedestal` [ware: WareId | altar: 1|2] · `fortune` · `fountain` · `chest` · `tablet` [text]
+ * - `mob` [role: a role or a '|'-list like 'crawler|flitter'; chance 0–1, default 1]: a rolled spawn slot. The builder
+ *   rolls it (seeded): skip when the roll misses `chance`, pick a role, then the level suit's roster enemy for it;
+ *   other props (facing, patrol, ceiling, bearer…) pass through. A `bearer` mob must have chance 1.
  * Any enemy placement may carry `bearer: true` (a Pip-Bearer: it carries one seal; ARCHITECTURE §4.3),
  * `role` (for an id not registered yet: picks the placeholder and threat cost), and `ceiling: true`
  * (hangs from the solid tile above its cell: stalactite, rockfall).
  */
 export type FrameworkEntityId =
   | 'seal' | 'nest' | 'urn' | 'dummy' | 'glowbloom' | 'lantern' | 'rope' | 'gust'
-  | 'pedestal' | 'fortune' | 'fountain' | 'chest' | 'tablet';
+  | 'pedestal' | 'fortune' | 'fountain' | 'chest' | 'tablet' | 'mob';
 
 /**
  * One placed entity: a framework entity, an enemy ('glowmite'), a hazard actor ('rockfall') or a prop.
@@ -64,14 +84,16 @@ export interface EntityPlacement {
 
 /** One enemy that appears in an arena wave or from a nest. */
 export interface SpawnSpec {
-  /** Enemy id. */
+  /** Enemy id, or 'mob' for a rolled slot (`role` is then one role or a '|'-list). */
   readonly enemy: string;
   /** Interior column (same cell convention as `EntityPlacement`). */
   readonly x: number;
   /** Interior row of the air cell it appears in. */
   readonly y: number;
-  /** Role for an id not registered yet (placeholder and threat cost). */
+  /** Role for an id not registered yet (placeholder and threat cost); for 'mob', the role or '|'-list it rolls from. */
   readonly role?: string;
+  /** Chance (0–1) the spawn appears at all, rolled at build. Default 1. */
+  readonly chance?: number;
   /** Ticks after the wave starts (120 per second). Default 0. */
   readonly delay?: number;
 }
@@ -114,9 +136,17 @@ export interface LevelDef {
   readonly name: string;
   /** Defaults from the card kind (DESIGN_BIBLE §5); set only to be explicit. */
   readonly orientation?: Orientation;
-  /** Interior rows, top to bottom. Each row's length and the row count must match the card's interior size. */
+  /** Defaults from the card kind: number, face and ace 'free'; joker, void, god and rules 'card'. */
+  readonly layout?: LevelLayout;
+  /** The shape archetype (free layout). Required for non-test number levels. */
+  readonly shape?: ShapeArchetype;
+  /**
+   * Interior rows, top to bottom. Free layout: any rectangle (every row the same length; pad with '#'), one 'S' and
+   * one 'E'; its size bucket is checked by `levels:check`. Card layout: the row length and count must match the
+   * card's interior size.
+   */
   readonly grid: readonly string[];
-  /** Maps each non-terrain glyph used in `grid` to an entity. 'P' is reserved for a pip seal. */
+  /** Maps each non-terrain glyph used in `grid` to an entity. 'P' (pip seal), 'S' and 'E' are reserved. */
   readonly legend: Readonly<Record<string, LegendEntry>>;
   /** Extra entities that need exact props (placed in addition to the grid's legend glyphs). */
   readonly entities?: readonly EntityPlacement[];
@@ -130,8 +160,8 @@ export interface LevelDef {
   readonly music?: string;
   /** Biome id when it differs from the card's suit (e.g. 'shop', 'sanctum', 'void'). */
   readonly biome?: string;
-  /** Free notes for authors and reviewers: the route, the secret, the intended feel. */
+  /** Free notes for authors and reviewers: the route, the landmark, the signature feature, the secret, the feel. */
   readonly notes?: string;
-  /** Generated graybox or test level: `levels:check` skips the budget, role and setup checks (shape, seals, reachability still apply). */
+  /** Generated graybox or test level: `levels:check` skips the size bucket, shape tag, budget, mob share, role and setup checks (grid, S/E, seals, reachability still apply). */
   readonly test?: boolean;
 }

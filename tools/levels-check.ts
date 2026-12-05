@@ -1,12 +1,16 @@
 /**
  * `npm run levels:check [id…]` (ARCHITECTURE §5.4): builds and validates levels (every card when no ids are
- * given): parse, shape, seals and pip spots, ids, setup and budget (not for `test` levels), base-kit
- * reachability and softlocks. Errors fail the run; warnings print. Prints each number card's pip spots.
+ * given): parse, layout (card: nooks; free: S/E and the index-gate doorway, size bucket, shape tag), seals (count,
+ * the spread rule), ids, setup, roles and the mob share (not for `test` levels), base-kit reachability and softlocks.
+ * P2-T16.3: each non-test number level is also built with the spawn roll of seeds 1–32 (the threat budget: mean
+ * ±15%, every roll ±35%), and each suit's authored number levels are checked for theme variety. Errors fail the run;
+ * warnings print.
  */
-import { buildLevel } from '../src/sim/level/build.ts';
-import { pipTolerance } from '../src/sim/level/pips.ts';
-import { validateLevel } from '../src/sim/level/validate.ts';
-import { isCardId, parseCard } from '../src/sim/cards.ts';
+import { buildLevel, FRAME } from '../src/sim/level/build.ts';
+import { bucketFor, airCells } from '../src/sim/level/size.ts';
+import { rollThreat, themeErrors, validateLevel } from '../src/sim/level/validate.ts';
+import { cardId, isCardId, parseCard } from '../src/sim/cards.ts';
+import type { NumberRank, Suit } from '../src/schema/index.ts';
 import { ALL_CARDS, loadRegistry } from './levels-lib.ts';
 
 const args = process.argv.slice(2).map((a) => a.toUpperCase());
@@ -19,22 +23,47 @@ const reg = await loadRegistry();
 const ids = args.length ? args : ALL_CARDS;
 let failed = 0;
 const t0 = performance.now();
+const suits = new Set<Suit>();
 for (const id of ids) {
   if (!isCardId(id)) continue;
   const card = parseCard(id);
   const def = reg.level(card.id);
   const t = performance.now();
-  const built = buildLevel(def, card, { ...(reg.biome(card.suit ?? 'graybox')?.crumble ? { crumble: reg.biome(card.suit ?? 'graybox')!.crumble! } : {}) });
+  const crumble = reg.biome(card.suit ?? 'graybox')?.crumble;
+  const opts = crumble ? { crumble } : {};
+  const built = buildLevel(def, card, opts);
   const r = validateLevel(built, reg);
+  const errors = [...r.errors];
+  let threat = '';
+  if (card.kind === 'number' && !def.test) {
+    const roll = rollThreat(def, card, reg, opts);
+    errors.push(...roll.errors);
+    threat = ` threat ${roll.mean.toFixed(1)} (${roll.min}–${roll.max})/${roll.budget}`;
+    suits.add(card.suit!);
+  }
   const ms = Math.round(performance.now() - t);
   const tag = def.test ? ' (graybox)' : '';
-  const threat = r.threat ? ` threat ${r.threat.total}/${r.threat.budget}` : '';
-  console.log(`${r.ok ? 'ok  ' : 'FAIL'} ${id.padEnd(9)} ${built.iw}×${built.ih}${tag} seals ${built.seals.length}${threat} nodes ${r.nodes} ${ms} ms`);
-  if (args.length && built.pipSpots.length)
-    console.log(`     pip spots (interior, ±${pipTolerance(built.iw).toFixed(1)}): ${built.pipSpots.map(([x, y]) => `(${x.toFixed(1)},${y.toFixed(1)})`).join(' ')}`);
+  const bucket = built.layout === 'free' ? bucketFor(card) : null;
+  const size = bucket ? `${built.iw}×${built.ih} ${bucket.id} air ${airCells(def.grid)}` : `${built.iw}×${built.ih} card`;
+  const ok = errors.length === 0;
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${id.padEnd(9)} ${size}${tag}${def.shape ? ` ${def.shape}` : ''} seals ${built.seals.length}${threat} nodes ${r.nodes} ${ms} ms`);
+  if (args.length && built.layout === 'free')
+    console.log(`     start (${built.start.x + 1 - FRAME},${built.start.y + 2 - FRAME}) exit (${built.exit.x + 1 - FRAME},${built.exit.y + 3 - FRAME})`);
   for (const w of r.warnings) console.log(`     warn: ${w}`);
-  for (const e of r.errors) console.log(`     error: ${e}`);
-  if (!r.ok) failed++;
+  for (const e of errors) console.log(`     error: ${e}`);
+  if (!ok) failed++;
+}
+// Theme variety per suit (its authored number levels, whichever ids were checked).
+let themeFails = 0;
+for (const suit of suits) {
+  const levels = ([2, 3, 4, 5, 6, 7, 8, 9, 10] as NumberRank[])
+    .map((rank) => ({ rank, def: reg.packLevel(cardId(rank, suit)) }))
+    .filter(({ def }) => def && !def.test)
+    .map(({ rank, def }) => ({ rank, shape: def!.shape }));
+  for (const e of themeErrors(suit, levels)) {
+    console.log(`FAIL themes ${e}`);
+    themeFails++;
+  }
 }
 console.log(`levels:check: ${ids.length - failed}/${ids.length} ok in ${((performance.now() - t0) / 1000).toFixed(1)} s`);
-process.exit(failed ? 1 : 0);
+process.exit(failed || themeFails ? 1 : 0);

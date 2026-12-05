@@ -6,7 +6,7 @@
 
 ## 1. Read first
 1. `CLAUDE.md`, `PROGRESS.md`'s Handoff, this brief.
-2. `ARCHITECTURE.md` §1–§4, §10–§12; `DESIGN_BIBLE.md` §1, §3, §11 (balance), plus what each task needs.
+2. `ARCHITECTURE.md` §1–§4, §10–§12; `DESIGN_BIBLE.md` §1, §3, §5–§6 (free layouts, rolled `mob` slots, budgets), §11 (balance), plus what each task needs.
 3. Each stream's `progress/P3-<STREAM>.md`: its Handoff, **Requests** table and Known bugs (read them all in P4-T01).
 4. Skills: `spade-playtest` (always), `platformer-feel` (T05), `boss-design` (T04), `card-table-physics` (T09 only if the table changes).
 
@@ -38,15 +38,15 @@ Work: apply the Requests in priority order. Then wire what streams could only re
 - every level's and boss's music; every cue id used anywhere (log missing ones);
 - boon and ware icons in the HUD, the shop and the status screen; the holo shimmer, the Prism Reel and weapon swaps;
 - faces for every card id.
-Add `__SPADE__.fallbacks()` (lists every fallback resolved this session) if Phase 2 didn't; drive every card with `?card=` and collect it.
+Add `__SPADE__.fallbacks()` (lists every fallback resolved this session) if Phase 2 didn't; drive every card with `?card=` at 3 seeds (`&seed=n`: mob slots roll any suit creature of their role) and collect it.
 Done: **zero fallbacks** over all 54 cards + RULES + the Void hand; zero missing cues; requests table all "Applied" or "Declined (reason)".
 
 **P4-T04 · Balance.**
 Method:
-- `npm run sim:economy` (finish the Phase 2 stub): 10,000 seeded decks; per card income from BIBLE §11.1 (clear gold, seals, urns at the authored counts, kills from each level's actual placed threat, court and chest payouts); a buy policy (boons first, then Tonics when below half). Report: gold at the first Joker (target ≈ 600, middle 80% 450–750), total per run (1,600–1,900), boons affordable (5–6), healing available vs expected loss (BIBLE §11.2).
-- **Weapon DPS parity:** a unit-test harness computing sustained single-target DPS from each `WeaponDef` (chain timings, damage, Fenrir off/on); all within ±15% of the Edge.
-- **Difficulty spot-check sheet** (`docs/balance.md`): for each suit's 2, 5, 7 and 10, each face (one suit each), each Void boss and the God: time to clear and hearts lost, at tier 1 and tier 3 (`?tier=`), with the base kit and with a late kit (`?boons=fenrir,heracles,iris,fujin&weapon=…`). Compare with BIBLE §6.1 target times and §11.2 targets.
-- Fix order: windups and recoveries, then enemy counts, then HP; economy knobs (urns, chest purse) before clear gold.
+- `npm run sim:economy` (finish the Phase 2 stub): 10,000 seeded decks; per card income from BIBLE §11.1 (clear gold, seals, urns at the authored counts, kills from each level **as rolled** for that deck's seed (built with the spawn stream `runFlow` uses, run seed + card id, so the decks sample the mob rolls), court and chest payouts); a buy policy (boons first, then Tonics when below half). Report: gold at the first Joker (target ≈ 600, middle 80% 450–750), total per run (1,600–1,900), boons affordable (5–6), healing available vs expected loss (BIBLE §11.2).
+- **Weapon DPS parity:** a unit-test harness computing sustained single-target DPS from each `WeaponDef` (chain timings, damage, Fenrir off/on); all within ±15% of the Edge (single target, so spawn rolls don't enter it).
+- **Difficulty spot-check sheet** (`docs/balance.md`): for each suit's 2, 5, 7 and 10, each face (one suit each), each Void boss and the God: time to clear and hearts lost, at tier 1 and tier 3 (`?tier=`), with the base kit and with a late kit (`?boons=fenrir,heracles,iris,fujin&weapon=…`). Number cards at 2 seeds each (`&seed=n`), since their spawns roll. Compare with BIBLE §6.1 target times and §11.2 targets.
+- Fix order: windups and recoveries, then enemy counts (mob slots and their `chance`), then HP; economy knobs (urns, chest purse) before clear gold. `levels:check` keeps every roll's threat in budget (mean ±15%, each ±35%).
 Done: `sim:economy` within targets; DPS test green; the sheet filled, with every out-of-range row fixed or explained in decisions.
 
 **P4-T05 · Feel pass.**
@@ -55,14 +55,14 @@ Done: a short findings list in `PROGRESS.md`, each fixed or deferred with a reas
 
 **P4-T06 · The full-run e2e.**
 Design (`tests/e2e/fullrun.spec.ts`):
-- `?seed=1&fresh&skipShuffle&debug`, plus a debug time scale for table animations (add `__SPADE__.speed(n)` if missing; table and transitions only, never the sim).
+- `?seed=1&fresh&skipShuffle&debug` (the fixed seed fixes the deck and every spawn roll, so a failure replays), plus a debug time scale for table animations (add `__SPADE__.speed(n)` if missing; table and transitions only, never the sim).
 - Loop: wait for `LEVEL_PLAY` (poll `__SPADE__.state().flow`), record the card id, `__SPADE__.clearLevel()`, wait for the next `REVEAL`/`DIVE_IN`. Shops: buy one boon and the Fool's Fortune when affordable (through the shop actions), so the overlays run. Holo: let the Prism Reel play once at real speed.
 - Assert: RULES first; 54 distinct cards in order; n and tier increments (tiers change at 19 and 37); the Void hand deals 4 cards, the God last; `VICTORY`; the summary shows 54/54 and 4/4. A second spec dies on purpose (`hearts(1)` + a hazard) and checks "THE HOUSE WINS" and the return to the table.
 Plus a **manual playthrough sample**: at least one court, one shop (Fortune pulled), one sanctum (both sips heard), one holo reel, one Void boss; recorded in the session log.
 Done: both specs green on 5190; the manual sample recorded.
 
 **P4-T07 · Performance.**
-Work: 60 fps at 1080p and 1440p on the largest cards, the God fight and the busiest table moments (wash). Measure with the debug overlay; budget particles, light-pool stamps and draw calls; make sure three never renders during levels and Phaser sleeps at the table; no per-frame allocations in hot loops.
+Work: 60 fps at 1080p and 1440p on the largest levels (the large bucket, up to 96×60, and its busiest roll), the God fight and the busiest table moments (wash). Measure with the debug overlay; budget particles, light-pool stamps and draw calls; make sure three never renders during levels and Phaser sleeps at the table; no per-frame allocations in hot loops.
 Done: a short table of measured fps per scenario in `PROGRESS.md`; all ≥ 60 or explained.
 
 **P4-T08 · Settings and accessibility.**

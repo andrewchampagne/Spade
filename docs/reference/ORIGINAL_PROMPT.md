@@ -83,6 +83,24 @@ In v1 the user also named the four core files: a design bible, an architecture d
 - The quote is the user's answer for *Pixel Fantasy Caves*: personal and commercial use allowed.
 - The two new packs: Eder Muniz's *Free Pixel Art Forest* and Vicente Nitti's *Glacial Mountains* parallax. Both require credit; the Forest also forbids redistributing its files (`docs/ART_SOURCES.md` §1, §4).
 
+## 9. Free-form levels, card themes and rolled spawns (verbatim, 2026-12-04, at Phase 2's T16 playtest)
+
+> i would like to update the game a bit, so this means updating this throughout the app so future workflows dont get confused. i realized that, althought i like the visuals are the artwork and the design overall, i dont like how the layout is bounded by a card.i would like the levels to have different themes overall based on the card (like different shapes, different features (as long as they still belong to their four biomes and have their distinct creatures. i would also like some randomess to be introduced in mob spawns. before i start working on the other 8 streams in phase 3, i would like this to be carried out. you can still reuse designs to make it easier to make these levels, but the level layouts dont have to fit the shape. make sure everything involving the 3d card physics stays the same
+
+> one more thing, i still want the deck of cards feel, so dont get rid of that, either
+
+**The user's answers to four follow-up questions:**
+- **Size:** "they can grow with rank (try to bucket them a bit, so 2-4 have similar sizes, 5-7 have similar sizes) but dont make the sizes insanely egregious"
+- **Spawns:** "Rolled slots" (authors mark spawn slots by role; each visit the run seed picks which suit creature fills each slot; some slots are optional; arena waves are rolled; set pieces stay fixed; same seed = same level).
+- **Themes:** "Rules only" (the docs write the shape and feature rules and an archetype list; each suit stream invents its own nine themes).
+- **Specials:** "shop void god and rules keep the card shaped layouts"
+
+**Notes:**
+- Free-form: number cards, the courts (J/Q/K) and the Ace sanctum. Card-shaped (the gilt frame, unchanged): Motley's shop (Jokers), the three Void bosses, the God of Spades and the RULES tutorial.
+- "the 3d card physics stays the same": nothing in `src/table/**` changes; the table, shuffle, draw, flip, dive, dissolve, pull-out and discard keep their timings.
+- "the deck of cards feel": the card is still the doorway (`DESIGN_BIBLE.md` §1.1 pillar 4): the dive into the face and its miniature, rank = scale and setup, suit = biome, N pip seals, the corner index carved as the exit gate.
+- Carried out as P2-T16.3, before Phase 3.
+
 ## Notes
 
 - The boons CSV is `data/boons.csv`, byte-identical to v1's.

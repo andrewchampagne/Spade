@@ -19,6 +19,7 @@ import { SlashView } from './slashView.ts';
 import { Fx, playVfx } from './vfx.ts';
 import { backwallFrame, makeFrame, makeLightDisc, makeMechSheet, makeNilBox, makeSeal, makeTileset, MECH, type TilePalette } from './placeholderArt.ts';
 import { BiomeView } from './biomeView.ts';
+import { drawIndexGate, FREE_PAST, makeBound } from './freeLayout.ts';
 import { mechSheet } from './levelLook.ts';
 import { ObjectiveView } from './objectiveView.ts';
 
@@ -101,7 +102,9 @@ export class LevelScene extends Phaser.Scene {
     const { sim, pal } = data;
     const level = sim.level;
     const { w: W, h: H } = level;
-    this.cameras.main.setBackgroundColor('#121a3a');
+    // P2-T16.3: a free level sits in the biome's dark (no felt) inside its dark bound; a card layout keeps the felt and gilt.
+    const free = level.layout === 'free';
+    this.cameras.main.setBackgroundColor(free ? (pal.back[0] ?? '#0d0a10') : '#121a3a');
 
     // Textures (cached by key across restarts): the biome's atlases when loaded, else placeholders.
     const def = data.def;
@@ -109,10 +112,10 @@ export class LevelScene extends Phaser.Scene {
     const realMech = def && this.textures.exists(mechSheet(def)) ? mechSheet(def) : null;
     const tilesKey = realTiles ?? `ph-tiles-${data.biome}`;
     const mechKey = realMech ?? `ph-mech-${data.biome}`;
-    const frameKey = `ph-frame-${W}x${H}`;
+    const frameKey = free ? makeBound(this, level, pal) : `ph-frame-${W}x${H}`;
     if (!realTiles) makeTileset(this, tilesKey, pal);
     if (!realMech) makeMechSheet(this, mechKey, pal);
-    makeFrame(this, frameKey, W, H);
+    if (!free) makeFrame(this, frameKey, W, H);
     makeNilBox(this, 'ph-nil');
     makeSeal(this, 'ph-seal');
 
@@ -140,6 +143,7 @@ export class LevelScene extends Phaser.Scene {
         if (t === T.Crumble || t === T.Gate || t === T.Bridge || t === T.Breakable) this.dynamicTiles.push([x, y]);
       }
     this.add.image(0, 0, frameKey).setOrigin(0).setDepth(42);
+    if (free) drawIndexGate(this, level, pal);
     this.biome = def ? new BiomeView(this, level, def) : undefined;
 
     // Seals, nests, urns, the exit and the rank-7 front (P2-T08); it refreshes terrain when walls break.
@@ -167,7 +171,7 @@ export class LevelScene extends Phaser.Scene {
 
     // Camera.
     const cam = this.cameras.main;
-    this.rig = new CameraRig(VIEW_W, VIEW_H, W * TS, H * TS);
+    this.rig = new CameraRig(VIEW_W, VIEW_H, W * TS, H * TS, free ? FREE_PAST : undefined);
     if (data.overview) {
       const zoom = Math.min(VIEW_W / ((W + 2) * TS), VIEW_H / ((H + 2) * TS));
       cam.setZoom(zoom);

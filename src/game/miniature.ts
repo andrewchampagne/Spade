@@ -3,6 +3,8 @@
  * opens onto it and the discard pile keeps it. Painted from the `BuiltLevel` at a whole number of face pixels per
  * tile (crisper than decimating a 16 px render), inside the stock-and-frame card every face starts from: backwall,
  * rock, hazards, seals (whole or broken) and the exit nook. Landscape cards are turned into the stored 126×176 face.
+ * P2-T16.3: a free-layout level (any rectangle) is fitted inside the face the same way, its bound painted as dark
+ * rock and no gilt band line (the card's own frame is the face's); card layouts are unchanged.
  */
 import type { CardId } from '../schema/index.ts';
 import type { BuiltLevel } from '../sim/level/build.ts';
@@ -23,6 +25,7 @@ export function paintMiniature(id: CardId, level: BuiltLevel, pal: TilePalette, 
   g.imageSmoothingEnabled = false;
   blankFace(g);
   const { w: W, h: H, map } = level;
+  const free = level.layout === 'free';
   const k = Math.max(1, Math.floor(Math.min((up.width - 2 * INSET) / W, (up.height - 2 * INSET) / H)));
   const ox = Math.floor((up.width - W * k) / 2);
   const oy = Math.floor((up.height - H * k) / 2);
@@ -40,19 +43,21 @@ export function paintMiniature(id: CardId, level: BuiltLevel, pal: TilePalette, 
     for (let x = 0; x < W; x++) {
       const i = y * W + x;
       const t = map.get(x, y);
-      if (t === T.Frame) cell(x, y, '#2a2118');
+      if (t === T.Frame) cell(x, y, free ? (pal.rock[0] ?? '#1c1a22') : '#2a2118');
       else if (level.blob[i] !== 255) cell(x, y, map.solid(x, y - 1) ? rock : rim);
       else if (t === T.Spike) cell(x, y, pal.hazard);
       else if (t === T.Liquid) cell(x, y, pal.liquid);
       else if (t === T.OneWay || t === T.Bridge || t === T.Bounce) cell(x, y, pal.accent);
       else if (level.backwall[i]) cell(x, y, wall);
     }
-  // The gilt frame band's inner edge, so the card reads as a card.
-  g.fillStyle = '#c9a352';
-  g.fillRect(ox + 2 * k - 1, oy + 2 * k - 1, (W - 4) * k + 2, 1);
-  g.fillRect(ox + 2 * k - 1, oy + (H - 2) * k, (W - 4) * k + 2, 1);
-  g.fillRect(ox + 2 * k - 1, oy + 2 * k - 1, 1, (H - 4) * k + 2);
-  g.fillRect(ox + (W - 2) * k, oy + 2 * k - 1, 1, (H - 4) * k + 2);
+  // Card layout: the gilt frame band's inner edge, so the card reads as a card.
+  if (!free) {
+    g.fillStyle = '#c9a352';
+    g.fillRect(ox + 2 * k - 1, oy + 2 * k - 1, (W - 4) * k + 2, 1);
+    g.fillRect(ox + 2 * k - 1, oy + (H - 2) * k, (W - 4) * k + 2, 1);
+    g.fillRect(ox + 2 * k - 1, oy + 2 * k - 1, 1, (H - 4) * k + 2);
+    g.fillRect(ox + (W - 2) * k, oy + 2 * k - 1, 1, (H - 4) * k + 2);
+  }
   // The exit nook glows once open; seals: bright while standing, dim once broken.
   const e = level.exit;
   if (exitOpen) cell(e.x, e.y, '#f0d38a', e.w, e.h);

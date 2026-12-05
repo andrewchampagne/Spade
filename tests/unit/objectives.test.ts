@@ -31,9 +31,11 @@ function simWithRun(id: CardId, seed = 1, graybox = false): { sim: LevelSim; run
 const steps = (sim: LevelSim, n: number): void => {
   for (let i = 0; i < n; i++) sim.step(NO_INPUT);
 };
-/** Lands one hit on whatever hittable covers the full-grid cell (x, y). */
+/** Lands one hit on whatever hittable covers the full-grid cell (x, y): an objective (seal, nest, urn, wall) before an actor passing over it. */
 function hitCell(sim: LevelSim, x: number, y: number): boolean {
-  const h = sim.hits.all().find((t) => (t.alive?.() ?? true) && (b => b.x0 < x + 1 && b.x1 > x && b.y0 < y + 1 && b.y1 > y)(t.box()));
+  const actors = new Set(sim.state.actors.map((a) => a.uid));
+  const all = sim.hits.all().filter((t) => (t.alive?.() ?? true) && (b => b.x0 < x + 1 && b.x1 > x && b.y0 < y + 1 && b.y1 > y)(t.box()));
+  const h = all.find((t) => !actors.has(t.uid)) ?? all[0];
   if (!h) return false;
   h.onHit(HIT);
   return true;
@@ -67,6 +69,8 @@ describe('arena lock (BIBLE §6.2)', () => {
     // The graybox 4♣ (its wave shapes are the fixture); the authored 4♣ (P2-T09) has its own waves.
     const { sim } = simWithRun('4C', 1, true);
     const arena = sim.level.arenas[0]!;
+    // P2-T16.3: the graybox also has rolled mob slots outside the arena; count the waves on top of them.
+    const base = liveEnemies(sim);
     expect(arena.trigger).toBe('seal');
     const gates = sim.level.gates;
     expect(gates.length).toBeGreaterThan(0);
@@ -78,11 +82,11 @@ describe('arena lock (BIBLE §6.2)', () => {
     expect(objectiveChip(4, 3, false, sim.state.objective.arena)).toEqual({ text: 'Wave 1/2', open: false });
     const glows = sim.drainEvents().filter((e) => e.kind === 'vfx' && e.id === 'arena.glow');
     expect(glows.length).toBe(1);
-    expect(liveEnemies(sim)).toBe(0);
+    expect(liveEnemies(sim)).toBe(base);
     steps(sim, OBJECTIVES.spawnGlowTicks);
-    expect(liveEnemies(sim)).toBe(1); // the second spawn has a 30-tick delay
+    expect(liveEnemies(sim)).toBe(base + 1); // the second spawn has a 30-tick delay
     steps(sim, 30);
-    expect(liveEnemies(sim)).toBe(2);
+    expect(liveEnemies(sim)).toBe(base + 2);
     sim.killAll();
     steps(sim, 2);
     expect(sim.state.objective.arena?.wave).toBe(2);

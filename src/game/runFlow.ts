@@ -24,6 +24,7 @@ import { discardCurrent, isHolo, newDeck } from '../sim/deck/deck.ts';
 import { applyClear } from '../sim/economy.ts';
 import { buildLevel, type BuiltLevel } from '../sim/level/build.ts';
 import { createLevelSim, type LevelSim } from '../sim/level/sim.ts';
+import { spawnRng } from '../sim/level/roll.ts';
 import { drawNext, runStreams, startVoid } from '../sim/run.ts';
 import { rollPrismReel } from '../sim/shop.ts';
 import { FLOW, TICK_HZ } from '../sim/tuning.ts';
@@ -165,7 +166,8 @@ export class RunFlow {
     const run = this.run;
     const c = parseCard(card);
     const def = registry.level(card);
-    const level = buildLevel(def, c);
+    // P2-T16.3: mob slots roll from the run's `spawns:<card>` stream (same seed, same level; `?seed=` reproduces it).
+    const level = buildLevel(def, c, { rng: spawnRng(run.seed, card) });
     const look = levelLook(level.biome, registry.biome(level.biome));
     const seed = (run.seed ^ Math.imul(run.n + 1, 0x9e3779b1) ^ hashString(card)) >>> 0;
     const sim = createLevelSim(level, run, registry, seed);

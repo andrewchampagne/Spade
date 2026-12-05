@@ -1,12 +1,15 @@
 /**
- * `npm run levels:preview <id> [--reach]` (ARCHITECTURE §5.5): writes `artifacts/levels/<id>.png`, the built
- * level at 16 px per tile in flat colours from the biome's ramps: the gilt frame (rounded corners drawn), backwall,
- * terrain, mechanics, entity markers, seals, pip spots, nooks and arenas outlined; ×2 for ranks ≤ 4.
+ * `npm run levels:preview <id> [--reach] [--seed n]` (ARCHITECTURE §5.5): writes `artifacts/levels/<id>.png`, the
+ * built level at 16 px per tile in flat colours from the biome's ramps: the frame (card layout: gilt, rounded
+ * corners; free layout: the dark bound), backwall, terrain, mechanics, entity markers (rolled mobs ringed cyan),
+ * seals, the start (green) and the exit (gilt; free: the index gate) and arenas outlined; ×2 for ranks ≤ 4.
+ * `--seed n` rolls the mob slots with the run stream of seed n (`?seed=n` in the game); default: the card's own roll.
  * `--reach` dots every air cell the base kit touches. Open it and look (hard rule 4).
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { PNG } from 'pngjs';
 import { buildLevel, FRAME, type BuiltLevel } from '../src/sim/level/build.ts';
+import { spawnRng } from '../src/sim/level/roll.ts';
 import { validateLevel } from '../src/sim/level/validate.ts';
 import { T } from '../src/sim/platformer/tilemap.ts';
 import { isCardId, parseCard } from '../src/sim/cards.ts';
@@ -59,13 +62,16 @@ class Canvas {
 
 const INK = hex('#0d0a10');
 const FELT = hex('#121a3a');
+const VOIDISH = hex('#07060a');
+const ROLLED = hex('#5fe3d2');
 const GILT = hex('#c9a352');
 const GILT_DARK = hex('#7a5a24');
 
 function draw(level: BuiltLevel, reach: Uint8Array | null): PNG {
   const { w: W, h: H, map } = level;
+  const free = level.layout === 'free';
   const cv = new Canvas((W + 2 * MARGIN) * TS, (H + 2 * MARGIN) * TS);
-  cv.rect(0, 0, cv.w, cv.h, FELT);
+  cv.rect(0, 0, cv.w, cv.h, free ? VOIDISH : FELT);
   const col = colours(level);
   const ox = MARGIN * TS;
   const oy = MARGIN * TS;
@@ -80,6 +86,12 @@ function draw(level: BuiltLevel, reach: Uint8Array | null): PNG {
       const t = map.get(x, y);
       const X = ox + x * TS;
       const Y = oy + y * TS;
+      if (t === T.Frame && free) {
+        // The bound: deep bedrock, a sparse dither of the rock colour.
+        cv.rect(X, Y, TS, TS, col.solidDark);
+        for (let i = 0; i < 6; i++) cv.px(X + ((x * 7 + y * 3 + i * 5) % TS), Y + ((x * 5 + y * 11 + i * 7) % TS), col.solid);
+        continue;
+      }
       if (t === T.Frame) {
         for (let py = 0; py < TS; py++)
           for (let pxx = 0; pxx < TS; pxx++) {
@@ -139,17 +151,20 @@ function draw(level: BuiltLevel, reach: Uint8Array | null): PNG {
       }
       if (reach && reach[y * W + x] && !map.solid(x, y)) cv.rect(X + 7, Y + 7, 2, 2, hex('#7fd89a'));
     }
-  // Nooks, arenas, pip spots.
+  // The start, the exit (free: the index gate's posts and lintel), arenas.
   const tileRect = (r: { x: number; y: number; w: number; h: number }, c: RGB): void => cv.outline(ox + r.x * TS, oy + r.y * TS, r.w * TS, r.h * TS, c);
-  tileRect(level.nookStart, hex('#7fd89a'));
-  tileRect(level.exit, GILT);
-  for (const a of level.arenas) tileRect(a.rect, hex('#ff5468'));
-  for (const [sx, sy] of level.pipSpots) {
-    const X = ox + Math.round((sx + FRAME) * TS);
-    const Y = oy + Math.round((sy + FRAME) * TS);
-    cv.rect(X - 4, Y, 9, 1, GILT);
-    cv.rect(X, Y - 4, 1, 9, GILT);
+  tileRect(level.start, hex('#7fd89a'));
+  const gate = level.exit;
+  if (free) {
+    const X = ox + gate.x * TS;
+    const Y = oy + gate.y * TS;
+    cv.rect(X, Y + 6, 4, gate.h * TS - 6, GILT_DARK);
+    cv.rect(X + gate.w * TS - 4, Y + 6, 4, gate.h * TS - 6, GILT_DARK);
+    cv.rect(X - 2, Y, gate.w * TS + 4, 6, GILT);
+    cv.rect(X + (gate.w * TS) / 2 - 3, Y + 9, 6, 8, GILT);
   }
+  tileRect(gate, GILT);
+  for (const a of level.arenas) tileRect(a.rect, hex('#ff5468'));
   // Entities: seals as gold diamonds, enemies red, framework props amber, wave spawns hollow.
   for (const e of level.entities) {
     const X = ox + e.x * TS;
@@ -164,6 +179,7 @@ function draw(level: BuiltLevel, reach: Uint8Array | null): PNG {
       cv.rect(X + 3, Y + 3, 10, 10, c);
       cv.outline(X + 3, Y + 3, 10, 10, INK);
     }
+    if (e.props['rolled'] === true) cv.outline(X + 1, Y + 1, 14, 14, ROLLED);
   }
   // Drop-in marker.
   cv.rect(ox + Math.round(level.dropIn.x * TS) - 3, oy + Math.round(level.dropIn.y * TS) - 21, 6, 21, hex('#ece6dc'));
@@ -183,9 +199,11 @@ function scale2(src: PNG): PNG {
 
 const args = process.argv.slice(2);
 const wantReach = args.includes('--reach');
-const ids = args.filter((a) => !a.startsWith('--')).map((a) => a.toUpperCase());
-if (!ids.length || ids.some((i) => !isCardId(i))) {
-  console.error('usage: npm run levels:preview -- <cardId…> [--reach]');
+const si = args.indexOf('--seed');
+const seed = si >= 0 ? Number(args[si + 1]) : null;
+const ids = args.filter((a, i) => !a.startsWith('--') && !(si >= 0 && i === si + 1)).map((a) => a.toUpperCase());
+if (!ids.length || ids.some((i) => !isCardId(i)) || (seed !== null && !Number.isInteger(seed))) {
+  console.error('usage: npm run levels:preview -- <cardId…> [--reach] [--seed n]');
   process.exit(2);
 }
 const reg = await loadRegistry();
@@ -193,11 +211,12 @@ mkdirSync('artifacts/levels', { recursive: true });
 for (const id of ids) {
   if (!isCardId(id)) continue;
   const card = parseCard(id);
-  const level = buildLevel(reg.level(card.id), card);
+  const level = buildLevel(reg.level(card.id), card, seed !== null ? { rng: spawnRng(seed, card.id) } : {});
   const reach = wantReach ? validateLevel(level, reg).reachBase : null;
   let png = draw(level, reach);
   if (card.kind === 'number' && (card.rank as number) <= 4) png = scale2(png);
   const out = `artifacts/levels/${id}.png`;
   writeFileSync(out, PNG.sync.write(png));
-  console.log(`levels:preview: ${out} (${png.width}×${png.height})`);
+  const rolled = level.entities.filter((e) => e.props['rolled'] === true).map((e) => e.id);
+  console.log(`levels:preview: ${out} (${png.width}×${png.height}) ${level.layout}${seed !== null ? ` seed ${seed}` : ''}; rolled: ${rolled.join(', ') || 'none'}`);
 }

@@ -4,7 +4,7 @@ import { createRegistry } from '../../src/content/registry.ts';
 import { RngStreams } from '../../src/core/rng.ts';
 import { CameraRig } from '../../src/phaser/camera.ts';
 import { parseCard } from '../../src/sim/cards.ts';
-import { buildLevel } from '../../src/sim/level/build.ts';
+import { buildLevel, FRAME } from '../../src/sim/level/build.ts';
 import { createLevelSim } from '../../src/sim/level/sim.ts';
 import { NO_INPUT } from '../../src/sim/platformer/controller.ts';
 import { newRun } from '../../src/sim/run.ts';
@@ -31,8 +31,10 @@ describe('level sim (ARCHITECTURE §4.2)', () => {
     expect(sim.state.objective.exitOpen).toBe(false);
     sim.clearSeals();
     expect(sim.state.objective.exitOpen).toBe(true);
-    sim.teleport(7, 17);
-    for (let t = 0; t < 120 && !sim.result; t++) sim.step({ ...NO_INPUT, right: true });
+    // The exit (P2-T16.3: the graybox's index gate at the far end of its last corridor).
+    const e = sim.level.exit;
+    sim.teleport(e.x - FRAME + 1.5, e.y - FRAME + e.h);
+    for (let t = 0; t < 120 && !sim.result; t++) sim.step(NO_INPUT);
     expect(sim.result).toBe('clear');
   });
 });
@@ -45,6 +47,20 @@ describe('camera rig (DESIGN_BIBLE §3.2)', () => {
     const big = new CameraRig(640, 360, 70 * 16, 50 * 16);
     big.snap({ x: 0, feet: 0, facing: 1, grounded: true, look: 0, still: true });
     expect(big.scroll(0)).toEqual({ x: -48, y: -48 });
+  });
+
+  it('clamps a free level to its bound: at most 1 tile of it shows (P2-T16.3)', () => {
+    const W = 52 * 16;
+    const H = 32 * 16;
+    const rig = new CameraRig(640, 360, W, H, -16);
+    rig.snap({ x: 0, feet: 0, facing: 1, grounded: true, look: 0, still: true });
+    expect(rig.scroll(0)).toEqual({ x: 16, y: 16 });
+    rig.snap({ x: W, feet: H + 100, facing: 1, grounded: true, look: 0, still: true });
+    expect(rig.scroll(0)).toEqual({ x: W - 16 - 640, y: H - 16 - 360 });
+    // Smaller than the view (with the margin): centred.
+    const small = new CameraRig(640, 360, 28 * 16, 20 * 16, -16);
+    small.snap({ x: 0, feet: 0, facing: 1, grounded: true, look: 0, still: true });
+    expect(small.scroll(0)).toEqual({ x: Math.round((28 * 16 - 640) / 2), y: Math.round((20 * 16 - 360) / 2) });
   });
 
   it('follows with critical damping (no overshoot) and shake decays', () => {

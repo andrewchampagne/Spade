@@ -68,6 +68,8 @@ export class CameraRig {
     /** The card in px (frame included). */
     private readonly cardW: number,
     private readonly cardH: number,
+    /** How far (px) the view may go past the card's edge: 3 tiles onto the felt (card layout); −16 for a free level, so at most 1 tile of its 2-tile bound shows. */
+    private readonly past: number = CAMERA.pastFrame,
   ) {}
 
   /** Jumps straight to the target (level start, teleports). */
@@ -100,11 +102,11 @@ export class CameraRig {
     this.trauma = Math.max(0, this.trauma - CAMERA.traumaDecay * dt);
   }
 
-  /** The top-left scroll (whole px), clamped to the card plus 3 tiles; a card smaller than the view is centred. */
+  /** The top-left scroll (whole px), clamped to the card plus `past`; a card smaller than the view is centred. */
   scroll(shakeScale: number): { x: number; y: number } {
     const axis = (c: number, view: number, card: number): number => {
-      if (card + 2 * CAMERA.pastFrame <= view) return (card - view) / 2;
-      return Math.min(Math.max(c - view / 2, -CAMERA.pastFrame), card + CAMERA.pastFrame - view);
+      if (card + 2 * this.past <= view) return (card - view) / 2;
+      return Math.min(Math.max(c - view / 2, -this.past), card + this.past - view);
     };
     const amp = Math.pow(this.trauma, 1.5) * CAMERA.shakePx * shakeScale;
     const jolt = (v: number): number => (amp < CAMERA.shakeMin ? 0 : Math.sign(v) * Math.max(1, Math.round(Math.abs(v) * amp)));

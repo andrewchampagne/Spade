@@ -8,17 +8,24 @@
  * Vines (P2-T08): a cell Nil hangs on is a graph node of its own (`VINE + cell`): from it he climbs a cell up or
  * down, jumps off left or right (three holds, four steering variants) or lets go (S + Space); a macro that catches
  * a vine ends there. Ropes are vines down their length (`prepMap`).
+ *
+ * P2-T16.3: free layouts (size bucket, shape tag, the seal spread rule, S/E from the builder), rolled spawns (a slot's
+ * roles by rank, the mob share, the threat budget over seeds 1–32: `rollThreat`) and the suit's theme variety
+ * (`themeErrors`). The printed-pip-spot rule is gone.
  */
+import { THREAT_COST } from '../../content/roster.ts';
 import type { Registry } from '../../content/registry.ts';
-import type { EnemyRole } from '../../schema/index.ts';
+import type { CardInfo, EnemyRole, EntityProps, LevelDef, ShapeArchetype } from '../../schema/index.ts';
 import { boxesOverlap, SUB } from '../platformer/collide.ts';
 import {
   BASE_MODS, createPlayer, slashBox, stepPlayer, touchesHazard, type ControllerEnv, type MoveMods, type PlayerInput, type PlayerState,
 } from '../platformer/controller.ts';
 import { T, type TileMap } from '../platformer/tilemap.ts';
 import { FEEL, MECHANICS } from '../tuning.ts';
-import { FRAME, NOOK_H, NOOK_W, type BuiltLevel } from './build.ts';
-import { matchPips, pipTolerance } from './pips.ts';
+import { buildLevel, FRAME, NOOK_H, NOOK_W, type BuildOptions, type BuiltLevel } from './build.ts';
+import { sealSpreadErrors } from './pips.ts';
+import { MOB, mobRoles, spawnRng } from './roll.ts';
+import { airCells, bucketFor, FREE_MIN } from './size.ts';
 
 export interface Kit {
   readonly name: string;
@@ -40,6 +47,93 @@ export const ROLE_RANK: Readonly<Partial<Record<EnemyRole, number>>> = {
 /** DESIGN_BIBLE §6.1: the threat budget `4 + 3(r − 2)`. */
 export function threatBudget(rank: number): number {
   return 4 + 3 * (rank - 2);
+}
+
+/** The budget's tolerances over rolled builds: the mean within ±15%, every roll within ±35%. */
+export const BUDGET_TOLERANCE = { mean: 0.15, roll: 0.35 } as const;
+
+/** Seeds `rollThreat` builds a level with (1..32). */
+export const ROLL_SEEDS = 32;
+
+/** One authored spawn slot in a def: a `mob` slot (its roles) or a fixed id. */
+interface Slot {
+  readonly mob: boolean;
+  readonly id: string;
+  readonly roles: readonly string[];
+  readonly props: EntityProps;
+  readonly where: string;
+}
+
+/** Every placement in a def (grid legend letters, `entities`, arena spawns), before the roll. */
+function defSlots(def: LevelDef): Slot[] {
+  const out: Slot[] = [];
+  const add = (id: string, props: EntityProps, where: string): void => {
+    out.push({ mob: id === MOB, id, roles: id === MOB ? mobRoles(props['role']) : [], props, where });
+  };
+  def.grid.forEach((row, r) =>
+    [...row].forEach((ch, c) => {
+      const e = ch === 'P' || ch === 'S' || ch === 'E' ? undefined : def.legend[ch];
+      if (e !== undefined) add(typeof e === 'string' ? e : e.id, typeof e === 'string' ? {} : (e.props ?? {}), `(${c},${r})`);
+    }),
+  );
+  for (const e of def.entities ?? []) add(e.id, e.props ?? {}, `(${e.x},${e.y})`);
+  for (const a of def.arenas ?? [])
+    a.waves.forEach((w, wi) => w.forEach((sp, si) => add(sp.enemy, sp.role ? { role: sp.role } : {}, `arena '${a.id}' wave ${wi + 1} spawn ${si + 1}`)));
+  return out;
+}
+
+export interface RollReport {
+  readonly budget: number;
+  readonly mean: number;
+  readonly min: number;
+  readonly max: number;
+  readonly errors: string[];
+}
+
+/**
+ * The threat budget over rolled builds (P2-T16.3): builds the level with `spawnRng(seed, card.id)` for seeds 1–32;
+ * the mean must sit within ±15% of `4 + 3(r − 2)` and every roll within ±35%. Number cards (any level, test or not).
+ */
+export function rollThreat(def: LevelDef, card: CardInfo, reg: Registry, opts: Omit<BuildOptions, 'rng'> = {}, seeds = ROLL_SEEDS): RollReport {
+  const budget = threatBudget(card.rank as number);
+  const totals: number[] = [];
+  for (let seed = 1; seed <= seeds; seed++) {
+    const built = buildLevel(def, card, { ...opts, rng: spawnRng(seed, card.id) });
+    totals.push(built.entities.reduce((s, e) => {
+      const info = reg.entityInfo(e.id, e.props);
+      return s + (info.kind === 'enemy' ? info.threat : 0);
+    }, 0));
+  }
+  const mean = totals.reduce((a, b) => a + b, 0) / totals.length;
+  const min = Math.min(...totals);
+  const max = Math.max(...totals);
+  const errors: string[] = [];
+  const lo = (k: number): number => budget * (1 - k);
+  const hi = (k: number): number => budget * (1 + k);
+  if (mean < lo(BUDGET_TOLERANCE.mean) - 1e-9 || mean > hi(BUDGET_TOLERANCE.mean) + 1e-9)
+    errors.push(`mean threat ${mean.toFixed(2)} (seeds 1–${seeds}) outside ${budget} ±15% [${lo(BUDGET_TOLERANCE.mean).toFixed(1)}, ${hi(BUDGET_TOLERANCE.mean).toFixed(1)}]`);
+  const bad = totals.map((t, i) => [t, i + 1] as const).filter(([t]) => t < lo(BUDGET_TOLERANCE.roll) - 1e-9 || t > hi(BUDGET_TOLERANCE.roll) + 1e-9);
+  if (bad.length)
+    errors.push(`threat outside ${budget} ±35% [${lo(BUDGET_TOLERANCE.roll).toFixed(1)}, ${hi(BUDGET_TOLERANCE.roll).toFixed(1)}] on ${bad.length} seed(s), e.g. seed ${bad[0]![1]}: ${bad[0]![0]}`);
+  return { budget, mean, min, max, errors };
+}
+
+/**
+ * A suit's theme variety (P2-T16.3, DESIGN_BIBLE §5): its authored (non-test) number levels never repeat a shape on
+ * two consecutive ranks, and once all nine are authored they use at least 6 different shapes.
+ */
+export function themeErrors(suit: string, levels: readonly { readonly rank: number; readonly shape: ShapeArchetype | undefined }[]): string[] {
+  const errors: string[] = [];
+  const byRank = new Map(levels.map((l) => [l.rank, l.shape]));
+  for (let r = 2; r < 10; r++) {
+    const a = byRank.get(r);
+    if (a !== undefined && a === byRank.get(r + 1)) errors.push(`${suit}: ranks ${r} and ${r + 1} share the shape '${a}'`);
+  }
+  if (levels.length >= 9) {
+    const shapes = new Set(levels.map((l) => l.shape).filter(Boolean));
+    if (shapes.size < 6) errors.push(`${suit}: the nine number levels use ${shapes.size} shapes (at least 6)`);
+  }
+  return errors;
 }
 
 interface Macro {
@@ -471,8 +565,7 @@ export interface ValidationReport {
   readonly reachAny: Uint8Array;
   readonly nodes: number;
   readonly softlocks: [number, number][];
-  /** Per-seal distance to its matched pip spot (number cards). */
-  readonly pipDistances: number[] | null;
+  /** This build's threat and the budget (number cards; the budget itself is checked over rolls by `rollThreat`). */
   readonly threat: { readonly total: number; readonly budget: number } | null;
 }
 
@@ -489,13 +582,23 @@ export function validateLevel(level: BuiltLevel, reg: Registry, opts: ValidateOp
   const ix = (x: number): number => x - FRAME;
   const nodeCell = (n: number): number => (n >= W * H ? n - W * H : n);
 
-  // ---- shape: nooks left '.', spikes supported, gates on an arena edge
-  def.grid.forEach((row, r) => {
-    [...row].forEach((ch, c) => {
-      const inNook = (c < NOOK_W && r < NOOK_H) || (c >= iw - NOOK_W && r >= ih - NOOK_H);
-      if (inNook && ch !== '.') errors.push(`nook cell (${c},${r}) must be '.' (found '${ch}')`);
+  // ---- shape: nooks left '.' (card layout), spikes supported, gates on an arena edge
+  if (level.layout === 'card')
+    def.grid.forEach((row, r) => {
+      [...row].forEach((ch, c) => {
+        const inNook = (c < NOOK_W && r < NOOK_H) || (c >= iw - NOOK_W && r >= ih - NOOK_H);
+        if (inNook && ch !== '.') errors.push(`nook cell (${c},${r}) must be '.' (found '${ch}')`);
+      });
     });
-  });
+  // ---- free layout (P2-T16.3): the size bucket and the shape tag (not for test levels)
+  const bucket = level.layout === 'free' && !def.test ? bucketFor(card) : null;
+  if (bucket) {
+    const air = airCells(def.grid);
+    if (iw < FREE_MIN.w || ih < FREE_MIN.h) errors.push(`grid ${iw}×${ih} is under the ${FREE_MIN.w}×${FREE_MIN.h} minimum`);
+    if (iw > bucket.maxW || ih > bucket.maxH) errors.push(`grid ${iw}×${ih} is over the ${bucket.id} bucket's ${bucket.maxW}×${bucket.maxH}`);
+    if (air < bucket.minAir || air > bucket.maxAir) errors.push(`${air} air cells outside the ${bucket.id} bucket's ${bucket.minAir}–${bucket.maxAir}`);
+  }
+  if (rank !== null && level.layout === 'free' && !def.test && !def.shape) errors.push(`a number level sets its shape (ShapeArchetype)`);
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++)
       if (level.map.get(x, y) === T.Spike && !level.map.solid(x, y + 1) && !level.map.solid(x, y - 1) && !level.map.solid(x - 1, y) && !level.map.solid(x + 1, y))
@@ -519,37 +622,43 @@ export function validateLevel(level: BuiltLevel, reg: Registry, opts: ValidateOp
     warnings.push(info.kind === 'unknown' ? `'${e.id}' is unknown: an inert marker stands in` : `'${e.id}' not registered yet: a ${info.role} placeholder stands in`);
   }
 
-  // ---- seals: exactly N, matched one-to-one to the pip spots
-  let pipDistances: number[] | null = null;
-  if (rank !== null) {
-    const seals = level.seals.map((s) => [ix(s.x) + 0.5, ix(s.y) + 0.5] as [number, number]);
-    if (seals.length !== rank) errors.push(`${seals.length} seals; ${card.id} needs exactly ${rank}`);
-    else {
-      pipDistances = matchPips(seals, level.pipSpots);
-      const tol = pipTolerance(iw);
-      pipDistances?.forEach((d, i) => {
-        const s = level.seals[i]!;
-        if (d > tol) errors.push(`seal ${i + 1} at (${ix(s.x)},${ix(s.y)}) is ${d.toFixed(1)} tiles from its pip spot (max ${tol.toFixed(1)})`);
-      });
-    }
+  // ---- seals: exactly N; in a free level spread out (≥ 5 apart, ≥ 6 from 'S')
+  if (rank !== null && level.seals.length !== rank) errors.push(`${level.seals.length} seals; ${card.id} needs exactly ${rank}`);
+  if (level.layout === 'free' && level.seals.length) {
+    const startCell = def.grid.some((row) => row.includes('S')) ? ([ix(level.start.x + 1), ix(level.start.y + 2)] as const) : null;
+    errors.push(...sealSpreadErrors(level.seals.map((s) => [ix(s.x), ix(s.y)] as const), startCell));
   }
   for (const a of level.arenas)
     if (a.trigger === 'seal' && !level.seals.some((s) => a.sealAt && s.x === a.sealAt.x && s.y === a.sealAt.y))
       errors.push(`arena '${a.id}' triggers on a seal at ${a.sealAt ? `(${ix(a.sealAt.x)},${ix(a.sealAt.y)})` : '(none)'} that isn't there`);
 
-  // ---- setup, budget and roles (number cards; skipped for test levels)
+  // ---- mob slots: known roles (every level)
+  const slots = defSlots(def);
+  for (const s of slots) for (const role of s.roles) if (!(role in THREAT_COST) || role === 'minion') errors.push(`mob at ${s.where}: '${role}' is not a role`);
+
+  // ---- setup, roles, mob share (number cards; skipped for test levels). The budget is `rollThreat`'s (levels:check).
   let threat: ValidationReport['threat'] = null;
   if (rank !== null && !def.test) {
     const enemies = level.entities.map((e) => ({ e, info: reg.entityInfo(e.id, e.props) })).filter(({ info }) => info.kind === 'enemy');
-    const total = enemies.reduce((s, { info }) => s + info.threat, 0);
-    const budget = threatBudget(rank);
-    threat = { total, budget };
-    if (total < budget * 0.85 - 1e-9 || total > budget * 1.15 + 1e-9)
-      errors.push(`threat ${total} outside ${budget} ±15% [${(budget * 0.85).toFixed(1)}, ${(budget * 1.15).toFixed(1)}]`);
+    threat = { total: enemies.reduce((s, { info }) => s + info.threat, 0), budget: threatBudget(rank) };
     for (const { e, info } of enemies) {
       const intro = info.role ? ROLE_RANK[info.role] : undefined;
       if (info.role === 'minion' || (intro !== undefined && intro > rank)) errors.push(`'${e.id}' (${info.role}) is not allowed at rank ${rank}`);
     }
+    // A slot's roles must all be introduced at this rank or below (whatever the roll picks).
+    for (const s of slots)
+      for (const role of s.roles) {
+        const intro = ROLE_RANK[role as EnemyRole];
+        if (intro !== undefined && intro > rank) errors.push(`mob at ${s.where}: '${role}' is not allowed at rank ${rank}`);
+      }
+    // At least half the enemies come from mob slots (fixed ids are set pieces; hazards and bosses don't count).
+    const fixed = slots.filter((s) => {
+      if (s.mob) return false;
+      const info = reg.entityInfo(s.id, s.props);
+      return info.kind === 'enemy' && info.role !== 'hazard';
+    }).length;
+    const mobs = slots.filter((s) => s.mob).length;
+    if (mobs < fixed) errors.push(`${mobs} of ${mobs + fixed} enemies are mob slots; at least half must be`);
     if (rank === 6 && level.seals.filter((s) => s.kind === 'bearer').length !== 3) errors.push('The Hunt: exactly 3 seals ride on Pip-Bearers');
     if (rank === 9 && level.seals.some((s) => s.kind !== 'nest')) errors.push('The Nest: every seal is a nest');
     if (rank === 10) {
@@ -561,7 +670,7 @@ export function validateLevel(level: BuiltLevel, reg: Registry, opts: ValidateOp
 
   const empty = new Uint8Array(W * H);
   if (errors.some((e) => e.includes('rows') || e.includes('columns'))) {
-    return { id: card.id, ok: false, errors, warnings, reachBase: empty, reachAny: empty, nodes: 0, softlocks: [], pipDistances, threat };
+    return { id: card.id, ok: false, errors, warnings, reachBase: empty, reachAny: empty, nodes: 0, softlocks: [], threat };
   }
 
   // ---- reachability with the base kit
@@ -600,5 +709,5 @@ export function validateLevel(level: BuiltLevel, reg: Registry, opts: ValidateOp
     const r = exploreFixedPoint(level, kit.mods);
     for (let i = 0; i < reachAny.length; i++) if (r.touched[i]) reachAny[i] = 1;
   }
-  return { id: card.id, ok: errors.length === 0, errors, warnings, reachBase: touched, reachAny, nodes: base.nodes.size, softlocks, pipDistances, threat };
+  return { id: card.id, ok: errors.length === 0, errors, warnings, reachBase: touched, reachAny, nodes: base.nodes.size, softlocks, threat };
 }

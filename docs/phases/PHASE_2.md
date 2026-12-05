@@ -1,6 +1,6 @@
 # Phase 2: core vertical slice (the brief)
 
-**One Max session, likely 2–3 parts.** Branch **`p2/slice`**: create it from `main` at the start, after checking that `main` holds Phase 1's merge (`git log --oneline main` shows `P1-T10`); the user asked for branches. The user may stop at about 60% context: keep `PROGRESS.md`'s Handoff current after every task.
+**One Max session, likely 2–3 parts.** Branch **`p2/slice`**, made from `main` after Phase 1's merge (`P1-T10`); the user asked for branches. The user may stop at about 60% context: keep `PROGRESS.md`'s Handoff current after every task.
 
 **Goal.** The game's spine, playable and pretty: the card table, one real level (**4♣ "The Ambush"**), Nil with the full move kit, the Edge, one real enemy (**the Lantern Monk**), every boon, the objective kit, the flow from shuffle to discard, the HUD, audio, and the tools. Every other card plays as a graybox through the fallbacks, so Phase 3's eight streams can work in parallel on a frozen framework.
 
@@ -59,7 +59,7 @@ Work: seals (1 hit, pogo surface, gold), the exit (sealed → open; "The way is 
 Done: unit tests per piece (arena waves sequence, nest cap and cadence, pursuit recedes after the last seal, bearer drops its seal, rope swing and gust push, gravity flip, fountain at full is not consumed); every graybox clears with `__SPADE__.clearLevel()` and by hand on a few.
 
 **P2-T09 · ♣ biome kit v1 and 4♣ "The Ambush" (the slice level).**
-Work: `src/content/core/` holds the slice's ♣ kit until CLUBS takes it over: 47-blob ♣ tileset and cave layers from the sample packs (Pixel Fantasy Caves, Gothicvania caverns) remapped to `CLUBS`, or painted from its ramps, 3 parallax layers + foreground roots, edge decor, lanterns and glowblooms, spores, darkness 0.75 with light pools; Glowmite as a second ♣ enemy if time allows (otherwise placeholders fill the wave). Author `4C.ts` (19×28 interior) per `card-level-authoring`: drop-in, a root-shaft descent, glowbloom bridge taught safely, the ambush arena (2 waves: crawlers then the Monk), 4 seals near their pip spots, a secret, the exit.
+Work: `src/content/core/` holds the slice's ♣ kit until CLUBS takes it over: 47-blob ♣ tileset and cave layers from the sample packs (Pixel Fantasy Caves, Gothicvania caverns) remapped to `CLUBS`, or painted from its ramps, 3 parallax layers + foreground roots, edge decor, lanterns and glowblooms, spores, darkness 0.75 with light pools; Glowmite as a second ♣ enemy if time allows (otherwise placeholders fill the wave). Author `4C.ts` (19×28 interior; T16.3 made it free-form) per `card-level-authoring`: drop-in, a root-shaft descent, glowbloom bridge taught safely, the ambush arena (2 waves: crawlers then the Monk), 4 seals, a secret, the exit.
 Done: `levels:check 4C` green; preview and in-game snaps opened and judged "full, not floaty", dark but readable; **4♣ is playable start to finish with Nil, the Edge and the Monk.** Commit, then tell the user it is ready to try at `?card=4C` (a quick, non-blocking feel check). **End of part 1.**
 
 ### Part 2: the spine around it
@@ -92,8 +92,12 @@ Done: every script in `package.json` works or prints a clear "Phase 4" notice; `
 Work: send the user a short note: how to run it (`npm run dev`, http://127.0.0.1:5190), what to try (the table, `?card=4C`, `?boons=…`, a seeded run), and ask about **feel** (movement, combat, pogo, dash), **look** (Nil, 4♣, the pixel table) and **flow**; 60 fps. Each fix the user asks for becomes P2-T16.1, .2 … until they sign off.
 Done: the user's sign-off recorded in `PROGRESS.md` (decisions + session log).
 
+**P2-T16.3 · Free-form levels, card themes, rolled spawns** (the user, 2026-12-04: "i dont like how the layout is bounded by a card"; "i still want the deck of cards feel"; ORIGINAL_PROMPT §9).
+Work (BIBLE §5, ARCH §5): `LevelDef.layout` `'free'` for numbers, J/Q/K and Aces; `'card'` (the gilt frame, unchanged) for the shop, Void, God and RULES, as the user asked. Free: any grid in its size bucket, a dark 2-tile bound, `S`/`E` (the index gate), seals spread (pip spots gone), `LevelDef.shape`; `mob` slots and `'mob'` waves rolled at build (run seed + card id); `levels:check` (buckets, spread, shapes, rolls over seeds 1–32, mob share), `levels:preview --seed`; free graybox, miniature, camera; 4♣ reshaped free-form. Supersedes T03/T09's card sizes, nooks and pip spots.
+Done: checks, `levels:check`, `e2e` green; `src/table/` untouched; docs and briefs updated; the user plays the new 4♣.
+
 **P2-T17 · Phase 3 handoff.**
-Work: freeze the framework (ARCH §2.2 lists the contract files); make sure every stream folder exists (`src/content/<stream>/`, `assets/<stream>/`, `tests/<stream>/`, each with `index.ts` exporting an empty `ContentPack` that registers cleanly); create `progress/P3-<STREAM>.md` for all eight from one template (Handoff block, checklist from the stream brief, Requests table, Known bugs, session log); update `PROGRESS.md` (Phase 3 in progress, streams table) and `docs/KICKOFFS.md`; merge `p2/slice` into `main` with `--no-ff`; **`git tag slice`** on `main`.
+Work: freeze the framework (ARCH §2.2 lists the contract files; T16.3's layouts and mob roll included); make sure every stream folder exists (`src/content/<stream>/`, `assets/<stream>/`, `tests/<stream>/`, each with `index.ts` exporting an empty `ContentPack` that registers cleanly); create `progress/P3-<STREAM>.md` for all eight from one template (Handoff block, checklist from the stream brief, Requests table, Known bugs, session log); update `PROGRESS.md` (Phase 3 in progress, streams table) and `docs/KICKOFFS.md`; merge `p2/slice` into `main` with `--no-ff`; **`git tag slice`** on `main`.
 Done: checks + `levels:check` + `e2e` green on `main`; tag exists; Handoff names Phase 3 (the eight kickoffs).
 
 ## 4. Phase 2 gate
