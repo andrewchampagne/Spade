@@ -34,4 +34,11 @@ export const CLUBS_CUES: readonly CueDef[] = [
     tone('sine', 990, 0.4, 0.05, { freqEnd: 330 }),
     tone('triangle', 1980, 0.3, 0.02, { at: 0.05, freqEnd: 2640 }),
   ]),
+  // Lantern Monk (tell / attack / impact / die stay core's handbell-and-chant set, `src/content/core/cues.ts`): when
+  // struck, a cloth thump and the lantern's glass rattling on its chain.
+  sfx('enemy.lantern-monk.hurt', [
+    noise(500, 0.07, 0.14, { q: 0.9 }),
+    tone('triangle', 1320, 0.12, 0.03, { at: 0.01 }),
+    tone('triangle', 1760, 0.1, 0.02, { at: 0.05 }),
+  ]),
 ];

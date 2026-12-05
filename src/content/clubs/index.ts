@@ -6,6 +6,7 @@ import type { ContentPack, EnemyDef } from '../../schema/index.ts';
 import { CLUBS_BIOME } from './biome.ts';
 import { CLUBS_CUES } from './cues.ts';
 import { GLOWMITE_DEF } from './enemies/glowmite.ts';
+import { LANTERN_MONK } from './enemies/lanternMonk.ts';
 import { WISP_DEF } from './enemies/wisp.ts';
 import LEVEL_2C from './levels/2C.ts';
 
@@ -15,7 +16,7 @@ const enemy = <S>(d: EnemyDef<S>): EnemyDef<never> => d as unknown as EnemyDef<n
 const clubs: ContentPack = {
   id: 'clubs',
   biomes: [CLUBS_BIOME],
-  enemies: [enemy(GLOWMITE_DEF), enemy(WISP_DEF)],
+  enemies: [enemy(GLOWMITE_DEF), enemy(WISP_DEF), enemy(LANTERN_MONK)],
   cues: CLUBS_CUES,
   levels: [LEVEL_2C],
 };
