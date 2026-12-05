@@ -56,6 +56,8 @@ export const CLUBS_BIOME: BiomeDef = {
     bridge: 'clubs-skins',
     // The Pip-Bearer's seal (clips `carry` while fleeing, `cower` when cornered; Request #2).
     bearer: 'clubs-bearer',
+    // The Rising Dark (rank 7): clips `lip` (waterline on row 14) and `body`, 160 px wide, tiling (Request #2).
+    threat: 'clubs-threat',
   },
   songs: { explore: 'clubs.explore', combat: 'clubs.combat' },
 };
