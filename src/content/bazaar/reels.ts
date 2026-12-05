@@ -5,7 +5,7 @@
  * the result (the tease). Strips are deterministic (no RNG: the result is already decided).
  */
 import { BOONS, boon } from '../../sim/boons.ts';
-import type { BoonId } from '../../schema/index.ts';
+import type { BoonId, WeaponId } from '../../schema/index.ts';
 
 export const FORTUNE = {
   /** Each reel's landing (s). */
@@ -54,4 +54,53 @@ export function reelOffset(i: number, t: number, len: number, tease: boolean): n
   if (t < FORTUNE.slip) return target - 1;
   const u = clamp((t - FORTUNE.slip) / (stop - FORTUNE.slip));
   return target - 1 + u * u * (3 - 2 * u);
+}
+
+// ── The Prism Reel (DESIGN_BIBLE §7.3; P3-BZ-T03) ───────────────────────────────────────────────────────────────
+
+/** The four suit sigils in reel order, and each weapon's (§7.2). */
+export type Sigil = 'spade' | 'club' | 'diamond' | 'heart';
+export const SIGILS: readonly Sigil[] = ['spade', 'club', 'diamond', 'heart'];
+export const WEAPON_SIGIL: Readonly<Record<WeaponId, Sigil>> = { edge: 'spade', maul: 'club', darts: 'diamond', rapier: 'heart' };
+
+export const PRISM = {
+  /** Full speed until `fast`, easing to a stop just past the result by `slow`, settling back onto it by `land` (s). */
+  fast: 1.0,
+  slow: 2.1,
+  land: 2.4,
+  /** The old weapon shatters into card shards from `land` for `shatter` s. */
+  shatter: 0.6,
+  /** The overlay closes (the dive begins) at `close`. */
+  close: 3.4,
+  /** Holding Space plays the reel this much faster. */
+  hold: 2,
+  /** Symbols on the strip (the result is at `len − 2`), and how far past it the slowing reel coasts. */
+  len: 24,
+  overshoot: 0.3,
+} as const;
+
+/** The strip: the four sigils cycling, arranged so `len − 2` is the result. */
+export function prismStrip(to: WeaponId): Sigil[] {
+  const target = SIGILS.indexOf(WEAPON_SIGIL[to]);
+  const off = (target - (PRISM.len - 2)) % 4;
+  return Array.from({ length: PRISM.len }, (_, k) => SIGILS[(((k + off) % 4) + 4) % 4]!);
+}
+
+/**
+ * The reel's position (symbols) at time t: constant speed v to `fast`, then a linear deceleration to rest at
+ * `result + overshoot` by `slow`, then a smoothstep back onto the result by `land`. v = (result + overshoot) / (fast +
+ * (slow − fast) / 2), so the motion is continuous in position and speed through the first two phases.
+ */
+export function prismOffset(t: number, len: number = PRISM.len): number {
+  const target = len - 2;
+  const T = PRISM.slow - PRISM.fast;
+  const v = (target + PRISM.overshoot) / (PRISM.fast + T / 2);
+  if (t <= 0) return 0;
+  if (t < PRISM.fast) return v * t;
+  if (t < PRISM.slow) {
+    const u = t - PRISM.fast;
+    return v * PRISM.fast + v * u - (v / (2 * T)) * u * u;
+  }
+  const u = clamp((t - PRISM.slow) / (PRISM.land - PRISM.slow));
+  return target + PRISM.overshoot * (1 - u * u * (3 - 2 * u));
 }

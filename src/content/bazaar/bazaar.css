@@ -73,3 +73,24 @@
 }
 .bz-sparks::after { left: 40px; top: 50px; animation-delay: 0.25s; }
 @keyframes bz-twinkle { 50% { opacity: 0; } }
+
+/* ── prism-reel (P3-BZ-T03): a floating crystal prism with one reel of suit sigils ── */
+.bz-prism-screen { pointer-events: auto; }
+.bz-prism-stage { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.bz-prism-motes { position: absolute; left: 50%; top: 88px; width: 0; height: 0; z-index: 2; pointer-events: none; }
+.bz-mote { position: absolute; display: block; }
+.bz-prism { position: relative; width: 96px; height: 176px; }
+.bz-prism-glass { position: absolute; left: 0; top: 0; z-index: 1; }
+.bz-prism-window { position: absolute; overflow: hidden; background: #0b0a12; box-shadow: inset 0 0 0 2px #3a2f5a; }
+.bz-prism-strip { position: absolute; left: 0; right: 0; top: 0; display: flex; flex-direction: column; align-items: center; }
+.bz-prism-cell { height: 40px; flex: none; display: flex; align-items: flex-start; justify-content: center; }
+.bz-prism-flash { position: absolute; inset: 0; background: #fff4c8; animation: bz-prism-flash 0.3s steps(3) 1 forwards; }
+@keyframes bz-prism-flash { 0% { opacity: 0.8; } 100% { opacity: 0; } }
+.bz-prism-foot { display: flex; align-items: center; gap: 10px; min-height: 40px; }
+.bz-prism-old, .bz-prism-new { position: relative; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; }
+.bz-prism-new.on { animation: bz-prism-form 0.4s steps(4) 1; }
+@keyframes bz-prism-form { 0% { opacity: 0; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+.bz-prism-q { color: #5a5060; }
+.bz-shard { position: absolute; left: 11px; top: 9px; }
+.bz-prism-arrow { color: #b7a888; min-width: 84px; text-align: center; }
+.bz-prism-name { color: #f0d38a; text-shadow: 1px 1px 0 #7a5a24; min-height: 14px; }

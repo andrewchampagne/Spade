@@ -4,7 +4,7 @@
  * the shop's dark and on a mid grey (the 1× read). Hard rule 4: open it.
  */
 import { BOONS } from '../../src/sim/boons.ts';
-import { BAZAAR_ICONS, type IconPix } from '../../src/content/bazaar/icons.ts';
+import { BAZAAR_ICONS, PRISM_ICONS, type IconPix } from '../../src/content/bazaar/icons.ts';
 import { hexRgba } from '../../tools/art/grid.ts';
 import { Image } from '../../tools/art/image.ts';
 
@@ -35,3 +35,18 @@ for (const [y0] of [[420], [490]] as const) {
 }
 img.save('artifacts/sheets/bazaar-icons.png');
 console.log('iconsheet: artifacts/sheets/bazaar-icons.png');
+
+// T03: the Prism Reel's art, ×4 (prism), ×4 (sigils, shard), on a second sheet.
+const pr = new Image(560, 400);
+pr.rect(0, 0, pr.w, pr.h, hexRgba('#0b0a12'));
+const draw2 = (icon: IconPix, x: number, y: number, s: number): void =>
+  icon.px.forEach((c, i) => {
+    if (c) pr.rect(x + (i % icon.w) * s, y + Math.floor(i / icon.w) * s, s, s, hexRgba(c));
+  });
+draw2(PRISM_ICONS['prism']!, 8, 8, 4);
+['spade', 'club', 'diamond', 'heart'].forEach((s, i) => draw2(PRISM_ICONS[`sigil-${s}`]!, 220 + i * 72, 16, 4));
+['spade', 'club', 'diamond', 'heart'].forEach((s, i) => draw2(PRISM_ICONS[`sigil-${s}`]!, 220 + i * 24, 100, 1));
+draw2(PRISM_ICONS['shard']!, 220, 140, 4);
+draw2(PRISM_ICONS['prism']!, 320, 140, 1);
+pr.save('artifacts/sheets/bazaar-prism.png');
+console.log('iconsheet: artifacts/sheets/bazaar-prism.png');

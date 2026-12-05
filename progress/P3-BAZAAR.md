@@ -6,9 +6,9 @@ The stream's living status (brief: `docs/phases/PHASE_3_BAZAAR.md`). **Start eve
 
 | Field | Value |
 |---|---|
-| **State** | Session 2 (2026-12-05). T01, T01b, T02 done: the tent (3 variants) with a bold Motley and a pleated stage skirt; tooltip + Fortune overlays; the 18 icons in the overlays and stall. |
-| **Last completed** | P3-BZ-T02 (icons; sheet `artifacts/sheets/bazaar-icons.png`, snaps `artifacts/bazaar/t02-*.png`). |
-| **Next task** | **P3-BZ-T03, the `prism-reel` overlay:** one reel of the four suit sigils in a floating prism (fast 1.0 s, slowing 1.1 s, settle 0.3 s ≈ 2.4 s; Space held ×2) landing on the given weapon; the old weapon shatters into card shards (0.6 s); cues `reel.prism.whisper|chime|land`, `reel.shatter`; prismatic motes. Find the trigger (BIBLE §4.5, §7.3; the table flow, `PrismReelData` in `src/ui/registry.ts`); pure timings in `reels.ts` + tests; snap mid-spin and landed. Then T04 (Lantern Maul). |
+| **State** | Session 2 (2026-12-05). T01, T01b, T02, T03 done: the tent (3 variants), bold Motley, pleated stage skirt; tooltip, Fortune and Prism Reel overlays; the 18 icons. |
+| **Last completed** | P3-BZ-T03 (`prism-reel`; sheet `artifacts/sheets/bazaar-prism.png`, snaps `artifacts/bazaar/t03-prism-*.png`). |
+| **Next task** | **P3-BZ-T04, ♣ Lantern Maul** (BIBLE §7.2; brief §5): `WeaponDef` + hooks (2 hits of 26, 66-tick cycle, 1.4×1.4; stagger 0.4 s, shield break from the front; hold 0.5 s: 40-dmg slam + shockwave 3 tiles each way at 18 tiles/s for 18; air plunge 30 tiles/s; pogo 16), `view.nilSheet` clips matching Nil's core sheet, slash VFX, icon; read ARCHITECTURE §4 weapon hooks and skill `platformer-feel` first; play it on a few levels (`?weapon=maul`). Then T05 darts, T06 rapier, T07 tests. Still unseen: the Prism Reel from a real holo draw (snaps inject `store.overlay` via `import('/src/ui/store.ts')` in `--eval`). |
 | **How to verify** | `npm run typecheck`, `lint`, `test` (`tests/bazaar/`), `levels:check`; `npm run dev -- --port 5197 --strictPort`; snaps `?card=JK1&gold=600`, `?card=JK2&gold=60`, `?card=JKL1&boons=loki&gold=500`; drive with `__SPADE__.teleport(x, y)` (interior tiles, x = centre, y = feet: Fortune 37.5,27; altar 33.5/41.5,27; wares 4/7/10/13/16 +.5, 18) and window keydown/keyup `KeyF` / `KeyJ`. A sure jackpot: `&seed=1&boons=hermes,iris,fujin,fafnir,achilles` (`boons=…loki,norns` hangs the snap). |
 | **Gotchas** | Tilesets/backwalls: `npx tsx assets/bazaar/build.ts` (not `art:build`; Request #2); sprites: `npm run art:build`. The stall dressing rides on VFX events Motley emits (`dress.view.ts`; Requests #1, #3). Never stop 5173/5180/5190/5191. Untracked `.agents/`, `AGENTS.md` are not ours. |
 
@@ -32,7 +32,7 @@ The stream's living status (brief: `docs/phases/PHASE_3_BAZAAR.md`). **Start eve
 - [x] 5 ware icons (24×24 medallions)
 
 **Prism Reel (P3-BZ-T03)**
-- [ ] `prism-reel` overlay: a single mystical reel in a floating prism (≈ 2.4 s), landing on the given weapon; the old weapon shatters into card shards (its cues `reel.prism.whisper|chime|land`, `reel.shatter` are in)
+- [x] `prism-reel` overlay: a single mystical reel in a floating prism (≈ 2.4 s), landing on the given weapon; the old weapon shatters into card shards (its cues `reel.prism.whisper|chime|land`, `reel.shatter` are in)
 
 **Weapons**
 - [ ] P3-BZ-T04 ♣ Lantern Maul (stagger, shield break, charged slam and shockwave, air plunge)
@@ -79,6 +79,7 @@ The stream's living status (brief: `docs/phases/PHASE_3_BAZAAR.md`). **Start eve
 | 2026-12-05 | T01b: tent terrain = plank deck (lip, planks, scalloped fringed valance) on exposed tops, a pleated canvas skirt everywhere under it (one step above the backwall, vertical folds vs its diamonds); `bazaar-under-<v>` posters + alcoves at `SPOTS.under` (depth 43, lamp flames 100) | `build.ts`, `shopkit.ts`, `layout.ts`, `dress.view.ts` |
 | 2026-12-05 | T01b: the "ware over Nil" was checked in game: items are at depth 52, Nil 60; centred on a pedestal Nil hides it (snap `t01b-layer.png`). No change | `dress.view.ts` |
 | 2026-12-05 | T02: icons are pure grids in UI key letters (`icons.ts` `BAZAAR_ICONS`): boon card = ink outline, gilt frame lit top-left, `q` stock with a `p` rule, rank glyph top-left and rotated bottom-right, 16×16 emblem; medallion = ink-ringed gilt coin, `q` face, 14×14 ware. Reels and stall show bare emblems / ware art; the review sheet is `npx tsx assets/bazaar/iconsheet.ts` | `icons.ts`, `icons.view.ts`, `iconsheet.ts` |
+| 2026-12-05 | T03: Prism Reel = one strip of 24 suit sigils (♠ edge, ♣ maul, ♦ darts, ♥ rapier) behind a 48×88 faceted prism (×2) with a clear window; constant speed to 1.0 s, linear slow to result + 0.3 at 2.1 s, smoothstep back at 2.4 s (`reels.ts` PRISM); shards ×2 0.6 s; auto-closes at 3.4 s (the flow dives on close); Space held = ×2; cues whisper (start, 1.0 s), chime per sigil while slowing, land + shatter at 2.4 s | `reels.ts`, `icons.ts`, `overlays.view.tsx` |
 | 2026-12-05 | Fortune: F during the spin skips to the landing; on a dud reel 3 rests on the tease 2.45–2.62 s, then slips | `reels.ts`, `overlays.view.tsx` |
 
 ## Session log
@@ -86,3 +87,4 @@ The stream's living status (brief: `docs/phases/PHASE_3_BAZAAR.md`). **Start eve
 | # | Date | Summary |
 |---|---|---|
 | 1 | 2026-12-05 | T00 + T01: the tent (3 variants), Motley, stall art, tooltip and Fortune overlays, shop/reel cues; 10 tests |
+| 2 | 2026-12-05 | T01b (bold Motley, stage skirt, posters, alcoves), T02 (18 icons), T03 (Prism Reel); 18 bazaar tests (248 total) |

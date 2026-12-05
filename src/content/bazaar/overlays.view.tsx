@@ -6,6 +6,7 @@
  *   and 2.8 s (a tick per symbol, a clunk per stop); a dud lets reel 3 creep onto the priciest boon and slip off it
  *   (the tease), then the deflating kazoo and the tragedy face; a jackpot gets the fanfare, the comedy face and gilt
  *   sparks. F during the spin skips to the landing; F after it takes the boon.
+ * - `prism-reel` (P3-BZ-T03): the Prism Reel over the table (§7.3), below.
  * Pixel art comes from `icons.ts` (pure grids) painted at whole multiples; timings and the reel strips from
  * `reels.ts` (pure, tested).
  */
@@ -14,11 +15,11 @@ import { audio } from '../../audio/api.ts';
 import { boon } from '../../sim/boons.ts';
 import type { BoonId, OverlayComponent } from '../../schema/index.ts';
 import { Icon, Panel, Prompt } from '../../ui/kit.tsx';
-import type { FortuneData, OverlayProps, ShopTooltipData } from '../../ui/registry.ts';
+import type { FortuneData, OverlayProps, PrismReelData, ShopTooltipData } from '../../ui/registry.ts';
 import { store } from '../../ui/store.ts';
-import { MASKS, type IconPix } from './icons.ts';
+import { MASKS, PRISM_ICONS, PRISM_WINDOW, type IconPix } from './icons.ts';
 import { boonIcon, emblemIcon, wareIcon } from './icons.view.ts';
-import { FORTUNE, fortuneStrips, reelOffset, teaseFor } from './reels.ts';
+import { FORTUNE, PRISM, fortuneStrips, prismOffset, prismStrip, reelOffset, teaseFor } from './reels.ts';
 import './bazaar.css';
 
 const urls = new Map<IconPix, string>();
@@ -242,7 +243,157 @@ function Fortune(props: OverlayProps<FortuneData>) {
   );
 }
 
+// ── prism-reel ─────────────────────────────────────────────────────────────────────────────────────────────
+
+const PITCH = 20; // px per sigil on the prism's reel (16 + a gap), in the prism's own pixels (shown ×2)
+const MOTE_COLOURS = ['#ff5468', '#ff9e5e', '#f0d38a', '#7fd89a', '#5fe3d2', '#c5d3ea', '#b48cff'];
+/** A 0–1 hash (stable per-mote variation; the view needs no randomness). */
+const hash01 = (n: number): number => {
+  let v = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b);
+  v ^= v >>> 13;
+  v = Math.imul(v, 0xc2b2ae35);
+  return ((v ^ (v >>> 16)) >>> 0) / 4294967296;
+};
+
+/** The reel's clock: real time × 1, or × `PRISM.hold` while Space is held; calls `done` once at `end`. */
+function usePrismClock(end: number, done: () => void): number {
+  const [t, setT] = useState(0);
+  const held = useRef(false);
+  useEffect(() => {
+    let raf = 0;
+    let last = performance.now();
+    let now = 0;
+    const step = (): void => {
+      const ms = performance.now();
+      now += Math.min(0.1, (ms - last) / 1000) * (held.current ? PRISM.hold : 1);
+      last = ms;
+      setT(now);
+      if (now >= end) {
+        done();
+        return;
+      }
+      raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    const kd = (e: KeyboardEvent): void => {
+      if (e.code !== 'Space') return;
+      e.preventDefault();
+      held.current = true;
+    };
+    const ku = (e: KeyboardEvent): void => {
+      if (e.code === 'Space') held.current = false;
+    };
+    window.addEventListener('keydown', kd);
+    window.addEventListener('keyup', ku);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('keydown', kd);
+      window.removeEventListener('keyup', ku);
+    };
+  }, []);
+  return t;
+}
+
+/**
+ * The Prism Reel (§7.3): a crystal prism floats over the card; inside it one reel of the four suit sigils runs fast,
+ * slows and settles on the new weapon's suit (≈ 2.4 s; Space held ×2) with whispers, chimes and prismatic motes;
+ * then the old weapon breaks into card shards (0.6 s) and the new one forms, named; the dive follows on close.
+ */
+function PrismReel(props: OverlayProps<PrismReelData>) {
+  const d = props.data;
+  const strip = useRef(d ? prismStrip(d.to) : []);
+  const t = usePrismClock(PRISM.close, () => props.close());
+  const cue = useRef({ whisper: 0, pos: -1, land: false });
+
+  useEffect(() => {
+    if (!d) return;
+    const c = cue.current;
+    // A whisper as it starts and as it begins to slow; a chime per sigil passing once it is slow enough to read.
+    if (c.whisper === 0) {
+      c.whisper = 1;
+      audio.play('reel.prism.whisper');
+    } else if (c.whisper === 1 && t >= PRISM.fast) {
+      c.whisper = 2;
+      audio.play('reel.prism.whisper', { gain: 0.7 });
+    }
+    const pos = Math.round(prismOffset(t));
+    if (pos !== c.pos) {
+      c.pos = pos;
+      if (t >= PRISM.fast * 0.6 && t < PRISM.slow) audio.play('reel.prism.chime', { gain: 0.5 });
+    }
+    if (!c.land && t >= PRISM.land) {
+      c.land = true;
+      audio.play('reel.prism.land');
+      audio.play('reel.shatter');
+    }
+  }, [t]);
+
+  if (!d) return null;
+  const landed = t >= PRISM.land;
+  const st = landed ? Math.min(1, (t - PRISM.land) / PRISM.shatter) : 0;
+  const bob = Math.round(Math.sin(t * 2.6) * 2);
+  const y = Math.round(prismOffset(t) * PITCH);
+  const win = PRISM_WINDOW;
+  // Motes: rising and drifting around the prism in the spectrum's colours.
+  const motes = Array.from({ length: 30 }, (_, i) => {
+    const h = hash01(i + 1);
+    const span = 150;
+    const rise = (t * (14 + h * 26) + hash01(i + 50) * span) % span;
+    const x = Math.round(-70 + hash01(i + 100) * 140 + Math.sin(t * (1 + h) + i) * 4);
+    return { x, y: Math.round(70 - rise), c: MOTE_COLOURS[i % MOTE_COLOURS.length]!, s: i % 3 === 0 ? 2 : 1, on: rise < span - 8 };
+  });
+  // Shards: the old weapon's card breaks into eight pieces flung up and out, then falling.
+  const tt = st * PRISM.shatter;
+  const shards = Array.from({ length: 8 }, (_, i) => {
+    const a = -Math.PI / 2 + (i - 3.5) * 0.42;
+    const v = 46 + hash01(i + 7) * 30;
+    return { x: Math.round(Math.cos(a) * v * tt), y: Math.round(Math.sin(a) * v * tt + 120 * tt * tt), o: st < 0.6 ? 1 : st < 0.85 ? 0.5 : 0 };
+  });
+  return (
+    <div class="screen dim bz-prism-screen">
+      <div class={`bz-prism-stage ${landed ? 'landed' : 'spin'}`}>
+        <div class="bz-prism-motes">
+          {motes.map((m, i) =>
+            m.on ? <span key={i} class="bz-mote" style={{ left: `${m.x}px`, top: `${m.y}px`, width: `${m.s}px`, height: `${m.s}px`, background: m.c }} /> : null,
+          )}
+        </div>
+        <div class="bz-prism" style={{ transform: `translateY(${bob}px)` }}>
+          <div class="bz-prism-window" style={{ left: `${win.x * 2}px`, top: `${win.y * 2}px`, width: `${win.w * 2}px`, height: `${win.h * 2}px` }}>
+            <div class="bz-prism-strip" style={{ transform: `translateY(${(-y + (win.h - 16) / 2) * 2}px)` }}>
+              {strip.current.map((s, k) => (
+                <div class="bz-prism-cell" key={k}>
+                  <Pix icon={PRISM_ICONS[`sigil-${s}`]!} scale={2} />
+                </div>
+              ))}
+            </div>
+            {landed ? <div class="bz-prism-flash" /> : null}
+          </div>
+          <Pix icon={PRISM_ICONS['prism']!} scale={2} class="bz-prism-glass" />
+        </div>
+        <div class="bz-prism-foot">
+          <div class="bz-prism-old">
+            {!landed ? <Icon id={`weapon-${d.from}`} scale={2} /> : null}
+            {landed && st < 1
+              ? shards.map((p, i) => (
+                  <span key={i} class="bz-shard" style={{ transform: `translate(${p.x}px, ${p.y}px)`, opacity: p.o }}>
+                    <Pix icon={PRISM_ICONS['shard']!} scale={2} />
+                  </span>
+                ))
+              : null}
+          </div>
+          <span class="f-caps bz-prism-arrow">{landed ? 'becomes' : 'the prism turns'}</span>
+          <div class={`bz-prism-new ${landed ? 'on' : ''}`}>
+            {landed ? <Icon id={`weapon-${d.to}`} scale={2} /> : <span class="f-title bz-prism-q">?</span>}
+          </div>
+        </div>
+        <div class={`f-title bz-prism-name ${landed ? 'on' : ''}`}>{landed ? d.toName : ''}</div>
+      </div>
+    </div>
+  );
+}
+
 export const BAZAAR_OVERLAYS: Readonly<Record<string, OverlayComponent>> = {
   'shop.tooltip': ShopTooltip as unknown as OverlayComponent,
   fortune: Fortune as unknown as OverlayComponent,
+  'prism-reel': PrismReel as unknown as OverlayComponent,
 };

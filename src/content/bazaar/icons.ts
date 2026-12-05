@@ -267,3 +267,96 @@ export function bazaarIcons(csvRanks: Readonly<Record<string, string>>): Record<
 
 /** Every BAZAAR icon, built once (the ranks from the boon table's CSV column). */
 export const BAZAAR_ICONS: Readonly<Record<string, IconPix>> = bazaarIcons(Object.fromEntries(BOONS.map((b) => [b.id, b.csvCard])));
+
+// ── P3-BZ-T03: the Prism Reel's art ─────────────────────────────────────────────────────────────────────────────
+
+/** Inside tests on [-1, 1]² (y down) for the four suit shapes. */
+const SHAPES: Readonly<Record<string, (x: number, y: number) => boolean>> = {
+  heart: (x, y) => {
+    const X = x * 1.15;
+    const Y = -(y * 1.15) + 0.25;
+    return (X * X + Y * Y - 1) ** 3 - X * X * Y ** 3 <= 0;
+  },
+  spade: (x, y) => {
+    const X = x * 1.15;
+    const Y = y * 1.15 + 0.35;
+    const blade = (X * X + Y * Y - 1) ** 3 - X * X * Y ** 3 <= 0 && y < 0.55;
+    const stem = y >= 0.35 && Math.abs(x) <= 0.12 + (y - 0.35) * 0.9 && y <= 0.95;
+    return blade || stem;
+  },
+  diamond: (x, y) => Math.abs(x) / 0.72 + Math.abs(y) / 0.98 <= 1,
+  club: (x, y) => {
+    const c = (cx: number, cy: number, r: number): boolean => (x - cx) ** 2 + (y - cy) ** 2 <= r * r;
+    const stem = y >= 0.2 && Math.abs(x) <= 0.1 + (y - 0.2) * 0.75 && y <= 0.95;
+    return c(0, -0.48, 0.42) || c(-0.46, 0.12, 0.42) || c(0.46, 0.12, 0.42) || c(0, 0, 0.25) || stem;
+  },
+};
+/** Each sigil's body letter (UI suit colours) and its shade. */
+const SIGIL_INK: Readonly<Record<string, [string, string]>> = { spade: ['b', 'm'], club: ['c', 'U'], diamond: ['o', 'd'], heart: ['e', 'r'] };
+
+/** A suit sigil (16×16): an ink outline, a lit top-left rim, a shaded lower right. */
+export function sigilRows(suit: string): string[] {
+  const inside = SHAPES[suit]!;
+  const [body, shade] = SIGIL_INK[suit]!;
+  const at = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < 16 && y < 16 && inside((x + 0.5 - 8) / 7, (y + 0.5 - 8) / 7);
+  return Array.from({ length: 16 }, (_, y) =>
+    Array.from({ length: 16 }, (_, x) => {
+      if (!at(x, y)) return at(x + 1, y) || at(x - 1, y) || at(x, y + 1) || at(x, y - 1) ? 'k' : '.';
+      if (!at(x - 1, y) || !at(x, y - 1)) return 'w';
+      if (!at(x + 1, y + 1) || !at(x + 1, y) || !at(x, y + 1)) return shade;
+      return body;
+    }).join(''));
+}
+
+/** The prism's window (where the reel shows through), in its own pixels. */
+export const PRISM_WINDOW = { x: 12, y: 24, w: 24, h: 40 } as const;
+
+/**
+ * The floating prism (48×88): a long hexagonal crystal, pointed top and bottom, faceted in midnight, violet, cyan
+ * and pale steel, a rainbow seam down its left facet and a clear window (transparent) for the reel.
+ */
+export function prismRows(): string[] {
+  const W = 48;
+  const H = 88;
+  const half = (y: number): number => (y < 20 ? (y / 20) * 23.5 : y > 68 ? ((H - 1 - y) / 19) * 23.5 : 23.5);
+  const RAINBOW = ['r', 'e', 'Y', 'h', 'c', 'v'];
+  const win = PRISM_WINDOW;
+  const inWin = (x: number, y: number): boolean => x >= win.x && x < win.x + win.w && y >= win.y && y < win.y + win.h;
+  const fill = (x: number, y: number): boolean => Math.abs(x + 0.5 - W / 2) <= half(y) + 0.01;
+  return Array.from({ length: H }, (_, y) =>
+    Array.from({ length: W }, (_, x) => {
+      if (!fill(x, y)) return fill(x + 1, y) || fill(x - 1, y) || fill(x, y + 1) || fill(x, y - 1) ? 'k' : '.';
+      if (inWin(x, y)) return '.';
+      if (inWin(x + 1, y) || inWin(x - 1, y) || inWin(x, y + 1) || inWin(x, y - 1)) return 'l';
+      const dx = x + 0.5 - W / 2;
+      // Glints: two thin diagonal streaks of light across the glass (not on the rainbow seam).
+      const streak = (((x - Math.floor(y * 0.6)) % 26) + 26) % 26;
+      if (x !== 5 && (streak === 0 || streak === 13) && (y < 20 || y > 68 || Math.abs(dx) > 12)) return y % 7 === 3 ? 'w' : 'l';
+      // Facet seams: the cap ridges, the long edges, a diagonal facet in each cap half.
+      if (y === 20 || y === 68) return 'b';
+      if (Math.abs(dx) < 1 && (y < 20 || y > 68)) return 'w';
+      if (x === 5) return RAINBOW[Math.floor(y / 3) % 6]!;
+      const capY = y < 20 ? y : y > 68 ? H - 1 - y : -1;
+      if (capY >= 0) {
+        const inner = Math.abs(dx) < capY * 0.55;
+        const top = y < 20;
+        if (dx < 0) return inner ? (top ? 'w' : 'v') : top ? 'b' : 'p';
+        return inner ? (top ? 'c' : 'U') : top ? 'U' : 'u';
+      }
+      // The long facets, dithered at their seams: midnight, violet, steel-blue, cyan, deep.
+      const band = (v: number): string => (v < -18 ? 'U' : v < -12 ? 'v' : v > 18 ? 'u' : v > 12 ? 'c' : y < win.y ? 'b' : 'U');
+      const here = band(dx);
+      const left = band(dx - 1);
+      return here !== left && (x + y) % 2 === 0 ? left : here;
+    }).join(''));
+}
+
+/** A card shard (5×7): parchment with a gilt edge, for the old weapon's shatter. */
+export const SHARD = fromRows(['kkkkk', 'kGGGk', 'kTTTk', 'kTtTk', 'kTTTk', 'kGGGk', 'kkkkk']);
+
+/** The Prism Reel's icons: `sigil-<suit>` 16×16 and `prism` 48×88. */
+export const PRISM_ICONS: Readonly<Record<string, IconPix>> = {
+  ...Object.fromEntries(['spade', 'club', 'diamond', 'heart'].map((s) => [`sigil-${s}`, fromRows(sigilRows(s))])),
+  prism: fromRows(prismRows()),
+  shard: SHARD,
+};
