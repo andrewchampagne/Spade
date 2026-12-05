@@ -1,0 +1,54 @@
+{
+ "frames": {
+  "idle/0": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 24
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 24
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 24
+   }
+  },
+  "idleGlow/0": {
+   "frame": {
+    "x": 0,
+    "y": 25,
+    "w": 32,
+    "h": 24
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 24
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 24
+   }
+  }
+ },
+ "meta": {
+  "app": "spade art:build",
+  "image": "clubs-prop-glowcap-cluster.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 32,
+   "h": 49
+  },
+  "scale": "1"
+ }
+}
