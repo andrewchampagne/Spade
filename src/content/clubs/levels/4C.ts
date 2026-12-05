@@ -28,7 +28,19 @@
  * Threat (§6.1, budget 10, rolled): Monk 2, dip crawler 1, ledge 1–1.5, water flitter 0 or 1.5, wave 1 3–3.5,
  * wave 2 2–3: 9–12.5 per roll, mean ≈ 10.75. 8 of 9 enemies are mob slots; the Monk on its perch is the set piece.
  */
-import type { ArenaDef, LevelDef } from '../../../schema/index.ts';
+import type { ArenaDef, EntityPlacement, LevelDef } from '../../../schema/index.ts';
+
+/** Prop clusters, by id (drawn once Request #10 lands): standing art on the cell's floor. */
+const PROPS: readonly EntityPlacement[] = [
+  { id: 'pilgrim-waystone', x: 5, y: 5 }, // the drop-in hall
+  { id: 'glowcap-cluster', x: 18, y: 5 }, // the far shelf, short of seal 2 and the Monk
+  { id: 'oil-barrel', x: 16, y: 8 }, // the dry dip under bridge A
+  { id: 'candle-shrine', x: 24, y: 14 }, // the mid hall's alcove under the shaft window
+  { id: 'glowcap-cluster', x: 7, y: 27 }, // the root grotto (secret)
+  { id: 'spore-drift', x: 10, y: 27 }, // spores rising into the grotto's sky chimney
+  { id: 'crystal-geode', x: 31, y: 27 }, // the sunken hall (arena), by its west gate
+  { id: 'spore-drift', x: 41, y: 27 }, // the sunken hall, by seal 3
+];
 
 /**
  * The ambush arena, grid tiles: cols 29–47, rows 20–27. Trigger: seal 3 at (44, 27).
@@ -61,7 +73,7 @@ const LEVEL: LevelDef = {
   shape: 'terraces',
   grid: [
     '################################################', //  0 rock ceiling
-    '....l.....l..:::::....###..l....################', //  1 lantern over the start | a lantern by glowbloom A (amber marks the mechanic) | a sky window over the dip | a hanging rock | lantern over the shaft
+    '....l.....l..:::::...l###..l....################', //  1 lantern over the start | a lantern by glowbloom A (amber marks the mechanic) | a sky window over the dip | a hanging rock | lantern over the shaft | (T21) a lantern at 21,1
     '..S..........:::::.....#........################', //  2 'S' the drop-in
     '................................################', //  3
     '..........................m.....################', //  4 the Lantern Monk on his perch (a fixed set piece)
@@ -74,7 +86,7 @@ const LEVEL: LevelDef = {
     '#########################::#.........w.l........', // 11 a window in the shaft wall (sky) | an optional flitter over the water | a lantern hung over the black water
     '#########::#############::::==..................', // 12 the grotto's sky chimney (secret, below) | the window | root one-way 2
     '#########::############.........................', // 13 the window's alcove (the ledge runs into it)
-    '#########::############.......r..g..............', // 14 the alcove | a crawler-or-flitter slot on the ledge, glowbloom B on its lip
+    '#########::############.......r.lg..............', // 14 the alcove | a crawler-or-flitter slot on the ledge, glowbloom B on its lip | (T21) a lantern at 32,14
     '########:::#######################+++++++####...', // 15 bridge B (7 tiles) | the landing | the chute
     '########:::#######################~~~~~~~####...', // 16 black water
     '########:::#######################~~~~~~~####...', // 17
@@ -87,7 +99,7 @@ const LEVEL: LevelDef = {
     '###.===..........##l........#=======.......=====', // 24 the exit corridor, a lantern | the root shelf (wave 2) | the root ledge (the chute lands here) | a root shelf in the grotto
     '###..............##.........!...................', // 25 the root grotto | the exit gate
     '####.............%%.........!...................', // 26 the cracked wall (the grotto's mouth)
-    '####..........u..%%..E...P..!...............P...', // 27 urn (the grotto) | 'E' the index gate | seal 4 by the gate | seal 3 (locks the arena)
+    '####..........u..%%..E...P.l!...............P.l.', // 27 urn (the grotto) | 'E' the index gate | seal 4 by the gate | seal 3 (locks the arena) | (T21) a lantern at 46,27 | (T21) a lantern at 27,27
   ],
   legend: {
     l: 'lantern',
@@ -98,6 +110,7 @@ const LEVEL: LevelDef = {
     m: 'lantern-monk',
     u: 'urn',
   },
+  entities: [...PROPS],
   arenas: [AMBUSH],
   notes:
     'Shape: terraces. Landmark: the sunken root hall (the arena under the black water). Signature feature: the ' +

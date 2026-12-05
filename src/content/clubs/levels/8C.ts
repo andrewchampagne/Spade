@@ -9,7 +9,7 @@
  *
  * Beats (the order is the player's; the hub reads from the drop-in):
  * 1. The drop-in: 'S' over the hung gallery (a one-way bridge on chains), the whole courtyard below: the index gate
- *    between the two geode pillars, a Hulk penned either side, the bastion tunnels at shelf height, both seals of the
+ *    between the two geode pillars under its gatehouse crown (hung between the gallery's chains), a Hulk penned either side, the bastion tunnels at shelf height, both seals of the
  *    crown hall on the floor above.
  * 2. The west bastion: over the rampart (3 crystal spikes under the tunnel's lantern) a Candlewarden faces the mouth,
  *    its seal behind it; the high seal up the fallen merlon (a crawler|flitter slot) onto the ledge.
@@ -66,7 +66,7 @@ const LEVEL: LevelDef = {
     '####################|.........f...####===..........|####################', //  8 a flitter slot (west half) | the Monk's ledge, grown from the tower
     '####################|.............####.............|####################', //  9
     '####################|.............####.............|####################', // 10
-    '####################|....^^^...P..####..P...^^^....|####################', // 11 the hall's mouths: crystal-spike ramparts inside each murder hole; 2 seals
+    '####################|....^^^...P.l####..P...^^^....|####################', // 11 the hall's mouths: crystal-spike ramparts inside each murder hole; 2 seals | (T21) a lantern at 33,11
     '####################|.############################.|####################', // 12 the murder holes (west, east), each with its chain down to a shelf
     '##......l.....######|.############################.|######.....l.t..t.##', // 13 the west bastion | the east bastion: its lantern between two stalactites
     '##............######|.############################.|######............##', // 14
@@ -77,12 +77,12 @@ const LEVEL: LevelDef = {
     '##...m..............|......|................|......|..................##', // 19 a crawler|flitter slot on the fallen merlon (the step)
     '##...##.............|......|................|......|.............##...##', // 20
     '##...##.............|......|................|......|.............##...##', // 21
-    '##...##.P.w....^^^..|l..========================..l|..^^^....v.P.##...##', // 22 west bastion: seal, Candlewarden (facing the mouth), the rampart | the gallery | the rampart, Candlewarden, seal
+    '##...##lP.w....^^^..|l..========================..l|..^^^....v.Pl##...##', // 22 west bastion: seal, Candlewarden (facing the mouth), the rampart | the gallery | the rampart, Candlewarden, seal | (T21) a lantern at 7,22 | (T21) a lantern at 64,22
     '######################..........|......|..........######################', // 23 the shelves (the tunnels' floors, grown from the walls) | chains under the gallery, climbable from the centre
     '######################..........|......|..........######################', // 24
     '##################.l............|......|..............##################', // 25 a lantern hung under the west shelf over the undercroft stair
-    '##################..............|......|..............##################', // 26
-    '##################..............|......|..............##################', // 27
+    '##################..............|#.##.#|..............##################', // 26 the gatehouse crown (T21): merlons and a lintel hung between the chains over the gate
+    '##################..............|######|..............##################', // 27
     '##################..............|......|..............##################', // 28
     '##################........##....|......|....##........%%..##############', // 29 the geode pillars (the Hulks' stun posts) | the cracked wall (the shortcut) and the passage behind it
     '##################........##....|......|....##........%%.|##############', // 30
@@ -96,7 +96,7 @@ const LEVEL: LevelDef = {
     '###############...|...................................====##############', // 38 the landing shelf (grown from the east wall)
     '###############...|.......................................##############', // 39
     '###############...|.......................................##############', // 40
-    '###############...........c..........^^^...n...P........u.##############', // 41 a crawler slot | the vault's rampart | a sentinel slot (beams east along the floor) | seal | urn
+    '###############...........c..........^^^...n...P.l......u.##############', // 41 a crawler slot | the vault's rampart | a sentinel slot (beams east along the floor) | seal | urn | (T21) a lantern at 49,41
     '########################################################################', // 42 rock
     '########################################################################', // 43
   ],

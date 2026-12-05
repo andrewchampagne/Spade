@@ -28,7 +28,27 @@
  * Threat (§6.1, budget 16, rolled): Candlewarden 3; bearers 3 × 1–1.5; slots: 3 crawlers 3, sentinel 2.5, ranged 2,
  * flitter 1.5: 15–16.5 per roll, mean 15.75. 9 of 10 enemies are mob slots; the Candlewarden is the set piece.
  */
-import type { LevelDef } from '../../../schema/index.ts';
+import type { EntityPlacement, LevelDef } from '../../../schema/index.ts';
+
+/** Prop clusters, by id (drawn once Request #10 lands): standing art on the cell's floor, `lantern-chain` hung. */
+const PROPS: readonly EntityPlacement[] = [
+  { id: 'oil-barrel', x: 3, y: 8 }, // the drop-in cellar: the lamplighters' oil stock
+  { id: 'oil-barrel', x: 4, y: 8 },
+  { id: 'candle-shrine', x: 7, y: 8 },
+  { id: 'glowcap-cluster', x: 36, y: 8 }, // the upper tunnel, east of the first sump
+  { id: 'lantern-chain', x: 48, y: 4 }, // the east cellar's roof
+  { id: 'lantern-chain', x: 10, y: 14 }, // the cistern hall's roof
+  { id: 'oil-barrel', x: 4, y: 17 }, // the cistern hall's west barrel bay
+  { id: 'oil-barrel', x: 5, y: 17 },
+  { id: 'glowcap-cluster', x: 16, y: 17 },
+  { id: 'candle-shrine', x: 39, y: 17 }, // the cistern's east bank
+  { id: 'crystal-geode', x: 2, y: 29 }, // the hidden cellar (secret), by the urn
+  { id: 'oil-barrel', x: 17, y: 29 }, // the lower tunnel
+  { id: 'oil-barrel', x: 18, y: 29 },
+  { id: 'spore-drift', x: 30, y: 29 }, // between the lower sumps
+  { id: 'candle-shrine', x: 44, y: 29 },
+  { id: 'glowcap-cluster', x: 55, y: 29 },
+];
 
 const LEVEL: LevelDef = {
   id: '6C',
@@ -64,7 +84,7 @@ const LEVEL: LevelDef = {
     '....##===.......####....|.w...################......===...##', // 26 a root step (climb) | a flitter slot over sump 3 | a root step (shaft)
     '....%%..................|.................................##', // 27 the cracked wall (secret)
     '....%%.................===................................##', // 28 the root one-way over sump 3
-    '.u..%%.c.l.....l............l...P..............r..c.......##', // 29 urn (the oil cellar) | a crawler slot; lanterns on both banks of the glowcap | a lantern on sump 3's bank | the tunnel's seal | a ranged slot, a crawler slot
+    '.u..%%.c.l.....l............l...P.......l......r..c.......##', // 29 urn (the oil cellar) | a crawler slot; lanterns on both banks of the glowcap | a lantern on sump 3's bank | the tunnel's seal | a ranged slot, a crawler slot | (T21) a lantern at 40,29
     '##########~~*~~######~~~~~~~########~~~#####################', // 30 the glowcap in the overflow room's sump | sump 3 (7 wide) | sump 4 (3 wide)
     '############################################################', // 31
   ],
@@ -78,6 +98,7 @@ const LEVEL: LevelDef = {
     W: { id: 'candlewarden', props: { facing: -1, patrol: 2 } },
     u: 'urn',
   },
+  entities: [...PROPS],
   notes:
     'Shape: warren. Landmark: the lamplighters\' oil cellars: the stair, the barrel room, the oil store, the east ' +
     'room, the low room, the overflow room and the side room round the central cistern, where the index gate stands ' +

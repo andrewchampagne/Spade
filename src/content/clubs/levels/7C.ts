@@ -26,7 +26,16 @@
  * Threat (§6.1, budget 19, rolled): Candlewarden 3; slots: 4 crawlers 4, 3 flitters 4.5, 2 ranged 4, a sentinel 2.5,
  * a crawler|flitter 1–1.5: 19–19.5 per roll, mean ≈ 19.25. 11 of 12 enemies are mob slots.
  */
-import type { LevelDef } from '../../../schema/index.ts';
+import type { EntityPlacement, LevelDef } from '../../../schema/index.ts';
+
+/** More prop clusters, by id (T21; drawn once Request #10 lands): the west cave, the belfry, L4, the east cave floor. */
+const PROPS: readonly EntityPlacement[] = [
+  { id: 'glowcap-cluster', x: 3, y: 7 }, // on the upper buttress, at the alcove's foot
+  { id: 'glowcap-cluster', x: 3, y: 18 }, // the sentinel's shelf foot
+  { id: 'candle-shrine', x: 11, y: 6 }, // the belfry: the last shrine under the night
+  { id: 'glowcap-cluster', x: 24, y: 39 }, // the east cave floor
+  { id: 'oil-barrel', x: 24, y: 27 }, // L4, the lamplighters' landing
+];
 
 const LEVEL: LevelDef = {
   id: '7C',
@@ -36,25 +45,25 @@ const LEVEL: LevelDef = {
     '####################################', //  0 rock
     '###:::::::::::::::::::::::::::::::##', //  1 the night over the broken spire (sky)
     '###:::::::::::::::::::##::::::::::##', //  2 the east arch stub
-    '###......:::::........##::::########', //  3 the belfry's last back wall | the index gate's doorway (3�4)
+    '###......:::::........##::::########', //  3 the belfry's last back wall | the index gate's doorway (3×4)
     '###......:::::........##############', //  4
     '###......:::::........##############', //  5
-    '###......:::::P...E.Wl##############', //  6 seal 7 | 'E' the index gate | the Candlewarden keeps it | its lantern
-    '###..d...###########################', //  7 the alcove up to the belfry (spore drift) | the belfry floor (the spire's top)
-    '##..........########################', //  8
-    '##..........############...#########', //  9
-    '##..---.....############...#########', // 10 west crumble 2 (root ledge)
+    '###......:::::Pl..E.Wl##############', //  6 seal 7 | 'E' the index gate | the Candlewarden keeps it | its lantern | (T21) a lantern at 15,6
+    '###......###########################', //  7 the alcove up to the belfry | the belfry floor (the spire's top)
+    '####........########################', //  8 (T21) the west wall grows out to the root ledges: a buttress, the monk's niche, a buttress
+    '####........############...#########', //  9
+    '####---.....############...#########', // 10 west crumble 2 (a root ledge grown from the buttress)
     '##..........############...#########', // 11
     '##m......l.P############...#########', // 12 a ranged slot on the west wall | a lantern and seal 6 on the L6 buttress
     '####.....###############...#########', // 13 the monk's perch | the L6 buttress
-    '##..........############...#########', // 14
-    '##..........############...#########', // 15
-    '##..---.........l.....##...#########', // 16 west crumble 1 | the west window | a lantern hung under the spire ceiling over L5
+    '####........############...#########', // 14 the lower buttress under the monk's perch
+    '####........############...#########', // 15
+    '####---.........l.....##...#########', // 16 west crumble 1 (grown from the buttress) | the west window | a lantern hung under the spire ceiling over L5
     '##....................##...#########', // 17
     '##n............P......##...#########', // 18 a sentinel slot (beams east, across the buttress and through the window) | seal 5
     '####.....#########....##...#########', // 19 the sentinel shelf | the L5 buttress, the spire wall and L5 (one floor out through the window)
     '##..........##........##..........##', // 20 the east cave's chimney
-    '##....c.....##........##..........##', // 21 a crawler slot on the west cave's floor
+    '##..d.c.....##........##..........##', // 21 spores rising off the west cave's floor | a crawler slot
     '##########..##.....---##..........##', // 22 inner crumble E
     '##########..##........##........m.##', // 23 a ranged slot on its perch (east wall)
     '##########..##...w....##........####', // 24 a flitter slot in the inner stair
@@ -63,16 +72,16 @@ const LEVEL: LevelDef = {
     '##########..##....cP.l......w.....##', // 27 a crawler slot, seal 4 and its lantern on L4 | a flitter slot in the east cave
     '##########..##....#########.......##', // 28 L4 | the spire wall | the sill under the L4 window
     '##########..##....######..........##', // 29
-    '##########..##........##..........##', // 30
-    '##########..#####.....##.....---..##', // 31 the inner stair's collapsed rubble | east crumble 2
+    '##########..##.....z..##..........##', // 30 a lantern chain hung under L4 in the hollow spire
+    '##########..#####.....##.....-----##', // 31 the inner stair's collapsed rubble | east crumble 2 (grown from the east wall)
     '##########..#####.....##..........##', // 32
     '####........#####w....##l.P.......##', // 33 the foot cave | a flitter slot in the hollow spire | a lantern and seal 3 on the L3 buttress
     '####........#####.....#####.......##', // 34 the L3 buttress
     '####........#####.....##..........##', // 35
-    '####........##....z...##..........##', // 36 a lantern chain hung in the hollow spire
-    '##..........##...............---..##', // 37 the L2 window | east crumble 1
+    '####........##........##..........##', // 36
+    '##..........##...............-----##', // 37 the L2 window | east crumble 1 (grown from the east wall)
     '##....S.....##....................##', // 38 'S' the drop-in
-    '##..........##.....P.l......g..c..##', // 39 seal 2 and its lantern on L2 | a crystal geode | a crawler slot on the east cave floor
+    '##..........##.....P.l......g..c.l##', // 39 seal 2 and its lantern on L2 | a crystal geode | a crawler slot on the east cave floor | (T21) a lantern at 33,39
     '##.l........##....##################', // 40 a lantern on the pilgrims' shelf | L2, its floor running out the window onto the east cave floor
     '#####.......##........##############', // 41
     '##..........##........##........####', // 42 the bell-ringer's crypt (secret)
@@ -100,6 +109,7 @@ const LEVEL: LevelDef = {
     z: 'lantern-chain',
     d: 'spore-drift',
   },
+  entities: [...PROPS],
   notes:
     'Shape: tower. Landmark: the ruined chapel spire, climbed inside and out to its broken belfry under the night, ' +
     'where the index gate stands. Signature feature: crumbling root ledges as a ratchet: between the stone landings ' +

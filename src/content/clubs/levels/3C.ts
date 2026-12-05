@@ -21,7 +21,18 @@
  * Threat (§6.1, budget 7, rolled): crawler slots ×3 (3), flitter slots ×2 (3), one crawler|flitter slot (1 or 1.5):
  * 7 or 7.5 per roll, mean ≈ 7.25. All six enemies are mob slots.
  */
-import type { LevelDef } from '../../../schema/index.ts';
+import type { EntityPlacement, LevelDef } from '../../../schema/index.ts';
+
+/** Prop clusters, by id (drawn once Request #10 lands): standing art on the cell's floor, `lantern-chain` hung. */
+const PROPS: readonly EntityPlacement[] = [
+  { id: 'glowcap-cluster', x: 6, y: 33 }, // the well floor, by the drop-in's lantern
+  { id: 'glowcap-cluster', x: 5, y: 15 }, // seal 2's ledge
+  { id: 'crystal-geode', x: 14, y: 18 }, // the hollow in the root (secret), beside the urn
+  { id: 'spore-drift', x: 17, y: 6 }, // spores rising off the root's crown into the well mouth
+  { id: 'lantern-chain', x: 22, y: 2 }, // hung over the chute's mouth
+  { id: 'pilgrim-waystone', x: 16, y: 33 }, // the east floor: a waymarker on the way to the gate
+];
+
 
 const LEVEL: LevelDef = {
   id: '3C',
@@ -37,7 +48,7 @@ const LEVEL: LevelDef = {
     '##...........l|.c.......##', //  6 a lantern on the crown | a Glowmite slot on the crown
     '##......===########.....##', //  7 a root branch off the crown | the taproot's crown (8 wide) | the chute's mouth
     '##.........########.....##', //  8
-    '##.P........######......##', //  9 seal 3 on the top ledge
+    '##lP........######......##', //  9 seal 3 on the top ledge | (T21) a lantern at 2,9
     '######......######......##', // 10 the top ledge
     '######.w....#######.....##', // 11 a Wisp slot in the dark gap | a knot on the root's east face
     '##..........#######.....##', // 12
@@ -72,6 +83,7 @@ const LEVEL: LevelDef = {
     r: { id: 'mob', props: { role: 'crawler|flitter' } },
     u: 'urn',
   },
+  entities: [...PROPS],
   notes:
     'Shape: shaft. Landmark: the great taproot hanging down the well\'s centre, lanterns strung on it, its crown ' +
     'under the well mouth. Signature feature: lanterns as the climb\'s beacons: each lit ledge is a safe pool with a ' +

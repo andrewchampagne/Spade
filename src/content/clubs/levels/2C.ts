@@ -22,7 +22,19 @@
  *
  * Threat (§6.1, budget 4, rolled): four crawler slots (chance 1), so every roll is 4. All four are mob slots.
  */
-import type { LevelDef } from '../../../schema/index.ts';
+import type { EntityPlacement, LevelDef } from '../../../schema/index.ts';
+
+/** Prop clusters, by id (drawn once Request #10 lands): standing art on the cell's floor, `lantern-chain` hung. */
+const PROPS: readonly EntityPlacement[] = [
+  { id: 'pilgrim-waystone', x: 1, y: 8 }, // a waymarker on the drop-in shelf: the pilgrims' path starts here
+  { id: 'glowcap-cluster', x: 4, y: 11 }, // the hall floor under the shelf
+  { id: 'spore-drift', x: 14, y: 16 }, // spores rising out of the dry dip
+  { id: 'glowcap-cluster', x: 24, y: 11 }, // the low passage
+  { id: 'lantern-chain', x: 27, y: 3 }, // hung from the pool vault's roof, under the sky window
+  { id: 'candle-shrine', x: 36, y: 8 }, // the pilgrims' shrine on the toppled waystone, by its lantern and seal 2
+  { id: 'oil-barrel', x: 36, y: 15 }, // the pilgrims' cache (secret), beside the urn
+  { id: 'glowcap-cluster', x: 39, y: 15 }, // the lowland
+];
 
 const LEVEL: LevelDef = {
   id: '2C',
@@ -55,6 +67,7 @@ const LEVEL: LevelDef = {
     c: { id: 'mob', props: { role: 'crawler' } },
     u: 'urn',
   },
+  entities: [...PROPS],
   notes:
     'Shape: gallery. Landmark: the toppled pilgrims\' waystone mid-route, one lantern still burning on it. ' +
     'Signature feature: the bounce mushroom (glowcap), first out of a safe dry dip (too wide to jump, too deep to ' +

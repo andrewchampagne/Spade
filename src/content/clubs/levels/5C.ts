@@ -74,8 +74,8 @@ const LEVEL: LevelDef = {
     '##..........:::S:........#........######################', //  4 'S' the drop-in under the sky window
     '##...................................#....#...........##', //  5 the arch stubs over the corridor
     '##......................w...........===..===..........##', //  6 a flitter slot past seal 1 | two broken-arch shelves (one-ways) above the beam line
-    '##....................................................##', //  7 the upper cloister
-    '##.......E.............P....c...........P.........h...##', //  8 'E' the index gate (dark until the ring is run) | seal 1 | a crawler slot under row B | seal 2 in the beam's line | Prism Sentinel 1 on its plinth, facing west
+    '##.......................................l............##', //  7 the upper cloister | (T21) a lantern at 41,7
+    '##.......E.............P.l..c...........P.........h...##', //  8 'E' the index gate (dark until the ring is run) | seal 1 | a crawler slot under row B | seal 2 in the beam's line | Prism Sentinel 1 on its plinth, facing west | (T21) a lantern at 25,8
     '##=====#####################################......######', //  9 the shaft cap (root one-ways) | the cloister floor | the far stair's mouth | the plinth
     '##.....#####################################......######', // 10
     '##..w..###############::::##################......%...##', // 11 a flitter slot in the west shaft | the font's sky window | the cracked wall (secret)
@@ -84,13 +84,13 @@ const LEVEL: LevelDef = {
     '##.....##############...............l#######......######', // 14 the font vault | a lantern hung over the trench (3 stalactites hang beside it: `entities`)
     '##===..##############................#######..........##', // 15 a root one-way
     '##.....#......|...|...................t.lt.t..........##', // 16 chains hold the cover shelves | row A: stalactites round a lantern
-    '##...P.#......|...|..............................P..r.##', // 17 seal 5 on the rock ledge | seal 3 and a ranged slot (the Monk perch) on shelf B
+    '##...Pl#......|...|..............................P.lr.##', // 17 seal 5 on the rock ledge | seal 3 and a ranged slot (the Monk perch) on shelf B | (T21) a lantern at 6,17 | (T21) a lantern at 51,17
     '##...###......|...|.............................########', // 18 the ledge | shelf B
     '##............|...|...................................##', // 19 the shaft opens into the west hall
     '##............|...|.....Pl............................##', // 20 seal 4 on the font dais and its lantern (the crystal font)
     '##===........===.===..####.........................#####', // 21 a root one-way | the cover shelves (one-ways, above the beam) | the dais | a broken column stump
     '##...................######........................#####', // 22
-    '##.........k....m....######.................q......#####', // 23 Prism Sentinel 2 facing east | a crawler-or-flitter slot in its line | a crawler slot under row A (patrol 3)
+    '##.........k....m....######.........l.......q......#####', // 23 Prism Sentinel 2 facing east | a crawler-or-flitter slot in its line | a crawler slot under row A (patrol 3) | (T21) a lantern at 36,23
     '###########################........#####################', // 24 the lower floor | the font kerb, a step down (the landing) | the crystal-spike trench (4 wide)
     '###############################^^^^#####################', // 25 crystal spikes
     '########################################################', // 26

@@ -5,8 +5,8 @@
  * setup (DESIGN_BIBLE §6.1, The Crucible): 3 arena locks, each on its seal, the last against the suit's Elite, the
  * Lantern Revenant, who waits under the great chandelier; the other 7 seals lie between. The signature feature is the
  * lantern as each arena's clock: every lock's room is lit only by its own lanterns (the aisle's two, the gallery's
- * two, the chandelier's four hung from the apse dome and two altar lanterns on its floor), so the light marks the
- * fight; the Revenant's Lights Out snuffs the room for 4 s.
+ * two, the great chandelier's four hung low on its chain from the apse dome, two on the dome and two altar lanterns
+ * on its floor), so the light marks the fight; the Revenant's Lights Out snuffs the room for 4 s.
  * Today `lightsOut` drops actor lights and shrinks Nil's pool but leaves lantern pools lit (Request #9): the
  * chandelier stays lit and the fight reads by its ember eye either way (the lunge tell is a glint + cue, not a light).
  *
@@ -132,15 +132,15 @@ const LEVEL: LevelDef = {
     '####................!............|.....................|.....###############||############', // 20
     '####........P.......!............|...................r.|...P.##############.||.###########', // 21 seal 4 (locks the gallery) | a crawler|flitter slot on the east ledge | seal 8 in the side chapel
     '###############################=====.................=====###############.l.||.l.#########', // 22 the gallery ledge (west) and the east ledge (one-ways grown from the walls) | the chandelier: lanterns hung from the dome's steps
-    '###############################.............f.............#############.l...||...l.#######', // 23 a flitter slot in the nave's open air | the chandelier's outer lanterns
+    '###############################.............f.............#############.....||.....#######', // 23 a flitter slot in the nave's open air | the chandelier's outer lanterns
     '###############################...........................###########.......||.......#####', // 24
-    '###############################.....l...............l.....###########................#####', // 25 lanterns on the pier capitals
-    '#############..........########.l..======.......======....###########................#####', // 26 the reliquary (secret) | a lantern by the cracked wall | the pier capitals (one-ways)
-    '#############................%%......##...........##......###########................#####', // 27 the cracked wall (%) | the piers (the lower arcade)
-    '#############...u............%%.P....##...........##....P.###########................#####', // 28 the reliquary's urn | seal 3 by the cracked wall | seal 9 on the east step
-    '###############################===...##==.......==##...===###########................#####', // 29 wall steps (one-ways)
-    '###############################......##...........##......###########................#####', // 30
-    '###############################....l.##...........##.l....###########................#####', // 31 lanterns on the piers' mid ledges
+    '###############################.....l...............l.....###########.......||.......#####', // 25 lanterns on the pier capitals | (T21) the chandelier chain runs on down
+    '#############..........########.l..======.......======....#############.....||.....#######', // 26 the reliquary (secret) | a lantern by the cracked wall | the pier capitals (one-ways) | the apse corbels
+    '#############................%%......##...........##......#############.....||.....#######', // 27 the cracked wall (%) | the piers (the lower arcade)
+    '#############...u............%%.P....##...........##....P.############......||......######', // 28 the reliquary's urn | seal 3 by the cracked wall | seal 9 on the east step
+    '###############################===...##==.......==##...===###########.......||.......#####', // 29 wall steps (one-ways)
+    '###############################......##...........##......###########....========....#####', // 30 | the great chandelier's crown (one-way, 9 up: out of reach)
+    '###############################....l.##...........##.l....###########....l.l..l.l....#####', // 31 lanterns on the piers' mid ledges | its four lanterns hung low over the altar
     '####...l........l....##########...===##===.....===##===...###########................#####', // 32 the west aisle (arena 1): its two lanterns | the piers' mid ledges
     '####.................##########......##...........##......###########................#####', // 33
     '####.................##########......##...........##.........t.l..t.!................#####', // 34 the chancel arch: two crystal teeth round its lantern | the apse gate (!)
@@ -148,7 +148,7 @@ const LEVEL: LevelDef = {
     '####====.............!...l........===##==.......==##===.............!................#####', // 36 the aisle shelf | aisle gate (!), a lantern in its arch | pier steps
     '####.................!...............##...........##................!................#####', // 37
     '####.................!...............##...........##................!................#####', // 38
-    '####........P........!...............##.l...P.c..l##................!..l.....P.l...E.#####', // 39 seal 5 (locks the aisle) | seal 6 on the nave floor between lanterns, a crawler slot | seal 10 on the altar between its two lanterns (locks the apse) | 'E' the index gate
+    '####........P.l......!...............##.l...P.c..l##................!..l.....P.l...E.#####', // 39 seal 5 (locks the aisle) | seal 6 on the nave floor between lanterns, a crawler slot | seal 10 on the altar between its two lanterns (locks the apse) | 'E' the index gate | (T21) a lantern by seal 5
     '##########################################################################################', // 40
     '##########################################################################################', // 41
     '##########################################################################################', // 42
