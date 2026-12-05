@@ -51,6 +51,7 @@
 .bz-reel-strip { position: absolute; left: 0; top: 0; width: 40px; }
 .bz-reel-cell { height: 28px; display: flex; align-items: center; justify-content: center; }
 .bz-reel-cell img { background: #221a29; outline: 1px solid #0d0a10; }
+.bz-reel-cell img.bz-emblem { padding: 3px; box-shadow: inset 0 0 0 1px #7a5a24; }
 .bz-payline { position: absolute; left: 0; right: 0; top: 32px; height: 28px; box-shadow: inset 0 1px 0 #ff5468, inset 0 -1px 0 #ff5468; pointer-events: none; z-index: 2; }
 .bz-cab-foot { margin-top: 8px; height: 52px; display: flex; align-items: center; justify-content: center; }
 .bz-cab-hint { color: #b7a888; }

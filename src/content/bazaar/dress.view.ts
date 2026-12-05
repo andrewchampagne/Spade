@@ -18,7 +18,7 @@ import { FRAME } from '../../sim/level/build.ts';
 import type { BoonId } from '../../schema/index.ts';
 import { SPOTS, WARE_ORDER } from './shop/layout.ts';
 import type { IconPix } from './icons.ts';
-import { boonIcon, wareIcon } from './icons.view.ts';
+import { emblemIcon, wareArt } from './icons.view.ts';
 
 const TS = 16;
 const VARIANTS = ['red', 'black', 'loki'] as const;
@@ -126,10 +126,10 @@ registerVfx('bazaar.dress', dress);
 registerVfx('bazaar.offer', (fx, x, y) => {
   const i = SPOTS.wares.findIndex((s) => s.x + FRAME === Math.floor(x / TS) && s.y + FRAME === Math.floor(y / TS));
   const w = WARE_ORDER[i];
-  if (w) offer(fx, x / TS, y / TS, `bazaar-ware-${w}`, wareIcon(w), 15);
+  if (w) offer(fx, x / TS, y / TS, `bazaar-ware-${w}`, wareArt(w), 15);
 });
 for (const b of BOONS) {
-  registerVfx(`bazaar.offer.${b.id}`, (fx, x, y) => offer(fx, x / TS, y / TS, `bazaar-boon-${b.id}`, boonIcon(b.id as BoonId), 24));
+  registerVfx(`bazaar.offer.${b.id}`, (fx, x, y) => offer(fx, x / TS, y / TS, `bazaar-boon-${b.id}`, emblemIcon(b.id as BoonId), 24));
 }
 registerVfx('bazaar.offer.fortune', (fx) => {
   live.get(fx.gfx.scene)?.cabinet?.setFrame('idle/0');

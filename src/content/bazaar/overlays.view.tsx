@@ -210,7 +210,7 @@ function Fortune(props: OverlayProps<FortuneData>) {
                 <div class="bz-reel-strip" style={{ transform: `translateY(${-y + SYMBOL}px)` }}>
                   {strip.map((b, k) => (
                     <div class="bz-reel-cell" key={k}>
-                      <Pix icon={emblemIcon(b)} scale={2} />
+                      <Pix icon={emblemIcon(b)} class="bz-emblem" />
                     </div>
                   ))}
                 </div>
@@ -222,7 +222,7 @@ function Fortune(props: OverlayProps<FortuneData>) {
         <div class="bz-cab-foot">
           {landed ? (
             <div class="bz-verdict">
-              <Pix icon={boonIcon(d.result)} scale={2} class="bz-verdict-card" />
+              <Pix icon={boonIcon(d.result)} class="bz-verdict-card" />
               <div>
                 <div class={`f-title bz-verdict-word ${d.jackpot ? 'won' : ''}`}>{d.jackpot ? 'Jackpot!' : 'The house smiles.'}</div>
                 <div class="f-title bz-verdict-name">{won.name}</div>

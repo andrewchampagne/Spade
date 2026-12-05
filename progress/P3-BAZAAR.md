@@ -6,9 +6,9 @@ The stream's living status (brief: `docs/phases/PHASE_3_BAZAAR.md`). **Start eve
 
 | Field | Value |
 |---|---|
-| **State** | Session 2 (2026-12-05). T01 + T01b done: the tent (3 variants) with a bold Motley, a pleated stage skirt with posters and alcoves, tooltip + Fortune overlays, shop/reel cues. |
-| **Last completed** | P3-BZ-T01b (shop polish; snaps `artifacts/bazaar/t01b-*.png`). |
-| **Next task** | **P3-BZ-T02, icons:** 13 boon icons (24×32: gilt card frame, CSV rank in the corner, the §8.2 emblem) and 5 ware medallions (24×24) as pure grids in `src/content/bazaar/icons.ts` (UI key letters, `fromRows`); swap them into `icons.view.ts` (tooltip, Fortune verdict card, stall items); a review sheet at ×4, opened; a Request for the HUD to take pack icons. Then T03 (prism-reel). |
+| **State** | Session 2 (2026-12-05). T01, T01b, T02 done: the tent (3 variants) with a bold Motley and a pleated stage skirt; tooltip + Fortune overlays; the 18 icons in the overlays and stall. |
+| **Last completed** | P3-BZ-T02 (icons; sheet `artifacts/sheets/bazaar-icons.png`, snaps `artifacts/bazaar/t02-*.png`). |
+| **Next task** | **P3-BZ-T03, the `prism-reel` overlay:** one reel of the four suit sigils in a floating prism (fast 1.0 s, slowing 1.1 s, settle 0.3 s ≈ 2.4 s; Space held ×2) landing on the given weapon; the old weapon shatters into card shards (0.6 s); cues `reel.prism.whisper|chime|land`, `reel.shatter`; prismatic motes. Find the trigger (BIBLE §4.5, §7.3; the table flow, `PrismReelData` in `src/ui/registry.ts`); pure timings in `reels.ts` + tests; snap mid-spin and landed. Then T04 (Lantern Maul). |
 | **How to verify** | `npm run typecheck`, `lint`, `test` (`tests/bazaar/`), `levels:check`; `npm run dev -- --port 5197 --strictPort`; snaps `?card=JK1&gold=600`, `?card=JK2&gold=60`, `?card=JKL1&boons=loki&gold=500`; drive with `__SPADE__.teleport(x, y)` (interior tiles, x = centre, y = feet: Fortune 37.5,27; altar 33.5/41.5,27; wares 4/7/10/13/16 +.5, 18) and window keydown/keyup `KeyF` / `KeyJ`. A sure jackpot: `&seed=1&boons=hermes,iris,fujin,fafnir,achilles` (`boons=…loki,norns` hangs the snap). |
 | **Gotchas** | Tilesets/backwalls: `npx tsx assets/bazaar/build.ts` (not `art:build`; Request #2); sprites: `npm run art:build`. The stall dressing rides on VFX events Motley emits (`dress.view.ts`; Requests #1, #3). Never stop 5173/5180/5190/5191. Untracked `.agents/`, `AGENTS.md` are not ours. |
 
@@ -28,8 +28,8 @@ The stream's living status (brief: `docs/phases/PHASE_3_BAZAAR.md`). **Start eve
 - [x] Fortune landing re-snapped: a dud and a jackpot
 
 **Icons (P3-BZ-T02)**
-- [ ] 13 boon icons (24×32, card frame, CSV rank, emblem)
-- [ ] 5 ware icons (24×24 medallions)
+- [x] 13 boon icons (24×32, card frame, CSV rank, emblem)
+- [x] 5 ware icons (24×24 medallions)
 
 **Prism Reel (P3-BZ-T03)**
 - [ ] `prism-reel` overlay: a single mystical reel in a floating prism (≈ 2.4 s), landing on the given weapon; the old weapon shatters into card shards (its cues `reel.prism.whisper|chime|land`, `reel.shatter` are in)
@@ -58,6 +58,7 @@ The stream's living status (brief: `docs/phases/PHASE_3_BAZAAR.md`). **Start eve
 | 2 | `art:build`: several kits per pack (`kit.ts` exporting a list) and a plank/fabric painter (`TilesetSpec.edge`/`texture` honoured; a custom backwall pattern) | The tent needs 3 canvases (a tileset each) and square stage planks, not rock | Low | Open. Workaround: `assets/bazaar/build.ts` paints `bazaar-<v>-tiles` / `-mech` in the framework formats |
 | 3 | Read `ViewPack.vfx` in `src/phaser/vfx.ts` (and hand it the scene, not only `Fx`) | Pack VFX are in the schema but never registered | Medium | Open. Workaround: `dress.view.ts` calls `registerVfx` at import |
 | 4 | `FortuneData.tease` (the sim's `pullFortune` already returns it) | The overlay shows reel 3 slipping past the priciest eligible boon | Low | Open. Workaround: `teaseFor()` rebuilds it from `store.hud.boons` (ignores Norns/Loki eligibility) |
+| 6 | The HUD (boon row, Q/E/R slots, ware counts) and `ui/icons.ts` consumers take pack icons by id: e.g. `ViewPack.icons: Record<string, IconPix>` (`card-<boon>` 24×32, `emblem-<boon>` 16×16, `medal-<ware>` 24×24, `ware-<ware>` 14×14 in BAZAAR's `BAZAAR_ICONS`), falling back to the framework grids | The 18 icons only show in BAZAAR's overlays and stall; the HUD still draws the 12×16 placeholders | Medium | Open. Workaround: none needed in BAZAAR's own views |
 | 5 | `say` as a speech bubble for barks (§9.4: pixel bubble 2.5 s), clamped on screen, e.g. `tone: 'bark'` | Motley's lines show as plain floaters; a long one near the view edge is cut off | Low | Open. Workaround: short lines; the `shop.motley` cue is the voice |
 
 ## Known bugs
@@ -77,6 +78,7 @@ The stream's living status (brief: `docs/phases/PHASE_3_BAZAAR.md`). **Start eve
 | 2026-12-05 | T01b: Motley has no additive glow (it washed out the mask); `rim` + a 3-tile light instead. Tragedy also droops his hat points, so the mood reads from the silhouette | `motleykit.ts`, `motley.ts` |
 | 2026-12-05 | T01b: tent terrain = plank deck (lip, planks, scalloped fringed valance) on exposed tops, a pleated canvas skirt everywhere under it (one step above the backwall, vertical folds vs its diamonds); `bazaar-under-<v>` posters + alcoves at `SPOTS.under` (depth 43, lamp flames 100) | `build.ts`, `shopkit.ts`, `layout.ts`, `dress.view.ts` |
 | 2026-12-05 | T01b: the "ware over Nil" was checked in game: items are at depth 52, Nil 60; centred on a pedestal Nil hides it (snap `t01b-layer.png`). No change | `dress.view.ts` |
+| 2026-12-05 | T02: icons are pure grids in UI key letters (`icons.ts` `BAZAAR_ICONS`): boon card = ink outline, gilt frame lit top-left, `q` stock with a `p` rule, rank glyph top-left and rotated bottom-right, 16×16 emblem; medallion = ink-ringed gilt coin, `q` face, 14×14 ware. Reels and stall show bare emblems / ware art; the review sheet is `npx tsx assets/bazaar/iconsheet.ts` | `icons.ts`, `icons.view.ts`, `iconsheet.ts` |
 | 2026-12-05 | Fortune: F during the spin skips to the landing; on a dud reel 3 rests on the tease 2.45–2.62 s, then slips | `reels.ts`, `overlays.view.tsx` |
 
 ## Session log

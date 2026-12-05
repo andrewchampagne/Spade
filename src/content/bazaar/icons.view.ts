@@ -1,23 +1,16 @@
 /**
- * The framework's small icons (`src/ui/icons.ts`) as `IconPix`, for the view side until P3-BZ-T02's own icons:
- * 12×16 boon cards, 12×12 ware flasks and the 10×12 reel emblems.
+ * BAZAAR's icons for the view side (P3-BZ-T02): the pack's own pure grids (`icons.ts`), by role.
+ * - `boonIcon`: the 24×32 boon card (tooltip, Fortune verdict);
+ * - `wareIcon`: the 24×24 ware medallion (tooltip);
+ * - `emblemIcon`: the bare 16×16 emblem (Fortune reels, a boon floating over the altar);
+ * - `wareArt`: the bare 14×14 ware (floating over its drum on the boardwalk).
  */
 import type { BoonId, WareId } from '../../schema/index.ts';
-import { ICONS, KEY, type IconGrid } from '../../ui/icons.ts';
-import type { IconPix } from './icons.ts';
+import { BAZAAR_ICONS, type IconPix } from './icons.ts';
 
-const cache = new Map<string, IconPix>();
-function fromGrid(id: string): IconPix {
-  let hit = cache.get(id);
-  if (hit) return hit;
-  const g: IconGrid = ICONS[id]!;
-  const px: string[] = [];
-  for (const row of g.rows) for (const ch of row) px.push(KEY[ch] ?? '');
-  hit = { w: g.w, h: g.h, px };
-  cache.set(id, hit);
-  return hit;
-}
+const get = (id: string): IconPix => BAZAAR_ICONS[id]!;
 
-export const boonIcon = (id: BoonId): IconPix => fromGrid(`boon-${id}`);
-export const wareIcon = (id: WareId): IconPix => fromGrid(`ware-${id}`);
-export const emblemIcon = (id: BoonId): IconPix => fromGrid(`emblem-${id}`);
+export const boonIcon = (id: BoonId): IconPix => get(`card-${id}`);
+export const wareIcon = (id: WareId): IconPix => get(`medal-${id}`);
+export const emblemIcon = (id: BoonId): IconPix => get(`emblem-${id}`);
+export const wareArt = (id: WareId): IconPix => get(`ware-${id}`);
