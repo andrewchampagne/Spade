@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BAZAAR_ICONS, EMBLEMS16, KEY, WARE_ART, boonCardRows, medallionRows } from '../../src/content/bazaar/icons.ts';
 import { BOONS } from '../../src/sim/boons.ts';
 
-const WARES = ['heart-tonic', 'heart-vessel', 'strength-draught', 'invincibility-potion', 'death-defiance'];
+const WARES = ['heart-tonic', 'heart-vessel', 'size-charm', 'invincibility-potion', 'death-defiance'];
 
 describe('BAZAAR icons (P3-BZ-T02, BIBLE §8.1, §9.2)', () => {
   it('has a 24×32 card and a 16×16 emblem for each of the 13 boons', () => {

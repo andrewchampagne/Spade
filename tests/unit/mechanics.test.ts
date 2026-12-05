@@ -395,10 +395,10 @@ describe('interactables on F (ARCHITECTURE §4.3; DESIGN_BIBLE §9, §10)', () =
     const sim = showcase(1, run);
     standBy(sim, 13);
     const g0 = run.gold;
-    const before = { hearts: run.hearts, maxHearts: run.maxHearts, strength: run.strength, potions: run.potions };
+    const before = { hearts: run.hearts, maxHearts: run.maxHearts, charms: run.charms, potions: run.potions };
     pressF(sim);
     expect(run.gold - g0).toBe(SANCTUM.chestBase + SANCTUM.chestPerTier * tierOf(run.n));
-    const changed = run.hearts !== before.hearts || run.maxHearts !== before.maxHearts || run.strength !== before.strength || run.potions !== before.potions;
+    const changed = run.hearts !== before.hearts || run.maxHearts !== before.maxHearts || run.charms !== before.charms || run.potions !== before.potions;
     expect(changed).toBe(true);
     const g1 = run.gold;
     pressF(sim);

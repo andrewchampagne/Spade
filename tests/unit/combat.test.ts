@@ -6,7 +6,7 @@ import { RngStreams } from '../../src/core/rng.ts';
 import type { ContentPack, HitInfo, SimEvent, WeaponDef } from '../../src/schema/index.ts';
 import { parseCard } from '../../src/sim/cards.ts';
 import { buildLevel, FRAME } from '../../src/sim/level/build.ts';
-import { scaleSwing, swingTicks } from '../../src/sim/level/combat.ts';
+import { scaleBox, scaleSwing, swingTicks, weaponScale } from '../../src/sim/level/combat.ts';
 import { damageMods, resolveDamage } from '../../src/sim/level/damage.ts';
 import { knockbackFor } from '../../src/sim/level/hits.ts';
 import { createLevelSim, type LevelSim } from '../../src/sim/level/sim.ts';
@@ -145,10 +145,12 @@ describe('the damage pipeline (DESIGN_BIBLE §7.1)', () => {
     expect(resolveDamage(0, none, 1, { maxHp: 300 }, 0.35).damage).toBe(105);
   });
 
-  it('takes Strength Draughts into the bucket (+10% each)', () => {
+  it('Size Charms grow the weapon 15% each about Nil\'s hand (no damage bonus)', () => {
     const run = newRun(1, new RngStreams(1), {});
-    run.strength = 3;
-    expect(damageMods({ run, levelTick: 0 }).bonus).toBeCloseTo(0.3);
+    run.charms = 3;
+    expect(damageMods({ run, levelTick: 0 }).bonus).toBe(0);
+    expect(weaponScale(run)).toBeCloseTo(1.45);
+    expect(scaleBox({ x: -3, y: -30, w: 41, h: 25 }, 2)).toEqual({ x: -6, y: -48, w: 82, h: 50 });
   });
 
   it('knockback dealt by size: S full + 10 ticks of stagger, M half, L none', () => {

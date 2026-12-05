@@ -5,7 +5,7 @@
  */
 import type { RngStreams } from '../core/rng.ts';
 import type { BoonId, CardId, RunState, WareId, WeaponId } from '../schema/index.ts';
-import { AVERAGE_BOON_PRICE, BOONS, boon } from './boons.ts';
+import { AVERAGE_BOON_PRICE, BOONS, boon, claimBoon } from './boons.ts';
 import { applyLoki, applyNorns, lokiAvailable, nornsAvailable } from './deck/deck.ts';
 import { addMaxHeart, heal, spendGold } from './run.ts';
 import { HEARTS, WARES } from './tuning.ts';
@@ -36,7 +36,6 @@ export type WareStatus = 'ok' | 'sold-out' | 'too-poor';
 export function wareStatus(run: RunState, id: WareId): WareStatus {
   const bought = run.shop?.bought.filter((b) => b === id).length ?? 0;
   if (bought >= WARE_STOCK[id]) return 'sold-out';
-  if (id === 'strength-draught' && run.strength >= WARES.maxStrength) return 'sold-out';
   if (id === 'invincibility-potion' && run.potions >= WARES.maxPotions) return 'sold-out';
   if (id === 'death-defiance' && run.deathDefiance) return 'sold-out';
   if (id === 'heart-vessel' && run.maxHearts >= HEARTS.cap) return 'sold-out';
@@ -52,8 +51,8 @@ export function applyWare(run: RunState, id: WareId): void {
     case 'heart-vessel':
       if (addMaxHeart(run, 1) > 0) heal(run, 1);
       break;
-    case 'strength-draught':
-      run.strength = Math.min(WARES.maxStrength, run.strength + 1);
+    case 'size-charm':
+      run.charms++;
       break;
     case 'invincibility-potion':
       run.potions = Math.min(WARES.maxPotions, run.potions + 1);
@@ -79,12 +78,18 @@ export interface GrantResult {
   readonly norns?: readonly CardId[];
   /** Loki: the card replaced and the joker that took its place. */
   readonly loki?: readonly [CardId, CardId];
+  /** A third Q/E active: the boon it swapped out of its slot (lost). */
+  readonly replaced?: BoonId;
 }
 
-/** Gives a boon (shop, Fortune or `?boons=`) and runs its on-buy effect. Owning twice is a no-op. */
+/**
+ * Gives a boon (shop, Fortune or `?boons=`) and runs its on-buy effect. Owning twice is a no-op. A Q/E active takes a
+ * slot; with both full it swaps out the one held longer (the user, 2026-12-05).
+ */
 export function grantBoon(run: RunState, streams: RngStreams, id: BoonId): GrantResult {
   if (run.boons.includes(id)) return {};
-  run.boons.push(id);
+  const replaced = claimBoon(run, id);
+  if (replaced) return { replaced };
   if (id === 'norns') return { norns: applyNorns(run.deck, streams.get('deck')) };
   if (id === 'loki') {
     const r = applyLoki(run.deck, streams.get('deck'));

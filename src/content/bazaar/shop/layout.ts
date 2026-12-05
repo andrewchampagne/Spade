@@ -52,7 +52,7 @@ export const TENT_GRID: readonly string[] = [
 ];
 
 /** The five wares in boardwalk order (§9.2), each on its own pedestal (the legend letters a–e). */
-export const WARE_ORDER: readonly WareId[] = ['heart-tonic', 'heart-vessel', 'strength-draught', 'invincibility-potion', 'death-defiance'];
+export const WARE_ORDER: readonly WareId[] = ['heart-tonic', 'heart-vessel', 'size-charm', 'invincibility-potion', 'death-defiance'];
 
 /** Interior cells (the air cell each stands in; it stands on y + 1). */
 export interface Spot {

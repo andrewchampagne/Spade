@@ -36,7 +36,8 @@ export interface MoveMods {
   attackSpeed: number;
 }
 
-export const BASE_MODS: MoveMods = { moveSpeed: 1, accel: 1, airJumps: 0, airJumpHeight: 0.85, dash: false, attackSpeed: 1 };
+/** The base kit. The dash is everyone's (the user, 2026-12-05; it was Fūjin's boon). */
+export const BASE_MODS: MoveMods = { moveSpeed: 1, accel: 1, airJumps: 0, airJumpHeight: 0.85, dash: true, attackSpeed: 1 };
 
 export interface PlayerInput {
   left: boolean;
@@ -76,6 +77,8 @@ export interface PlayerState extends Body {
   dashTicks: number;
   dashCooldown: number;
   dashDir: 1 | -1;
+  /** A dash's speed override (tiles/s; 0 = the dash's own): Fūjin's thrust lunges through the dash state. */
+  dashV: number;
   attackCooldown: number;
   attackActive: number;
   attackDir: SlashDir;
@@ -135,6 +138,7 @@ export function createPlayer(xTiles: number, yTiles: number): PlayerState {
     dashTicks: 0,
     dashCooldown: 0,
     dashDir: 1,
+    dashV: 0,
     attackCooldown: 0,
     attackActive: 0,
     attackDir: 'side',
@@ -312,11 +316,12 @@ export function stepPlayer(p: PlayerState, inp: PlayerInput, env: ControllerEnv)
   const wantCrouch = control && inp.down && p.grounded && g > 0 && p.attackCooldown === 0 && p.dashTicks === 0 && p.vine < 0 && p.rope < 0;
   if (wantCrouch !== p.crouch) setCrouch(map, p, wantCrouch);
 
-  // ---- dash (Fūjin): horizontal, gravity off, no i-frames, 1 per airtime
+  // ---- dash (everyone's since 2026-12-05): horizontal, gravity off, no i-frames, 1 per airtime
   if (control && mods.dash && inp.dashPressed && p.dashCharges > 0 && p.dashCooldown === 0 && p.dashTicks === 0) {
     p.dashDir = mx !== 0 ? (mx > 0 ? 1 : -1) : p.facing;
     p.facing = p.dashDir;
     p.dashTicks = FEEL.dashTicks;
+    p.dashV = 0;
     p.dashCharges--;
     p.dashCooldown = FEEL.dashCooldownTicks + FEEL.dashTicks;
     p.jumping = false;
@@ -330,9 +335,12 @@ export function stepPlayer(p: PlayerState, inp: PlayerInput, env: ControllerEnv)
   if (p.dashTicks > 0) {
     p.wallSlide = 0;
     p.dashTicks--;
-    p.vx = p.dashDir * DASH_V;
+    p.vx = p.dashDir * (p.dashV || DASH_V);
     p.vy = 0;
-    if (p.dashTicks === 0) p.vx = p.dashDir * FEEL.run * mods.moveSpeed;
+    if (p.dashTicks === 0) {
+      p.vx = p.dashDir * FEEL.run * mods.moveSpeed;
+      p.dashV = 0;
+    }
   } else {
     // ---- walls (P2-T16.2): touching one in the air arms a wall jump; holding into it while falling slides
     const touch = p.grounded ? 0 : wallTouch(map, p, mx);

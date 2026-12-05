@@ -1,11 +1,13 @@
 /**
  * The thirteen boons (DESIGN_BIBLE §8.2). `csvCard` and `csvText` are copied verbatim from `data/boons.csv`
  * (a test checks they match); the CSV's "Boon of Yasuo" is Fūjin by the user's word (2026-12-03).
- * Prices average exactly 200. Pure data. Effects (P2-T10): movement passives → `moveModsFor` (sim.ts), damage →
+ * Prices average exactly 200. Pure data. The user (2026-12-05): the dash is now everyone's (`BASE_MODS`), and Fūjin
+ * became a Q/E active, a striking wind thrust; its `csvCard`/`csvText` stay the CSV's for provenance, `rule` is live.
+ * Q/E actives fill the two slots in claim order and a third swaps out the older (`claimSlot`). Effects (P2-T10): movement passives → `moveModsFor` (sim.ts), damage →
  * `damageMods` (damage.ts), Fafnir → economy.ts, Loki and Norns → `grantBoon` (shop.ts), Achilles and the Q/E/R
  * actives → `src/sim/level/abilities.ts`.
  */
-import type { BoonDef, BoonId } from '../schema/index.ts';
+import type { BoonDef, BoonId, RunState } from '../schema/index.ts';
 import { secs } from './tuning.ts';
 
 export const BOONS: readonly BoonDef[] = [
@@ -13,9 +15,10 @@ export const BOONS: readonly BoonDef[] = [
     rule: '+20% run speed, +15% acceleration.', icon: 'boon-hermes' },
   { id: 'iris', name: 'Boon of Iris', csvCard: '3', csvText: 'Double jump (one extra mid-air jump)', price: 140, kind: 'passive',
     rule: 'One double jump per airtime at 85% height; refreshed on landing and pogo.', icon: 'boon-iris' },
-  { id: 'fujin', name: 'Boon of Fūjin', csvCard: '4', csvText: 'Dash (short burst of speed, on a cooldown)', price: 160, kind: 'passive',
-    cooldown: secs(0.5),
-    rule: 'Dash (Shift): 6.5 tiles, gravity off; one per airtime, refreshed on landing or pogo; 0.5 s cooldown.', icon: 'boon-fujin' },
+  { id: 'fujin', name: 'Boon of Fūjin', csvCard: '4', csvText: 'Dash (short burst of speed, on a cooldown)', price: 160, kind: 'active',
+    key: 'Q', cooldown: secs(4),
+    rule: 'Q/E: a wind thrust; lunge 5 tiles, piercing everything in the way for 20, untouchable mid-lunge. 4 s recharge.',
+    icon: 'boon-fujin' },
   { id: 'fafnir', name: 'Boon of Fafnir', csvCard: '5', csvText: 'Earn extra gold on level complete', price: 120, kind: 'passive',
     rule: 'Level-clear gold ×1.4, then +5.', icon: 'boon-fafnir' },
   { id: 'beowulf', name: 'Boon of Beowulf', csvCard: '6',
@@ -34,11 +37,11 @@ export const BOONS: readonly BoonDef[] = [
     kind: 'passive', rule: '+1% damage per second in a level, up to +50%; resets each level.', icon: 'boon-heracles' },
   { id: 'valkyrie', name: 'Boon of the Valkyrie', csvCard: 'Queen',
     csvText: 'Active ability bound to Q with a 20 second recharge: an angelic sword drops from the sky onto an impact area slightly in front of the player and hits 5 times in that area. It can hit multiple enemies.',
-    price: 300, kind: 'active', key: 'Q', cooldown: secs(20), rule: 'Q: a sword falls 3 tiles ahead; 5 strikes of 15 in a 4×3 area. 20 s recharge.',
+    price: 300, kind: 'active', key: 'Q', cooldown: secs(20), rule: 'Q/E: a sword falls 3 tiles ahead; 5 strikes of 15 in a 4×3 area. 20 s recharge.',
     icon: 'boon-valkyrie' },
   { id: 'zeus', name: 'Boon of Zeus', csvCard: 'King',
     csvText: 'Active ability bound to E with a 5 second recharge: fires a homing lightning bolt that deals 2 hits of damage. It phases through walls and can strike any target, prioritizing the enemy closest to the cursor.',
-    price: 280, kind: 'active', key: 'E', cooldown: secs(5), rule: 'E: a homing bolt through walls, 2 hits of 12, at the enemy nearest the cursor. 5 s recharge.',
+    price: 280, kind: 'active', key: 'E', cooldown: secs(5), rule: 'Q/E: a homing bolt through walls, 2 hits of 12, at the enemy nearest the cursor. 5 s recharge.',
     icon: 'boon-zeus' },
   { id: 'ra', name: 'Boon of Ra', csvCard: 'Ace',
     csvText: 'Active ability bound to R, one use only (no recharge): a massive sun blast destroys every enemy in the level', price: 350,
@@ -69,6 +72,12 @@ export const BOON = {
   valkyrie: { ahead: 3, w: 4, h: 3, strikes: 5, damage: 15, cast: secs(0.15), first: secs(0.4), gap: secs(0.12), drop: 8 },
   /** Zeus (E): a homing bolt 30 tiles/s turning 720°/s, 2 hits of 12 (0.1 s apart), at the enemy nearest the cursor within 20 tiles. */
   zeus: { speed: 30, turn: (720 * Math.PI) / 180, hits: 2, damage: 12, cast: secs(0.1), gap: secs(0.1), range: 20, blind: 12, reach: 0.6, life: secs(2) },
+  /**
+   * Fūjin (Q/E, the user 2026-12-05): a lunge of `distance` tiles over `ticks` (gravity off, like the dash) toward the
+   * held direction (else facing); the spear tip reaches `reach` tiles past Nil's centre and pierces each target once for
+   * `damage` (knockback `knockback`); Nil is invulnerable for the lunge plus `grace` ticks.
+   */
+  fujin: { distance: 5, ticks: secs(0.15), reach: 1.6, back: 0.4, top: 1.9, bottom: 0.25, damage: 20, knockback: 10, grace: secs(0.1), hitstop: 5 },
   /** Ra (R): once per run; a 0.6 s windup, then non-bosses die, courts lose 35% max HP, the Void and the God 20%. */
   ra: { windup: secs(0.6), court: 0.35, void: 0.2 },
   /** Excommunicate (the Void Bishop): 8 s. */
@@ -83,6 +92,39 @@ export function boon(id: BoonId): BoonDef {
 
 export function isBoonId(id: string): id is BoonId {
   return BY_ID.has(id);
+}
+
+/** The Q/E slots (the user, 2026-12-05). */
+export type SlotKey = 'q' | 'e';
+/** The boons that live in a Q/E slot. */
+export const SLOT_BOONS: readonly BoonId[] = ['valkyrie', 'zeus', 'fujin'];
+
+export function isSlotBoon(id: BoonId): boolean {
+  return SLOT_BOONS.includes(id);
+}
+
+/**
+ * Where a not-yet-owned Q/E active would go: its preferred slot if free, else the other free one, else the slot of the
+ * one held longer (earlier in `run.boons`), which it replaces. Null for boons that take no slot or are owned already.
+ */
+export function slotPlan(run: Pick<RunState, 'boons' | 'slots'>, id: BoonId): { key: SlotKey; replaces: BoonId | null } | null {
+  if (!isSlotBoon(id) || run.boons.includes(id)) return null;
+  const home: SlotKey = boon(id).key === 'E' ? 'e' : 'q';
+  const other: SlotKey = home === 'q' ? 'e' : 'q';
+  if (!run.slots[home]) return { key: home, replaces: null };
+  if (!run.slots[other]) return { key: other, replaces: null };
+  const older: SlotKey = run.boons.indexOf(run.slots.q!) <= run.boons.indexOf(run.slots.e!) ? 'q' : 'e';
+  return { key: older, replaces: run.slots[older] };
+}
+
+/** Gives `id` (not owned yet) its place in `run.boons` and, for a Q/E active, a slot; returns the boon it swapped out. */
+export function claimBoon(run: Pick<RunState, 'boons' | 'slots'>, id: BoonId): BoonId | null {
+  if (run.boons.includes(id)) return null;
+  const plan = slotPlan(run, id);
+  if (plan?.replaces) run.boons.splice(run.boons.indexOf(plan.replaces), 1);
+  run.boons.push(id);
+  if (plan) run.slots[plan.key] = id;
+  return plan?.replaces ?? null;
 }
 
 /** The average boon price: Fool's Fortune's price is computed from the data (§8.1, §9.3). */

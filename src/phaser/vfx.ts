@@ -171,6 +171,9 @@ const DEFAULT_GROUND: readonly number[] = [0x8f8aa8, 0x3e3a48, 0x2b2834];
 
 /** Pixel particles, shapes and light flashes for one scene (one normal and one additive Graphics). */
 export class Fx {
+  /** Atlas flipbooks (the pack-made hit flash, 2026-12-05): live ones and a pool of idle sprites. */
+  private flips: { s: Phaser.GameObjects.Sprite; key: string; clip: string; frames: number; t: number; fps: number }[] = [];
+  private idle: Phaser.GameObjects.Sprite[] = [];
   readonly gfx: Phaser.GameObjects.Graphics;
   /** The additive layer under the particles: halos and glowing bits. */
   readonly glow: Phaser.GameObjects.Graphics;
@@ -198,7 +201,7 @@ export class Fx {
   private t = 0;
   private tickAt = -1;
 
-  constructor(scene: Phaser.Scene) {
+  constructor(private readonly scene: Phaser.Scene) {
     this.matter = scene.add.graphics().setDepth(85);
     this.glow = scene.add.graphics().setDepth(109).setBlendMode('ADD');
     this.gfx = scene.add.graphics().setDepth(110);
@@ -222,6 +225,17 @@ export class Fx {
   /** Real seconds since the scene began (for twinkles). */
   get time(): number {
     return this.t;
+  }
+
+  /**
+   * Plays atlas frames `<clip>/0…frames−1` of `key` once at (x, y) px (centred, whole pixels), `fps` frames a second;
+   * `flip` mirrors it. Does nothing when the atlas is missing (the particle effects still play).
+   */
+  flipbook(key: string, clip: string, frames: number, x: number, y: number, fps: number, flip = false): void {
+    if (!this.scene.textures?.exists(key)) return; // no atlas (or a headless scene): the particles still play
+    const s = this.idle.pop() ?? this.scene.add.sprite(0, 0, key).setDepth(110);
+    s.setTexture(key, `${clip}/0`).setPosition(Math.round(x), Math.round(y)).setFlipX(flip).setVisible(true);
+    this.flips.push({ s, key, clip, frames, t: 0, fps });
   }
 
   burst(x: number, y: number, o: BurstOpts): void {
@@ -315,6 +329,17 @@ export class Fx {
     this.pool.step(dt, this.solid, this.target, this.onArrive ?? undefined);
     for (const p of this.pool.live) this.draw(p);
 
+    this.flips = this.flips.filter((f) => {
+      f.t += dt;
+      const i = Math.floor(f.t * f.fps);
+      if (i >= f.frames) {
+        f.s.setVisible(false);
+        this.idle.push(f.s);
+        return false;
+      }
+      f.s.setFrame(`${f.clip}/${i}`);
+      return true;
+    });
     this.cards = this.cards.filter((c) => (c.t += dt) < c.max);
     for (const c of this.cards) {
       const k = c.t / c.max;
@@ -419,6 +444,11 @@ export class Fx {
   }
 
   clear(): void {
+    for (const f of this.flips) {
+      f.s.setVisible(false);
+      this.idle.push(f.s);
+    }
+    this.flips = [];
     this.pool.clear();
     this.cards = [];
     this.stars = [];
@@ -752,8 +782,9 @@ registerVfx('nil.defy', (fx, x, y) => {
 // ---- Combat (P2-T06, DESIGN_BIBLE §3.3, §1.2 rule 6): hit sparks along the swing, the clang, the crit.
 const HIT_PAL = { white: 0xffffff, glint: 0xfff4c8, gilt: 0xf0d38a, steel: 0xb8c4e8, ember: 0xff8a3a };
 
-/** A landed hit: an impact star, white-hot streaks along the swing, embers that skip, a flash of light, a kick. */
+/** A landed hit: the impact flash (`core-edge-hit`, from the Ansimuz Hit pack, 2026-12-05), an impact star, white-hot streaks along the swing, embers that skip, a flash of light, a kick. */
 const spark = (fx: Fx, x: number, y: number, angle: number): void => {
+  fx.flipbook('core-edge-hit', 'hit', 4, x, y, 30, Math.cos(angle) < -0.5);
   fx.gash(x, y, angle + Math.PI / 2 + (Math.random() - 0.5) * 0.9, 24);
   fx.star(x, y, 6, HIT_PAL.gilt, 0.1);
   sparks(fx, x, y, angle, 12);

@@ -276,10 +276,10 @@ export const WARE_ART: Readonly<Record<string, readonly string[]>> = {
     'GRRRRRRRRRRrrG', '.GRRRRRRRRrrG.', '..GRRRRRRrrG..', '...GRRRRrrG...', '....GRRrrG....', '.....GrrG.....',
     '......GG......', '..............',
   ], 14),
-  'strength-draught': sq([ // a conical ember draught
-    '.....nnnn.....', '.....tTTt.....', '......TT......', '......TT......', '.....kTTk.....', '.....keek.....',
-    '....keweek....', '...keweeeek...', '..keeweeeeok..', '..keeeeeeeok..', '..koeeeeeook..', '..kooeeeoook..',
-    '...kkkkkkkk...', '..............',
+  'size-charm': sq([ // the Size Charm (2026-12-05, replaced the Strength Draught): a gilt amulet with the Edge inside
+    '.....n..n.....', '......nn......', '.....GYYG.....', '...gGGGGGGg...', '..gGkkkkkkGg..', '.gGkkkklkkkGg.',
+    '.gYkkkksbkkGg.', '.gYkkkksbkkGg.', '.gGkkkksbkkGg.', '.gGkkGGYGGkGg.', '..gGkkkgkkGg..', '...gGkkkkGg...',
+    '....gGGGGg....', '..............',
   ], 14),
   'invincibility-potion': sq([ // a gold star
     '......YY......', '......YY......', '.....YlYA.....', '.....YYAA.....', 'YYYYYYYAAAAAAA', '.YYlYYYYAAAAA.',

@@ -33,10 +33,9 @@ export interface Kit {
 }
 
 export const KITS: readonly Kit[] = [
+  // The base kit dashes (the user, 2026-12-05: the dash is everyone's); Iris adds the double jump.
   { name: 'base', mods: BASE_MODS },
   { name: 'iris', mods: { ...BASE_MODS, airJumps: 1 } },
-  { name: 'fujin', mods: { ...BASE_MODS, dash: true } },
-  { name: 'both', mods: { ...BASE_MODS, airJumps: 1, dash: true } },
 ];
 
 /** DESIGN_BIBLE §6.1: the rank that introduces each role (a level uses only roles at its rank or below). */
@@ -148,7 +147,7 @@ interface Macro {
   pogo: boolean;
   /** Iris: press jump again at this tick (0 = never). */
   airJumpAt: number;
-  /** Fūjin: dash at this tick (−1 = never). */
+  /** Dash at this tick (−1 = never). */
   dashAt: number;
   walk: boolean;
 }
@@ -570,7 +569,7 @@ export interface ValidationReport {
 }
 
 export interface ValidateOptions {
-  /** Also explore with Iris/Fūjin to tag optional areas (slower; for the preview). */
+  /** Also explore with Iris to tag optional areas (slower; for the preview). */
   readonly boonKits?: boolean;
 }
 

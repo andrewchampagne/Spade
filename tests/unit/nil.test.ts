@@ -184,13 +184,8 @@ describe('Nil: boon gating (DESIGN_BIBLE §8.2)', () => {
     expect(vy).toBeLessThan(-15);
   });
 
-  it('dash only with Fūjin: 6.5 tiles, gravity off, once per airtime', () => {
-    const none = makeSim(room());
-    land(none.sim);
-    none.sim.step(input({ dashPressed: true }));
-    expect(none.sim.state.player.dashTicks).toBe(0);
-
-    const { sim } = makeSim(room(), ['fujin']);
+  it('the dash is everyone\'s (2026-12-05): 6.5 tiles, gravity off, once per airtime', () => {
+    const { sim } = makeSim(room());
     land(sim);
     // Run to the far left wall, then dash right along the floor.
     for (let t = 0; t < 60; t++) sim.step(input({ left: true }));
