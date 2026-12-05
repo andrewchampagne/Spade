@@ -41,8 +41,9 @@ const kit: BiomeArtSpec = {
       glow: [moss[2]!, moss[3]!, bio[0]!, bio[1]!],
       hazard: [crystal[0]!, crystal[1]!, crystal[2]!, UNIVERSAL.ramps['glint']![0]!],
       wood: root,
-      // Black water: near-black body, a moss sheen on the surface.
-      water: [v[0]!, v[2]!, moss[0]!],
+      // Black water: near-black body, dark-teal flecks, a biolume surface line (a hazard reads by its glowing surface,
+      // BIBLE §12.7; mech tiles sit under the darkness layer, so a lantern near the water lights it up).
+      water: [v[0]!, moss[0]!, bio[0]!],
     },
   },
   backdrops: [

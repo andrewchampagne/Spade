@@ -6,6 +6,7 @@ import type { ContentPack, EnemyDef } from '../../schema/index.ts';
 import { CLUBS_BIOME } from './biome.ts';
 import { CLUBS_CUES } from './cues.ts';
 import { GLOWMITE_DEF } from './enemies/glowmite.ts';
+import LEVEL_2C from './levels/2C.ts';
 
 /** Brains are typed per state; the pack holds them erased (`EnemyDef<never>`). */
 const enemy = <S>(d: EnemyDef<S>): EnemyDef<never> => d as unknown as EnemyDef<never>;
@@ -15,6 +16,7 @@ const clubs: ContentPack = {
   biomes: [CLUBS_BIOME],
   enemies: [enemy(GLOWMITE_DEF)],
   cues: CLUBS_CUES,
+  levels: [LEVEL_2C],
 };
 
 export default clubs;

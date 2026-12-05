@@ -6,11 +6,11 @@ The stream's living status (brief: `docs/phases/PHASE_3_CLUBS.md`). **Start ever
 
 | Field | Value |
 |---|---|
-| **State** | **In progress** (2026-12-04). Branch `p3/clubs` from `slice`, in the desktop app's worktree `.claude/worktrees/phase-3-stream-startup-6ccffe` (`npm ci` done). Brief §6 steps 1–2 done; step 3 under way (Glowmite built; 2♣ next). |
-| **Last completed** | **P3-CL-T03: Glowmite** (`src/content/clubs/enemies/glowmite.ts`: patrols 2.5 tiles/s, turns at walls/ledge ends, optional `patrol` prop, contact only, death light pulse 5 tiles × 3 s; sheet `clubs-glowmite` 16×12, 15 frames; cues `enemy.glowmite.hurt/.die` in `src/content/clubs/cues.ts`; 6 tests in `tests/clubs/glowmite.test.ts`). Sheet `artifacts/sheets/clubs-glowmite.png` and snap `artifacts/clubs/t03-4C.png` reviewed. Before: T02 theme table, T01 kit v2. |
-| **Next task** | **P3-CL-T04: 2♣ Glowcap Crossing** (theme table row 2): `src/content/clubs/levels/2C.ts` (free layout, `gallery`, ≈ 46×16, ~320 air, 2 seals, 4 crawler `mob` slots = budget 4; teach the bounce mushroom `*` over a dry dip, then over a short `~` pool onto the waystone; a lantern on the waystone; 1 `%` secret; a `:` sky window). Register it in `index.ts` (`levels`). Read first: `src/schema/level.ts`, `src/content/core/levels/4C.ts` (the format), ARCH §5.2 glyphs. Then `levels:check 2C`, `levels:preview 2C --seed 1/2/3` (open each), play `?card=2C&seed=1` and `seed=2`. |
-| **How to verify** | `npm run typecheck`, `lint`, `test` (230), `levels:check` (59/59); `npm run art:build` (deterministic: no diff in `assets/core`); dev: preview `spade-clubs` (5191); `SPADE_PORT=5191 npm run snap -- "?card=2C&seed=2" artifacts/clubs/x.png --wait 3500`. |
-| **Gotchas** | Framework frozen: changes go in Requests. The view reads only `decorTop/Bottom/Side`, `lantern`, `glowbloom` skins (Request #2). Parallax shows only through `:` sky windows: use them in levels. Tilesets must come from `kit.ts` (the scene slices the PNG as an 8-column grid, so a grid sheet can't stand in). Never stop 5173/5180/5190. Never push or merge into `main`. |
+| **State** | **In progress** (2026-12-04). Session 4 works in the desktop app's worktree `.claude/worktrees/spade-v2-phase3-clubs-088e4d` on branch `claude/spade-v2-phase3-clubs-088e4d` (fast-forwarded from `p3/clubs`; `npm ci` done); `p3/clubs` is fast-forwarded to it after each commit (if that fails, this branch is the stream's tip). Brief §6 step 3 under way: Glowmite and 2♣ done; the Wisp next, then 3♣. |
+| **Last completed** | **P3-CL-T04: 2♣ Glowcap Crossing** (`src/content/clubs/levels/2C.ts`: `gallery` 48×20, 394 air, 2 seals, 4 crawler slots = threat 4 every roll; glowcap out of a dry dip, then over a 1-row black-water pool onto the waystone; pilgrims' lanterns by both glowcaps; `%` cache with an urn; a `:` window over the pool). Kit: water surface now biolume cyan. Previews `artifacts/levels/2C-s1..3.png`, snaps `artifacts/clubs/t04-2C-*.png` reviewed; played clear at seeds 1 and 2 (bot ≈ 6 s; ≈ 20–30 s for a first play with fights); secret checked. |
+| **Next task** | **P3-CL-T05: Wisp** (flitter, rank 3; BIBLE §13.2, BIOME_KIT §4–§5): `src/content/clubs/enemies/wisp.ts` (+ `.view.ts` if needed): S 12×12; drifts to Nil 2.5 tiles/s within 8; dive: 0.5 s glint (60 ticks ≥ 54) → 12 tiles/s for 1.2 s → 0.8 s hover (the punish); twist: douses its glow before diving, only the eye glint shows (use the light layer). Sheet `clubs-wisp` (grid in `assets/clubs/grids/`), cues `enemy.wisp.*`, tests in `tests/clubs/wisp.test.ts` with `tests/helpers/actor.ts` (windup ≥ 54 + glint event, the douse, determinism). Pattern: `glowmite.ts` + its test. Then T06: 3♣ The Rootwell (theme row 3). |
+| **How to verify** | `npm run typecheck`, `lint`, `test` (236), `levels:check` (59/59); `npm run art:build` (deterministic: no diff in `assets/core`); `npm run art:sheet clubs-wisp`; dev: preview `spade-clubs`; `SPADE_PORT=<port> npm run snap -- "?card=4C&seed=1" artifacts/clubs/x.png --wait 3500`. Play by script: `__SPADE__.freeze(true)`, then `input({...})` + `step(n)` (hold jump ≥ 25 ticks: a 1-tick jump is cut to a hop). |
+| **Gotchas** | Port 5191 is still held by the previous session's Vite (old worktree, serves old code; stopping it was refused): `preview_start spade-clubs` falls back to the next free port (5192 = SPADES'): stop it when done, or ask the user to free 5191. Mech tiles (glowcaps, water) sit under the darkness layer with no glow overlay: light them with a lantern (Request #5). One liquid frame: keep pools 1 row deep. Framework frozen: changes go in Requests. Parallax shows only through `:` windows. Never stop 5173/5180/5190. Never push or merge into `main`. |
 
 ## Checklist (from the brief's §5)
 
@@ -35,7 +35,7 @@ The stream's living status (brief: `docs/phases/PHASE_3_CLUBS.md`). **Start ever
 
 **Levels**
 - [x] Theme table in your progress file, before 2C: per rank its name, `shape`, landmark and signature feature; the shape rules hold on paper
-- [ ] 2C
+- [x] 2C
 - [ ] 3C
 - [ ] 4C
 - [ ] 5C
@@ -73,6 +73,7 @@ On paper: 9 shapes, all different (rule ≥ 6 holds; none repeats on consecutive
 | 2 | Read the remaining `BiomeDef.skins` slots in the view (`seal`, `exit`, `nest`, `bearer`, `threat`, `oneway`, `spikes`, `crumble`, `bounce`, `liquid`, `bridge`, `gate`…); today only `decor*`, `lantern`, `glowbloom` are read, the rest come from `<tileset>-mech` or placeholders | The skins deliverable (index gate, Pip-Bearer seal, nest pod, Rising Dark) can't show without it | Medium | Open |
 | 3 | `tools/art/kit.ts`: honour `TilesetSpec.edge` / `texture`; break the interior texture's 16 px period (it reads as a weave on big masses) | Large solid masses look flat or patterned; seed 26 is the quietest workaround | Low | Open |
 | 4 | Name the bound's colours (e.g. `BiomeDef.bound`) instead of taking the 2nd ramp positionally (`freeLayout.ts` bound and index gate) | Works today via the `bedrock` ramp (Decisions); a named field is clearer for every suit | Low | Open |
+| 5 | Mechanic tiles readable in the dark: an emissive overlay for `*` bounce caps and the `~` surface (above the darkness layer, like decor glow), and a deep-liquid frame for `~` cells under another `~` (`tools/art/kit.ts` paints one frame, so 2-deep water shows two surface lines) | Glowcaps and black water are dim at darkness 0.75 unless a lantern stands by them; deeper pools stripe | Medium | Open |
 
 ## Known bugs
 
@@ -87,6 +88,8 @@ On paper: 9 shapes, all different (rule ≥ 6 holds; none repeats on consecutive
 | 2026-12-04 | Tileset: interior void 3 (a step darker than the slice's), cracks void 2, rim stone 1–3; backwall void 0/1 with no slab lips (two steps under the terrain, BIBLE §12.7); seed 26 (quietest of 12 tried) | `assets/clubs/kit.ts` |
 | 2026-12-04 | Glowmite numbers left open by §13.2: 1 gold, knockback 1, pogo-able, glow 2 px (3 washed out its carapace in game), self-light 1.5 tiles flickering, patrol reach = the whole ledge unless a `patrol` prop caps it; no aware state (it only patrols) | `glowmite.ts` |
 | 2026-12-04 | Decor, lantern and glowbloom skins keep `core-clubs-*` until the decor and props pass (checklist item 3) | `biome.ts` |
+| 2026-12-04 | Black water `mech.water` = void 0 body, moss 0 flecks, biolume 0 surface (was moss 0: the pool read as a gap) | `assets/clubs/kit.ts` |
+| 2026-12-04 | 2♣: a pilgrims' lantern stands by every glowcap (lights the mech tiles; amber light marks a cap, a motif to keep); its pool is 1 row deep | `levels/2C.ts` |
 
 ## Session log
 
@@ -95,3 +98,4 @@ On paper: 9 shapes, all different (rule ≥ 6 holds; none repeats on consecutive
 | 1 | 2026-12-04 | Stream started (the user: "start one of the streams", ≤ 1 subagent; CLUBS per PROGRESS). T01: ♣ kit v2 (tiles, mech, parallax, light, dark bound), snapped on 2♣ and 4♣, sheets reviewed. |
 | 2 | 2026-12-04 | T02: theme table for 2♣–10♣ (the user: "Yes, continue"). |
 | 3 | 2026-12-04 | T03: Glowmite (brain, sheet, cues, 6 tests); seen rolled into 4♣'s dip at seed 1. |
+| 4 | 2026-12-04 | New worktree/branch fast-forwarded from `p3/clubs`. T04: 2♣ Glowcap Crossing (gallery), its kit water fix, played at seeds 1–2. |
