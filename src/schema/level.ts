@@ -162,6 +162,11 @@ export interface LevelDef {
   readonly biome?: string;
   /** Free notes for authors and reviewers: the route, the landmark, the signature feature, the secret, the feel. */
   readonly notes?: string;
+  /**
+   * Roles this level may use above its rank (DESIGN_BIBLE §6.1's role ranks), only with the user's explicit OK:
+   * e.g. 8♣'s chamber, where the ♣ Elite sometimes joins the last wave (the user, 2026-12-05).
+   */
+  readonly allowRoles?: readonly string[];
   /** Generated graybox or test level: `levels:check` skips the size bucket, shape tag, budget, mob share, role and setup checks (grid, S/E, seals, reachability still apply). */
   readonly test?: boolean;
 }

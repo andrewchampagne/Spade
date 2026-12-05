@@ -640,14 +640,15 @@ export function validateLevel(level: BuiltLevel, reg: Registry, opts: ValidateOp
   if (rank !== null && !def.test) {
     const enemies = level.entities.map((e) => ({ e, info: reg.entityInfo(e.id, e.props) })).filter(({ info }) => info.kind === 'enemy');
     threat = { total: enemies.reduce((s, { info }) => s + info.threat, 0), budget: threatBudget(rank) };
+    const allowed = new Set(def.allowRoles ?? []);
     for (const { e, info } of enemies) {
-      const intro = info.role ? ROLE_RANK[info.role] : undefined;
+      const intro = info.role && !allowed.has(info.role) ? ROLE_RANK[info.role] : undefined;
       if (info.role === 'minion' || (intro !== undefined && intro > rank)) errors.push(`'${e.id}' (${info.role}) is not allowed at rank ${rank}`);
     }
     // A slot's roles must all be introduced at this rank or below (whatever the roll picks).
     for (const s of slots)
       for (const role of s.roles) {
-        const intro = ROLE_RANK[role as EnemyRole];
+        const intro = allowed.has(role) ? undefined : ROLE_RANK[role as EnemyRole];
         if (intro !== undefined && intro > rank) errors.push(`mob at ${s.where}: '${role}' is not allowed at rank ${rank}`);
       }
     // At least half the enemies come from mob slots (fixed ids are set pieces; hazards and bosses don't count).
