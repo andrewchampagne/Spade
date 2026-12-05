@@ -6,45 +6,53 @@ The stream's living status (brief: `docs/phases/PHASE_3_BAZAAR.md`). **Start eve
 
 | Field | Value |
 |---|---|
-| **State** | Not started. The framework is frozen at the `slice` tag (P2-T17, 2026-12-04). |
-| **Last completed** | — |
-| **Next task** | Create the worktree and branch (brief §8 rule 5), `npm ci`, then the first item of the brief's §6 order of work. |
-| **How to verify** | `npm run typecheck`, `lint`, `test`, `levels:check`; `npm run dev -- --port 5197 --strictPort`. |
-| **Gotchas** | Framework frozen: changes go in Requests. Never stop 5173/5180/5190. Never push or merge into `main`. |
+| **State** | Session 1 (2026-12-05). T01 done: Motley's tent end to end (JK1 red, JK2 black, JK* Loki), Motley, stall art, `shop.tooltip` + `fortune` overlays, shop/reel cues. |
+| **Last completed** | P3-BZ-T01 (with T00: the checklist below numbered as task ids). |
+| **Next task** | **P3-BZ-T02, icons:** 13 boon icons (24×32: gilt card frame, CSV rank in the corner, the §8.2 emblem) and 5 ware medallions (24×24) as pure grids in `src/content/bazaar/icons.ts` (UI key letters, `fromRows`); swap them into `icons.view.ts` (tooltip, Fortune verdict card, stall items); a review sheet at ×4, opened; a Request for the HUD to take pack icons. Then T03 (prism-reel). |
+| **How to verify** | `npm run typecheck`, `lint`, `test` (`tests/bazaar/`), `levels:check`; `npm run dev -- --port 5197 --strictPort`; snaps `?card=JK1&gold=600`, `?card=JK2&gold=60`, `?card=JKL1&boons=loki&gold=500`; drive with `__SPADE__.teleport(x, y)` (interior tiles: Fortune 37,26; altar 33/41,26; wares 4/7/10/13/16,17) and window keydown/keyup `KeyF` / `KeyJ`. |
+| **Gotchas** | Tilesets/backwalls: `npx tsx assets/bazaar/build.ts` (not `art:build`; Request #2); sprites: `npm run art:build`. The stall dressing rides on VFX events Motley emits (`dress.view.ts`; Requests #1, #3). Never stop 5173/5180/5190/5191. Untracked `.agents/`, `AGENTS.md` are not ours. |
 
-## Checklist (from the brief's §5)
+## Checklist (from the brief's §5; task ids in the §6 order of work)
 
-**Joker shop**
-- [ ] Tent layout per BIBLE §9.1 (drop-in, wares boardwalk, Motley's stage, boon altar + cabinet, exit flap); 3 palette variants
-- [ ] Motley: an actor (`hazard` role, harmless) whose head swivels comedy/tragedy from `ctx.run.gold` vs the nearest price; barks on hit; 8–12 bark lines
-- [ ] Pedestal, altar and cabinet art; the `shop.tooltip` overlay
-- [ ] `fortune` overlay: 3 reels landing on the given result at 1.6 / 2.2 / 2.8 s, tease slip, fanfare or kazoo, the faces
-- [ ] `prism-reel` overlay: a single mystical reel in a floating prism (≈ 2.4 s), landing on the given weapon; the old weapon shatters into card shards
+**Joker shop (P3-BZ-T01)**
+- [x] Tent layout per BIBLE §9.1 (drop-in, wares boardwalk, Motley's stage, boon altar + cabinet, exit flap); 3 palette variants
+- [x] Motley: an actor (`hazard` role, harmless) whose head swivels comedy/tragedy from `ctx.run.gold` vs the nearest price; barks on hit; 8–12 bark lines
+- [x] Pedestal, altar and cabinet art; the `shop.tooltip` overlay
+- [x] `fortune` overlay: 3 reels landing on the given result at 1.6 / 2.2 / 2.8 s, tease slip, fanfare or kazoo, the faces
+- [x] The shop's `shop.*` / `reel.*` cues (`shop.motley`, `shop.bells`, `reel.tick|stop|tease|jackpot|dud`; core keeps `shop.buy`, `shop.kazoo`, `reel.pull`)
 
-**Weapons**
-- [ ] ♣ Lantern Maul (stagger, shield break, charged slam and shockwave, air plunge)
-- [ ] ♦ Glasswing Darts (3-dart fan, close flick, dart bounce)
-- [ ] ♥ Ardent Rapier (4-hit chain, lunge finisher, Ardor healing)
-- [ ] Tests: timings, damage, pogo ≥ base on surfaces, Ardor cap 2 per level; DPS within ±15% of the Edge (sustained, single target)
-
-**Icons:**
+**Icons (P3-BZ-T02)**
 - [ ] 13 boon icons (24×32, card frame, CSV rank, emblem)
 - [ ] 5 ware icons (24×24 medallions)
 
-**Ace sanctum**
-- [ ] symmetric layout, god-rays, fountain centre-bottom; the layout uses biome `sanctum-<suit>` and prop `fountain-basin-<suit>` by id (fallbacks: the suit biome, a generic basin), chest on a dais
-- [ ] fountain and chest art, drain animation
-- [ ] cues `sanctum.fountain.gulp` (+ choir swell) and `sanctum.fountain.sip` (wimpy slurp + deflating whistle), chest open
+**Prism Reel (P3-BZ-T03)**
+- [ ] `prism-reel` overlay: a single mystical reel in a floating prism (≈ 2.4 s), landing on the given weapon; the old weapon shatters into card shards (its cues `reel.prism.whisper|chime|land`, `reel.shatter` are in)
 
-**Faces and sound:**
-- [ ] faces `A*` (by suit) and `JK*` (Red, Black, Loki)
-- [ ] cues `shop.*`, `reel.*`, `weapon.{maul,darts,rapier}.*`
-- [ ] Gate (brief §7) passed
+**Weapons**
+- [ ] P3-BZ-T04 ♣ Lantern Maul (stagger, shield break, charged slam and shockwave, air plunge)
+- [ ] P3-BZ-T05 ♦ Glasswing Darts (3-dart fan, close flick, dart bounce)
+- [ ] P3-BZ-T06 ♥ Ardent Rapier (4-hit chain, lunge finisher, Ardor healing)
+- [ ] P3-BZ-T07 Tests: timings, damage, pogo ≥ base on surfaces, Ardor cap 2 per level; DPS within ±15% of the Edge (sustained, single target)
+
+**Ace sanctum**
+- [ ] P3-BZ-T08 symmetric layout, god-rays, fountain centre-bottom; the layout uses biome `sanctum-<suit>` and prop `fountain-basin-<suit>` by id (fallbacks: the suit biome, a generic basin), chest on a dais
+- [ ] P3-BZ-T09 fountain and chest art, drain animation
+- [ ] P3-BZ-T10 cues `sanctum.fountain.gulp` (+ choir swell) and `sanctum.fountain.sip` (wimpy slurp + deflating whistle), chest open
+
+**Faces and sound**
+- [ ] P3-BZ-T11 faces `A*` (by suit) and `JK*` (Red, Black, Loki)
+- [ ] P3-BZ-T12 cues `weapon.{maul,darts,rapier}.*` (and any `shop.*` / `reel.*` still missing)
+- [ ] P3-BZ-T13 Gate (brief §7) passed
 
 ## Requests (framework changes for Phase 4)
 
 | # | What | Why | Priority | State |
 |---|---|---|---|---|
+| 1 | Skins for the interactables: `pedestal` (ware / altar), `fortune`, `fountain`, `chest` (a `SkinSlot` each, or a prop drawn at the cell), with state frames (item shown, sold out or taken per `tooltipFor().unavailable`, Fortune spent, fountain drained, chest open) and the item over a pedestal as a pack icon | `mechanicsView.ts` draws stone-box placeholders only; the stall art can't show by itself | Medium | Open. Workaround: Motley emits `bazaar.dress` / `bazaar.offer[.<boon>]` / `bazaar.gone` VFX; `dress.view.ts` draws sprites through `Fx.gfx.scene` |
+| 2 | `art:build`: several kits per pack (`kit.ts` exporting a list) and a plank/fabric painter (`TilesetSpec.edge`/`texture` honoured; a custom backwall pattern) | The tent needs 3 canvases (a tileset each) and square stage planks, not rock | Low | Open. Workaround: `assets/bazaar/build.ts` paints `bazaar-<v>-tiles` / `-mech` in the framework formats |
+| 3 | Read `ViewPack.vfx` in `src/phaser/vfx.ts` (and hand it the scene, not only `Fx`) | Pack VFX are in the schema but never registered | Medium | Open. Workaround: `dress.view.ts` calls `registerVfx` at import |
+| 4 | `FortuneData.tease` (the sim's `pullFortune` already returns it) | The overlay shows reel 3 slipping past the priciest eligible boon | Low | Open. Workaround: `teaseFor()` rebuilds it from `store.hud.boons` (ignores Norns/Loki eligibility) |
+| 5 | `say` as a speech bubble for barks (§9.4: pixel bubble 2.5 s), clamped on screen, e.g. `tone: 'bark'` | Motley's lines show as plain floaters; a long one near the view edge is cut off | Low | Open. Workaround: short lines; the `shop.motley` cue is the voice |
 
 ## Known bugs
 
@@ -55,8 +63,15 @@ The stream's living status (brief: `docs/phases/PHASE_3_BAZAAR.md`). **Start eve
 
 | Date | Decision | Where |
 |---|---|---|
+| 2026-12-05 | One tent grid registered as `JK1` (biome `bazaar-red`), `JK2` (`bazaar-black`) and `JK*` (`bazaar-loki`, Loki's JKL<n>): the registry tries the own id, then the template | `shop/levels.ts` |
+| 2026-12-05 | Tent flow: drop-in chute → wares balcony (row 17) → stairs onto the wagon stage (Motley) → midway (altar, Fortune, altar) → exit pit; stepped big-top roof with lanterns, card garlands, harlequin canvas backwall; no enemies, seals or secret | `shop/layout.ts` |
+| 2026-12-05 | Motley parries: `onHit` returns 0 (no damage, no Ardor farming), a flinch clip and a struck bark; HP reset every tick | `shop/motley.ts` |
+| 2026-12-05 | Bark triggers: greeting on entry (first visit vs. owning a boon), reaching an offer he can't afford (once per offer), a purchase, Death Defiance, the Fortune verdict 0.25 s after its overlay closes, struck, dropping into the exit with nothing bought | `shop/motley.ts` |
+| 2026-12-05 | Tent art painted from the `SHOP` ramps (no sample pack has a harlequin tent or a jester at our sizes), so no ART_SOURCES §3 rows | `assets/bazaar/` |
+| 2026-12-05 | Fortune: F during the spin skips to the landing; on a dud reel 3 rests on the tease 2.45–2.62 s, then slips | `reels.ts`, `overlays.view.tsx` |
 
 ## Session log
 
 | # | Date | Summary |
 |---|---|---|
+| 1 | 2026-12-05 | T00 + T01: the tent (3 variants), Motley, stall art, tooltip and Fortune overlays, shop/reel cues; 10 tests |
