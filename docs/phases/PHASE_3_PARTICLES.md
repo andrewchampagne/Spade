@@ -19,7 +19,7 @@ Every action in a level looks and feels great: particles with weight, heat and l
 ## 4. Owned files and port
 - **New:** `src/phaser/particles.ts`, `src/phaser/juice.ts`, `src/phaser/post.ts`, `src/core/haptics.ts`, `src/core/gamepad.ts`, `tests/particles/`, `progress/P3-PARTICLES.md`, this brief.
 - **Owned framework files** (no other stream edits them): `src/phaser/vfx.ts` (its API stays backward compatible: new methods are additive) and `src/phaser/camera.ts`.
-- **Touch points** (small, surgical, listed in the progress file for Phase 4): `LevelScene.ts` (wiring), the `registerVfx` blocks of `actorView.ts`, `boonView.ts`, `objectiveView.ts`, `main.ts` (gamepad and rumble boot), `runFlow.ts` (the reduced-motion getter).
+- **Touch points** (small, surgical, listed in the progress file for Phase 4): `LevelScene.ts` (wiring), the `registerVfx` blocks of `actorView.ts`, `boonView.ts`, `objectiveView.ts`, `main.ts` (gamepad and rumble boot). Settings are read from the UI store, as `boonView.ts` does.
 - **Never:** `src/sim/**`, `src/schema/**`, `src/content/**`, `src/ui/**`, `src/audio/**`. Reach other packs' effects by id; streams override yours by registering the same id.
 - Dev port **5189** (`.claude/launch.json` entry `spade-particles`).
 

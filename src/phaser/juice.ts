@@ -1,7 +1,7 @@
 /**
  * Screen juice (P3-PX-T03): the `JuiceHooks` the effects call (`fx.juice`). Camera kicks (the rig's spring) and trauma,
  * and the post pass (`post.ts`): full-screen flashes, two-tone impact frames, a chromatic split and a colour drain.
- * Controller rumble goes to a sink (`haptics.ts`, T04).
+ * Controller rumble goes to a sink (`haptics.ts`); camera trauma rumbles too (the effects' own patterns win the mix).
  *
  * The Shake setting scales kicks and shake (in the rig). Reduced motion halves them and turns off flashes, impact
  * frames and the split. Photosensitivity (the brief's rule 4): a flash is at most 0.5 alpha and 3 frames, and at most
@@ -22,8 +22,13 @@ export const JUICE = {
   /** The impact frame: pixels brighter than this turn paper, the rest ink. */
   impactThreshold: 0.42,
   splitMax: 4,
-  /** Reduced motion scales kicks and shake by this. */
+  /** Reduced motion scales kicks and shake by this (never rumble). */
   reduced: 0.5,
+  /** Trauma a ≥ min → rumble (strong a^1.5 × this, weak a × this, 60 + a × this ms); hits keep their crisp buzz. */
+  traumaMin: 0.3,
+  traumaStrong: 0.85,
+  traumaWeak: 0.5,
+  traumaMs: 300,
   /** The drain holds this share of its time, then eases back. */
   desatHold: 0.35,
 } as const;
@@ -50,7 +55,7 @@ export interface JuiceSettings {
 
 /** Where rumble goes (`haptics.ts`). */
 export interface RumbleSink {
-  rumble(strong: number, weak: number, ms: number): void;
+  rumble(strong: number, weak: number, ms: number, delay?: number): void;
 }
 
 const smooth = (x: number): number => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
@@ -89,6 +94,8 @@ export class Juice implements JuiceHooks {
 
   trauma(amount: number): void {
     this.rig.addTrauma(amount * this.motion);
+    const a = Math.min(1, amount);
+    if (a >= JUICE.traumaMin) this.rumble(JUICE.traumaStrong * Math.pow(a, 1.5), JUICE.traumaWeak * a, 60 + JUICE.traumaMs * a);
   }
 
   /** The flash gate: none under reduced motion, one start per `gap` (the same frame's calls share it). */
@@ -128,8 +135,8 @@ export class Juice implements JuiceHooks {
     this.desatAge = 0;
   }
 
-  rumble(strong: number, weak: number, ms: number): void {
-    this.rumbleSink?.rumble(strong, weak, ms);
+  rumble(strong: number, weak: number, ms: number, delay = 0): void {
+    this.rumbleSink?.rumble(strong, weak, ms, delay);
   }
 
   private frame(age: number): number {

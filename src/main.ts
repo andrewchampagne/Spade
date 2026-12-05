@@ -9,6 +9,8 @@ import '@fontsource/pixelify-sans/400.css';
 import '@fontsource/silkscreen/400.css';
 import { audio } from './audio/api.ts';
 import { installAudioEngine } from './audio/engine.ts';
+import { GamepadBridge } from './core/gamepad.ts';
+import { rumble } from './core/haptics.ts';
 import { Input } from './core/input.ts';
 import { FixedLoop } from './core/loop.ts';
 import { seedFromEntropy } from './core/rng.ts';
@@ -114,6 +116,17 @@ async function boot(): Promise<void> {
     toTable: () => runFlow.toTable(),
   });
 
+  // P3-PX-T04: a standard gamepad presses the keyboard's keys (levels, the table, menus); rumble goes to it, in levels.
+  const pad = new GamepadBridge({
+    context: () => {
+      const o = store.overlay.value;
+      if (store.paused.value || (o && o.id !== 'shop.tooltip')) return 'menu';
+      return mode === 'table' ? 'table' : 'level';
+    },
+  });
+  pad.attach();
+  rumble.attach(() => pad.rumblePads());
+
   /** ARCHITECTURE §3: verify that a slept Phaser loop advances one frame per `game.step()`. */
   const verifyStepped = (): void => {
     view.render(0, 0, performance.now(), 1000 / 60); // processes the queued scene start
@@ -133,6 +146,7 @@ async function boot(): Promise<void> {
 
   const loop = new FixedLoop({
     tick: (dt) => {
+      pad.poll(performance.now());
       const snap = input.sample();
       menus.input(snap);
       runFlow.tick(snap);
@@ -140,6 +154,9 @@ async function boot(): Promise<void> {
       if (mode === 'table') tableFlow.tick(snap, dt);
     },
     render: (alpha, realDt, nowMs) => {
+      rumble.scale = store.settings.value.shake;
+      rumble.muted = mode !== 'level' || store.paused.value || document.hidden;
+      rumble.update();
       runFlow.frameStart(alpha);
       if (mode === 'table') table.render(alpha, realDt);
       else if (stepped) {

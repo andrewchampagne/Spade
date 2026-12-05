@@ -118,9 +118,17 @@ describe('juice (P3-PX-T03)', () => {
     const { juice } = make();
     const got: number[][] = [];
     juice.rumble(1, 1, 10);
-    juice.rumbleSink = { rumble: (s, w, ms) => void got.push([s, w, ms]) };
+    juice.rumbleSink = { rumble: (s, w, ms, d) => void got.push([s, w, ms, d ?? 0]) };
     juice.rumble(0.5, 0.25, 80);
-    expect(got).toEqual([[0.5, 0.25, 80]]);
+    juice.rumble(0.3, 0.2, 60, 140);
+    expect(got).toEqual([[0.5, 0.25, 80, 0], [0.3, 0.2, 60, 140]]);
+    // Big trauma rumbles in proportion; small trauma leaves the hit's own buzz crisp.
+    got.length = 0;
+    juice.trauma(0.2);
+    expect(got).toEqual([]);
+    juice.trauma(1);
+    expect(got[0]![0]).toBeCloseTo(JUICE.traumaStrong);
+    expect(got[0]![2]).toBeCloseTo(60 + JUICE.traumaMs);
   });
 });
 

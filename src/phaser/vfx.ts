@@ -33,8 +33,8 @@ export interface JuiceHooks {
   split(px: number, seconds: number): void;
   /** Drains the colour (0–1), easing back over `seconds`. */
   desat(amount: number, seconds: number): void;
-  /** Controller rumble: the strong (low) and weak (high) motors 0–1, for `ms`. */
-  rumble(strong: number, weak: number, ms: number): void;
+  /** Controller rumble: the strong (low) and weak (high) motors 0–1, for `ms`, after `delay` ms (`haptics.ts`). */
+  rumble(strong: number, weak: number, ms: number, delay?: number): void;
 }
 
 const none = (): void => undefined;

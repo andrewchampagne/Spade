@@ -20,6 +20,7 @@ import { Fx, playVfx } from './vfx.ts';
 import { Juice } from './juice.ts';
 import { attachJuicePass } from './post.ts';
 import { store } from '../ui/store.ts';
+import { rumble } from '../core/haptics.ts';
 import { backwallFrame, makeFrame, makeLightDisc, makeMechSheet, makeNilBox, makeSeal, makeTileset, MECH, type TilePalette } from './placeholderArt.ts';
 import { BiomeView } from './biomeView.ts';
 import { mechSheet } from './levelLook.ts';
@@ -193,7 +194,10 @@ export class LevelScene extends Phaser.Scene {
     }
     // P3-PX-T03: the effects' screen juice (kicks, flashes, impact frames, split, drain) through `fx.juice`.
     this.juice = data.overview ? undefined : new Juice(this.rig, attachJuicePass(this, cam), { reducedMotion: () => store.settings.value.reducedMotion });
-    if (this.juice) this.fx.juice = this.juice;
+    if (this.juice) {
+      this.juice.rumbleSink = rumble;
+      this.fx.juice = this.juice;
+    }
   }
 
   private mechFrame(x: number, y: number, t: T): number | null {
