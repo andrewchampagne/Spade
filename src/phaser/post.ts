@@ -37,7 +37,21 @@ void main() {
   }
   float l = dot(c.rgb, vec3(0.299, 0.587, 0.114));
   c.rgb = mix(c.rgb, vec3(l), uDesat);
-  if (uImpact > 0.0) c.rgb = l > uImpact ? uPaper : uInk;
+  if (uImpact > 0.0) {
+    // Paper only where a pixel is bright AND brighter than its neighbourhood (sparks, rings, rims, silhouettes on
+    // light), so a bright level's sky stays ink too: the frame is mostly dark on every biome (photosensitivity).
+    vec3 w = vec3(0.299, 0.587, 0.114);
+    vec2 t = uTexel * 5.0;
+    float m = dot(texture2D(uMainSampler, outTexCoord + vec2(t.x, 0.0)).rgb, w)
+      + dot(texture2D(uMainSampler, outTexCoord - vec2(t.x, 0.0)).rgb, w)
+      + dot(texture2D(uMainSampler, outTexCoord + vec2(0.0, t.y)).rgb, w)
+      + dot(texture2D(uMainSampler, outTexCoord - vec2(0.0, t.y)).rgb, w)
+      + dot(texture2D(uMainSampler, outTexCoord + t * 0.8).rgb, w)
+      + dot(texture2D(uMainSampler, outTexCoord - t * 0.8).rgb, w)
+      + dot(texture2D(uMainSampler, outTexCoord + vec2(t.x, -t.y) * 0.8).rgb, w)
+      + dot(texture2D(uMainSampler, outTexCoord + vec2(-t.x, t.y) * 0.8).rgb, w);
+    c.rgb = l > uImpact && l > m / 8.0 + 0.08 ? uPaper : uInk;
+  }
   if (uVig > 0.0) {
     vec2 q = (outTexCoord - 0.5) * vec2(2.0, 1.8);
     float cover = clamp((length(q) - 0.5) / 0.65, 0.0, 1.0) * uVig;

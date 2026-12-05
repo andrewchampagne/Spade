@@ -24,12 +24,12 @@ Every action in a level looks and feels great: particles with weight, heat and l
 - Dev port **5189** (`.claude/launch.json` entry `spade-particles`).
 
 ## 5. Deliverables
-- [ ] **Particle engine v2:** pooled; colour ramps over life; motion streaks; terrain bounce and settle; additive glow; flicker; flutter; tumbling shards; card confetti; dithered smoke; light flashes in the darkness; shockwaves; speed lines
-- [ ] **Screen juice:** camera kicks (a spring, whole pixels) on top of trauma shake; screen flash; a post pass (impact frame, chromatic split, desaturate); scaled by the Shake setting; reduced motion and a flash-rate guard
-- [ ] **Haptics:** a rumble mixer on the Gamepad API (`dual-rumble`), a pattern per moment; a standard-gamepad bridge so a controller plays levels, the table and the menus
-- [ ] **Every core effect re-juiced:** hits, crits, clangs, kills, pogo, dash, double jump, landings, hurt, death, respawn, seals, the last seal and the exit, gold, boons, breakables, arenas, nests, boss roar and shatter, and the unvisualised ids (`shop.buy`, `fountain.gulp`, `chest.open`, `glowbloom.lit`)
-- [ ] **Movement juice read from state:** landings by fall speed, wall-slide sparks, run dust, the last-heart heartbeat
-- [ ] Snaps reviewed in ♣ (dark) and a bright graybox; e2e, checks green; final Handoff
+- [x] **Particle engine v2:** pooled; colour ramps over life; motion streaks; terrain bounce and settle; additive glow; flicker; flutter; tumbling shards; card confetti; dithered smoke; light flashes in the darkness; shockwaves; speed lines
+- [x] **Screen juice:** camera kicks (a spring, whole pixels) on top of trauma shake; screen flash; a post pass (impact frame, chromatic split, desaturate); scaled by the Shake setting; reduced motion and a flash-rate guard
+- [x] **Haptics:** a rumble mixer on the Gamepad API (`dual-rumble`), a pattern per moment; a standard-gamepad bridge so a controller plays levels, the table and the menus
+- [x] **Every core effect re-juiced:** hits, crits, clangs, kills, pogo, dash, double jump, landings, hurt, death, respawn, seals, the last seal and the exit, gold, boons, breakables, arenas, nests, boss roar and shatter, and the unvisualised ids (`shop.buy`, `fountain.gulp`, `chest.open`, `glowbloom.lit`)
+- [x] **Movement juice read from state:** landings by fall speed, wall-slide sparks, run dust, the last-heart heartbeat
+- [x] Snaps reviewed in ♣ (dark) and a bright graybox; e2e, checks green; final Handoff
 
 ## 6. Rules
 1. **Presentation only.** Never write to the sim. View randomness (`Math.random`) is fine (outside `src/sim`, `src/content`).
@@ -40,5 +40,7 @@ Every action in a level looks and feels great: particles with weight, heat and l
 6. The shared Phase 3 rules (any sibling brief §8) apply: progress protocol, branch `p3/particles`, never push, never merge into `main`, look at what you make.
 
 ## 7. Gate
-- Every deliverable above checked in snaps and in play (keyboard and, where possible, a controller).
-- `npm run typecheck`, `lint`, `test`, `levels:check`, e2e green; the Handoff names the next task.
+- [x] Every deliverable above checked in snaps and in play (keyboard and, where possible, a controller).
+- [x] `npm run typecheck`, `lint`, `test`, `levels:check`, e2e green; the Handoff names the next task.
+
+Passed 2026-12-04 (P3-PX-T06).
