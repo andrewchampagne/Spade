@@ -9,7 +9,7 @@ import Phaser from 'phaser';
 import { blobAt } from '../sim/level/breakables.ts';
 import { FRAME } from '../sim/level/build.ts';
 import type { LevelSim } from '../sim/level/sim.ts';
-import { registerVfx } from './vfx.ts';
+import { chips, motes, puff, RAMP, registerVfx } from './vfx.ts';
 
 const TS = 16;
 
@@ -264,24 +264,48 @@ export class ObjectiveView {
 const OBJ_PAL = { glow: 0xf0d38a, glint: 0xfff4c8, cyan: 0xa8fff0, clay: 0x7a5040, gilt: 0xc9a352, rock: 0x6a6070, dust: 0x9a9090, pod: 0x4a3a58 };
 
 // An arena spawn point: 0.6 s of converging rings and rising sparks over the cell, then the enemy appears.
+// Re-juiced by PARTICLES (P3-PX-T05): shards that bounce and settle, dust puffs, light, kicks and rumble.
 registerVfx('arena.glow', (fx, x, y) => {
   for (let k = 0; k < 3; k++) fx.ring(x, y - 10, 14 - k * 3, 2, k === 0 ? OBJ_PAL.glint : OBJ_PAL.glow, 0.6 - k * 0.12);
-  fx.burst(x, y - 2, { n: 18, colors: [OBJ_PAL.glow, OBJ_PAL.glint], speed: [10, 40], angle: -Math.PI / 2, spread: 0.8, life: [0.3, 0.6], g: -40, jitter: 6 });
+  fx.burst(x, y - 2, { n: 18, ramp: RAMP.gilt, speed: [10, 40], angle: -Math.PI / 2, spread: 0.8, life: [0.3, 0.6], g: -40, jitter: 6, glow: 1 });
   fx.star(x, y - 10, 4, OBJ_PAL.glint, 0.6);
+  fx.light(x, y - 10, 36, 0xffe0a8, 0.35);
 });
-registerVfx('arena.clear', (fx, x, y) => fx.ring(x, y, 4, 60, OBJ_PAL.glow, 0.5));
+registerVfx('arena.clear', (fx, x, y) => {
+  fx.shock(x, y, 140, OBJ_PAL.glow, 0.6, 200);
+  fx.ring(x, y, 4, 60, OBJ_PAL.glint, 0.5);
+  motes(fx, x, y, 16, RAMP.gilt, 30, 40);
+  fx.light(x, y, 120, 0xfff4c8, 0.5);
+  fx.juice.rumble(0.4, 0.5, 220);
+});
 registerVfx('urn.break', (fx, x, y) => {
-  fx.burst(x, y, { n: 16, colors: [OBJ_PAL.clay, OBJ_PAL.clay, OBJ_PAL.gilt], speed: [40, 120], angle: -Math.PI / 2, spread: Math.PI * 1.3, life: [0.3, 0.6], g: 400, sizes: [[2, 2], [2, 1], [1, 1]] });
+  chips(fx, x, y, 14, [0xb07a5a, OBJ_PAL.clay, 0x4a2a20], 1);
+  fx.burst(x, y, { n: 6, ramp: RAMP.gilt, speed: [40, 110], angle: -Math.PI / 2, spread: 1.3, life: [0.3, 0.6], g: 400, glow: 1 });
+  puff(fx, x, y + 2, 0, -8, 2, 5, 0.4);
+  fx.juice.rumble(0.2, 0.4, 70);
 });
-registerVfx('wall.chip', (fx, x, y) => fx.burst(x, y, { n: 8, colors: [OBJ_PAL.rock, OBJ_PAL.dust], speed: [30, 90], life: [0.2, 0.4], g: 300, jitter: 8 }));
+registerVfx('wall.chip', (fx, x, y) => {
+  chips(fx, x, y, 6, fx.ground, 0.7);
+  puff(fx, x, y, 0, -6, 1, 3, 0.3);
+  fx.juice.rumble(0.25, 0.2, 60);
+});
 registerVfx('wall.break', (fx, x, y) => {
-  fx.burst(x, y, { n: 10, colors: [OBJ_PAL.rock, OBJ_PAL.dust, OBJ_PAL.rock], speed: [30, 110], life: [0.3, 0.7], g: 380, sizes: [[3, 3], [2, 2], [1, 1]], jitter: 6 });
+  chips(fx, x, y, 14, fx.ground, 1.2);
+  fx.burst(x, y, { n: 10, ramp: fx.ground, speed: [30, 110], life: [0.5, 0.9], g: 380, sizes: [[3, 3], [2, 2]], jitter: 6, bounce: 0.3, lit: true });
+  for (const s of [-1, 1]) puff(fx, x + s * 4, y, s * 24, -10, 3, 7, 0.55);
+  fx.juice.kick(0, 2);
+  fx.juice.rumble(0.6, 0.4, 200);
 });
 registerVfx('nest.hatch', (fx, x, y) => {
-  fx.burst(x, y, { n: 12, colors: [OBJ_PAL.pod, OBJ_PAL.cyan], speed: [40, 100], angle: -Math.PI / 2, spread: 1.6, life: [0.2, 0.45], g: 300, sizes: [[2, 1], [1, 1]] });
-  fx.ring(x, y, 2, 12, OBJ_PAL.cyan, 0.25);
+  chips(fx, x, y, 10, [0x6a5a7a, OBJ_PAL.pod, 0x2a2034], 0.9);
+  fx.burst(x, y, { n: 10, ramp: RAMP.cyan, cool: 0.4, speed: [40, 100], angle: -Math.PI / 2, spread: 1.6, life: [0.3, 0.6], g: 300, bounce: 0.3, glow: 1 });
+  fx.ring(x, y, 2, 14, OBJ_PAL.cyan, 0.25);
+  fx.light(x, y, 30, 0xc8fff6, 0.25);
+  fx.juice.rumble(0.2, 0.3, 90);
 });
 registerVfx('seal.drop', (fx, x, y) => {
   fx.star(x, y, 5, OBJ_PAL.glint, 0.15);
   fx.ring(x, y, 2, 14, OBJ_PAL.glow, 0.3);
+  motes(fx, x, y, 6, RAMP.cyan, 24, 4);
+  fx.light(x, y, 30, 0xc8fff6, 0.3);
 });
