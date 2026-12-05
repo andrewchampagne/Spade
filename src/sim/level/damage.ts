@@ -8,7 +8,7 @@
  */
 import type { RunState } from '../../schema/index.ts';
 import { BOON } from '../boons.ts';
-import { TICK_HZ, WARES } from '../tuning.ts';
+import { TICK_HZ } from '../tuning.ts';
 
 /** Nil's damage multipliers right now. */
 export interface DamageMods {
@@ -25,10 +25,10 @@ export interface DamageContext {
   readonly levelTick: number;
 }
 
-/** §7.1 steps 2–3 inputs: Strength Draughts, Fenrir (+0.2), Heracles (+0.01 per second, cap +0.5), Beowulf (0.1). */
+/** §7.1 steps 2–3 inputs: Fenrir (+0.2), Heracles (+0.01 per second, cap +0.5), Beowulf (0.1). */
 export function damageMods(ctx: DamageContext): DamageMods {
   const boons = ctx.run.boons;
-  let bonus = ctx.run.strength * WARES.strengthBonus; // Strength Draughts: +10% each (§9.2)
+  let bonus = 0;
   if (boons.includes('fenrir')) bonus += BOON.fenrirBonus;
   if (boons.includes('heracles')) bonus += heraclesBonus(ctx.levelTick);
   const critChance = boons.includes('beowulf') ? BOON.beowulfCrit : 0;

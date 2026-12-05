@@ -11,9 +11,6 @@ import { badgeUrl } from './icons.ts';
 import { Bar, Chip, Icon, IconSlot, KeyCap } from './kit.tsx';
 import './hud.css';
 
-/** The boon on each ability key (DESIGN_BIBLE §8.2). */
-const ABILITY_BOON: Readonly<Record<AbilityKey, string>> = { q: 'valkyrie', e: 'zeus', r: 'ra' };
-
 /** Hearts: gilded when full; a lost heart flashes, cracks and stays as an empty socket. */
 function Hearts(props: { hearts: number; max: number }) {
   const prev = useRef(props.hearts);
@@ -60,7 +57,8 @@ function SealArrow(props: { angle: number }) {
 
 function AbilityCard(props: { k: AbilityKey; slot: AbilitySlot }) {
   const { k, slot } = props;
-  const icon = slot.state === 'unclaimed' ? 'card-back' : `slot-${ABILITY_BOON[k]}`;
+  // Q/E show whichever boon the run slotted there (the user, 2026-12-05); R is Ra.
+  const icon = slot.state === 'unclaimed' || !slot.boon ? 'card-back' : `slot-${slot.boon}`;
   const label = slot.state === 'cooling' ? String(slot.secs) : undefined;
   return (
     <IconSlot

@@ -34,6 +34,8 @@ export type AbilityKey = 'q' | 'e' | 'r';
 
 /** One Q/E/R card slot (DESIGN_BIBLE §17.2). */
 export interface AbilitySlot {
+  /** The boon on this key (Q/E: the run's slots; null when none is claimed). */
+  readonly boon?: string | null;
   /**
    * `unclaimed`: the boon is not owned (a face-down card). `ready`. `cooling`: recharging.
    * `sealed`: Excommunicated by the Void Bishop. `spent`: Ra after its one use.

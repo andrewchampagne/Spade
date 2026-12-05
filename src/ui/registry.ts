@@ -96,6 +96,8 @@ export interface ShopTooltipData {
   readonly affordable: boolean;
   /** "Sold out", "Taken", or absent. */
   readonly unavailable?: string;
+  /** A warning before buying, e.g. a third Q/E active swapping one out ("Replaces Boon of Zeus (E)"). */
+  readonly warn?: string;
   /**
    * Where the pedestal is on screen (grid px, set by the game; P2-T16.0): its centre `x`, the `top` the tooltip
    * sits above (over the F cap and Nil's head) and the `bottom` it drops under when there is no room above.
@@ -110,6 +112,8 @@ export interface FortuneData {
   readonly reels: readonly [BoonId, BoonId, BoonId];
   readonly result: BoonId;
   readonly price: number;
+  /** A third Q/E active won: the boon it swapped out (the overlay says so). */
+  readonly replaced?: BoonId;
   /** Worth at least the price. */
   readonly jackpot: boolean;
 }

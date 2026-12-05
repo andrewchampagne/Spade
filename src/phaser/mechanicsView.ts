@@ -23,7 +23,7 @@ const WOOD = [0x3a2418, 0x6b4426, 0x9a6a3a] as const;
 const GILT = [0x8a6a2a, 0xc9a352, 0xf0d38a] as const;
 const ROPE = [0x5a4630, 0xa88a5a] as const;
 const WARE_GEM: Readonly<Record<string, number>> = {
-  'heart-tonic': 0xd8364c, 'heart-vessel': 0x9a1f35, 'strength-draught': 0xe07a2a, 'invincibility-potion': 0xf0d38a, 'death-defiance': 0x8a4cd8,
+  'heart-tonic': 0xd8364c, 'heart-vessel': 0x9a1f35, 'size-charm': 0xc9a352, 'invincibility-potion': 0xf0d38a, 'death-defiance': 0x8a4cd8,
 };
 
 export class MechanicsView {

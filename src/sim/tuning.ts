@@ -304,9 +304,8 @@ export const VOID = { winHeal: 3 } as const;
 /** §9.2: ware caps. */
 export const WARES = {
   maxPotions: 2,
-  maxStrength: 3,
-  /** +10% damage per Strength Draught. */
-  strengthBonus: 0.1,
+  /** Size Charm (the user, 2026-12-05, replacing the Strength Draught): every weapon +15% larger per charm, no cap. */
+  charmSize: 0.15,
   tonicHeal: 3,
 } as const;
 

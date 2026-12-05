@@ -5,6 +5,7 @@
  */
 import { RngStreams } from '../core/rng.ts';
 import type { BoonId, CardId, DeckState, RunState, WeaponId } from '../schema/index.ts';
+import { claimBoon } from './boons.ts';
 import { countsTowardN } from './cards.ts';
 import { drawCard, insertRules, newDeck, rollVoidOrder, tierOf } from './deck/deck.ts';
 import { DECK, HEARTS } from './tuning.ts';
@@ -30,25 +31,29 @@ export function newRun(seed: number, streams: RngStreams, opts: NewRunOptions = 
   const deck = opts.deck ?? newDeck(streams);
   if (opts.rules) insertRules(deck);
   const maxHearts = HEARTS.start;
-  return {
+  const run: RunState = {
     seed: seed >>> 0,
     deck,
     n: opts.tier ? (opts.tier - 1) * DECK.tierSize : 0,
     hearts: Math.max(1, Math.min(opts.hearts ?? maxHearts, maxHearts)),
     maxHearts,
     gold: Math.max(0, opts.gold ?? 0),
-    boons: [...(opts.boons ?? [])],
+    boons: [],
+    slots: { q: null, e: null },
     weapon: opts.weapon ?? 'edge',
     potions: 0,
     deathDefiance: false,
     raUsed: false,
-    strength: 0,
+    charms: 0,
     voidOrder: [],
     voidIndex: 0,
     shop: null,
     stats: { kills: 0, goldEarned: 0, heartsLost: 0, levelsCleared: 0, ticks: 0 },
     flags: {},
   };
+  // Debug starting boons claim in order, as if bought (a third Q/E active swaps out the first).
+  for (const id of opts.boons ?? []) claimBoon(run, id);
+  return run;
 }
 
 /** Draws the top card and counts it toward n (Aces and Jokers count; RULES and Void don't). */
