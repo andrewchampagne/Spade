@@ -13,8 +13,10 @@
  * - **Lights Out** (signature): a 0.8 s gutter (its lantern sputters, a glint on the ember eye, a hiss and a low
  *   bell) → the room's lights die for 4 s (`lightsOut`; Nil's own light shrinks to 1.25 tiles, `playerLight`).
  *   In the dark it stalks and lunges, shown only by its ember eye: each lunge has a 0.55 s tell (the eye flares: a
- *   glint and a cue) → 12 tiles/s for 0.3 s, 1 heart. Answer: watch the eye, jump the lunge. The lights return and
- *   it stands spent for 0.75 s (the big punish).
+ *   glint and a cue) → a leaping lunge (T21: a 0.6 s arc ≈ 2.7 tiles high) to where Nil stood at the end of the tell,
+ *   1 heart. Answer: watch the eye; when it leaps, run under it (it lands behind you) or get off the spot. (Its body
+ *   is 60 px tall with contact damage, so a flat lunge could not be jumped and pinned Nil in a corner.) The lights
+ *   return and it stands spent for 0.75 s (the big punish).
  */
 import type { Actor, ActorContext, EnemyBrain, EnemyDef } from '../../../schema/index.ts';
 import { canStep, faceNil, lob, newAwareness, sense, wallAhead, type Awareness } from '../../../sim/level/actorsKit.ts';
@@ -29,13 +31,18 @@ export type RevMove = 'combo' | 'slam' | 'throw' | 'lightsOut';
 export const REVENANT = {
   aware: ACTORS.awareElite,
   walkSpeed: 1.8,
-  /** It stalks until Nil is this close (tiles, centre to centre). */
+  /** In the dark it stalks until Nil is this close (tiles, centre to centre). */
   near: 2.2,
+  /** The idle's spacing beat (T21): it holds Nil at this distance, just out of the sword's reach, gliding back
+   * (`backSpeed`) when he closes; crowded within `crowd.dist` after `crowd.after` ticks, it cuts the idle and attacks. */
+  keep: 3.6,
+  backSpeed: 2.2,
+  crowd: { dist: 2.8, after: secs(0.3) },
   /** "Near" for the choice: melee weights apply within this reach and height. */
   reach: 4,
   reachHeight: 2,
   /** ~1 s idles (seeded), and how long it may keep closing in for a melee move after a throw. */
-  idle: [secs(0.8), secs(1.1)] as const,
+  idle: [secs(1.0), secs(1.3)] as const,
   idleExtra: secs(2),
   /** The signature every third cycle. */
   signatureEvery: 3,
@@ -50,7 +57,9 @@ export const REVENANT = {
   },
   lightsOut: {
     windup: secs(0.8), dark: secs(4), recover: secs(0.75), nilLight: 1.25,
-    stalk: 36, stalkSpeed: 2.5, tell: secs(0.55), lunge: 36, lungeSpeed: 12, rest: 54,
+    stalk: 36, stalkSpeed: 2.5, tell: secs(0.55), lunge: secs(0.6), lungeSpeed: 12, rest: 54,
+    /** The leap's landing: a small shake. */
+    land: 0.15,
     box: { x: -14, y: -56, w: 30, h: 56 }, damage: 1,
   },
 } as const;
@@ -168,11 +177,21 @@ function idle(self: Self, ctx: ActorContext, aware: boolean): void {
     return;
   }
   faceNil(self, ctx);
-  const dx = ctx.player.x - self.x;
-  self.vx = Math.abs(dx) > REVENANT.near && canStep(self, ctx, HALF_W, self.facing) ? self.facing * REVENANT.walkSpeed : 0;
-  self.anim = self.vx !== 0 ? 'move' : 'idle';
-  if (s.t < s.idleFor) return;
+  const R = REVENANT;
+  const adx = Math.abs(ctx.player.x - self.x);
   const close = near(self, ctx);
+  self.vx = 0;
+  self.anim = 'idle';
+  if (adx > R.keep + 0.3 && canStep(self, ctx, HALF_W, self.facing)) {
+    self.vx = self.facing * R.walkSpeed;
+    self.anim = 'move';
+  } else if (adx < R.keep - 0.3 && canStep(self, ctx, HALF_W, -self.facing as 1 | -1)) {
+    // It glides back (facing Nil) to hold him off.
+    self.vx = -self.facing * R.backSpeed;
+    self.anim = 'stalk';
+  }
+  const crowded = s.t >= R.crowd.after && close && adx <= R.crowd.dist;
+  if (s.t < s.idleFor && !crowded) return;
   const signature = s.cycles % REVENANT.signatureEvery === REVENANT.signatureEvery - 1;
   // After a throw, a far Nil is closed on (up to 2 s) rather than swung at from afar.
   if (!signature && !close && s.last === 'throw' && s.t < s.idleFor + REVENANT.idleExtra && self.vx !== 0) return;
@@ -279,13 +298,17 @@ function dark(self: Self, ctx: ActorContext): void {
       }
       return;
     case 'lunge':
-      if (d.t >= L.lunge || wallAhead(self, ctx, HALF_W, d.dir) || (self.onGround && !canStep(self, ctx, HALF_W, d.dir))) {
+      // In the air until it lands (a wall stops it sideways; it falls the rest).
+      if ((self.onGround && d.t > 2) || d.t >= L.lunge + 24) {
         self.vx = 0;
         next('rest');
         self.anim = 'stalk';
+        ctx.emit({ kind: 'shake', trauma: L.land });
         return;
       }
-      lunge(self, ctx);
+      if (wallAhead(self, ctx, HALF_W, d.dir)) self.vx = 0;
+      self.anim = 'lunge';
+      ctx.attackBox(self, L.box, L.damage);
       return;
     case 'rest':
       self.vx = 0;
@@ -294,10 +317,14 @@ function dark(self: Self, ctx: ActorContext): void {
   }
 }
 
+/** The leap: lands on Nil's spot at the end of the tell after `lunge` ticks (ballistic under body gravity). */
 function lunge(self: Self, ctx: ActorContext): void {
   const L = REVENANT.lightsOut;
+  const T = L.lunge / 120;
+  const dx = ctx.player.x - self.x;
   self.anim = 'lunge';
-  self.vx = self.state.dark.dir * L.lungeSpeed;
+  self.vx = Math.max(-L.lungeSpeed, Math.min(L.lungeSpeed, dx / T));
+  self.vy = -(ACTORS.gravity * T) / 2;
   ctx.attackBox(self, L.box, L.damage);
 }
 
@@ -307,7 +334,9 @@ export const LANTERN_REVENANT_DEF: EnemyDef<RevenantState> = {
   suit: 'C',
   role: 'elite',
   size: 'L',
-  hp: ACTORS.hp.elite,
+  // T21: 240, not §13.1's 150 (raised last, after the idle beat): 24 sword hits, a 15–19 s fight for the near-perfect
+  // headless bot (every move, two Lights Outs), ≈ 25–35 s for a player; under the lowest court (the Knave, 300).
+  hp: 240,
   contactDamage: 1,
   gold: 6,
   hitbox: { x: -16, y: -60, w: 32, h: 60 },

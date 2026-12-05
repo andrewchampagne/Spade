@@ -135,6 +135,46 @@ describe('lantern-revenant', () => {
     expect(Math.abs(lastX - aimX)).toBeLessThan(1);
   });
 
+  it('T21 idle beat: holds Nil at its spacing, gliding back when he closes; crowded, it cuts the idle short', () => {
+    const r = rig(3, { x: 20, y: 13 });
+    const a = r.spawn('lantern-revenant', 16, 13, { facing: 1 });
+    // Wake it and let the first move play out, then watch an idle with Nil pressed close.
+    let backed = false;
+    let crowdedPick = -1;
+    let idleStart = -1;
+    r.step(120 * 12, (t) => {
+      const s = st(a);
+      if (s.stage === 'idle' && idleStart < 0 && s.cycles > 0) idleStart = t;
+      if (idleStart >= 0 && crowdedPick < 0) {
+        r.nil.x = a.x + 1.8 * a.facing;
+        if (s.stage === 'idle' && a.vx * a.facing < 0) backed = true;
+        if (s.stage === 'windup') crowdedPick = t - idleStart;
+      }
+    });
+    expect(backed).toBe(true);
+    expect(crowdedPick).toBeGreaterThanOrEqual(REVENANT.crowd.after);
+    expect(crowdedPick).toBeLessThan(REVENANT.idle[0]);
+  });
+
+  it('T21 Lights Out lunge leaps to where Nil stood at the end of the eye tell and lands there', () => {
+    const r = rig(1, { x: 17, y: 13 });
+    const a = r.spawn('lantern-revenant', 12, 13, { facing: 1 });
+    let aim = NaN;
+    let rose = false;
+    let landX = NaN;
+    let prev = '';
+    r.step(120 * 20, () => {
+      const s = st(a);
+      const ph = s.stage === 'dark' ? s.dark.phase : s.stage;
+      if (ph === 'lunge' && prev !== 'lunge' && Number.isNaN(aim)) aim = r.nil.x;
+      if (ph === 'lunge' && a.vy < 0) rose = true;
+      if (prev === 'lunge' && ph === 'rest' && Number.isNaN(landX)) landX = a.x;
+      prev = ph;
+    });
+    expect(rose).toBe(true);
+    expect(Math.abs(landX - aim)).toBeLessThan(0.75);
+  });
+
   it('is deterministic: same seed, same state', () => {
     const go = (): number => {
       const r = rig(5);
