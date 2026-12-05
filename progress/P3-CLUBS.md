@@ -108,3 +108,4 @@ On paper: 9 shapes, all different (rule ≥ 6 holds; none repeats on consecutive
 | 3 | 2026-12-04 | T03: Glowmite (brain, sheet, cues, 6 tests); seen rolled into 4♣'s dip at seed 1. |
 | 4 | 2026-12-04 | New worktree/branch fast-forwarded from `p3/clubs`. T04: 2♣ Glowcap Crossing (gallery), its kit water fix, played at seeds 1–2. |
 | 4b | 2026-12-05 | Enemies T05–T06 (one subagent, wrapped at ~50% context): Wisp (douse + dive, 5 tests), Lantern Monk taken over from core (clubs sheet, 4 tests); Request #6 (per-clip glow/light). Next: T07 Prism Sentinel. |
+| 4c | 2026-12-05 | Enemies T07–T08 (one subagent, wrapped at ~50% context): Prism Sentinel (3 s beam rhythm, fixed line, 5 tests), Candlewarden (shove, shield + flare, Maul break, slow turn, 6 tests); Requests #7 (pack projectile art) and #8 (refraction). Next: T09 Quartz Hulk. |
