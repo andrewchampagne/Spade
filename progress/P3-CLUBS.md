@@ -6,9 +6,9 @@ The stream's living status (brief: `docs/phases/PHASE_3_CLUBS.md`). **Start ever
 
 | Field | Value |
 |---|---|
-| **State** | **In progress** (2026-12-04). Branch `p3/clubs` from `slice`, in the desktop app's worktree `.claude/worktrees/phase-3-stream-startup-6ccffe` (`npm ci` done). Brief §6 step 1 (the look) done; steps 2–5 to go. |
-| **Last completed** | **P3-CL-T01**: ♣ kit v2 on graybox 2♣ and 4♣. `assets/clubs/kit.ts` → `clubs-tiles` (seed 26, darker interior), `clubs-mech` (lip-less backwall two steps under terrain), `clubs-far/mid/near` (PFC layers fogged; cyan pinpricks far, amber sparks mid), `clubs-fg` roots. `src/content/clubs/biome.ts`: biome `C` overrides core's; a `bedrock` 2nd ramp makes the bound near-black (Decisions). Decor, lantern and glowbloom skins still point at `core-clubs-*`. Snaps: `artifacts/clubs/k2-2C.png`, `k2-4C.png` (baseline `base-*.png`). |
-| **Next task** | **P3-CL-T02: the theme table** (brief §6 step 2): add a `## Theme table` section (after the checklist) for ranks 2–10 (4♣'s row = its current `terraces` shape unless re-cut): name, `shape` (≥ 6 kinds, never the same on consecutive ranks), landmark, signature feature, rank setup (BIBLE §6.1), size bucket. Read first: `card-level-authoring` skill, BIBLE §5, §6.1, §13.1–13.2. Then **T03: Glowmite (crawler) → 2♣**. |
+| **State** | **In progress** (2026-12-04). Branch `p3/clubs` from `slice`, in the desktop app's worktree `.claude/worktrees/phase-3-stream-startup-6ccffe` (`npm ci` done). Brief §6 steps 1 (the look) and 2 (theme table) done; step 3 (2♣ → 10♣ with each rank's new enemy) next. |
+| **Last completed** | **P3-CL-T02**: the theme table (section below): 9 shapes, all different (gallery, shaft, terraces, loop, warren, tower, hub, islands, hollow), each with a name, landmark, signature kit feature and a size/route/threat sketch. Before it, **T01**: ♣ kit v2 (`assets/clubs/kit.ts`, `src/content/clubs/biome.ts`; snaps `artifacts/clubs/k2-*.png`). |
+| **Next task** | **P3-CL-T03: Glowmite** (crawler, rank 2; BIBLE §13.2: S 14×10, patrols 2.5 tiles/s, dies in a light pulse of 5 tiles for 3 s). `src/content/clubs/enemies/glowmite.ts` (brain, pure) + `glowmite.view.ts` if needed, grid `assets/clubs/grids/clubs-glowmite.grid.ts` + glow, cues `enemy.glowmite.*`, tests in `tests/clubs/` with `tests/helpers/actor.ts`. Read first: `src/schema/actor.ts`, `src/content/core/lanternMonk.ts` (the bar), `src/content/roster.ts`, BIOME_KIT §5, `spade-pixel-art`. Then **T04: 2♣ Glowcap Crossing** per its row. |
 | **How to verify** | `npm run typecheck`, `lint`, `test` (230), `levels:check` (59/59); `npm run art:build` (deterministic: no diff in `assets/core`); dev: preview `spade-clubs` (5191); `SPADE_PORT=5191 npm run snap -- "?card=2C&seed=2" artifacts/clubs/x.png --wait 3500`. |
 | **Gotchas** | Framework frozen: changes go in Requests. The view reads only `decorTop/Bottom/Side`, `lantern`, `glowbloom` skins (Request #2). Parallax shows only through `:` sky windows: use them in levels. Tilesets must come from `kit.ts` (the scene slices the PNG as an 8-column grid, so a grid sheet can't stand in). Never stop 5173/5180/5190. Never push or merge into `main`. |
 
@@ -34,7 +34,7 @@ The stream's living status (brief: `docs/phases/PHASE_3_CLUBS.md`). **Start ever
 - [ ] Each: unit tests with `tests/helpers/actor.ts` (every attack's windup ≥ 54 ticks with a glint event, its twist, determinism); sheet reviewed
 
 **Levels**
-- [ ] Theme table in your progress file, before 2C: per rank its name, `shape`, landmark and signature feature; the shape rules hold on paper
+- [x] Theme table in your progress file, before 2C: per rank its name, `shape`, landmark and signature feature; the shape rules hold on paper
 - [ ] 2C
 - [ ] 3C
 - [ ] 4C
@@ -48,6 +48,22 @@ The stream's living status (brief: `docs/phases/PHASE_3_CLUBS.md`). **Start ever
 
 - [ ] Ace sanctum skin (brief §5)
 - [ ] Gate (brief §7) passed
+
+## Theme table (P3-CL-T02; BIBLE §5.5, §6.1; each row's name, landmark and signature go in the level's `notes`)
+
+| Rank | Name | `shape` | Setup (§6.1) and new role | Landmark | Signature feature (kit, used freshly) | Plan: grid ≈, air ≈, route |
+|---|---|---|---|---|---|---|
+| 2 | **Glowcap Crossing** | `gallery` | Pilgrim's Path; Glowmite (crawler) | A toppled pilgrims' waystone arch mid-route, one lantern left burning on it | **Bounce mushrooms**: first a glowcap out of a safe dry dip, then one that lofts Nil over a short black-water pool onto the waystone (mild stakes) | 46×16, ~320; west → east, S top-left, gate on the far ledge; 2 seals; 4 crawler slots (4) |
+| 3 | **The Rootwell** | `shaft` | The Ascent; Wisp (flitter) | The great taproot hanging down the well's centre, lanterns strung on it | **Lanterns** as the climb's beacons: each lit ledge is a safe pool, the gaps between are dark where Wisps douse and only their eye glints | 22×36, ~430; up the west side past 3 seals, over the root's crown, a chute down the east side to the gate at the bottom; crawlers 3 + flitters 2 + 1 either (≈ 7) |
+| 4 | **The Ambush** | `terraces` | The Ambush (one seal, 2 waves); Lantern Monk (ranged) | The sunken hall under the root shaft (the arena) | **Glowbloom light-bridges**: taught over a dry dip, then over 7 tiles of black water | Keep the slice's 48×28 descent; re-cut the plain lower-left slab into carved rock with a sky window; 4 seals; ≈ 10.75 (as now) |
+| 5 | **The Dripping Cloister** | `loop` | Trapwork; Prism Sentinel | A ruined colonnade ringing a crystal font; the gate stands beside the drop-in, dark until the ring is run | **Falling stalactites** as the gauntlet's rhythm: rows that drop as Nil passes, and over a crystal-spike trench a row to pogo across as it falls (regrows in 4 s, so a miss can retry) | 56×28, ~720; a ring east along the upper cloister, down the far stair, back west below under stalactite rows; 5 seals; 2 sentinels on fixed lines + slots (≈ 13) |
+| 6 | **The Sump Warrens** | `warren` | The Hunt (3 of 6 seals on fleeing Pip-Bearers); Candlewarden (warden) | The lamplighters' oil cellars: barrel rooms and a cistern joined by half-flooded tunnels | **Black water**: sumps split the tunnels; root one-ways and mushrooms cross them, so a bearer fleeing the far bank can be cut off or lost | 60×32, ~860; 6 small rooms round a central cistern, tunnels between; a Candlewarden (fixed) holds the cistern gate; 3 bearer slots (crawler|flitter, chance 1) (≈ 16) |
+| 7 | **The Lantern Spire** | `tower` | The Pursuit: the Rising Dark from below | The ruined chapel spire, climbed inside and out to its broken belfry, where the gate stands | **Crumbling root ledges** as a ratchet: the spire's inner stair crumbles behind Nil as the dark rises, so the climb only goes up (a manual playthrough is logged: `levels:check` treats crumbles as solid) | 36×48, ~1000; spiral up around the spire, 7 seals on its landings, the first at the foot wakes the dark; slots of crawler to warden (≈ 19) |
+| 8 | **Quartzhold** | `hub` | The Siege; Quartz Hulk (brute) | A crystal-walled keep: a central courtyard and four fortified seal rooms off it | **Crystal**: geode pillars in the courtyard are the Hulks' stun posts (dodge a charge into one), crystal-spike ramparts guard each room's mouth | 72×44, ~1250; courtyard hub, 4 spokes (2 seals each in 3, 2 in the last behind a breakable shortcut); 2 Hulks + Wardens guard clusters (≈ 22) |
+| 9 | **Hatchling Mere** | `islands` | The Nest (every seal a Glowmite nest) | The drowned shrine's roof rising from the middle of a black mere under a dome | **Glowbloom relay**: islands joined only by light-bridges, each bloom on the next island's lip, so the crossing is a timed chain of strikes while nests hatch | 80×40, ~1400; 9 nest islands from the west shore to the shrine roof and the gate on the east shore, a sky window over the dome; slots, no new role (≈ 25) |
+| 10 | **The Lantern Cathedral** | `hollow` | The Crucible (3 arenas; the last against the Lantern Revenant) | The cathedral nave: a great chandelier of lanterns over the altar where the Revenant waits | **Lanterns** as the arenas' clock: each lock's lanterns are its light; the Revenant's Lights Out snuffs the whole chandelier for 4 s | 90×48, ~1600; one great chamber, ledges and alcoves round it: arena 1 west aisle, arena 2 the gallery, arena 3 the altar; the other 7 seals between (≈ 28) |
+
+On paper: 9 shapes, all different (rule ≥ 6 holds; none repeats on consecutive ranks); rank 3 is a `shaft` (§6.1 asks shaft or tower); 4♣ keeps `terraces`. Sizes sit inside their buckets (small ≤ 48×36 and 250–650 air; medium ≤ 72×48 and 650–1100; large ≤ 96×60 and 1100–1700), higher ranks toward the top. Every role is introduced at or before its rank; bearers (6) are Glowmites or Wisps, whose glow reads while running. Threat sums are first sketches; each level's `levels:check` roll owns them.
 
 ## Requests (framework changes for Phase 4)
 
@@ -76,3 +92,4 @@ The stream's living status (brief: `docs/phases/PHASE_3_CLUBS.md`). **Start ever
 | # | Date | Summary |
 |---|---|---|
 | 1 | 2026-12-04 | Stream started (the user: "start one of the streams", ≤ 1 subagent; CLUBS per PROGRESS). T01: ♣ kit v2 (tiles, mech, parallax, light, dark bound), snapped on 2♣ and 4♣, sheets reviewed. |
+| 2 | 2026-12-04 | T02: theme table for 2♣–10♣ (the user: "Yes, continue"). |
