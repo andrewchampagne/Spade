@@ -63,11 +63,13 @@ The stream's living status (brief: `docs/phases/PHASE_3_BAZAAR.md`). **Start eve
 | 7 | Draw `PropDef`s placed as entities, and a `prop` key on interactables (e.g. `fountain` → `fountain-basin-<S>`) with state clips (`idle`/`drained`, `<clip>Glow` at depth 100) | The Ace sanctum's basin is a suit stream's prop (CLUBS filed the same ask); the framework draws a stone-box placeholder | Medium | Open. Workaround: BAZAAR's keeper emits `bazaar.sanctum`; `sanctum.view.ts` looks the prop up by id (`registry.prop`) and animates it, else its own basin |
 | 8 | `registry.biome('sanctum-<S>')` (or the level build) falls back to the suit biome `<S>`, not `graybox`, when no pack registers the Ace skin | One `A*` layout names `sanctum-<S>`; until every suit ships a skin the sanctum would be grey | Medium | Open. Workaround: the sanctum `LevelDef.biome` is a getter asking a probe BAZAAR's view installs from the game registry (`sanctum/levels.ts`) |
 | 9 | `interact.ts` plays `sanctum.fountain.gulp` / `sanctum.fountain.sip` (BIBLE §16.3's names) instead of `fountain.gulp` / `fountain.sip`, and emits a `fountain.sip` VFX at full (so a view can show the sad splash) | The ids differ from the bible; the at-full sip has no visual hook | Low | Open. Workaround: BAZAAR registers its recipes under both ids (overriding core's `fountain.*` and `sanctum.chest`) |
+| 10 | Find the renderer crash after `?boons=loki` (Known bug 1): profile the table with a Loki's Joker in the deck (`JKL1` replacing a card) | The gate's `?card=JKL1` via `?boons=loki` cannot be snapped or played | High | Open. Workaround: none in BAZAAR (reach the Loki tent with `?card=JKL1` and no `boons`) |
 
 ## Known bugs
 
 | # | Found | Bug | Where | State |
 |---|---|---|---|---|
+| 1 | 2026-12-05 | `?boons=loki` crashes the page ("Target crashed" in the snap's Edge/SwiftShader) before `__SPADE__.ready`, on any card: repro `npm run snap -- "/?card=5H&skipShuffle&boons=loki" x.png` (5H, not a shop: BAZAAR's shop/sanctum code is not on the path; `boons=norns` alone is fine; session 2's `loki,norns` hang is this). In Node `newRun` + `grantBoon(run, streams, 'loki')` returns at once (`{loki: ['KS','JKL1']}`), so the sim's Loki swap is fine; the crash follows a Loki's Joker entering the deck (table / deck view / HUD). BAZAAR's `JK*` face paints JKL1 fine on its own (`t11-faces.png`) | framework (`src/main.ts` flag path → table) | Open: Request #10 |
 
 ## Decisions
 
