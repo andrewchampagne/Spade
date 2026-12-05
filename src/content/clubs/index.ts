@@ -16,6 +16,7 @@ import { WISP_DEF } from './enemies/wisp.ts';
 import LEVEL_2C from './levels/2C.ts';
 import LEVEL_3C from './levels/3C.ts';
 import LEVEL_4C from './levels/4C.ts';
+import LEVEL_6C from './levels/6C.ts';
 import { CLUBS_PROPS } from './props.ts';
 
 /** Brains are typed per state; the pack holds them erased (`EnemyDef<never>`). */
@@ -27,7 +28,7 @@ const clubs: ContentPack = {
   enemies: [enemy(GLOWMITE_DEF), enemy(WISP_DEF), enemy(LANTERN_MONK), enemy(PRISM_SENTINEL_DEF), enemy(CANDLEWARDEN_DEF), enemy(QUARTZ_HULK_DEF), enemy(LANTERN_REVENANT_DEF), enemy(STALACTITE_DEF)],
   props: CLUBS_PROPS,
   cues: CLUBS_CUES,
-  levels: [LEVEL_2C, LEVEL_3C, LEVEL_4C],
+  levels: [LEVEL_2C, LEVEL_3C, LEVEL_4C, LEVEL_6C],
 };
 
 export default clubs;
