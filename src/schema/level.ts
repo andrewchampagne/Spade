@@ -14,10 +14,11 @@ import type { CardId, Orientation } from './cards.ts';
  * '^' spikes (facing is auto from the neighbouring solid) · '-' crumbling ledge · '%' breakable wall (secrets)
  * '~' liquid hazard (biome-coloured) · '|' climbable vine, rope or chain · '*' bounce pad (biome-skinned)
  * '&' updraft column · '+' light-bridge (off until lit) · '!' arena gate (closed while an arena is locked)
+ * 'H' ladder (2026-12-05, the user's ask): taken with W (never caught falling past), climbed fast, its top a one-way
  * Reserved letters (never legend keys): 'P' pip seal; free layout only: 'S' the start (Nil's drop-in cell; air) and
  * 'E' the exit (the bottom-centre cell of a 3-wide × 4-tall doorway, the index gate; air).
  */
-export type TerrainGlyph = '.' | ':' | '#' | '=' | '^' | '-' | '%' | '~' | '|' | '*' | '&' | '+' | '!';
+export type TerrainGlyph = '.' | ':' | '#' | '=' | '^' | '-' | '%' | '~' | '|' | '*' | '&' | '+' | '!' | 'H';
 
 /** `free`: any rectangle in a 2-tile dark bound, with 'S' and 'E'. `card`: the card frame, nooks and fixed size. */
 export type LevelLayout = 'free' | 'card';

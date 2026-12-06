@@ -195,6 +195,8 @@ export class LevelScene extends Phaser.Scene {
         return MECH.liquid;
       case T.Vine:
         return MECH.vine;
+      case T.Ladder:
+        return MECH.ladder;
       case T.Bounce:
         return MECH.bounce;
       case T.Updraft:

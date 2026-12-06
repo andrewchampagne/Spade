@@ -136,6 +136,11 @@ function draw(level: BuiltLevel, reach: Uint8Array | null): PNG {
         case T.Vine:
           cv.rect(X + 7, Y, 2, TS, hex('#39b8a0'));
           break;
+        case T.Ladder:
+          cv.rect(X + 2, Y, 2, TS, hex('#c88a4a'));
+          cv.rect(X + 12, Y, 2, TS, hex('#c88a4a'));
+          for (const k of [2, 7, 12]) cv.rect(X + 2, Y + k, 12, 2, hex('#f0c070'));
+          break;
         case T.Bounce:
           cv.rect(X + 1, Y + 8, TS - 2, 8, hex('#9d6ad8'));
           break;
