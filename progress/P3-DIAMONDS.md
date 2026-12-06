@@ -6,9 +6,9 @@ The stream's living status (brief: `docs/phases/PHASE_3_DIAMONDS.md`). **Start e
 
 | Field | Value |
 |---|---|
-| **State** | Levels pass (the user, 2026-12-06: "just do the level design for now (the layouts and all) and dont do any enemies just yet"; light testing). Theme table, 2♦–6♦ authored; `levels:check` green. Biome kit, enemies, sanctum not started. |
-| **Last completed** | P3-DI-T06: 6♦ The King's Chase. |
-| **Next task** | P3-DI-T07: 7♦ The Burning Ravine (theme table row 7: `shaft`, The Pursuit, Wildfire from below), then 8♦–10♦ in order. |
+| **State** | Levels pass (the user, 2026-12-06: "just do the level design for now (the layouts and all) and dont do any enemies just yet"; light testing). Theme table, 2♦–7♦ authored; `levels:check` green. Biome kit, enemies, sanctum not started. |
+| **Last completed** | P3-DI-T07: 7♦ The Burning Ravine. |
+| **Next task** | P3-DI-T08: 8♦ The Curtain Wall (theme table row 8: `gallery`, The Siege, Lancer Knight), then 9♦, 10♦. |
 | **How to verify** | `npm run typecheck`, `lint`, `test`, `levels:check`; `npm run levels:preview <id> -- --seed n`; `npm run dev -- --port 5193 --strictPort`, `?card=2D&seed=1`. |
 | **Gotchas** | Framework frozen: changes go in Requests. Never stop 5173/5180/5190. Never push or merge into `main`. Enemies are role placeholders until built; props (`weald-*`) are unregistered ids (warnings) until the biome kit registers them. A vine's top needs open air above it (a ledge overhead kills the jump-off). |
 
@@ -40,7 +40,7 @@ The stream's living status (brief: `docs/phases/PHASE_3_DIAMONDS.md`). **Start e
 - [x] 4D (layout; play-through pending)
 - [x] 5D (layout; play-through pending)
 - [x] 6D (layout; play-through pending)
-- [ ] 7D
+- [x] 7D (layout; play-through pending: the Wildfire is not in `levels:check`)
 - [ ] 8D
 - [ ] 9D
 - [ ] 10D
