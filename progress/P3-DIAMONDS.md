@@ -6,11 +6,11 @@ The stream's living status (brief: `docs/phases/PHASE_3_DIAMONDS.md`). **Start e
 
 | Field | Value |
 |---|---|
-| **State** | Not started. The framework is frozen at the `slice` tag (P2-T17, 2026-12-04). |
-| **Last completed** | — |
-| **Next task** | Create the worktree and branch (brief §8 rule 5), `npm ci`, then the first item of the brief's §6 order of work. |
-| **How to verify** | `npm run typecheck`, `lint`, `test`, `levels:check`; `npm run dev -- --port 5193 --strictPort`. |
-| **Gotchas** | Framework frozen: changes go in Requests. Never stop 5173/5180/5190. Never push or merge into `main`. |
+| **State** | Levels pass (the user, 2026-12-06: "just do the level design for now (the layouts and all) and dont do any enemies just yet"; light testing). Theme table, 2♦, 3♦ authored; `levels:check` green. Biome kit, enemies, sanctum not started. |
+| **Last completed** | P3-DI-T03: 3♦ The Falconer's Tower. |
+| **Next task** | P3-DI-T04: 4♦ The Archers' Glade (theme table row 4), then 5♦–10♦ in order. |
+| **How to verify** | `npm run typecheck`, `lint`, `test`, `levels:check`; `npm run levels:preview <id> -- --seed n`; `npm run dev -- --port 5193 --strictPort`, `?card=2D&seed=1`. |
+| **Gotchas** | Framework frozen: changes go in Requests. Never stop 5173/5180/5190. Never push or merge into `main`. Enemies are role placeholders until built; props (`weald-*`) are unregistered ids (warnings) until the biome kit registers them. A vine's top needs open air above it (a ledge overhead kills the jump-off). |
 
 ## Checklist (from the brief's §5)
 
@@ -34,9 +34,9 @@ The stream's living status (brief: `docs/phases/PHASE_3_DIAMONDS.md`). **Start e
 - [ ] Each: unit tests with `tests/helpers/actor.ts` (every attack's windup ≥ 54 ticks with a glint event, its twist, determinism); sheet reviewed
 
 **Levels**
-- [ ] Theme table in your progress file, before 2D: per rank its name, `shape`, landmark and signature feature; the shape rules hold on paper
-- [ ] 2D
-- [ ] 3D
+- [x] Theme table in your progress file, before 2D: per rank its name, `shape`, landmark and signature feature; the shape rules hold on paper
+- [x] 2D (layout; play-through pending)
+- [x] 3D (layout; play-through pending)
 - [ ] 4D
 - [ ] 5D
 - [ ] 6D
@@ -48,6 +48,22 @@ The stream's living status (brief: `docs/phases/PHASE_3_DIAMONDS.md`). **Start e
 
 - [ ] Ace sanctum skin (brief §5)
 - [ ] Gate (brief §7) passed
+
+## Theme table (P3-DI-T01; BIBLE §5.5, §6.1; each row's name, landmark and signature go in the level's `notes`)
+
+| Rank | Name | `shape` | Setup (§6.1) and new role | Landmark | Signature feature (kit, used freshly) | Plan: grid ≈, air ≈, route |
+|---|---|---|---|---|---|---|
+| 2 | **The Squires' Road** | `gallery` | Pilgrim's Path; Squire (crawler) | The toppled stone knight lying across the road, his shield a step up onto him | **Vines**: one down the hollow way's east wall (a safe climb out, seal 1 on its floor), then one over a bramble ditch (mild stakes) | 48×18, ~415; west → east; 2 seals; 4 crawler slots (4) |
+| 3 | **The Falconer's Tower** | `tower` | The Ascent; War Hawk (flitter) | The ruined falconers' tower, its mews perches and broken roof open to the dusk | **Vines up the tower's face** between window ledges while hawks circle in the open air; the hollow core is the chute down to the gate | 32×36, ~560; up the west face past 3 seals, over the battlements, down the core; 3 crawler + 2 flitter + 1 either (≈ 7.25) |
+| 4 | **The Archers' Glade** | `hollow` | The Ambush (one seal, 2 waves); Longbow Archer (ranged) | The great dead oak in the glade's middle, archery butts round its roots | **Swinging ropes** from the oak's boughs: first to a high alcove's seal (safe), then out of the locked glade | 44×30, ~600; down into the glade by its ledges; the floor seal locks it |
+| 5 | **The Headsman's Stair** | `terraces` | Trapwork; Ballista (sentinel) | The keep's broken stair down the cliff to the headsman's block | **Pendulum axes** over the stair's landings (the gauntlet's rhythm), brambles in its breaks, the blood bog at its foot | 64×40, ~800; NW → SE down the stair; 5 seals |
+| 6 | **The King's Chase** | `loop` | The Hunt (3 of 6 seals on fleeing bearers); Shieldbearer (warden) | The royal hunting lodge under the king's banner | **The blood bog** splits the chase: log one-ways and vines cross it, so a fleeing bearer can be cut off | 66×36, ~900; a ring round the lodge, back near the start |
+| 7 | **The Burning Ravine** | `shaft` | The Pursuit: Wildfire from below | The hermit's cliff chapel at the ravine's lip | **Vines as escape ladders** up the ravine walls between flat landings, the fire rising behind | 36×48, ~1000; climb from the floor (seal 1 wakes the fire) to the lip |
+| 8 | **The Curtain Wall** | `gallery` | The Siege; Lancer Knight (brute) | The besieged curtain wall and its three towers, a broken trebuchet before it | **The stormers' ropes**: swinging from the wall-walk over the blood-bog moat between towers | 92×32, ~1300; west → east, tower by tower (seal clusters, guards) |
+| 9 | **The Drowned Lists** | `islands` | The Nest (every seal a Squire nest) | The flooded tourney ground: pavilions and the royal stand on islands in the bog | **Vines from fallen banners and the stands' beams**: vine to vine over the blood bog between broad islands | 92×34, ~1450; island to island, nests on each |
+| 10 | **The Champion's Lists** | `hub` | The Crucible (3 locks, the last against the Knight-Errant) | The royal stand at the field's heart, the index gate beneath it | **Pendulum axes in the lists' arches**: a timed entry before each trial | 90×44, ~1600; the stand, then the three lists in any order |
+
+Shapes: 8 kinds over 2–10 (`gallery` 2 and 8, never consecutive); rank 3 is a `tower` (§6.1 asks shaft or tower). Each level's roles are introduced at its rank or below. Threat sums are sketches; each level's `levels:check` roll owns them.
 
 ## Requests (framework changes for Phase 4)
 
@@ -63,8 +79,11 @@ The stream's living status (brief: `docs/phases/PHASE_3_DIAMONDS.md`). **Start e
 
 | Date | Decision | Where |
 |---|---|---|
+| 2026-12-06 | Levels before the biome kit and enemies (the user: layouts only, no enemies yet): mob slots are placed (they roll role placeholders until each enemy is built), pendulums are placed as `pendulum` hazard placeholders, props by `weald-*` id | `levels/*.ts` |
+| 2026-12-06 | Vines are the main ♦ climb; ropes only cross gaps (the validator treats a rope as a climbable vine, the game hangs Nil on its end only), each with a landing reachable from the rope's end | `levels/*.ts` |
 
 ## Session log
 
 | # | Date | Summary |
 |---|---|---|
+| 1 | 2026-12-06 | Branch `p3/diamonds` (from `slice`), `npm ci`; theme table; 2♦ The Squires' Road, 3♦ The Falconer's Tower (levels only, the user's ask) |

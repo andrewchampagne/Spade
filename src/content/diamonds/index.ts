@@ -1,9 +1,15 @@
 /**
  * The DIAMONDS content pack (Phase 3 stream DIAMONDS; brief: docs/phases/PHASE_3_DIAMONDS.md). Registered by
- * `src/content/packs.ts`. Pure except *.view.ts(x). Empty at the `slice` tag: the stream fills it.
+ * `src/content/packs.ts`. Pure except *.view.ts(x). The nine number levels (theme table: progress/P3-DIAMONDS.md);
+ * the biome kit, enemies and sanctum skin come next.
  */
 import type { ContentPack } from '../../schema/index.ts';
+import LEVEL_2D from './levels/2D.ts';
+import LEVEL_3D from './levels/3D.ts';
 
-const diamonds: ContentPack = { id: 'diamonds' };
+const diamonds: ContentPack = {
+  id: 'diamonds',
+  levels: [LEVEL_2D, LEVEL_3D],
+};
 
 export default diamonds;
