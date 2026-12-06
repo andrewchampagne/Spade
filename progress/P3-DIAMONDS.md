@@ -6,9 +6,9 @@ The stream's living status (brief: `docs/phases/PHASE_3_DIAMONDS.md`). **Start e
 
 | Field | Value |
 |---|---|
-| **State** | Levels pass (the user, 2026-12-06: "just do the level design for now (the layouts and all) and dont do any enemies just yet"; light testing). Theme table, 2♦–9♦ authored; `levels:check` green. Biome kit, enemies, sanctum not started. |
-| **Last completed** | P3-DI-T09: 9♦ The Drowned Lists. |
-| **Next task** | P3-DI-T10: 10♦ The Champion's Lists (theme table row 10: `hub`, The Crucible: exactly 3 arenas, the last one's last wave holds the Knight-Errant (elite); the index gate under the royal stand, outside every lock). |
+| **State** | Levels pass (the user, 2026-12-06: "just do the level design for now (the layouts and all) and dont do any enemies just yet"; light testing). Theme table and all nine levels (2♦–10♦) authored; `levels:check` green. Biome kit, enemies, sanctum not started. |
+| **Last completed** | P3-DI-T10: 10♦ The Champion's Lists. |
+| **Next task** | Suit pass: fix the stray props (5♦ gibbet in rock, headsman's block a row high; 7♦ cache knight a row high), whole-suit `levels:check`, typecheck, lint, test; then the biome kit (checklist order). |
 | **How to verify** | `npm run typecheck`, `lint`, `test`, `levels:check`; `npm run levels:preview <id> -- --seed n`; `npm run dev -- --port 5193 --strictPort`, `?card=2D&seed=1`. |
 | **Gotchas** | Framework frozen: changes go in Requests. Never stop 5173/5180/5190. Never push or merge into `main`. Enemies are role placeholders until built; props (`weald-*`) are unregistered ids (warnings) until the biome kit registers them. A vine's top needs open air above it (a ledge overhead kills the jump-off). A rope crossing must work both ways: hang it mid-gap (7 wide, 4 tiles from each edge), wide landings both sides; check with the real controller (`ropecheck.mts`, scratch). |
 
@@ -43,7 +43,7 @@ The stream's living status (brief: `docs/phases/PHASE_3_DIAMONDS.md`). **Start e
 - [x] 7D (layout; play-through pending: the Wildfire is not in `levels:check`)
 - [x] 8D (layout; play-through pending)
 - [x] 9D (layout; play-through pending)
-- [ ] 10D
+- [x] 10D (layout; play-through pending)
 - [ ] Each: `levels:check` green (bucket, seals, spread, shapes, rolled threat, mob share, base-kit reach), previews opened at 3 seeds (`levels:preview <id> --seed n`), played start to finish within its target time at 2 seeds (`?card=<id>&seed=n`)
 
 - [ ] Ace sanctum skin (brief §5)
@@ -61,7 +61,7 @@ The stream's living status (brief: `docs/phases/PHASE_3_DIAMONDS.md`). **Start e
 | 7 | **The Burning Ravine** | `shaft` | The Pursuit: Wildfire from below | The hermit's cliff chapel at the ravine's lip | **Vines as escape ladders** up the ravine walls between flat landings, the fire rising behind | 36×48, ~1000; climb from the floor (seal 1 wakes the fire) to the lip |
 | 8 | **The Curtain Wall** | `gallery` | The Siege; Lancer Knight (brute) | The besieged curtain wall and its three towers, a broken trebuchet before it | **The stormers' ropes**: swinging from the wall-walk over the blood-bog moat between towers | 92×32, ~1300; west → east, tower by tower (seal clusters, guards) |
 | 9 | **The Drowned Lists** | `islands` | The Nest (every seal a Squire nest) | The flooded tourney ground: pavilions and the royal stand on islands in the bog | **Vines from fallen banners and the stands' beams**: vine to vine over the blood bog between broad islands | 92×34, ~1450; island to island, nests on each |
-| 10 | **The Champion's Lists** | `hub` | The Crucible (3 locks, the last against the Knight-Errant) | The royal stand at the field's heart, the index gate beneath it | **Pendulum axes in the lists' arches**: a timed entry before each trial | 90×44, ~1600; the stand, then the three lists in any order |
+| 10 | **The Champion's Lists** | `hub` | The Crucible (3 locks, the last against the Knight-Errant) | The royal stand at the field's heart, the index gate at its foot | **Pendulum axes in the lists' arches**: a timed entry before each trial | 90×44, ~1600; the stand, then the three lists in any order |
 
 Shapes: 8 kinds over 2–10 (`gallery` 2 and 8, never consecutive); rank 3 is a `tower` (§6.1 asks shaft or tower). Each level's roles are introduced at its rank or below. Threat sums are sketches; each level's `levels:check` roll owns them.
 
