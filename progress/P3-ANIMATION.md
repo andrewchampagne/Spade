@@ -9,11 +9,11 @@ The user's words (2026-12-06): "can you spend this time making the animations an
 | Field | Value |
 |---|---|
 | **Stream / part** | ANIMATION, part 1 (the user's ask). Branch **`claude/character-enemy-animations-particles-f464e6`** (worktree of the same name), fast-forwarded to **`preview/p3-combined` @ `dd2289b`** (the build the user plays: CLUBS + BAZAAR + PARTICLES + the weapon-visuals branch). Not merged anywhere, not pushed. |
-| **Last completed** | **P3-AN-T04:** the Edge's slash v2 (13 frames, one per swing tick: the head sweeps in with the blade, the tail draws in; the third hit doubled by an inner echo) and swing particles from the arc's head (a spray of steel streaks, glitter, embers, light), the finisher's gilt sparks and kick, the up cut's skyward sparks, a pogo ring (`cue.pogo`). |
-| **Next task** | **P3-AN-T05:** replace the Prism Sentinel (`src/content/clubs/enemies/prismSentinel.ts`, role `sentinel`) with a tanky, super slow ranged heavy hitter: brain, def, art, cues, VFX, 5C/6C/7C/9C placements, roster, tests. |
+| **Last completed** | **P3-AN-T05:** the **Mossback** (`mossback`, ♣ sentinel, L) replaces the Prism Sentinel: a moss-capped stone tortoise with a geode mortar in its shell; 90 HP, plods 0.45 tiles/s, plants 0.5 s to turn; a 1.25 s windup (shell tips back, the barrel rises, crystal light fills the bore) → a heavy shell (2 hearts) lobbed onto the ground under Nil, the landing marked for the flight; flat, floating shots under low roofs (≤ 9 tiles/s); a dud if Nil gets behind it. Art on the kit (64×48, 36 frames), a tumbling geode shell, `enemyVfx.ts` (charge, blast, mark, trail, impact, vent, dud, death), cues, 5C/6C/7C/9C, roster, 8 tests. |
+| **Next task** | **P3-AN-T06:** re-animate the ♣ enemies on the kit (more frames, anticipation, follow-through) with attack particles, one at a time: Glowmite, Wisp, Lantern Monk, Candlewarden, Quartz Hulk, Lantern Revenant, Pip-Bearer. Start with the Quartz Hulk (`assets/clubs/grids/clubs-quartz-hulk.grid.ts`, the template the Mossback grid followed). Keep each clip's frame count × fps fitting its brain's stage ticks. |
 | **In-flight state** | None. |
-| **How to verify** | `npm run typecheck`, `lint`, `test`, `levels:check`; `npm run dev -- --port 5187 --strictPort` → `http://127.0.0.1:5187/?card=4C&skipShuffle`. Sheets: `npm run art:build`, `npm run art:sheet <sheet>`. |
-| **Gotchas** | (1) Never stop 5173/5180/5188/5190 (the user plays on 5190). (2) At most **one** subagent at a time (the user), effort high. (3) Sim behaviour stays as is except the new heavy; the rest is view and art. (4) BAZAAR's `assets/bazaar/nilkit.ts` builds the Maul/Darts/Rapier Nil sheets from Nil's core frames: keep it building. |
+| **How to verify** | `npm run typecheck`, `lint`, `test`, `levels:check`; `npm run dev -- --port 5187 --strictPort` → `http://127.0.0.1:5187/?card=5C&skipShuffle` (Mossbacks: the plinth past the corridor, the west hall). Sheets: `npm run art:build`, `npm run art:sheet <sheet>`. Frame-exact snaps (git-ignored): `npx tsx artifacts/anim/moss.mts <url> <prefix> <x,y> <ticks> <shots>` (Phaser stepped 1/120 s per tick, so particle timing is true). |
+| **Gotchas** | (1) Never stop 5173/5180/5188/5190 (the user plays on 5190). (2) At most **one** subagent at a time (the user), effort high. (3) Sim behaviour stays as is except the new heavy; the rest is view and art. (4) BAZAAR's `assets/bazaar/nilkit.ts` builds the Maul/Darts/Rapier Nil sheets from Nil's core frames: keep it building. (5) Deaths last 40 ticks (`ACTORS.deathTicks`): a death clip's frames ÷ fps must fit. (6) `DESIGN_BIBLE.md` §13.2 and `progress/P3-CLUBS.md` still name the Prism Sentinel (not ours to edit; the bible has no headroom): Request #1. |
 
 ## Tasks
 
@@ -21,7 +21,7 @@ The user's words (2026-12-06): "can you spend this time making the animations an
 - [x] **P3-AN-T02:** animation kit: easing, pose keyframes → N frames, an SDF painter (shaded parts, internal contours, rim light, selective outline, cleanup)
 - [x] **P3-AN-T03:** Nil v2: a pose rig (bigger frame for reach, many more frames, eased smooth attacks that flow hit to hit), the sim's clip pickers, the view (a live scarf, the ember eye glow, richer afterimages), BAZAAR's weapon sheets still build
 - [x] **P3-AN-T04:** the Edge's slash v2 (more frames, smoother arcs) and attack particles (blade-tip sparks, swing streaks, heavier hits, the third hit's finisher, pogo)
-- [ ] **P3-AN-T05:** the new heavy replaces the Prism Sentinel: a tanky, super slow ranged heavy hitter (brain, def, art, cues, VFX, levels, roster, tests)
+- [x] **P3-AN-T05:** the new heavy replaces the Prism Sentinel: a tanky, super slow ranged heavy hitter (brain, def, art, cues, VFX, levels, roster, tests)
 - [ ] **P3-AN-T06:** every ♣ enemy re-animated on the kit (more frames, anticipation and follow-through) with attack particles: Glowmite, Wisp, Lantern Monk, Candlewarden, Quartz Hulk, Lantern Revenant, Pip-Bearer
 - [ ] **P3-AN-T07:** look and play (sheets and in-level snaps), checks, e2e, Handoff
 
@@ -35,6 +35,9 @@ The user's words (2026-12-06): "can you spend this time making the animations an
 | 2026-12-06 | BAZAAR's Nil sheets take 4 of the 8 (0, 2, 4, 6) and draw their weapons on bladeless frames (`nilBare`) | `assets/bazaar/nilkit.ts` |
 | 2026-12-06 | The scarf's tails are view-only verlet chains over the cloak and behind the head (frozen in hit-stop; the knot glides across sub-steps); the eye glow is a 7×7 additive VFX | `src/phaser/nilView.ts` |
 | 2026-12-06 | Slash arcs: one frame per swing tick 0–12 (REVEAL), particles shed per new tick from the arc's head (none in hit-stop, the Edge only: BAZAAR keeps its own) | `src/phaser/slashView.ts` |
+| 2026-12-06 | The "laser cannon" (the Prism Sentinel) is gone; the ♣ sentinel is the **Mossback** (the user's ask): hp 90, L 44×30, knockback 0, threat 2.5 (the slot's), walk 0.45, turn plant 60 ticks, windup 150 / recoil 30 / venting 132 / cooldown 168, notice 72; shell 2 hearts (heavy), rise 3–4.5 tiles, ≤ 9 tiles/s (gravity scales down under low roofs), headroom 0.7 | `src/content/clubs/enemies/mossback.ts` MOSS |
+| 2026-12-06 | Its muzzle comes from the sheet (`boreOf` in its grid): raised (-6, -35) px, at rest (1, -33); the charge light and motes ride the barrel up over the first 60% of the windup | `mossback.ts`, `clubs-mossback.grid.ts` |
+| 2026-12-06 | Enemy attack effects live in `src/phaser/enemyVfx.ts` (registered by id; `SHOT_TRAILS` per projectile sprite, emitted by `ActorView`); flashes are hot shrinking discs, never a ring round a star (that reads as a crosshair) | `enemyVfx.ts`, `actorView.ts` |
 
 ## Touch points (for Phase 4's merge)
 
@@ -48,3 +51,12 @@ The user's words (2026-12-06): "can you spend this time making the animations an
 | `assets/bazaar/nilkit.ts`, `src/content/bazaar/weapons/weapons.view.ts` | PICK + bare frames; feet by `flipY` | T03 |
 | `tests/unit/nil.test.ts` | 48×60, soles on the feet row, anchors | T03 |
 | `src/phaser/slashView.ts`, `src/phaser/vfx.ts`, `src/phaser/LevelScene.ts` | slash v2 + swing particles (SlashView gets the Fx); `cue.pogo` | T04 |
+| `src/content/clubs/enemies/mossback.ts`, `assets/clubs/grids/clubs-mossback.grid.ts`, `assets/clubs/grids/proj-clubs-mossback-shell.grid.ts` (+ atlases), `tests/clubs/mossback.test.ts` | new: the Mossback | T05 |
+| `prismSentinel.ts`, `clubs-prism-sentinel.grid.ts`, `proj-clubs-prism-beam.grid.ts` (+ atlases), `tests/clubs/prismSentinel.test.ts` | deleted | T05 |
+| `src/content/clubs/index.ts`, `src/content/roster.ts`, `src/content/clubs/cues.ts` | the Mossback registered (roster `sentinel` L), its cues replace the Prism's | T05 |
+| `src/content/clubs/levels/5C.ts` (legend, comments), `6C.ts` / `7C.ts` / `9C.ts` (comments) | Mossback placements and wording (the sentinel slots roll it) | T05 |
+| `src/phaser/enemyVfx.ts`, `src/phaser/actorView.ts` | new enemy VFX + shot trails; `SHOT_ATLAS` gains the shell | T05 |
+
+## Requests (for Phase 4)
+
+1. `DESIGN_BIBLE.md` §13.2 (the ♣ roster) and `progress/P3-CLUBS.md` name the Prism Sentinel: rename it the Mossback (a slow mortar tortoise; numbers in `mossback.ts` MOSS). The user asked for the swap (2026-12-06).

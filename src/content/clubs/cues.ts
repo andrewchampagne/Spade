@@ -41,24 +41,32 @@ export const CLUBS_CUES: readonly CueDef[] = [
     tone('triangle', 1320, 0.12, 0.03, { at: 0.01 }),
     tone('triangle', 1760, 0.1, 0.02, { at: 0.05 }),
   ]),
-  // Prism Sentinel: a glassy knock when struck; the charge is a rising crystal hum (the tell), the beam a bright
-  // singing buzz, its sizzle where it meets stone (retriggers are throttled), and it shatters like a chandelier.
-  sfx('enemy.prism-sentinel.hurt', [noise(2600, 0.04, 0.1, { q: 3 }), tone('triangle', 1480, 0.18, 0.04, { freqEnd: 1400 })]),
-  sfx('enemy.prism-sentinel.tell', [
-    tone('sine', 440, 0.6, 0.05, { freqEnd: 1320 }),
-    tone('triangle', 880, 0.55, 0.025, { at: 0.05, freqEnd: 2640 }),
+  // Mossback (P3-AN-T05): a stony thunk when struck; the tell is a deep groan of grinding stone under a crystal hum
+  // rising into the bore; the shot a mortar's thoomp with a chime in the blast; the shell lands in a heavy crash of
+  // stone and glass (retriggers are throttled); a wasted shot coughs; it dies in a crumbling collapse, crystal tinkling.
+  sfx('enemy.mossback.hurt', [noise(400, 0.06, 0.14, { q: 1 }), tone('triangle', 150, 0.1, 0.05, { freqEnd: 110 })]),
+  sfx('enemy.mossback.tell', [
+    tone('saw', 70, 1.1, 0.04, { freqEnd: 120, cutoff: 500 }),
+    noise(300, 0.5, 0.04, { q: 0.8 }),
+    tone('sine', 330, 1.1, 0.03, { at: 0.2, freqEnd: 990 }),
   ], 0.02),
-  sfx('enemy.prism-sentinel.attack', [
-    tone('saw', 1320, 0.9, 0.035, { cutoff: 3200 }),
-    tone('square', 660, 0.9, 0.02, { cutoff: 1800 }),
-    noise(5000, 0.25, 0.05, { q: 1 }),
+  sfx('enemy.mossback.attack', [
+    tone('sine', 110, 0.35, 0.16, { freqEnd: 40 }),
+    noise(900, 0.25, 0.14, { q: 0.7, freqEnd: 200 }),
+    tone('triangle', 1760, 0.3, 0.03, { at: 0.02, freqEnd: 2640 }),
   ], 0.02),
-  sfx('enemy.prism-sentinel.impact', [noise(3600, 0.05, 0.035, { q: 2 })], 0.1),
-  sfx('enemy.prism-sentinel.die', [
-    noise(5200, 0.3, 0.1, { q: 1.2 }),
-    tone('triangle', 2093, 0.5, 0.04, { at: 0.02 }),
-    tone('triangle', 2637, 0.45, 0.03, { at: 0.08 }),
-    tone('triangle', 3136, 0.4, 0.02, { at: 0.14 }),
+  sfx('enemy.mossback.impact', [
+    tone('sine', 90, 0.4, 0.16, { freqEnd: 35 }),
+    noise(1200, 0.35, 0.16, { q: 0.6, freqEnd: 300 }),
+    tone('triangle', 2093, 0.4, 0.035, { at: 0.03 }),
+    tone('triangle', 2637, 0.35, 0.025, { at: 0.08 }),
+  ], 0.1),
+  sfx('enemy.mossback.dud', [noise(500, 0.18, 0.1, { q: 1.2, freqEnd: 250 }), tone('square', 140, 0.12, 0.03, { freqEnd: 90, cutoff: 800 })]),
+  sfx('enemy.mossback.die', [
+    noise(600, 0.6, 0.15, { q: 0.6, freqEnd: 150 }),
+    tone('sine', 80, 0.6, 0.12, { freqEnd: 30 }),
+    tone('triangle', 2349, 0.4, 0.03, { at: 0.1 }),
+    tone('triangle', 3136, 0.35, 0.02, { at: 0.2 }),
   ]),
   // Candlewarden: armour thuds when struck; the shove's tell is a shield scrape with a small handbell, the thrust a
   // heavy whump, the shove landing a dull bump; a blocked hit flares (a bright whoosh of flame on brass), the Maul's

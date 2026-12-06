@@ -9,7 +9,7 @@ import { CANDLEWARDEN_DEF } from './enemies/candlewarden.ts';
 import { GLOWMITE_DEF } from './enemies/glowmite.ts';
 import { LANTERN_MONK } from './enemies/lanternMonk.ts';
 import { LANTERN_REVENANT_DEF } from './enemies/lanternRevenant.ts';
-import { PRISM_SENTINEL_DEF } from './enemies/prismSentinel.ts';
+import { MOSSBACK_DEF } from './enemies/mossback.ts';
 import { QUARTZ_HULK_DEF } from './enemies/quartzHulk.ts';
 import { STALACTITE_DEF } from './enemies/stalactite.ts';
 import { WISP_DEF } from './enemies/wisp.ts';
@@ -30,7 +30,7 @@ const enemy = <S>(d: EnemyDef<S>): EnemyDef<never> => d as unknown as EnemyDef<n
 const clubs: ContentPack = {
   id: 'clubs',
   biomes: [CLUBS_BIOME, CLUBS_SANCTUM_BIOME],
-  enemies: [enemy(GLOWMITE_DEF), enemy(WISP_DEF), enemy(LANTERN_MONK), enemy(PRISM_SENTINEL_DEF), enemy(CANDLEWARDEN_DEF), enemy(QUARTZ_HULK_DEF), enemy(LANTERN_REVENANT_DEF), enemy(STALACTITE_DEF)],
+  enemies: [enemy(GLOWMITE_DEF), enemy(WISP_DEF), enemy(LANTERN_MONK), enemy(MOSSBACK_DEF), enemy(CANDLEWARDEN_DEF), enemy(QUARTZ_HULK_DEF), enemy(LANTERN_REVENANT_DEF), enemy(STALACTITE_DEF)],
   props: CLUBS_PROPS,
   cues: CLUBS_CUES,
   levels: [LEVEL_2C, LEVEL_3C, LEVEL_4C, LEVEL_5C, LEVEL_6C, LEVEL_7C, LEVEL_8C, LEVEL_9C, LEVEL_10C],

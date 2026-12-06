@@ -21,7 +21,7 @@ export const ENEMY_ROSTER: readonly RosterEntry[] = [
   row('C', 'crawler', 'S', 'glowmite', 'Glowmite'),
   row('C', 'flitter', 'S', 'wisp', 'Wisp'),
   row('C', 'ranged', 'M', 'lantern-monk', 'Lantern Monk'),
-  row('C', 'sentinel', 'M', 'prism-sentinel', 'Prism Sentinel'),
+  row('C', 'sentinel', 'L', 'mossback', 'Mossback'),
   row('C', 'warden', 'M', 'candlewarden', 'Candlewarden'),
   row('C', 'brute', 'L', 'quartz-hulk', 'Quartz Hulk'),
   row('C', 'elite', 'L', 'lantern-revenant', 'Lantern Revenant'),

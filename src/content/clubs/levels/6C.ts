@@ -11,7 +11,7 @@
  * 1. The lamplighters' stair: 'S' under a lantern; the stair's seal at its foot.
  * 2. The barrel room: an oil rack on the wall; Pip-Bearer 1 flees east to sump 1 (7 wide): a Glowmite cowers at the
  *    lit edge, a Wisp flies over. The crossing: a root one-way under its strand. A crawler slot on the far step.
- * 3. The oil store: the store's seal; a sentinel slot at the east end beams west along the floor (jump it).
+ * 3. The oil store: the store's seal; a sentinel slot at the east end (the Mossback) lobs shells west across the floor (keep moving).
  * 4. The east shaft: staggered root steps (3 wide, 4 apart) down past the east room to the low room, and back up.
  * 5. The east room: Pip-Bearer 2 on the far (west) bank of sump 2; the crossing is the glowcap islet between two
  *    lanterns. A Glowmite flees through the door to the cistern's ledge; a Wisp into the vault.
@@ -63,7 +63,7 @@ const LEVEL: LevelDef = {
     '##..........####===.......|.......####..............########', //  5 an oil rack (root one-way, grown from the wall) | the root strand
     '##.......................===..............................##', //  6 the root one-way over sump 1 | the shaft head
     '##..............................c.........................##', //  7 a crawler slot on the far bank
-    '##.........P.......b..l........###.........P......n.......##', //  8 the stair's seal | Pip-Bearer (barrel room) | a lantern on the water's edge | the step | the store's seal | a sentinel slot (beams west)
+    '##.........P.......b..l........###.........P......n.......##', //  8 the stair's seal | Pip-Bearer (barrel room) | a lantern on the water's edge | the step | the store's seal | a sentinel slot (lobs west)
     '#######################~~~~~~~######################......##', //  9 sump 1 (black water, 7 wide)
     '####################################################===...##', // 10 the shaft's first root step (from the store's floor)
     '##########################################................##', // 11 the east room under the store
