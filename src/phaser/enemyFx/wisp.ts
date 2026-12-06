@@ -6,7 +6,7 @@
  * gutters sparks away from Nil; it dies in a burst of tongues and drifting embers, the eye's ember falling.
  */
 import { chips, motes, puff, RAMP, registerVfx } from '../vfx.ts';
-import { AMBER, converge, CYAN, flash, GLINT, SMOKE, SPORE, STONE, TEAL, UP, type ShotTrail } from './kit.ts';
+import { AMBER, converge, CYAN, flash, GLINT, haze, SMOKE, SPORE, STONE, TEAL, UP, type ShotTrail } from './kit.ts';
 
 const LIGHT = [0xffffff, CYAN, TEAL, 0x1f8a7f] as const;
 /** Its cues sit 16 px over its feet; the bulb's middle is 6 px up, the eye 8 px up and 4 px forward. */
@@ -81,7 +81,7 @@ registerVfx('enemy.wisp', (fx, x, y, dir) => {
   fx.ring(x, y, 3, 26, CYAN, 0.32);
   fx.lines(x, y, 7, 4, 20, CYAN, 0.12);
   fx.burst(x, y, { n: 16, ramp: SPORE, speed: [90, 220], life: [0.15, 0.4], drag: 4, streak: 0.026, glow: 1 });
-  fx.burst(x, y, { n: 12, ramp: SPORE, cool: 0.25, speed: [15, 50], angle: UP, spread: 1.8, life: [0.8, 1.6], g: -24, drag: 1.4, shape: 'mote', glow: 1, flicker: 7, jitter: 4 });
+  haze(fx, x, y, 12, { ramp: SPORE, cool: 0.25, speed: [15, 50], angle: UP, spread: 1.8, life: [0.8, 1.6], g: -24, drag: 1.4, flicker: 7, wobble: 1, jitter: 4 });
   fx.burst(x + dir * 4, y - 2, { n: 1, ramp: AMBER, speed: [10, 20], angle: UP, spread: 0.5, life: [0.9, 1.1], g: 120, drag: 0.6, glow: 1, flicker: 4, bounce: 0.3 });
   puff(fx, x, y - 4, 0, -18, 3, 9, 0.9, SMOKE);
   motes(fx, x, y - 4, 3, RAMP.bone, 30, 5);

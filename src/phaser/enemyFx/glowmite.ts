@@ -5,7 +5,7 @@
  * now and then (a `glowmite.dust` event from its brain).
  */
 import { chips, motes, puff, RAMP, registerVfx } from '../vfx.ts';
-import { CYAN, flash, MOSSY, SMOKE, SPORE, TEAL, UP, type ShotTrail } from './kit.ts';
+import { CYAN, flash, haze, MOSSY, SMOKE, SPORE, TEAL, UP, type ShotTrail } from './kit.ts';
 
 const PULSE = [0xffffff, CYAN, TEAL, 0x1f8a7f] as const;
 
@@ -31,7 +31,7 @@ registerVfx('enemy.glowmite', (fx, x, y) => {
   fx.ring(x, y, 4, 54, CYAN, 0.55);
   fx.ring(x, y, 2, 28, 0xffffff, 0.22);
   fx.burst(x, y, { n: 14, ramp: SPORE, speed: [80, 210], life: [0.15, 0.35], drag: 5, streak: 0.024, glow: 1 });
-  fx.burst(x, y, { n: 18, ramp: SPORE, cool: 0.2, speed: [20, 70], life: [1, 2], g: -14, drag: 1.6, shape: 'mote', glow: 1, flicker: 6, jitter: 4 });
+  haze(fx, x, y, 18, { ramp: SPORE, cool: 0.2, speed: [20, 70], life: [1, 2], g: -14, drag: 1.6, flicker: 6, wobble: 1, jitter: 4 });
   chips(fx, x, y, 8, MOSSY, 1);
   puff(fx, x, y + 3, 0, -10, 2, 6, 0.5, SMOKE);
   motes(fx, x, y - 3, 3, RAMP.bone, 30, 5);

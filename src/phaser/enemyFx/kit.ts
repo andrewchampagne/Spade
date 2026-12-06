@@ -43,6 +43,16 @@ export function wisp(fx: Fx, x: number, y: number, n: number, back = 0): void {
   fx.burst(x, y, { n, ramp: SMOKE, speed: [8, 18], angle: UP + back * 0.35, spread: 0.4, life: [0.7, 1.2], g: -6, drag: 1.2, sizes: [[1, 1], [2, 1]], wobble: 1, jitter: 1 });
 }
 
+/**
+ * A haze of specks that hang and drift: 1 px, a third of them haloed. A crowd of plus-shaped motes (or of halos, which
+ * are squares) reads as a pile of little boxes, so clouds use this; a few motes still twinkle well on their own.
+ */
+export function haze(fx: Fx, x: number, y: number, n: number, o: Omit<BurstOpts, 'n' | 'shape' | 'glow' | 'sizes'>): void {
+  const lit = Math.round(n / 3);
+  fx.burst(x, y, { ...o, n: lit, glow: 1, sizes: [[1, 1]] });
+  fx.burst(x, y, { ...o, n: n - lit, sizes: [[1, 1]] });
+}
+
 /** Motes that fly in from a ring of radius ≈ r and arrive at (x, y) at the end of their life. */
 export function converge(fx: Fx, x: number, y: number, n: number, r: number, life: number, ramp: readonly number[], o: Partial<BurstOpts> = {}): void {
   for (let i = 0; i < n; i++) {

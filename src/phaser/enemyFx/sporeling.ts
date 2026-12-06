@@ -10,8 +10,8 @@
  * Places (px from the feet, facing right; `clubs-sporeling.grid.ts`): the gills 11 up, the cap's middle 15, its
  * crown 19.
  */
-import { chips, motes, puff, RAMP, registerVfx, type BurstOpts, type Fx } from '../vfx.ts';
-import { AMBER, converge, CRYSTAL, CYAN, GEODE, rnd, SMOKE, SPORE, TEAL, UP, type ShotTrail } from './kit.ts';
+import { chips, motes, puff, RAMP, registerVfx, type Fx } from '../vfx.ts';
+import { AMBER, converge, CRYSTAL, CYAN, GEODE, haze, rnd, SMOKE, SPORE, TEAL, UP, type ShotTrail } from './kit.ts';
 
 const GILL = 11;
 const CAP = 15;
@@ -27,15 +27,9 @@ function bloom(fx: Fx, x: number, y: number, r: number, life = 0.12): void {
   fx.burst(x, y, { n: 1, ramp: BLOOM, speed: [0, 0], life: [life, life], shape: 'puff', radius: [r, 2], additive: true });
 }
 
-/**
- * Spores that hang and drift in the air: 1-px specks with a little lift and flicker, a third of them haloed (the
- * halos are squares: a cloud of them, or of plus-shaped motes, reads as a pile of little boxes).
- */
+/** Spores that hang and drift in the air (a haze of specks, with a little lift and flicker). */
 function cloud(fx: Fx, x: number, y: number, n: number, speed: number, life: number, jitter = 4): void {
-  const o: Omit<BurstOpts, 'n'> = { ramp: SPORE, cool: 0.2, speed: [speed * 0.3, speed], life: [life * 0.7, life], g: -10, drag: 1.8, flicker: 6, wobble: 1.5, jitter, sizes: [[1, 1]] };
-  const lit = Math.round(n / 3);
-  fx.burst(x, y, { n: lit, glow: 1, ...o });
-  fx.burst(x, y, { n: n - lit, ...o });
+  haze(fx, x, y, n, { ramp: SPORE, cool: 0.2, speed: [speed * 0.3, speed], life: [life * 0.7, life], g: -10, drag: 1.8, flicker: 6, wobble: 1.5, jitter });
 }
 
 /** Dust skimming out along the floor both ways (specks, not puffs: lit puffs read as grey balls). */

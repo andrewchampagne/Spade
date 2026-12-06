@@ -8,7 +8,7 @@
  * quartz with its light rising.
  */
 import { chips, motes, puff, registerVfx, type Fx } from '../vfx.ts';
-import { converge, CRYSTAL, CYAN, DEEP, flash, GEODE, GLINT, rnd, SMOKE, SPORE, STONE, UP, VIOLET, type ShotTrail } from './kit.ts';
+import { converge, CRYSTAL, CYAN, DEEP, flash, GEODE, GLINT, haze, rnd, SMOKE, SPORE, STONE, UP, VIOLET, type ShotTrail } from './kit.ts';
 
 /** A hot disc that shrinks out (no star: these sit inside a shock ring, and a ring round a star reads as a crosshair). */
 function hot(fx: Fx, x: number, y: number, r: number, life = 0.12): void {
@@ -115,7 +115,7 @@ registerVfx('quartz-hulk.crash', (fx, x, y, dir) => {
   chips(fx, x, cy, 16, GEODE, 1.6, back - dir * 0.5, Math.PI * 0.9, false);
   chips(fx, x, cy, 14, STONE, 1.4, back - dir * 0.6, Math.PI);
   fx.burst(x, cy, { n: 20, ramp: CRYSTAL, speed: [150, 340], angle: back, spread: 2, life: [0.14, 0.34], drag: 5, streak: 0.028, glow: 1, bounce: 0.3 });
-  fx.burst(x, cy, { n: 14, ramp: CRYSTAL, cool: 0.35, speed: [30, 110], angle: UP, spread: 2.4, life: [0.7, 1.3], g: 120, drag: 1.6, glow: 1, flicker: 10, shape: 'mote' });
+  haze(fx, x, cy, 14, { ramp: CRYSTAL, cool: 0.35, speed: [30, 110], angle: UP, spread: 2.4, life: [0.7, 1.3], g: 120, drag: 1.6, flicker: 10 });
   // Dust slides down the wall and rolls out along the floor.
   for (let k = 0; k < 4; k++) puff(fx, x - dir * 2, cy + k * 6, -dir * (20 + k * 8), 6 - k * 3, 3, 8 + k, 0.8 + k * 0.08, SMOKE);
   dustSkirt(fx, x - dir * 6, y, 1.4, 0);
