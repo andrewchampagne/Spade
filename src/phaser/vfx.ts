@@ -892,6 +892,8 @@ const CUE_FX: readonly (readonly [RegExp, string])[] = [
 
 /** The effect a sim `cue` also plays, if any. */
 export function cueVfx(id: string): string | null {
+  // P3-AN-T06: an enemy's cue plays `cue.<cue id>` when an effect is registered under exactly that id.
+  if (id.startsWith('enemy.') && registry.has(`cue.${id}`)) return `cue.${id}`;
   for (const [re, fx] of CUE_FX) if (re.test(id)) return fx;
   return null;
 }

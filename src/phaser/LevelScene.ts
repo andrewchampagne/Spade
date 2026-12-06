@@ -324,7 +324,9 @@ export class LevelScene extends Phaser.Scene {
         const id = cueVfx(ev.id);
         if (id) {
           const at = this.nilPos();
-          playVfx(this.fx, id, ev.x ?? at.x / TS, ev.y ?? at.feet / TS, p.facing);
+          // An enemy's cue aims from where it happened toward Nil (its attacks face him); the rest take Nil's facing.
+          const dir = ev.id.startsWith('enemy.') && ev.x !== undefined ? (at.x / TS >= ev.x ? 1 : -1) : p.facing;
+          playVfx(this.fx, id, ev.x ?? at.x / TS, ev.y ?? at.feet / TS, dir);
         }
       }
     }
