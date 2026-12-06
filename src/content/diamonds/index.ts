@@ -11,10 +11,11 @@ import LEVEL_5D from './levels/5D.ts';
 import LEVEL_6D from './levels/6D.ts';
 import LEVEL_7D from './levels/7D.ts';
 import LEVEL_8D from './levels/8D.ts';
+import LEVEL_9D from './levels/9D.ts';
 
 const diamonds: ContentPack = {
   id: 'diamonds',
-  levels: [LEVEL_2D, LEVEL_3D, LEVEL_4D, LEVEL_5D, LEVEL_6D, LEVEL_7D, LEVEL_8D],
+  levels: [LEVEL_2D, LEVEL_3D, LEVEL_4D, LEVEL_5D, LEVEL_6D, LEVEL_7D, LEVEL_8D, LEVEL_9D],
 };
 
 export default diamonds;

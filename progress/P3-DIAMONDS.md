@@ -6,9 +6,9 @@ The stream's living status (brief: `docs/phases/PHASE_3_DIAMONDS.md`). **Start e
 
 | Field | Value |
 |---|---|
-| **State** | Levels pass (the user, 2026-12-06: "just do the level design for now (the layouts and all) and dont do any enemies just yet"; light testing). Theme table, 2♦–8♦ authored; `levels:check` green. Biome kit, enemies, sanctum not started. |
-| **Last completed** | P3-DI-T08: 8♦ The Curtain Wall. |
-| **Next task** | P3-DI-T09: 9♦ The Drowned Lists (theme table row 9: `islands`, The Nest: every seal a `nest` legend entity, no `P`), then 10♦. |
+| **State** | Levels pass (the user, 2026-12-06: "just do the level design for now (the layouts and all) and dont do any enemies just yet"; light testing). Theme table, 2♦–9♦ authored; `levels:check` green. Biome kit, enemies, sanctum not started. |
+| **Last completed** | P3-DI-T09: 9♦ The Drowned Lists. |
+| **Next task** | P3-DI-T10: 10♦ The Champion's Lists (theme table row 10: `hub`, The Crucible: exactly 3 arenas, the last one's last wave holds the Knight-Errant (elite); the index gate under the royal stand, outside every lock). |
 | **How to verify** | `npm run typecheck`, `lint`, `test`, `levels:check`; `npm run levels:preview <id> -- --seed n`; `npm run dev -- --port 5193 --strictPort`, `?card=2D&seed=1`. |
 | **Gotchas** | Framework frozen: changes go in Requests. Never stop 5173/5180/5190. Never push or merge into `main`. Enemies are role placeholders until built; props (`weald-*`) are unregistered ids (warnings) until the biome kit registers them. A vine's top needs open air above it (a ledge overhead kills the jump-off). A rope crossing must work both ways: hang it mid-gap (7 wide, 4 tiles from each edge), wide landings both sides; check with the real controller (`ropecheck.mts`, scratch). |
 
@@ -42,7 +42,7 @@ The stream's living status (brief: `docs/phases/PHASE_3_DIAMONDS.md`). **Start e
 - [x] 6D (layout; play-through pending)
 - [x] 7D (layout; play-through pending: the Wildfire is not in `levels:check`)
 - [x] 8D (layout; play-through pending)
-- [ ] 9D
+- [x] 9D (layout; play-through pending)
 - [ ] 10D
 - [ ] Each: `levels:check` green (bucket, seals, spread, shapes, rolled threat, mob share, base-kit reach), previews opened at 3 seeds (`levels:preview <id> --seed n`), played start to finish within its target time at 2 seeds (`?card=<id>&seed=n`)
 
