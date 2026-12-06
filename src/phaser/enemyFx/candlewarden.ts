@@ -6,7 +6,7 @@
  * brass and wax, its flame snuffing into smoke. It dies with its flames guttering out.
  */
 import { chips, motes, puff, RAMP, registerVfx, type Fx } from '../vfx.ts';
-import { AMBER, GLINT, rnd, SMOKE, STONE, UP, type ShotTrail } from './kit.ts';
+import { AMBER, GLINT, rnd, SMOKE, STONE, UP, wisp, type ShotTrail } from './kit.ts';
 
 const BRASS = [0xffd98a, 0xf0a33a, 0xc26a1e, 0x7a3e12] as const;
 /** The shield's glass: pale, catching the flame. */
@@ -97,9 +97,9 @@ registerVfx('cue.enemy.candlewarden.break', (fx, x, y, dir) => {
   fx.burst(sx, sy, { n: 14, ramp: GLASS, speed: [90, 230], angle: dir > 0 ? Math.PI : 0, spread: 1.8, life: [0.5, 1], g: 520, drag: 0.8, bounce: 0.45, shape: 'shard', spin: 3, sizes: [[1, 1], [2, 1], [1, 2]], glow: 1 });
   chips(fx, sx, sy + 6, 8, BRASS, 1.1, dir > 0 ? UP - 0.6 : UP + 0.6);
   chips(fx, sx, sy, 5, WAX, 0.8);
-  // The flame snuffs: a last puff of embers, then a column of smoke.
+  // The flame snuffs: a last puff of embers, then a thread of smoke.
   embers(fx, sx, sy - 2, 6, 24);
-  for (let k = 0; k < 3; k++) puff(fx, sx + rnd(-1, 1), sy - 2 - k * 3, rnd(-4, 4), -20 - k * 8, 2, 5 + k, 0.8 + k * 0.2, SMOKE);
+  wisp(fx, sx, sy - 3, 8, -dir);
   fx.light(sx, sy, 34, 0xffd98a, 0.2);
   fx.juice.kick(dir > 0 ? -2 : 2, 0);
   fx.juice.rumble(0.5, 0.6, 140);
@@ -112,8 +112,8 @@ registerVfx('enemy.candlewarden', (fx, x, y) => {
   chips(fx, x + 6, y + 4, 8, BRASS, 1);
   chips(fx, x, y - 10, 4, WAX, 0.7);
   embers(fx, x - 2, y - 18, 8, 30);
-  for (let k = 0; k < 3; k++) puff(fx, x - 2, y - 16 - k * 4, rnd(-4, 4), -18 - k * 6, 2, 5 + k, 0.9 + k * 0.15, SMOKE);
-  puff(fx, x, y + 14, 0, -8, 3, 9, 0.7, SMOKE);
+  wisp(fx, x - 2, y - 18, 8);
+  for (const s of [-1, 1]) puff(fx, x + s * 6, y + 14, s * 16, -4, 2, 5, 0.6, SMOKE);
   motes(fx, x, y - 6, 5, RAMP.bone, 30, 6);
   fx.light(x, y - 8, 50, 0xffd98a, 0.4);
   fx.juice.rumble(0.4, 0.5, 120);

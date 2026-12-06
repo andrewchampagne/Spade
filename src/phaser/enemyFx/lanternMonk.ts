@@ -11,7 +11,7 @@
 import { LANTERN_MONK, MONK } from '../../content/clubs/enemies/lanternMonk.ts';
 import { TICK_HZ } from '../../sim/tuning.ts';
 import { chips, motes, puff, RAMP, registerVfx, type Fx } from '../vfx.ts';
-import { AMBER, CRYSTAL, CYAN, flash, GEODE, GLINT, rnd, SMOKE, UP, type ShotTrail } from './kit.ts';
+import { AMBER, CRYSTAL, CYAN, flash, GEODE, GLINT, rnd, SMOKE, UP, wisp, type ShotTrail } from './kit.ts';
 
 type Pt = readonly [number, number];
 const WINDUP: readonly Pt[] = [[11, -20], [12, -18], [12, -18], [6.5, -24], [1.5, -30], [1.5, -31], [2, -33], [3.5, -33]];
@@ -34,11 +34,6 @@ const FPS = { windup: windup!.fps, attack: attack!.fps, recover: recover!.fps };
 function lantern(x: number, y: number, f: number, path: readonly Pt[], ticks: number, fps: number): [number, number] {
   const p = path[Math.min(path.length - 1, Math.floor((ticks * fps) / TICK_HZ))]!;
   return [x + f * p[0], y + p[1]];
-}
-
-/** A thin wisp of smoke off (x, y): dim specks rising and swaying, drifting `back` (±1). */
-function wisp(fx: Fx, x: number, y: number, back: number, n: number): void {
-  fx.burst(x, y, { n, ramp: SMOKE, speed: [8, 18], angle: UP + back * 0.35, spread: 0.4, life: [0.7, 1.2], g: -6, drag: 1.2, sizes: [[1, 1], [2, 1]], wobble: 1, jitter: 1 });
 }
 
 /** Embers flying in to (x, y) from a ring of radius ≈ r, streaking, arriving hot as their life runs out. */
@@ -98,7 +93,7 @@ registerVfx('lantern-monk.whip', (fx, x, y, d) => {
 /** The spent lantern down by its feet (the punish window opens): a wisp of smoke, its last embers dropping. */
 registerVfx('lantern-monk.spent', (fx, x, y, dir) => {
   const [lx, ly] = lantern(x, y, dir, RECOVER, 0, FPS.recover);
-  wisp(fx, lx, ly - 3, -dir, 6);
+  wisp(fx, lx, ly - 3, 6, -dir);
   fx.burst(lx, ly, { n: 4, ramp: AMBER, cool: 0.3, speed: [20, 60], angle: UP, spread: 1.6, life: [0.4, 0.8], g: 260, drag: 1, bounce: 0.3, glow: 1, flicker: 6, sizes: [[1, 1]] });
   fx.light(lx, ly, 14, AMBER[2], 0.25);
 });
@@ -107,7 +102,7 @@ registerVfx('lantern-monk.spent', (fx, x, y, dir) => {
 registerVfx('lantern-monk.smoke', (fx, x, y, d) => {
   const f = Math.sign(d) || 1;
   const [lx, ly] = lantern(x, y, f, RECOVER, Math.abs(d), FPS.recover);
-  wisp(fx, lx, ly - 3, -f, 3);
+  wisp(fx, lx, ly - 3, 3, -f);
   if (Math.random() < 0.5) fx.burst(lx, ly - 1, { n: 1, ramp: AMBER, cool: 0.4, speed: [6, 14], angle: UP, spread: 0.8, life: [0.4, 0.7], g: -16, glow: 1, flicker: 6, sizes: [[1, 1]] });
 });
 

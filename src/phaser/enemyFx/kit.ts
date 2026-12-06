@@ -38,6 +38,11 @@ export function flash(fx: Fx, x: number, y: number, r: number, life = 0.12, ramp
   fx.star(x, y, Math.round(r * 0.6), 0xffffff, 0.07);
 }
 
+/** A thin wisp of smoke off (x, y): dim specks rising and swaying, drifting `back` (−1…1). Puffs read as balls here. */
+export function wisp(fx: Fx, x: number, y: number, n: number, back = 0): void {
+  fx.burst(x, y, { n, ramp: SMOKE, speed: [8, 18], angle: UP + back * 0.35, spread: 0.4, life: [0.7, 1.2], g: -6, drag: 1.2, sizes: [[1, 1], [2, 1]], wobble: 1, jitter: 1 });
+}
+
 /** Motes that fly in from a ring of radius ≈ r and arrive at (x, y) at the end of their life. */
 export function converge(fx: Fx, x: number, y: number, n: number, r: number, life: number, ramp: readonly number[], o: Partial<BurstOpts> = {}): void {
   for (let i = 0; i < n; i++) {

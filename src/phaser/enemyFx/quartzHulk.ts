@@ -148,8 +148,9 @@ registerVfx('enemy.quartz-hulk', (fx, x, y) => {
   chips(fx, x, y - 10, 18, GEODE, 1.5, UP, Math.PI * 1.1, false);
   chips(fx, x, y, 18, STONE, 1.4);
   fx.burst(x, y - 10, { n: 18, ramp: CRYSTAL, speed: [120, 280], angle: UP, spread: 2.4, life: [0.14, 0.32], drag: 5, streak: 0.026, glow: 1 });
-  for (const side of [-1, 1]) puff(fx, x + side * 10, y + 12, side * 44, -6, 5, 12, 0.9, SMOKE);
-  puff(fx, x, y, 0, -20, 5, 12, 0.9, SMOKE);
+  // Dust rolls out along the floor (its feet are 20 px under the middle) and grit sifts off the heap.
+  dustSkirt(fx, x, y + 20, 1.2);
+  fx.burst(x, y - 4, { n: 10, ramp: SMOKE, speed: [10, 40], angle: UP, spread: 2.2, life: [0.6, 1.1], g: 30, drag: 1.5, sizes: [[1, 1], [2, 1]], jitter: 8 });
   motes(fx, x, y - 8, 10, CRYSTAL, 26, 14);
   motes(fx, x, y - 4, 5, SPORE, 22, 10);
   fx.light(x, y - 6, 76, VIOLET, 0.6);
