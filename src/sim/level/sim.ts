@@ -403,7 +403,7 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
           `${run.hearts}|${n.phase}|${n.clip}|${n.frame}|${n.safeX},${n.safeY}|${hitstop}|` +
           `${nil.weapon.state.swings},${nil.weapon.state.hitsLanded},${nil.weapon.state.chain}|${dummies.map((d) => d.total).join(',')}|` +
           `${run.gold}|${actors.hashString()}|${objectives.hashString()}|${boons.hashString()}|` +
-          `${player.grav},${player.vine},${player.rope},${player.windVx.toFixed(4)}|${mech.state.ropes.map((r) => r.theta.toFixed(4)).join(',')}`,
+          `${player.grav},${player.vine},${player.rope},${player.ladder},${player.windVx.toFixed(4)}|${mech.state.ropes.map((r) => r.theta.toFixed(4)).join(',')}`,
       );
     },
     hits,

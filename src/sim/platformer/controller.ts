@@ -10,6 +10,9 @@
  * Extended in P2-T16.2 (the user's ask, numbers in `FEEL`): wall slide and wall jump (Hollow Knight style: hold into
  * a wall while falling to slide; jump to kick off it; one wall can be climbed), and crouch (hold S on the ground: Nil
  * stops, his body shrinks from the head down to duck shots; he stands when S is let go and there is head room).
+ *
+ * Extended 2026-12-05 (the user's ask, numbers in `MECHANICS`): ladders ('H'): taken with W, climbed fast, their top
+ * stood on like a one-way; never caught by falling past one (`tryLadder`, `stepLadder`).
  */
 import { FEEL, MECHANICS, TICK_HZ } from '../tuning.ts';
 import { moveX, moveY, onGround, overlapsSolid, SUB, type Body } from './collide.ts';
@@ -97,6 +100,8 @@ export interface PlayerState extends Body {
   vine: number;
   /** Holding a rope: its index in `env.ropes`, else −1. */
   rope: number;
+  /** On a ladder ('H'): its column (full-grid tile), else −1 (the user, 2026-12-05: "more like a ladder"). */
+  ladder: number;
   /** Ticks before a vine or rope can be grabbed again. */
   grabLock: number;
   /** A gust's push (tiles/s, signed x), on top of `vx`: ramps while it blows, decays after (§12.5). */
@@ -151,6 +156,7 @@ export function createPlayer(xTiles: number, yTiles: number): PlayerState {
     dead: false,
     grav: 1,
     vine: -1,
+    ladder: -1,
     rope: -1,
     grabLock: 0,
     windVx: 0,
@@ -299,7 +305,7 @@ export function stepPlayer(p: PlayerState, inp: PlayerInput, env: ControllerEnv)
   const control = p.knock === 0;
   const mx = control ? (inp.right ? 1 : 0) - (inp.left ? 1 : 0) : 0;
   const g = p.grav;
-  if (!control && (p.vine >= 0 || p.rope >= 0)) letGo(p, env);
+  if (!control && attached(p)) letGo(p, env);
 
   // ---- attack
   if (control && inp.attackPressed && p.attackCooldown === 0 && p.dashTicks === 0) {
@@ -312,8 +318,11 @@ export function stepPlayer(p: PlayerState, inp: PlayerInput, env: ControllerEnv)
   }
   if (mx !== 0 && p.attackActive === 0 && p.dashTicks === 0) p.facing = mx > 0 ? 1 : -1;
 
+  // ---- ladders ('H', the user's ask 2026-12-05): W takes one under Nil; S on a ladder's top climbs down onto it
+  if (control && !attached(p)) tryLadder(p, inp, env);
+
   // ---- crouch (P2-T16.2): hold S on the ground, not mid-swing; stand when let go (if there is head room)
-  const wantCrouch = control && inp.down && p.grounded && g > 0 && p.attackCooldown === 0 && p.dashTicks === 0 && p.vine < 0 && p.rope < 0;
+  const wantCrouch = control && inp.down && p.grounded && g > 0 && p.attackCooldown === 0 && p.dashTicks === 0 && !attached(p);
   if (wantCrouch !== p.crouch) setCrouch(map, p, wantCrouch);
 
   // ---- dash (everyone's since 2026-12-05): horizontal, gravity off, no i-frames, 1 per airtime
@@ -328,9 +337,9 @@ export function stepPlayer(p: PlayerState, inp: PlayerInput, env: ControllerEnv)
     emit?.('dash');
   }
 
-  // ---- vines and ropes (P2-T08): while attached, they own the movement this tick
-  if (p.dashTicks > 0 && (p.vine >= 0 || p.rope >= 0)) letGo(p, env);
-  if ((p.vine >= 0 || p.rope >= 0) && stepAttached(p, inp, env, mx)) return;
+  // ---- vines, ropes and ladders (P2-T08): while attached, they own the movement this tick
+  if (p.dashTicks > 0 && attached(p)) letGo(p, env);
+  if (attached(p) && stepAttached(p, inp, env, mx)) return;
 
   if (p.dashTicks > 0) {
     p.wallSlide = 0;
@@ -467,7 +476,7 @@ export function stepPlayer(p: PlayerState, inp: PlayerInput, env: ControllerEnv)
   }
 
   // ---- pogo: a down-slash that strikes something pogo-able bounces Nil and refreshes air moves
-  if (p.attackActive > 0 && p.attackDir === 'down' && !p.pogoed && !p.grounded && g > 0 && p.vine < 0 && p.rope < 0) {
+  if (p.attackActive > 0 && p.attackDir === 'down' && !p.pogoed && !p.grounded && g > 0 && !attached(p)) {
     const box = slashBox(p, _box);
     const struck = (env.pogoProbe?.(box[0], box[1], box[2], box[3]) ?? false) || slashTouchesSpike(map, box);
     if (struck) {
@@ -492,6 +501,111 @@ function vineAt(map: TileMap, p: Body): number {
   const tx = Math.floor((p.x + p.w / 2) / SUB);
   const ty = Math.floor((p.y + p.h / 2) / SUB);
   return map.get(tx, ty) === T.Vine ? tx : -1;
+}
+
+/** Holding a vine, a rope or a ladder. */
+export function attached(p: PlayerState): boolean {
+  return p.vine >= 0 || p.rope >= 0 || p.ladder >= 0;
+}
+
+/** The lowest row of Nil's body that is a ladder cell in column `col`, or −1. */
+function ladderRow(map: TileMap, p: Body, col: number): number {
+  for (let ty = Math.floor((p.y + p.h - 1) / SUB); ty >= Math.floor(p.y / SUB); ty--) if (map.get(col, ty) === T.Ladder) return ty;
+  return -1;
+}
+
+/** A ladder's top cell is right under Nil's feet in column `col` (he stands on it: it is a one-way). */
+function ladderTopUnder(map: TileMap, p: Body, col: number): boolean {
+  const feet = p.y + p.h;
+  if (feet % SUB !== 0) return false;
+  const ty = feet / SUB;
+  return map.get(col, ty) === T.Ladder && map.get(col, ty - 1) !== T.Ladder;
+}
+
+/**
+ * Ladders ('H', the user's ask 2026-12-05: the chains were "too slow … more like a ladder"): never caught by
+ * falling past one. W takes the ladder under Nil's centre (standing, jumping or falling); S while standing on a
+ * ladder's top climbs down onto it. Not mid-swing, dashing, knocked back, crouched or flipped.
+ */
+function tryLadder(p: PlayerState, inp: PlayerInput, env: ControllerEnv): void {
+  if (p.grabLock > 0 || p.dashTicks > 0 || p.knock > 0 || p.dead || p.grav < 0 || p.attackActive > 0 || p.crouch) return;
+  if (inp.up === inp.down) return;
+  const { map } = env;
+  const col = Math.floor((p.x + p.w / 2) / SUB);
+  if (inp.up ? ladderRow(map, p, col) < 0 : !(p.grounded && ladderTopUnder(map, p, col))) return;
+  const x = Math.round((col + 0.5) * SUB - p.w / 2);
+  if (overlapsSolid(map, x, p.y, p.w, p.h)) return;
+  p.x = x;
+  p.ladder = col;
+  attachCommon(p, env.mods);
+  env.emit?.('ladder');
+}
+
+/**
+ * One tick on a ladder: W climbs `ladderUp`, S `ladderDown`; climbing past the top steps Nil onto it (its top is a
+ * one-way, level with a ledge beside it); climbing down onto a floor stands him there, off its foot he drops. Space
+ * jumps off (a full jump, sideways toward the input, else straight up); S + Space lets go.
+ */
+function stepLadder(p: PlayerState, inp: PlayerInput, env: ControllerEnv, mx: number): boolean {
+  const { map } = env;
+  const col = p.ladder;
+  if (inp.jumpPressed) {
+    letGo(p, env);
+    p.buffer = 0;
+    if (inp.down) {
+      p.vx = p.vy = 0;
+      p.dropThrough = FEEL.dropThroughTicks; // off a ladder's top too
+    } else {
+      p.vx = mx * MECHANICS.ladderJumpVx;
+      p.vy = -JUMP_V;
+      p.jumping = true;
+      env.emit?.('jump');
+    }
+    return false;
+  }
+  const dy = (inp.down ? 1 : 0) - (inp.up ? 1 : 0);
+  p.vx = 0;
+  p.vy = 0;
+  if (dy < 0) {
+    const row = ladderRow(map, p, col);
+    let top = row < 0 ? Math.floor((p.y + p.h - 1) / SUB) : row;
+    while (map.get(col, top - 1) === T.Ladder) top--;
+    const step = MECHANICS.ladderUp * DT * SUB;
+    if (p.y + p.h - step > top * SUB) {
+      p.vy = -MECHANICS.ladderUp;
+      moveY(map, p, -step, true);
+      return true;
+    }
+    // The top: step off onto it (blocked overhead: hold on).
+    const y = top * SUB - p.h;
+    if (overlapsSolid(map, p.x, y, p.w, p.h)) return true;
+    p.y = y;
+    p.remY = 0;
+    letGo(p, env);
+    p.grabLock = 0;
+    p.grounded = true;
+    p.coyote = FEEL.coyoteTicks;
+    return false;
+  }
+  if (dy > 0) {
+    p.vy = MECHANICS.ladderDown;
+    const blocked = moveY(map, p, MECHANICS.ladderDown * DT * SUB, ladderTopUnder(map, p, col));
+    if (blocked) {
+      // A floor (or a one-way) at its foot: stand.
+      p.vy = 0;
+      p.remY = 0;
+      letGo(p, env);
+      p.grabLock = 0;
+      p.grounded = true;
+      return false;
+    }
+    // Off its foot in mid-air: drop (keeping the climb's speed).
+    if (ladderRow(map, p, col) < 0) {
+      letGo(p, env);
+      return false;
+    }
+  }
+  return true;
 }
 
 function attachCommon(p: PlayerState, mods: MoveMods): void {
@@ -559,19 +673,20 @@ function placeOnRope(p: PlayerState, r: RopeState, map: TileMap): boolean {
   return true;
 }
 
-/** Leaves the vine or rope (keeps the current velocity). */
+/** Leaves the vine, rope or ladder (keeps the current velocity). */
 function letGo(p: PlayerState, env: ControllerEnv): void {
   if (p.rope >= 0) {
     const r = env.ropes?.[p.rope];
     if (r) r.held = false;
   }
-  p.vine = p.rope = -1;
+  p.vine = p.rope = p.ladder = -1;
   p.grabLock = MECHANICS.regrabTicks;
 }
 
 /** One attached tick (climb or swing). Returns true while still attached (movement is done for the tick). */
 function stepAttached(p: PlayerState, inp: PlayerInput, env: ControllerEnv, mx: number): boolean {
   const { map } = env;
+  if (p.ladder >= 0) return stepLadder(p, inp, env, mx);
   if (p.vine >= 0) {
     if (inp.jumpPressed) {
       letGo(p, env);
@@ -656,8 +771,8 @@ export function pushPlayer(p: PlayerState, vx: number, vy: number, ticks: number
 export function setGravity(p: PlayerState, env: ControllerEnv | null, inverted: boolean): void {
   const g: 1 | -1 = inverted ? -1 : 1;
   if (p.grav === g) return;
-  if (env && (p.vine >= 0 || p.rope >= 0)) letGo(p, env);
-  p.vine = p.rope = -1;
+  if (env && attached(p)) letGo(p, env);
+  p.vine = p.rope = p.ladder = -1;
   p.grav = g;
   p.grounded = false;
   p.jumping = false;
@@ -690,6 +805,6 @@ export function teleport(p: PlayerState, xTilesCenter: number, yTilesFeet: numbe
   p.vx = p.vy = 0;
   p.dashTicks = 0;
   p.knock = 0;
-  p.vine = p.rope = -1;
+  p.vine = p.rope = p.ladder = -1;
   p.windVx = 0;
 }

@@ -16,6 +16,8 @@ export const MECH = {
   oneway: 0, spikeUp: 1, spikeDown: 2, spikeLeft: 3, spikeRight: 4, crumble: 5, crumbleShake: 6, liquid: 7,
   vine: 8, bounce: 9, updraft: 10, bridgeOff: 11, bridgeLit: 12, gateClosed: 13, gateOpen: 14, backwall: 15,
   backwallAlt: 16,
+  /** 'H' (2026-12-05): the sheet's last cell, after the 8 backwall frames. */
+  ladder: 23,
 } as const;
 export const BACKWALL_FRAMES = 8;
 
@@ -131,6 +133,11 @@ export function makeMechSheet(scene: Phaser.Scene, key: string, pal: TilePalette
     f(7, 0, 2, TS, pal.accent);
     f(5, 4, 2, 2, pal.accent);
     f(9, 10, 2, 2, pal.accent);
+  });
+  frame(MECH.ladder, (f) => {
+    f(2, 0, 2, TS, at(pal.rock, 3));
+    f(12, 0, 2, TS, at(pal.rock, 3));
+    for (const y of [2, 7, 12]) f(2, y, 12, 2, pal.accent);
   });
   frame(MECH.bounce, (f) => {
     f(1, 8, TS - 2, 8, at(pal.rock, 2));

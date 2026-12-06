@@ -168,7 +168,7 @@ export function createMechanics(host: MechanicsHost): Mechanics {
         if (r) r.held = false;
         player.rope = -1;
       }
-      if (!nilInPlay) player.vine = -1;
+      if (!nilInPlay) player.vine = player.ladder = -1;
       for (const r of ropes) settleRope(r, GRAVITY, DT);
     },
     occupied(x, y) {

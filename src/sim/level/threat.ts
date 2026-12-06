@@ -4,6 +4,7 @@
  * a 2 s grace it moves 0.9 tiles/s, never covering an unbroken seal (it stops 4 tiles short, and is pushed back
  * when a carried seal comes near). Touching it is a hazard (1 heart, the fade, the respawn at the last safe ground); when
  * that ground is not ≥ 4 tiles ahead of it, it recedes 6 tiles first. When the last seal breaks it recedes over 2 s.
+ * It holds still while an arena is locked (2026-12-05, for 7♣'s locked tiers: a lock must never be a dead end).
  * `front` is the full-grid y of its surface: 'below' covers y > front, 'above' covers y < front. Pure.
  */
 import type { PursuitDef } from '../../schema/index.ts';
@@ -106,10 +107,11 @@ export class Threat {
     return lim;
   }
 
-  tick(): void {
+  /** One tick; `hold` (an arena is locked) keeps the front where it is and the grace from running out. */
+  tick(hold = false): void {
     const s = this.state;
     const below = s.from === 'below';
-    s.t++;
+    if (!(hold && s.phase === 'grace')) s.t++;
     if (s.phase === 'asleep' || s.phase === 'gone') return;
     if (s.phase === 'receding') {
       s.front += below ? this.recedeRate : -this.recedeRate;
@@ -125,7 +127,7 @@ export class Threat {
     }
     // Advance, but never past the limit; a carried seal that comes too near pushes it straight back.
     const lim = this.limit();
-    const step = (s.phase === 'moving' ? this.speed : 0) * DT;
+    const step = (s.phase === 'moving' && !hold ? this.speed : 0) * DT;
     if (below) s.front = Math.max(lim, s.front - step);
     else s.front = Math.min(lim, s.front + step);
     if (below) s.front = Math.min(s.front, this.edge());

@@ -1,108 +1,104 @@
 /**
- * 10♣ "The Lantern Cathedral" (P3-CL-T19; theme table row 10). Shape: hollow, the cathedral nave: one great chamber
- * (27 wide, 36 tall, a pointed vault broken open to the sky), ledges and alcoves round it, with the west tower (the
- * bell loft over the gallery over the aisle) and the apse off it. Grid 90×44 (large bucket), ≈ 1665 air. The rank-10
- * setup (DESIGN_BIBLE §6.1, The Crucible): 3 arena locks, each on its seal, the last against the suit's Elite, the
- * Lantern Revenant, who waits under the great chandelier; the other 7 seals lie between. The signature feature is the
- * lantern as each arena's clock: every lock's room is lit only by its own lanterns (the aisle's two, the gallery's
- * two, the great chandelier's four hung low on its chain from the apse dome, two on the dome and two altar lanterns
- * on its floor), so the light marks the fight; the Revenant's Lights Out snuffs the room for 4 s.
- * Today `lightsOut` drops actor lights and shrinks Nil's pool but leaves lantern pools lit (Request #9): the
- * chandelier stays lit and the fight reads by its ember eye either way (the lunge tell is a glint + cue, not a light).
+ * 10♣ "The Lantern Cathedral": the cathedral's three great chambers, each a trial, the last against the Lantern
+ * Revenant under the broken dome of the apse. Re-cut 2026-12-05 to the user's asks: "the ropes … are too slow …
+ * something more like a ladder", "much better for combat and less for puzzle solving", "more wave style attacks (like
+ * the mini rooms)" and "better level design overall for these larger, trial like rooms" (some flat, some tall, some
+ * open; no crawling through small caves). Shape: hollow (three carved chambers on one floor). Grid 96×28 (large
+ * bucket), ≈ 1290 air.
  *
- * Beats (the suggested order; the nave lets the player pick):
- * 1. The bell loft: 'S' under the broken tower roof; seal 1 at its mouth; out onto the clerestory walkway (a
- *    one-way hung across the nave): the whole nave below, two crystal teeth in the vault over its ends (they drop as
- *    Nil passes: keep moving), a sentinel slot at the east end beaming west along it (jump it, or drop through);
- *    seal 2 under the sky window.
- * 2. Down into the nave: chains hang from the walkway in each bay and carry the rood loft (seal 7); the west bay's
- *    steps (wall one-ways and the pier's ledges) pass seal 3 by the cracked wall (lit by a lantern) to the floor.
- * 3. The west aisle (arena 1): seal 5 locks it (the gate in its arch); 2 waves (2 crawler slots; a ranged slot on
- *    the shelf and a crawler|flitter slot).
- * 4. Back up the west bay to the gallery ledge: the gallery (arena 2): seal 4 locks it; a flitter and a crawler, then
- *    a brute slot (the Quartz Hulk): the gallery's end wall and the shut gate are its stun posts, the balcony shelf
- *    (4 up) a dodge.
- * 5. Up the west chain to the walkway, or across the capitals: the east bay (a crawler|flitter slot on the east
- *    ledge, seal 8 in the side chapel, seal 9 on the east step), the nave floor (seal 6, a crawler slot, pews).
- * 6. The chancel arch: two crystal teeth round its lantern (they drop as Nil runs in), the gate, the apse: seal 10 on
- *    the altar under the chandelier locks it: two crawler|flitter slots, then the Lantern Revenant (a 16-wide flat
- *    floor, no pits; the gate stays in view). The index gate stands in the chancel arch under its lantern, just
- *    outside the altar's lock, lit once the last seal breaks: when seal 10 is the last, the lock holds Nil in the apse
- *    until the Revenant falls (P3-CL-T22b; Request #15 is the framework fix).
- * Secret: the cracked '%' wall in the west bay (by seal 3) opens the reliquary between the gallery and the aisle: an
- *    urn, spores.
+ * One cathedral floor (row 24) runs west to east; the three trial rooms rise off it, each its own kind, with a lit
+ * crossing between them (6 high, a seal or a crawler, never a cave):
+ * - The nave (30×12, WIDE): a flat floor, two low shelves, the rood on a ladder up the middle, tall windows.
+ * - The bell tower (16×22, TALL, one screen high): tiers 4 apart, alternating sides, two ladders up its walls (the
+ *   west one tops out onto the top tier), the great bell hung under its roof, clear of the top tier. Its lock is
+ *   the seal on the top tier, so the fight starts up high and comes down.
+ * - The apse (26×16, OPEN): a flat floor under the broken dome, a perch on a ladder at each side.
+ * The rank-10 setup (DESIGN_BIBLE §6.1, The Crucible): 3 arena locks, each on its seal (the mini-room pattern: both
+ * doors slam, two waves), the last against the Elite. Any order works: each lock's seal starts it, and the index gate
+ * waits in its own alcove past the apse, outside every lock (so no lock can be skipped through it; Known bug 3).
  *
- * Threat (§6.1, budget 28, rolled): nave slots sentinel 2.5, flitter 1.5, crawler 1, crawler|flitter 1–1.5; aisle
- * 2 + 3–3.5; gallery 2.5 + 4; apse 2–3 + the Revenant 8: 27.5–29.5 per roll. 13 of 14 enemies are mob slots; the
- * Revenant is the set piece. The 4 stalactites are hazards (threat 0, outside the mob share).
+ * Beats (west to east):
+ * 1. The narthex (S). The nave: seals on the west shelf, mid-floor (the lock) and the rood; a Wisp in the high air,
+ *    two stalactites over the shelves. Wave 1 two crawlers and a Wisp, wave 2 the Monk on the east shelf and one more.
+ * 2. The crossing (a seal). The bell tower: seals on the west low ledge and the east middle ledge; the top tier's seal
+ *    locks it: two Wisps and a Candlewarden on the middle tier, then the Quartz Hulk on the floor (the walls are its
+ *    stun posts; the tiers are the dodge).
+ * 3. The chancel (a crawler). The apse: seals on both perches; the altar seal mid-floor locks it: two crawlers or
+ *    Wisps, then the Lantern Revenant (a flat 26-wide floor, no pits, the perches to breathe).
+ * 4. The index gate (10 over ♣) in the alcove past the apse's east door.
+ * Secret: the cracked '%' wall at the narthex's west end (3 hits): a nook with an urn.
+ *
+ * Threat (§6.1, budget 28, rolled): placed 2.5 · nave 3.5 + 3–3.5 · tower 6 + 4 · apse 2–3 + the Revenant 8: 29.5–30.5
+ * per roll, mean ≈ 29.75. 13 of 14 enemies are mob slots; the Revenant is the set piece. The 2 stalactites are
+ * hazards (threat 0).
  */
 import type { ArenaDef, EntityPlacement, LevelDef } from '../../../schema/index.ts';
 
-/** Arena 1, the west aisle (cols 4–20, rows 32–39; gate col 21, rows 36–39). Seal 5 at (12, 39) locks it. */
-const AISLE: ArenaDef = {
-  id: 'aisle',
-  rect: { x: 4, y: 32, w: 17, h: 8 },
+/** Trial 1, the nave: cols 7–36, rows 12–23; seal (22, 23) locks it; doors at cols 6 and 37, rows 20–23. */
+const NAVE: ArenaDef = {
+  id: 'nave',
+  rect: { x: 7, y: 12, w: 30, h: 12 },
   trigger: 'seal',
-  sealAt: { x: 12, y: 39 },
+  sealAt: { x: 22, y: 23 },
   waves: [
     [
-      { enemy: 'mob', role: 'crawler', x: 6, y: 39 },
-      { enemy: 'mob', role: 'crawler', x: 18, y: 39, delay: 20 },
+      { enemy: 'mob', role: 'crawler', x: 9, y: 23 },
+      { enemy: 'mob', role: 'crawler', x: 34, y: 23, delay: 30 },
+      { enemy: 'mob', role: 'flitter', x: 22, y: 14, delay: 80 },
     ],
     [
-      { enemy: 'mob', role: 'ranged', x: 5, y: 35 },
-      { enemy: 'mob', role: 'crawler|flitter', x: 16, y: 35, delay: 40 },
+      { enemy: 'mob', role: 'ranged', x: 30, y: 19 },
+      { enemy: 'mob', role: 'crawler|flitter', x: 12, y: 23, delay: 50 },
     ],
   ],
 };
 
-/** Arena 2, the gallery (cols 4–19, rows 15–21; gate col 20, rows 18–21). Seal 4 at (12, 21) locks it. */
-const GALLERY: ArenaDef = {
-  id: 'gallery',
-  rect: { x: 4, y: 15, w: 16, h: 7 },
+/** Trial 2, the bell tower: cols 43–58, rows 2–23; the top tier's seal (50, 7) locks it; doors at cols 42 and 59. */
+const TOWER: ArenaDef = {
+  id: 'tower',
+  rect: { x: 43, y: 2, w: 16, h: 22 },
   trigger: 'seal',
-  sealAt: { x: 12, y: 21 },
+  sealAt: { x: 50, y: 7 },
   waves: [
     [
-      { enemy: 'mob', role: 'flitter', x: 8, y: 17 },
-      { enemy: 'mob', role: 'crawler', x: 17, y: 21, delay: 20 },
+      { enemy: 'mob', role: 'flitter', x: 45, y: 5 },
+      { enemy: 'mob', role: 'flitter', x: 56, y: 9, delay: 40 },
+      { enemy: 'mob', role: 'warden', x: 51, y: 15, delay: 80 },
     ],
-    // The Hulk: the gallery's end wall and the shut gate are its stun posts; the balcony shelf is the dodge.
-    [{ enemy: 'mob', role: 'brute', x: 6, y: 21 }],
+    // The Hulk on the floor: the walls are its stun posts, the tiers the dodge.
+    [{ enemy: 'mob', role: 'brute', x: 50, y: 23 }],
   ],
 };
 
-/** Arena 3, the altar (the apse: cols 69–84, rows 24–39; gate col 68, rows 34–39). Seal 10 at (77, 39) locks it. */
+/** Trial 3, the apse: cols 65–90, rows 8–23; the altar seal (77, 23) locks it; doors at cols 64 and 91. */
 const ALTAR: ArenaDef = {
   id: 'altar',
-  rect: { x: 69, y: 24, w: 16, h: 16 },
+  rect: { x: 65, y: 8, w: 26, h: 16 },
   trigger: 'seal',
-  sealAt: { x: 77, y: 39 },
+  sealAt: { x: 77, y: 23 },
   waves: [
     [
-      { enemy: 'mob', role: 'crawler|flitter', x: 72, y: 39 },
-      { enemy: 'mob', role: 'crawler|flitter', x: 82, y: 32, delay: 30 },
+      { enemy: 'mob', role: 'crawler|flitter', x: 69, y: 23 },
+      { enemy: 'mob', role: 'crawler|flitter', x: 86, y: 23, delay: 30 },
     ],
-    // The Elite under the chandelier.
-    [{ enemy: 'lantern-revenant', x: 80, y: 39, delay: 30 }],
+    // The Elite under the broken dome.
+    [{ enemy: 'lantern-revenant', x: 80, y: 23, delay: 30 }],
   ],
 };
 
-/** Prop clusters, by id (drawn once Request #10 lands): pews in the nave, shrines at the altar and the chapel. */
+/** Prop clusters, by id (drawn once Request #10 lands). */
 const PROPS: readonly EntityPlacement[] = [
-  { id: 'chapel-pew', x: 41, y: 39 },
-  { id: 'chapel-pew', x: 48, y: 39 },
-  { id: 'chapel-pew', x: 33, y: 39 },
-  { id: 'chapel-pew', x: 55, y: 39 },
-  { id: 'candle-shrine', x: 74, y: 39 },
-  { id: 'candle-shrine', x: 80, y: 39 },
-  { id: 'candle-shrine', x: 60, y: 21 },
-  { id: 'lantern-chain', x: 37, y: 12 },
-  { id: 'lantern-chain', x: 51, y: 12 },
-  { id: 'glowcap-cluster', x: 24, y: 10 },
-  { id: 'oil-barrel', x: 18, y: 21 },
-  { id: 'crystal-geode', x: 19, y: 39 },
-  { id: 'spore-drift', x: 19, y: 28 },
+  { id: 'pilgrim-waystone', x: 4, y: 23 },
+  { id: 'chapel-pew', x: 14, y: 23 },
+  { id: 'chapel-pew', x: 26, y: 23 },
+  { id: 'chapel-pew', x: 31, y: 23 },
+  { id: 'oil-barrel', x: 41, y: 23 },
+  { id: 'lantern-chain', x: 47, y: 2 },
+  { id: 'crystal-geode', x: 53, y: 23 },
+  { id: 'spore-drift', x: 60, y: 23 },
+  { id: 'candle-shrine', x: 74, y: 23 },
+  { id: 'candle-shrine', x: 80, y: 23 },
+  { id: 'glowcap-cluster', x: 89, y: 23 },
 ];
 
 const LEVEL: LevelDef = {
@@ -110,73 +106,52 @@ const LEVEL: LevelDef = {
   name: 'The Lantern Cathedral',
   shape: 'hollow',
   grid: [
-    '##########################################################################################', //  0
-    '##########################################################################################', //  1
-    '##########################################################################################', //  2
-    '#################:::::#####################:::############################################', //  3 the broken tower roof over the bell loft (sky window) | the broken vault over the nave (sky window)
-    '#################:::::#####################:::############################################', //  4
-    '#################:::::#####################:::############################################', //  5
-    '#################:::::##################.........#########################################', //  6 the nave's pointed vault
-    '###############.......l.....########.t.............t.#####################################', //  7 the bell loft, its lantern | crystal teeth (stalactites) in the vault over the walkway ends
-    '###############.S.................l...................l.##################################', //  8 'S' the drop-in | vault lanterns over each end of the walkway
-    '###############...........................................################################', //  9
-    '###############...........P.................P...........n.################################', // 10 seal 1 at the loft's mouth | seal 2 on the walkway under the sky window | a sentinel slot beaming west along it
-    '###############################===========================################################', // 11 the clerestory walkway (one-way, hung across the nave)
-    '###############################..|......|...l...|......|..################################', // 12 chains under the walkway: west bay, the rood loft's two, east bay | a lantern hung over the rood loft
-    '###############################..|......|.......|......|..################################', // 13
-    '###############################..|......|.......|......|..################################', // 14
-    '####....l.......l...###########..|......|.......|......|..################################', // 15 the gallery (arena 2): its two lanterns
-    '####................###########..|......|.......|......|..##################||############', // 16 the chandelier's chain (out of reach)
-    '####................###########..|......|....P..|......|..##################||############', // 17 seal 7 on the rood loft
-    '####====............!....l.......|......=========......|..##################||############', // 18 the gallery's balcony shelf | gallery gate (!), a lantern in its arch | the rood loft (one-way, on its chains)
-    '####................!............|.....................|...l.###############||############', // 19 the side chapel and its lantern
-    '####................!............|.....................|.....###############||############', // 20
-    '####........P.......!............|...................r.|...P.##############.||.###########', // 21 seal 4 (locks the gallery) | a crawler|flitter slot on the east ledge | seal 8 in the side chapel
-    '###############################=====.................=====###############.l.||.l.#########', // 22 the gallery ledge (west) and the east ledge (one-ways grown from the walls) | the chandelier: lanterns hung from the dome's steps
-    '###############################.............f.............#############.....||.....#######', // 23 a flitter slot in the nave's open air | the chandelier's outer lanterns
-    '###############################...........................###########.......||.......#####', // 24
-    '###############################.....l...............l.....###########.......||.......#####', // 25 lanterns on the pier capitals | (T21) the chandelier chain runs on down
-    '#############..........########.l..======.......======....#############.....||.....#######', // 26 the reliquary (secret) | a lantern by the cracked wall | the pier capitals (one-ways) | the apse corbels
-    '#############................%%......##...........##......#############.....||.....#######', // 27 the cracked wall (%) | the piers (the lower arcade)
-    '#############...u............%%.P....##...........##....P.############......||......######', // 28 the reliquary's urn | seal 3 by the cracked wall | seal 9 on the east step
-    '###############################===...##==.......==##...===###########.......||.......#####', // 29 wall steps (one-ways)
-    '###############################......##...........##......###########....========....#####', // 30 | the great chandelier's crown (one-way, 9 up: out of reach)
-    '###############################....l.##...........##.l....###########....l.l..l.l....#####', // 31 lanterns on the piers' mid ledges | its four lanterns hung low over the altar
-    '####...l........l....##########...===##===.....===##===...###########................#####', // 32 the west aisle (arena 1): its two lanterns | the piers' mid ledges
-    '####.................##########......##...........##......###########................#####', // 33
-    '####.................##########......##...........##.........t.l..t.!................#####', // 34 the chancel arch: two crystal teeth round its lantern | the apse gate (!)
-    '####.................##########......##...........##................!................#####', // 35
-    '####====.............!...l........===##==.......==##===.............!................#####', // 36 the aisle shelf | aisle gate (!), a lantern in its arch | pier steps
-    '####.................!...............##...........##................!................#####', // 37
-    '####.................!...............##...........##................!................#####', // 38
-    '####........P.l......!...............##.l...P.c..l##...........E....!..l.....P.l.....#####', // 39 seal 5 (locks the aisle) | seal 6 on the nave floor between lanterns, a crawler slot | 'E' the index gate in the chancel arch under its lantern, outside the altar's lock (T22b: the Revenant can't be skipped) | seal 10 on the altar between its two lanterns (locks the apse) | (T21) a lantern by seal 5
-    '##########################################################################################', // 40
-    '##########################################################################################', // 41
-    '##########################################################################################', // 42
-    '##########################################################################################', // 43
+    '################################################################################################', //  0
+    '################################################################################################', //  1
+    '###########################################..l...####...l..###############::::::::##############', //  2
+    '###########################################......####......###############::::::::##############', //  3
+    '###########################################................###############::::::::##############', //  4
+    '###########################################................###############::::::::##############', //  5
+    '###########################################................###############::::::::##############', //  6
+    '###########################################.......P........###############::::::::##############', //  7
+    '###########################################H==========.....######.....l..............l.....#####', //  8
+    '###########################################H...............######..........................#####', //  9
+    '###########################################H...............######..........................#####', // 10
+    '###########################################H...........P...######..........................#####', // 11
+    '#######..l.::...t..........t...::.l..######H====......====H######..........................#####', // 12
+    '#######....::........w.........::....######H..............H######..........................#####', // 13
+    '#######....::..................::....######H..............H######..........................#####', // 14
+    '#######....::........P.........::....######H..............H######...P..................P...#####', // 15
+    '#######..........H========...........######H....======....H######H=====..............=====H#####', // 16
+    '#######..........H...................######H..............H######H........................H#####', // 17
+    '##..l.#..........H...................#.l..#H..............H#.l..#H........................H#..l.', // 18
+    '##....#.....P....H...................#....#H..P...........H#....#H........................H#....', // 19
+    '##....!...======.H..........======...!....!H====......====H!....!H........................H!....', // 20
+    '.%....!..........H...................!....!H..............H!....!H........................H!....', // 21
+    '.%....!..........H...................!....!H..............H!....!H........................H!....', // 22
+    'u%.S..!..........H....P..............!..P.!H..............H!..c.!H.......l...P....l.......H!.E..', // 23
+    '################################################################################################', // 24
+    '################################################################################################', // 25
+    '################################################################################################', // 26
+    '################################################################################################', // 27
   ],
   legend: {
     l: 'lantern',
     t: { id: 'stalactite', props: { ceiling: true } },
-    n: { id: 'mob', props: { role: 'sentinel', facing: -1 } },
-    f: { id: 'mob', props: { role: 'flitter' } },
-    r: { id: 'mob', props: { role: 'crawler|flitter' } },
-    c: { id: 'mob', props: { role: 'crawler', patrol: 3 } },
     u: 'urn',
+    w: { id: 'mob', props: { role: 'flitter' } },
+    c: { id: 'mob', props: { role: 'crawler' } },
   },
   entities: [...PROPS],
-  arenas: [AISLE, GALLERY, ALTAR],
+  arenas: [NAVE, TOWER, ALTAR],
   notes:
-    'Shape: hollow. Landmark: the cathedral nave, one great chamber under a broken pointed vault, ledges and alcoves ' +
-    'round it, the great chandelier of lanterns over the altar in the apse where the Lantern Revenant waits. ' +
-    "Signature feature: lanterns as the arenas' clock: each lock's room is lit only by its own lanterns, and the " +
-    "Revenant's Lights Out snuffs the room for 4 s (lantern pools stay lit until Request #9). The Crucible: arena 1 " +
-    'the west aisle (seal 5), arena 2 the gallery (seal 4; a Hulk wave, the end wall its stun post), arena 3 the ' +
-    'altar (seal 10; the Revenant in the last wave). Route: S in the bell loft → seal 1 → the clerestory walkway ' +
-    '(seal 2; crystal teeth, a sentinel beam) → down the west bay (seal 3) → the aisle → back up to the gallery → ' +
-    'the rood loft (seal 7) by its chains → the east bay (seals 8, 9) → the nave floor (seal 6) → the chancel arch ' +
-    '(crystal teeth) → the altar → back out to the index gate in the arch. Secret: % wall by seal 3 (the reliquary, an urn). ' +
-    'Target 90–120 s.',
+    'Shape: hollow (three carved chambers on one floor). Landmark: the apse under its broken dome, where the Lantern ' +
+    'Revenant waits. Signature feature: the Crucible as three trial rooms of three kinds, each a mini-room lock on its ' +
+    'seal (both doors slam, two waves): the WIDE nave (shelves, the rood on a ladder), the TALL bell tower (tiers 4 ' +
+    'apart, two fast ladders, its lock on the top tier so the fight comes down to the Hulk), the OPEN apse (a flat ' +
+    'floor, a perch on a ladder each side, the Revenant last). Lit crossings between, never caves. Route: S → nave ' +
+    '(3 seals) → crossing (1) → tower (3) → chancel → apse (3) → the index gate in its alcove past the apse. Any ' +
+    'order works. Secret: % wall at the narthex (an urn). Target 90–120 s.',
 };
 
 export default LEVEL;

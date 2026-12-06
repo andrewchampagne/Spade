@@ -312,6 +312,22 @@ function paintMech(t: TilesetSpec): Image {
     }
   });
 
+  // 'H' ladder (2026-12-05, the user's ask): two root-wood rails, a rung every 8 px lashed with biolume twine at
+  // each end (the knots catch the light, so a ladder reads as a column of cyan points in the dark).
+  frame(MECH.ladder, (p, r) => {
+    for (const x of [2, 12]) {
+      r(x, 0, 2, TS, wood[1]!);
+      r(x, 0, 1, TS, wood[2]!);
+    }
+    for (const y of [3, 11]) {
+      r(4, y, 8, 2, wood[2]!);
+      r(4, y + 1, 8, 1, wood[1]!);
+      p(3, y, glow[2]); p(12, y, glow[2]);
+      p(3, y + 1, glow[1]); p(12, y + 1, glow[1]);
+    }
+    p(2, 7, wood[0]); p(13, 15, wood[0]);
+  });
+
   // '*' bounce: a glowing mushroom cap with pale spots on a root stem.
   frame(MECH.bounce, (p, r) => {
     r(6, 11, 4, 5, wood[2]!);
