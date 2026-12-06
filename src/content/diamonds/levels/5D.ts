@@ -1,6 +1,6 @@
 /**
  * 5♦ "The Headsman's Stair" (P3-DI-T05; theme table row 5). Shape: terraces, the keep's broken stair stepping down
- * from the postern (NW) to the headsman's yard (SE). Grid 72×38 (medium bucket), ≈ 910 air. The rank-5 setup
+ * from the postern (NW) to the headsman's yard (SE). Grid 72×38 (medium bucket), ≈ 890 air. The rank-5 setup
  * (DESIGN_BIBLE §6.1, Trapwork): a gauntlet of the biome's traps. New role: the Ballista (sentinel).
  *
  * Beats:
@@ -35,8 +35,8 @@ const PROPS: readonly EntityPlacement[] = [
   { id: 'weald-fallen-knight', x: 35, y: 13 }, // a knight the axes caught
   { id: 'weald-campfire', x: 56, y: 19 }, // the ballista crew's fire in the hall
   { id: 'weald-banner', x: 47, y: 19 }, // a torn banner in the hall
-  { id: 'weald-gibbet', x: 55, y: 24 }, // a gibbet cage hung from the yard's roof
-  { id: 'weald-headsman-block', x: 68, y: 30 }, // the landmark: the block on the scaffold
+  { id: 'weald-gibbet', x: 56, y: 25 }, // a gibbet cage hung from the yard's roof step
+  { id: 'weald-headsman-block', x: 68, y: 31 }, // the landmark: the block on the scaffold
   { id: 'weald-fallen-knight', x: 42, y: 33 }, // the cache (secret)
 ];
 

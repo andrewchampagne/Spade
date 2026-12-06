@@ -1,6 +1,6 @@
 /**
  * 7♦ "The Burning Ravine" (P3-DI-T07; theme table row 7). Shape: shaft, a ravine climbed from its floor to the lip,
- * landings alternating west and east up its walls. Grid 36×48 (medium bucket), ≈ 990 air. The rank-7 setup
+ * landings alternating west and east up its walls. Grid 36×48 (medium bucket), ≈ 960 air. The rank-7 setup
  * (DESIGN_BIBLE §6.1, §6.3, The Pursuit): the first seal wakes the Wildfire below (the ♦ suit default, 0.9 tiles/s;
  * it never covers an unbroken seal), so the climb runs ahead of the flames.
  *
@@ -32,7 +32,7 @@ const PROPS: readonly EntityPlacement[] = [
   { id: 'weald-fallen-knight', x: 21, y: 20 }, // a knight who did not outrun the fire, on L4
   { id: 'weald-campfire', x: 11, y: 14 }, // the archers' fire on L5
   { id: 'weald-shrine', x: 30, y: 8 }, // the landmark: the hermit's altar in the chapel
-  { id: 'weald-fallen-knight', x: 34, y: 31 }, // the cache (secret)
+  { id: 'weald-fallen-knight', x: 34, y: 32 }, // the cache (secret)
 ];
 
 const LEVEL: LevelDef = {

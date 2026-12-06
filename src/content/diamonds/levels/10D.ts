@@ -1,6 +1,6 @@
 /**
  * 10♦ "The Champion's Lists" (P3-DI-T10; theme table row 10). Shape: hub, the tourney field's heart (the royal stand,
- * the index gate at its foot) with spokes out to three lists. Grid 96×36 (large bucket), ≈ 1450 air. The rank-10
+ * the index gate at its foot) with spokes out to three lists. Grid 96×36 (large bucket), ≈ 1400 air. The rank-10
  * setup (DESIGN_BIBLE §6.1, The Crucible): three arena locks, each list closing when its challenge shield (a seal) is
  * struck; the last, the Champion's List, against the Knight-Errant (elite); the other seven seals lie between.
  *

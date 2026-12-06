@@ -6,11 +6,11 @@ The stream's living status (brief: `docs/phases/PHASE_3_DIAMONDS.md`). **Start e
 
 | Field | Value |
 |---|---|
-| **State** | Levels pass (the user, 2026-12-06: "just do the level design for now (the layouts and all) and dont do any enemies just yet"; light testing). Theme table and all nine levels (2♦–10♦) authored; `levels:check` green. Biome kit, enemies, sanctum not started. |
-| **Last completed** | P3-DI-T10: 10♦ The Champion's Lists. |
-| **Next task** | Suit pass: fix the stray props (5♦ gibbet in rock, headsman's block a row high; 7♦ cache knight a row high), whole-suit `levels:check`, typecheck, lint, test; then the biome kit (checklist order). |
+| **State** | Levels pass done (the user, 2026-12-06: "just do the level design for now (the layouts and all) and dont do any enemies just yet"; light testing). Theme table and all nine levels (2♦–10♦) laid out; whole-suite `levels:check` 59/59, typecheck, lint, test (230) green. Enemies are rolled mob slots (role placeholders), pendulums are `pendulum` placeholders, props are unregistered `weald-*` ids. No play-throughs yet. Biome kit, enemies, sanctum not started. |
+| **Last completed** | Suit pass: stray props fixed (5♦ gibbet, headsman's block; 7♦ cache knight), header air figures, whole-suit checks. |
+| **Next task** | Ask the user what comes next (they asked for levels only). By the brief's order: P3-DI-T11, the biome kit on `?card=2D` (tiles, backdrop, light; BIBLE §12.4, the pixel-art checklist), then the enemies in rank order, the Squire first, each played in its levels. |
 | **How to verify** | `npm run typecheck`, `lint`, `test`, `levels:check`; `npm run levels:preview <id> -- --seed n`; `npm run dev -- --port 5193 --strictPort`, `?card=2D&seed=1`. |
-| **Gotchas** | Framework frozen: changes go in Requests. Never stop 5173/5180/5190. Never push or merge into `main`. Enemies are role placeholders until built; props (`weald-*`) are unregistered ids (warnings) until the biome kit registers them. A vine's top needs open air above it (a ledge overhead kills the jump-off). A rope crossing must work both ways: hang it mid-gap (7 wide, 4 tiles from each edge), wide landings both sides; check with the real controller (`ropecheck.mts`, scratch). |
+| **Gotchas** | Framework frozen: changes go in Requests. Never stop 5173/5180/5190. Never push or merge into `main`. Enemies are role placeholders until built; props (`weald-*`) are unregistered ids (warnings) until the biome kit registers them. A vine's top needs open air above it (a ledge overhead kills the jump-off). A rope crossing must work both ways: hang it mid-gap (7 wide, 4 tiles from each edge), wide landings both sides; check with the real controller (`ropecheck.mts`, scratch). 10♦'s Champion's List is last by layout, not enforced (no framework gate opens after N arenas). |
 
 ## Checklist (from the brief's §5)
 
@@ -84,9 +84,10 @@ Shapes: 8 kinds over 2–10 (`gallery` 2 and 8, never consecutive); rank 3 is a 
 | 2026-12-06 | Pendulum placements carry `length` (tiles from the pivot to the blade's centre: the walk row minus the axe's cell row, so the blade crosses a standing Nil's body) and `phase` (ticks into the 2.4 s swing; 144 = half a swing); the `pendulum` actor reads both | `levels/5D.ts`+ |
 | 2026-12-06 | Vines are the main ♦ climb; ropes only cross gaps (the validator treats a rope as a climbable vine, the game hangs Nil on its end only), each with a landing reachable from the rope's end | `levels/*.ts` |
 | 2026-12-06 | Every rope crossing is two-way, so no softlock hides from the validator (it treats a rope as a vine and ignores which way a swing can go): the rope hangs mid-gap in a 7-wide gap, 4.0 tiles from each takeoff edge's centre, wide landings both sides. 8♦ with the real controller: every hold ≥ 14 catches; 180 of 630 plans land going east, about 165 going west (on the towers' inner galleries) | `levels/8D.ts`+ |
+| 2026-12-06 | 10♦ The Crucible as a hub: the three lists in any order, each closing on its shield seal; the Champion's List (the elite) is meant last by layout (high, up the ropes; the low lists sit by the drop-in) and is last in `arenas`, as `levels:check` requires. The index gate stands at the royal stand's foot, not beneath it (a passage under a supported stand can't reach the floor in side view) | `levels/10D.ts` |
 
 ## Session log
 
 | # | Date | Summary |
 |---|---|---|
-| 1 | 2026-12-06 | Branch `p3/diamonds` (from `slice`), `npm ci`; theme table; 2♦ The Squires' Road, 3♦ The Falconer's Tower (levels only, the user's ask) |
+| 1 | 2026-12-06 | Branch `p3/diamonds` (from `slice`), `npm ci`; theme table; all nine levels 2♦–10♦ as layouts (the user's ask: levels only, no enemies yet): mob slots, pendulum placeholders, `weald-*` props; 4♦, 8♦, 10♦ ropes checked with the real controller (two-way); suite checks green |

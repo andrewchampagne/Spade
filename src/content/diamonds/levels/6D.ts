@@ -1,7 +1,7 @@
 /**
  * 6♦ "The King's Chase" (P3-DI-T06; theme table row 6). Shape: loop, a ring round the royal hunting grounds: the
  * canopy walk (north) with the king's lodge in its middle, the kennels (east), the blood bog (south), the hunt camp
- * (west), back to the start. Grid 60×24 (medium bucket), ≈ 920 air. The rank-6 setup (DESIGN_BIBLE §6.1, The Hunt):
+ * (west), back to the start. Grid 60×24 (medium bucket), ≈ 900 air. The rank-6 setup (DESIGN_BIBLE §6.1, The Hunt):
  * 3 of the 6 seals ride on fleeing Pip-Bearers (rolled crawler slots, `bearer: true`). New role: the Shieldbearer
  * (warden).
  *
