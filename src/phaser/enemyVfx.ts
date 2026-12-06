@@ -3,7 +3,6 @@
  * one module per enemy in `enemyFx/` registers its effects by id (the hooks: `enemyFx/kit.ts`). Imported for its side
  * effects by `actorView.ts`, which also emits the shot trails.
  */
-import { TRAILS as bearer } from './enemyFx/bearer.ts';
 import { TRAILS as candlewarden } from './enemyFx/candlewarden.ts';
 import { TRAILS as glowmite } from './enemyFx/glowmite.ts';
 import type { ShotTrail } from './enemyFx/kit.ts';
@@ -17,5 +16,5 @@ export type { ShotTrail } from './enemyFx/kit.ts';
 
 /** Shot trails by projectile sprite. */
 export const SHOT_TRAILS: Readonly<Record<string, ShotTrail>> = {
-  ...mossback, ...glowmite, ...wisp, ...lanternMonk, ...candlewarden, ...quartzHulk, ...lanternRevenant, ...bearer,
+  ...mossback, ...glowmite, ...wisp, ...lanternMonk, ...candlewarden, ...quartzHulk, ...lanternRevenant,
 };
