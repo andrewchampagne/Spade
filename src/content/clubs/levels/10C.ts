@@ -9,8 +9,9 @@
  * One cathedral floor (row 24) runs west to east; the three trial rooms rise off it, each its own kind, with a lit
  * crossing between them (6 high, a seal or a crawler, never a cave):
  * - The nave (30×12, WIDE): a flat floor, two low shelves, the rood on a ladder up the middle, tall windows.
- * - The bell tower (16×22, TALL, one screen high): tiers 4 apart, alternating sides, two ladders up its walls, the
- *   great bell under its roof. Its lock is the seal on the top tier, so the fight starts up high and comes down.
+ * - The bell tower (16×22, TALL, one screen high): tiers 4 apart, alternating sides, two ladders up its walls (the
+ *   west one tops out onto the top tier), the great bell hung under its roof, clear of the top tier. Its lock is
+ *   the seal on the top tier, so the fight starts up high and comes down.
  * - The apse (26×16, OPEN): a flat floor under the broken dome, a perch on a ladder at each side.
  * The rank-10 setup (DESIGN_BIBLE §6.1, The Crucible): 3 arena locks, each on its seal (the mini-room pattern: both
  * doors slam, two waves), the last against the Elite. Any order works: each lock's seal starts it, and the index gate
@@ -109,11 +110,11 @@ const LEVEL: LevelDef = {
     '################################################################################################', //  1
     '###########################################..l...####...l..###############::::::::##############', //  2
     '###########################################......####......###############::::::::##############', //  3
-    '###########################################.....######.....###############::::::::##############', //  4
+    '###########################################................###############::::::::##############', //  4
     '###########################################................###############::::::::##############', //  5
     '###########################################................###############::::::::##############', //  6
     '###########################################.......P........###############::::::::##############', //  7
-    '###########################################H....======.....######.....l..............l.....#####', //  8
+    '###########################################H==========.....######.....l..............l.....#####', //  8
     '###########################################H...............######..........................#####', //  9
     '###########################################H...............######..........................#####', // 10
     '###########################################H...........P...######..........................#####', // 11
