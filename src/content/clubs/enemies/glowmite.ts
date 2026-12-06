@@ -19,6 +19,8 @@ export const GLOWMITE = {
   range: Infinity,
   /** The death pulse (§13.2: 5 tiles, 3 s), centred on its body. */
   pulse: { radius: 5, ticks: secs(3), color: bio[0]! },
+  /** Presentation (P3-AN-T06): a mote of glow-dust shed every this many ticks while it scuttles (a `vfx` event only). */
+  dust: 24,
 } as const;
 
 /** Half its 14 px body, in tiles (ledge and wall checks). */
@@ -39,6 +41,8 @@ export const GLOWMITE_BRAIN: EnemyBrain<GlowmiteState> = {
   },
   tick(self, ctx) {
     patrol(self, ctx, self.state, HALF_W, GLOWMITE.speed);
+    if (self.vx !== 0 && (ctx.tick + self.uid * 5) % GLOWMITE.dust === 0)
+      ctx.emit({ kind: 'vfx', id: 'glowmite.dust', x: self.x, y: self.y - 0.4, dir: self.facing });
   },
   onDeath(self, ctx) {
     ctx.emit({ kind: 'light', x: self.x, y: self.y - 0.4, radius: GLOWMITE.pulse.radius, ticks: GLOWMITE.pulse.ticks, color: GLOWMITE.pulse.color });
@@ -60,16 +64,17 @@ export const GLOWMITE_DEF: EnemyDef<GlowmiteState> = {
   threat: 1,
   brain: GLOWMITE_BRAIN,
   view: {
-    // `assets/clubs/grids/clubs-glowmite.grid.ts` (16×12 frames, feet on the bottom row). No attack: windup and
-    // attack alias the idle pose so every required clip exists.
+    // `assets/clubs/grids/clubs-glowmite.grid.ts` (24×14 frames, feet on the bottom row; P3-AN-T06). No attack: windup
+    // and attack alias the idle frames so every required clip exists. move: two tripod gait cycles per loop at 20 fps
+    // (a stance sweeps 4.4 px while the body runs 4 px: the feet don't skate); death fits the 40-tick death.
     sheet: 'clubs-glowmite',
     anims: {
-      idle: { frames: 2, fps: 3 },
-      move: { frames: 4, fps: 12 },
-      windup: { frames: 2, fps: 3 },
-      attack: { frames: 2, fps: 3 },
-      hurt: { frames: 1, fps: 1 },
-      death: { frames: 4, fps: 12, loop: false },
+      idle: { frames: 6, fps: 6 },
+      move: { frames: 8, fps: 20 },
+      windup: { frames: 6, fps: 6 },
+      attack: { frames: 6, fps: 6 },
+      hurt: { frames: 2, fps: 12, loop: false },
+      death: { frames: 6, fps: 18, loop: false },
     },
     glow: { color: bio[0]!, radius: 2 },
     light: { color: bio[0]!, radius: 1.5, flicker: true },

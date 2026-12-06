@@ -36,6 +36,9 @@ export const WISP = {
   bob: { amp: 0.25, period: 160 },
   /** Its light while lit: a pool of this radius re-dropped every `every` ticks, each living `life` ticks. */
   light: { radius: 1.75, every: 5, life: 9, color: bio[0]! },
+  /** Presentation (P3-AN-T06, `vfx` events only): the dive's trail every `trail` ticks, the relight as the hover
+   * starts, a dazed glint every `daze` ticks of it. */
+  fx: { trail: 3, daze: 16 },
 } as const;
 
 /** Body centre above its bottom (tiles): 12 px body. */
@@ -109,12 +112,15 @@ export const WISP_BRAIN: EnemyBrain<WispState> = {
       self.vx = s.dvx;
       self.vy = s.dvy;
       self.anim = 'attack';
+      if (s.cyc.t % WISP.fx.trail === 0) ctx.emit({ kind: 'vfx', id: 'wisp.trail', x: self.x, y: self.y - MID, dir: Math.atan2(s.dvy, s.dvx) });
       return;
     }
     if (st === 'recover') {
       self.vx *= 0.8;
       self.vy *= 0.8;
       self.anim = 'recover';
+      if (s.cyc.t === 0) ctx.emit({ kind: 'vfx', id: 'wisp.relight', x: self.x, y: self.y - MID, dir: self.facing });
+      else if (s.cyc.t % WISP.fx.daze === 0) ctx.emit({ kind: 'vfx', id: 'wisp.daze', x: self.x, y: self.y - MID, dir: s.cyc.t / WISP.fx.daze });
       return;
     }
     if (!aware) {
@@ -150,17 +156,18 @@ export const WISP_DEF: EnemyDef<WispState> = {
   threat: 1.5,
   brain: WISP_BRAIN,
   view: {
-    // `assets/clubs/grids/clubs-wisp.grid.ts` (16×16 frames, the body's bottom on the bottom row). windup and attack
-    // are the doused frames (dark body, amber eye); recover is the relit, dazed hover.
+    // `assets/clubs/grids/clubs-wisp.grid.ts` (24×26 frames, the bulb's bottom on the bottom row, the flame rising
+    // above the hitbox; P3-AN-T06). windup is the douse (6 frames over its 60 ticks: the flame gutters to stone, the eye
+    // blazes), attack the doused dive, recover the relight and the dazed hover (8 frames over its 96 ticks).
     sheet: 'clubs-wisp',
     anims: {
-      idle: { frames: 3, fps: 6 },
-      move: { frames: 4, fps: 10 },
-      windup: { frames: 2, fps: 4, loop: false },
-      attack: { frames: 2, fps: 12 },
-      recover: { frames: 2, fps: 5 },
-      hurt: { frames: 1, fps: 1 },
-      death: { frames: 4, fps: 10, loop: false },
+      idle: { frames: 8, fps: 10 },
+      move: { frames: 8, fps: 12 },
+      windup: { frames: 6, fps: 12, loop: false },
+      attack: { frames: 4, fps: 16 },
+      recover: { frames: 8, fps: 10, loop: false },
+      hurt: { frames: 2, fps: 12, loop: false },
+      death: { frames: 6, fps: 18, loop: false },
     },
     // The amber eye: the one thing left showing when it douses.
     glow: { color: amber[2]!, radius: 1 },
