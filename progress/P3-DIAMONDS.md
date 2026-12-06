@@ -7,8 +7,8 @@ The stream's living status (brief: `docs/phases/PHASE_3_DIAMONDS.md`). **Start e
 | Field | Value |
 |---|---|
 | **State** | Levels pass (the user, 2026-12-06: "just do the level design for now (the layouts and all) and dont do any enemies just yet"; light testing). Theme table, 2♦, 3♦ authored; `levels:check` green. Biome kit, enemies, sanctum not started. |
-| **Last completed** | P3-DI-T03: 3♦ The Falconer's Tower. |
-| **Next task** | P3-DI-T04: 4♦ The Archers' Glade (theme table row 4), then 5♦–10♦ in order. |
+| **Last completed** | P3-DI-T04: 4♦ The Archers' Glade. |
+| **Next task** | P3-DI-T05: 5♦ The Headsman's Stair (theme table row 5), then 6♦–10♦ in order. |
 | **How to verify** | `npm run typecheck`, `lint`, `test`, `levels:check`; `npm run levels:preview <id> -- --seed n`; `npm run dev -- --port 5193 --strictPort`, `?card=2D&seed=1`. |
 | **Gotchas** | Framework frozen: changes go in Requests. Never stop 5173/5180/5190. Never push or merge into `main`. Enemies are role placeholders until built; props (`weald-*`) are unregistered ids (warnings) until the biome kit registers them. A vine's top needs open air above it (a ledge overhead kills the jump-off). |
 
@@ -80,6 +80,7 @@ Shapes: 8 kinds over 2–10 (`gallery` 2 and 8, never consecutive); rank 3 is a 
 | Date | Decision | Where |
 |---|---|---|
 | 2026-12-06 | Levels before the biome kit and enemies (the user: layouts only, no enemies yet): mob slots are placed (they roll role placeholders until each enemy is built), pendulums are placed as `pendulum` hazard placeholders, props by `weald-*` id | `levels/*.ts` |
+| 2026-12-06 | 4♦ rope (length 6, hung beside the crown's edge so every jump height catches it on the way up): headless check with the real controller (`ropecheck.mts`, scratch): all 7 jump holds catch it; 133 of 630 plans land on the high shelf, with or without pumping, when released on the forward swing | `levels/4D.ts` |
 | 2026-12-06 | Vines are the main ♦ climb; ropes only cross gaps (the validator treats a rope as a climbable vine, the game hangs Nil on its end only), each with a landing reachable from the rope's end | `levels/*.ts` |
 
 ## Session log
