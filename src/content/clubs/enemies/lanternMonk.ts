@@ -10,7 +10,7 @@
  *   the throw and resets the cooldown to 1.2 s. Its hood is a pogo target; at death the lantern shatters into 6 cyan
  *   motes. Answer: close the gap during the cooldown, or pogo the hood; sidestep the arc. Pure.
  */
-import type { EnemyBrain, EnemyDef } from '../../../schema/index.ts';
+import type { Actor, ActorContext, EnemyBrain, EnemyDef } from '../../../schema/index.ts';
 import {
   canStep, dxToNil, faceNil, interrupt, lob, NIL_MID, newAwareness, newCycle, patrol, sense, startWindup, stepCycle,
   type AttackCycle, type Awareness,
@@ -31,7 +31,7 @@ export const MONK = {
   backOff: 1.6,
   approach: 1.2,
   windup: 72,
-  /** The throw clip (2 frames) before the recovery. */
+  /** The throw clip (the staff's whip) before the recovery. */
   throwTicks: 16,
   recover: secs(0.5),
   cooldown: secs(2.8),
@@ -55,6 +55,11 @@ export const MONK = {
   },
   /** The lantern held overhead at release (px from the feet, facing right). */
   hand: { x: 5, y: -36 },
+  /**
+   * Presentational emits (ticks; P3-AN-T06): embers drawn to the lantern every `charge` ticks from `chargeFrom` of the
+   * windup, the whip each `whip` ticks of the throw, the spent lantern smoking every `smoke` ticks until `smokeUntil`.
+   */
+  fx: { chargeFrom: 24, charge: 6, whip: 4, smoke: 15, smokeUntil: 45 },
 } as const;
 
 const HALF_W = 10 / 16;
@@ -66,6 +71,20 @@ export interface MonkState {
   cyc: AttackCycle;
   homeX: number;
   range: number;
+}
+
+/**
+ * The lantern's effects through the attack (presentational: `vfx` events at its feet, `dir` = facing × the stage's
+ * tick, so the view finds the lantern on the clip's frame; no state, no RNG).
+ */
+function lanternFx(self: Actor<MonkState>, ctx: ActorContext, st: AttackCycle['stage'], t: number): void {
+  const fx = MONK.fx;
+  let id: string | null = null;
+  if (st === 'windup' && t >= fx.chargeFrom && t % fx.charge === 0) id = 'lantern-monk.charge';
+  else if (st === 'active' && t > 0 && t % fx.whip === 0) id = 'lantern-monk.whip';
+  else if (st === 'recover' && t === 0) id = 'lantern-monk.spent';
+  else if (st === 'recover' && t < fx.smokeUntil && t % fx.smoke === 0) id = 'lantern-monk.smoke';
+  if (id) ctx.emit({ kind: 'vfx', id, x: self.x, y: self.y, dir: self.facing * Math.max(1, t) });
 }
 
 export const LANTERN_MONK_BRAIN: EnemyBrain<MonkState> = {
@@ -103,6 +122,7 @@ export const LANTERN_MONK_BRAIN: EnemyBrain<MonkState> = {
       self.vx = 0;
       self.anim = st === 'active' ? 'attack' : st;
       if (st === 'windup') faceNil(self, ctx);
+      lanternFx(self, ctx, st, s.cyc.t);
       return;
     }
     if (!aware) {
@@ -144,17 +164,18 @@ export const LANTERN_MONK: EnemyDef<MonkState> = {
   threat: 2,
   brain: LANTERN_MONK_BRAIN,
   view: {
-    // `assets/clubs/grids/clubs-lantern-monk.grid.ts` (32×40 frames, hem on the bottom row). The orb keeps the
-    // `lantern-monk-orb` sprite: the view maps it to the `core-lantern-orb` atlas.
+    // `assets/clubs/grids/clubs-lantern-monk.grid.ts` (44×44 frames, the hem's outline on the bottom row; P3-AN-T06).
+    // The rates fit the brain's ticks: the windup's 8 frames span its 72 (the glint frame from tick 65), the throw's 4
+    // its 16, the recovery's 6 its 60. The orb keeps the `lantern-monk-orb` sprite (the `core-lantern-orb` atlas).
     sheet: 'clubs-lantern-monk',
     anims: {
-      idle: { frames: 4, fps: 5 },
-      move: { frames: 6, fps: 9 },
-      windup: { frames: 2, fps: 3.4, loop: false },
-      attack: { frames: 2, fps: 12, loop: false },
-      recover: { frames: 2, fps: 4, loop: false },
-      hurt: { frames: 1, fps: 1 },
-      death: { frames: 4, fps: 10, loop: false },
+      idle: { frames: 6, fps: 6 },
+      move: { frames: 8, fps: 10 },
+      windup: { frames: 8, fps: 13, loop: false },
+      attack: { frames: 4, fps: 30, loop: false },
+      recover: { frames: 6, fps: 12, loop: false },
+      hurt: { frames: 2, fps: 12, loop: false },
+      death: { frames: 6, fps: 18, loop: false },
     },
     glow: { color: r['biolume']![1]!, radius: 2 },
     light: { color: r['amber']![2]!, radius: 2.5, flicker: true },
