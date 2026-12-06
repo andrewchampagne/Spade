@@ -9,6 +9,7 @@ import { blobAt } from '../../src/sim/level/breakables.ts';
 import { buildLevel, FRAME } from '../../src/sim/level/build.ts';
 import { makeGraybox } from '../../src/sim/level/graybox.ts';
 import { createLevelSim, type LevelSim } from '../../src/sim/level/sim.ts';
+import { Threat } from '../../src/sim/level/threat.ts';
 import { SUB } from '../../src/sim/platformer/collide.ts';
 import { NO_INPUT } from '../../src/sim/platformer/controller.ts';
 import { T } from '../../src/sim/platformer/tilemap.ts';
@@ -232,6 +233,29 @@ describe('the rising threat (BIBLE §6.3)', () => {
     expect(sim.state.nil.phase).toBe('respawn');
     // His safe ground was under the front: it backed off past it (to the card's edge here).
     expect(th.state.front).toBeGreaterThanOrEqual(Math.min(sim.level.h + 1, feet + OBJECTIVES.threatSafeAhead) - 1e-9);
+  });
+
+  it('holds still while an arena is locked (a lock is never a dead end), then moves on', () => {
+    const level = buildLevel(reg.level('7C'), parseCard('7C'));
+    const th = new Threat(level, { from: 'below', speed: OBJECTIVES.threatSpeed, graceTicks: OBJECTIVES.threatGrace }, {
+      nil: () => ({ top: 2, feet: 3.3, inPlay: true }),
+      safeFeet: () => 3.3,
+      standingSeals: () => [],
+      hazard: () => undefined,
+      event: () => undefined,
+    });
+    th.wake();
+    for (let t = 0; t < OBJECTIVES.threatGrace + 240; t++) th.tick(true);
+    expect(th.state.phase).toBe('grace'); // the grace waits for the lock too
+    const front = th.state.front;
+    for (let t = 0; t < OBJECTIVES.threatGrace + 1; t++) th.tick();
+    expect(th.state.phase).toBe('moving');
+    const moving = th.state.front;
+    for (let t = 0; t < 240; t++) th.tick(true);
+    expect(th.state.front).toBe(moving);
+    for (let t = 0; t < 120; t++) th.tick();
+    expect(moving - th.state.front).toBeCloseTo(OBJECTIVES.threatSpeed, 1);
+    expect(front).toBeGreaterThanOrEqual(moving);
   });
 });
 

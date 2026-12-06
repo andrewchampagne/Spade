@@ -154,7 +154,7 @@ export class Objectives {
     else if (!cur || cur.id !== locked.def.id || cur.wave !== locked.wave + 1)
       this.objective.arena = { id: locked.def.id, wave: locked.wave + 1, waves: locked.def.waves.length };
     this.nests.tick();
-    this.threat?.tick();
+    this.threat?.tick(locked !== null);
   }
 
   /** Debug and scripted play: seal `i` breaks as a hit would (a carrier lets go of it first). */
