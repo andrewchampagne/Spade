@@ -175,7 +175,7 @@ export class LevelScene extends Phaser.Scene {
     };
     this.fx.ground = [...pal.rock].reverse().slice(0, 3).map((c) => parseInt(c.slice(1), 16));
     this.fx.target = this.fxTarget;
-    this.slash = new SlashView(this);
+    this.slash = new SlashView(this, this.fx);
     this.dummies = new DummyView(this);
     this.actors = new ActorView(this, this.fx);
     this.boons = new BoonView(this);

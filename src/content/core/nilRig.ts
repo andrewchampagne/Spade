@@ -451,6 +451,8 @@ export const nilMask = (j: NilJoints): [number, number] => {
 export interface NilAnchors {
   /** Offsets from the sprite's origin (its centre at the feet), px, facing right; y down. */
   readonly knot: Pt;
+  /** The hood's centre (the view hides the scarf behind the head). */
+  readonly head: Pt;
   readonly eye: Pt;
   readonly tip: Pt | null;
   readonly eyeOn: number;
@@ -471,7 +473,7 @@ export function nilAnchors(): Readonly<Record<string, readonly NilAnchors[]>> {
       const off = (pt: Pt): Pt => [pt[0], NIL_FRAME.ground - NIL_FRAME.feet - pt[1]];
       const m = nilMask(j);
       const eye: Pt = [m[0] + 0.5 - NIL_FRAME.w / 2, m[1] + 1.5 - NIL_FRAME.feet];
-      return { knot: off(j.knot), eye, tip: j.tip ? off(j.tip) : null, eyeOn: p.form < 1 ? 0 : p.eye, form: p.form };
+      return { knot: off(j.knot), head: off(j.head), eye, tip: j.tip ? off(j.tip) : null, eyeOn: p.form < 1 ? 0 : p.eye, form: p.form };
     });
   return (cache = o);
 }

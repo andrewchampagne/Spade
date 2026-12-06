@@ -31,6 +31,8 @@ const INK = hex(NIL_PALETTE.ramps['outline']![0]!);
 const [SCARF_DARK, SCARF_MID] = NIL_PALETTE.ramps['scarf']!.map(hex) as [number, number, number];
 const EMBER = NIL_PALETTE.ramps['ember']!;
 
+/** The hood's radius² (px): the scarf passes behind the head. */
+const HOOD_R2 = 5.6 * 5.6;
 /** The scarf's physics step (s) and the most steps one render frame may take. */
 const STEP = 1 / 120;
 const MAX_STEPS = 8;
@@ -271,7 +273,7 @@ export class NilView {
         if (steps > 0) this.stepped = { x: kx, y: ky };
       }
       for (const tl of this.tails) tl.pin(kx, ky);
-      this.drawScarf(fy);
+      this.drawScarf(fy, x + fx * a.head[0], y + fy * a.head[1]);
     } else this.knot = this.stepped = null;
 
     const eyeOn = a && whole ? a.eyeOn : 0;
@@ -287,11 +289,16 @@ export class NilView {
     } else this.fade.setAlpha(0);
   }
 
-  /** The tails in whole pixels: the long one lit with a shadow row near the knot, the short one in shadow; ink around. */
-  private drawScarf(down: number): void {
+  /**
+   * The tails in whole pixels: the long one lit with a shadow row near the knot, the short one in shadow; ink around.
+   * Over the cloak but behind the head: nothing is drawn inside the hood's circle at (hx, hy).
+   */
+  private drawScarf(down: number, hx: number, hy: number): void {
     const px = new Map<number, number>();
     const key = (x: number, y: number): number => (x + 8192) * 65536 + (y + 8192);
+    const hidden = (x: number, y: number): boolean => (x + 0.5 - hx) ** 2 + (y + 0.5 - hy) ** 2 < HOOD_R2;
     const set = (x: number, y: number, c: number, over: boolean): void => {
+      if (hidden(x, y)) return;
       const k = key(x, y);
       if (over || !px.has(k)) px.set(k, c);
     };
@@ -314,7 +321,7 @@ export class NilView {
     for (const k of px.keys()) {
       const x = Math.floor(k / 65536) - 8192;
       const y = (k % 65536) - 8192;
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) if (!px.has(key(x + dx, y + dy))) g.fillRect(x + dx, y + dy, 1, 1);
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) if (!px.has(key(x + dx, y + dy)) && !hidden(x + dx, y + dy)) g.fillRect(x + dx, y + dy, 1, 1);
     }
     for (const [k, c] of px) {
       g.fillStyle(c, 1);
