@@ -10,6 +10,7 @@
     { "name": "spade-void", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev", "--", "--port", "5196", "--strictPort"], "port": 5196 },
     { "name": "spade-bazaar", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev", "--", "--port", "5197", "--strictPort"], "port": 5197 },
     { "name": "spade-uiaudio", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev", "--", "--port", "5198", "--strictPort"], "port": 5198 },
-    { "name": "spade-particles", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev", "--", "--port", "5189", "--strictPort"], "port": 5189 }
+    { "name": "spade-particles", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev", "--", "--port", "5189", "--strictPort"], "port": 5189 },
+    { "name": "spade-anim", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev", "--", "--port", "5187", "--strictPort"], "port": 5187 }
   ]
 }
