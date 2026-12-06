@@ -47,6 +47,23 @@ export const WARDEN = {
   shield: { x: 11, y: -18 },
 } as const;
 
+/**
+ * Presentation only (P3-AN-T06): where and when the brain emits its `vfx` / `light` events, matched to the sheet
+ * (`clubs-candlewarden.grid.ts`: 56×48 frames, feet at the bottom centre). Offsets are px from the feet, facing right;
+ * ticks count the cycle's own `t`. None of it touches movement, timing, damage or hitboxes, and it draws no RNG.
+ */
+const FX = {
+  /** The helm candle's flame: at rest, and where the windup's lean carries it. */
+  candle: { x: -3.5, y: -46, lean: -5.5 },
+  coilEvery: 8,
+  /** The shield's glass at rest, gathering light through the windup (whole shields only). */
+  glass: { x: 9, y: -22, r0: 1, r1: 2.25, color: amber[2]! },
+  /** The shield's face at full thrust, and where the follow-through swings it. */
+  thrust: { x: 25, y: -18 },
+  swing: { x: 18, y: -12 },
+} as const;
+const at = (self: { x: number; y: number; facing: number }, x: number, y: number): { x: number; y: number } => ({ x: self.x + (self.facing * x) / 16, y: self.y + y / 16 });
+
 const HALF_W = 13 / 16;
 const CUE = 'enemy.candlewarden';
 const TIMING = { windup: WARDEN.windup, active: WARDEN.thrust, recover: WARDEN.recover, cooldown: WARDEN.cooldown };
@@ -89,11 +106,23 @@ export const CANDLEWARDEN_BRAIN: EnemyBrain<WardenState> = {
     if (fire) {
       s.shoved = false;
       ctx.emit({ kind: 'cue', id: `${CUE}.attack`, x: self.x, y: self.y - 1 });
+      const f = at(self, FX.thrust.x, FX.thrust.y);
+      ctx.emit({ kind: 'vfx', id: s.shield ? 'candlewarden.thrust' : 'candlewarden.thrust.bare', x: f.x, y: f.y, dir: self.facing });
     }
     const st = s.cyc.stage;
     if (st === 'windup') {
       self.vx = 0;
       self.anim = clip(s, 'windup');
+      if (s.cyc.t % FX.coilEvery === 4) {
+        const k = Math.min(1, s.cyc.t / WARDEN.windup);
+        const c = at(self, FX.candle.x + FX.candle.lean * k, FX.candle.y);
+        ctx.emit({ kind: 'vfx', id: 'candlewarden.coil', x: c.x, y: c.y, dir: k });
+        if (s.shield) {
+          const g = FX.glass;
+          const q = at(self, g.x, g.y);
+          ctx.emit({ kind: 'light', x: q.x, y: q.y, radius: g.r0 + (g.r1 - g.r0) * k, ticks: FX.coilEvery + 2, color: g.color });
+        }
+      }
       return;
     }
     if (st === 'active') {
@@ -111,6 +140,7 @@ export const CANDLEWARDEN_BRAIN: EnemyBrain<WardenState> = {
           const t = WARDEN.push.ticks;
           ctx.push((self.facing * WARDEN.push.tiles) / (t / 120), -WARDEN.push.lift, t);
           ctx.emit({ kind: 'cue', id: `${CUE}.impact`, x: p.x, y: p.y - 0.6 });
+          ctx.emit({ kind: 'vfx', id: 'candlewarden.shove', x: p.x, y: p.y - 0.6, dir: self.facing });
           ctx.emit({ kind: 'shake', trauma: 0.15 });
         }
       }
@@ -119,6 +149,10 @@ export const CANDLEWARDEN_BRAIN: EnemyBrain<WardenState> = {
     if (st === 'recover') {
       self.vx = 0;
       self.anim = clip(s, 'recover');
+      if (s.cyc.t === 1) {
+        const w = at(self, FX.swing.x, FX.swing.y);
+        ctx.emit({ kind: 'vfx', id: s.shield ? 'candlewarden.swing' : 'candlewarden.swing.bare', x: w.x, y: w.y, dir: self.facing });
+      }
       return;
     }
     if (!aware) {
@@ -179,22 +213,24 @@ export const CANDLEWARDEN_DEF: EnemyDef<WardenState> = {
   threat: 3,
   brain: CANDLEWARDEN_BRAIN,
   view: {
-    // `assets/clubs/grids/clubs-candlewarden.grid.ts` (40×40 frames, feet on the bottom row, facing right). The bare*
-    // clips are the same frames with the shield's flame out (broken by the Maul).
+    // `assets/clubs/grids/clubs-candlewarden.grid.ts` (56×48 frames, feet on the bottom row, facing right; P3-AN-T06).
+    // The bare* clips are the same frames with the shield's glass dark and cracked (broken by the Maul). Each clip fits
+    // its stage: windup 8 @ 12 = 0.67 s (72 ticks; the last at tick 70), the thrust 3 @ 24 (14 ticks; the last at 10),
+    // the follow-through 6 @ 12 = 0.5 s (60), death 6 @ 18 = 0.33 s (40).
     sheet: 'clubs-candlewarden',
     anims: {
-      idle: { frames: 2, fps: 3 },
-      move: { frames: 4, fps: 6 },
-      windup: { frames: 2, fps: 3, loop: false },
-      attack: { frames: 2, fps: 14, loop: false },
-      recover: { frames: 1, fps: 1 },
-      bareIdle: { frames: 2, fps: 3 },
-      bareMove: { frames: 4, fps: 6 },
-      bareWindup: { frames: 2, fps: 3, loop: false },
-      bareAttack: { frames: 2, fps: 14, loop: false },
-      bareRecover: { frames: 1, fps: 1 },
-      hurt: { frames: 1, fps: 1 },
-      death: { frames: 4, fps: 8, loop: false },
+      idle: { frames: 6, fps: 6 },
+      move: { frames: 8, fps: 12 },
+      windup: { frames: 8, fps: 12, loop: false },
+      attack: { frames: 3, fps: 24, loop: false },
+      recover: { frames: 6, fps: 12, loop: false },
+      bareIdle: { frames: 6, fps: 6 },
+      bareMove: { frames: 8, fps: 12 },
+      bareWindup: { frames: 8, fps: 12, loop: false },
+      bareAttack: { frames: 3, fps: 24, loop: false },
+      bareRecover: { frames: 6, fps: 12, loop: false },
+      hurt: { frames: 2, fps: 20, loop: false },
+      death: { frames: 6, fps: 18, loop: false },
     },
     // The helm candle: its glow and its light (a lamplighter carries its own).
     glow: { color: amber[3]!, radius: 1, flicker: true },
