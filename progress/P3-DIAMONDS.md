@@ -6,11 +6,11 @@ The stream's living status (brief: `docs/phases/PHASE_3_DIAMONDS.md`). **Start e
 
 | Field | Value |
 |---|---|
-| **State** | Levels pass (the user, 2026-12-06: "just do the level design for now (the layouts and all) and dont do any enemies just yet"; light testing). Theme table, 2♦–7♦ authored; `levels:check` green. Biome kit, enemies, sanctum not started. |
-| **Last completed** | P3-DI-T07: 7♦ The Burning Ravine. |
-| **Next task** | P3-DI-T08: 8♦ The Curtain Wall (theme table row 8: `gallery`, The Siege, Lancer Knight), then 9♦, 10♦. |
+| **State** | Levels pass (the user, 2026-12-06: "just do the level design for now (the layouts and all) and dont do any enemies just yet"; light testing). Theme table, 2♦–8♦ authored; `levels:check` green. Biome kit, enemies, sanctum not started. |
+| **Last completed** | P3-DI-T08: 8♦ The Curtain Wall. |
+| **Next task** | P3-DI-T09: 9♦ The Drowned Lists (theme table row 9: `islands`, The Nest: every seal a `nest` legend entity, no `P`), then 10♦. |
 | **How to verify** | `npm run typecheck`, `lint`, `test`, `levels:check`; `npm run levels:preview <id> -- --seed n`; `npm run dev -- --port 5193 --strictPort`, `?card=2D&seed=1`. |
-| **Gotchas** | Framework frozen: changes go in Requests. Never stop 5173/5180/5190. Never push or merge into `main`. Enemies are role placeholders until built; props (`weald-*`) are unregistered ids (warnings) until the biome kit registers them. A vine's top needs open air above it (a ledge overhead kills the jump-off). |
+| **Gotchas** | Framework frozen: changes go in Requests. Never stop 5173/5180/5190. Never push or merge into `main`. Enemies are role placeholders until built; props (`weald-*`) are unregistered ids (warnings) until the biome kit registers them. A vine's top needs open air above it (a ledge overhead kills the jump-off). A rope crossing must work both ways: hang it mid-gap (7 wide, 4 tiles from each edge), wide landings both sides; check with the real controller (`ropecheck.mts`, scratch). |
 
 ## Checklist (from the brief's §5)
 
@@ -41,7 +41,7 @@ The stream's living status (brief: `docs/phases/PHASE_3_DIAMONDS.md`). **Start e
 - [x] 5D (layout; play-through pending)
 - [x] 6D (layout; play-through pending)
 - [x] 7D (layout; play-through pending: the Wildfire is not in `levels:check`)
-- [ ] 8D
+- [x] 8D (layout; play-through pending)
 - [ ] 9D
 - [ ] 10D
 - [ ] Each: `levels:check` green (bucket, seals, spread, shapes, rolled threat, mob share, base-kit reach), previews opened at 3 seeds (`levels:preview <id> --seed n`), played start to finish within its target time at 2 seeds (`?card=<id>&seed=n`)
@@ -83,6 +83,7 @@ Shapes: 8 kinds over 2–10 (`gallery` 2 and 8, never consecutive); rank 3 is a 
 | 2026-12-06 | 4♦ rope (length 6, hung beside the crown's edge so every jump height catches it on the way up): headless check with the real controller (`ropecheck.mts`, scratch): all 7 jump holds catch it; 133 of 630 plans land on the high shelf, with or without pumping, when released on the forward swing | `levels/4D.ts` |
 | 2026-12-06 | Pendulum placements carry `length` (tiles from the pivot to the blade's centre: the walk row minus the axe's cell row, so the blade crosses a standing Nil's body) and `phase` (ticks into the 2.4 s swing; 144 = half a swing); the `pendulum` actor reads both | `levels/5D.ts`+ |
 | 2026-12-06 | Vines are the main ♦ climb; ropes only cross gaps (the validator treats a rope as a climbable vine, the game hangs Nil on its end only), each with a landing reachable from the rope's end | `levels/*.ts` |
+| 2026-12-06 | Every rope crossing is two-way, so no softlock hides from the validator (it treats a rope as a vine and ignores which way a swing can go): the rope hangs mid-gap in a 7-wide gap, 4.0 tiles from each takeoff edge's centre, wide landings both sides. 8♦ with the real controller: every hold ≥ 14 catches; 180 of 630 plans land going east, about 165 going west (on the towers' inner galleries) | `levels/8D.ts`+ |
 
 ## Session log
 
