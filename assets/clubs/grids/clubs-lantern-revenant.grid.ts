@@ -428,10 +428,10 @@ export const moveP = frames(8).map((t): RevPose => {
   };
 });
 /** Stalk (8 @ 8 fps): the lantern banked to coals, low and forward, the pole carried low like a spear. */
-const STALK: RevPose = { ...BASE, lean: 3, crouch: 3, hood: [1, 1], gx: 72, gy: 60, pole: 58, grip: 22, fh: 1, far: -9, swing: -8, flame: 0.4, flow: 1.4, fire: 1.3 };
+const STALK: RevPose = { ...BASE, lean: 3, crouch: 3, hood: [1, 1], gx: 72, gy: 60, pole: 58, grip: 22, fh: 1, far: -9, swing: -8, flame: 0.22, flow: 1.4, fire: 1.3 };
 export const stalkP = frames(8).map((t): RevPose => {
   const s = Math.sin(TAU * t);
-  return { ...STALK, by: Math.round(0.6 * Math.sin(TAU * t * 2)), crouch: 3 + 0.5 * s, gx: 72 + 0.8 * s, pole: 58 + 2 * s, swing: -6 + 10 * Math.cos(TAU * t), hem: [1.2 * Math.max(0, s), 1.2 * Math.max(0, -s)], phase: TAU * t * 2, flame: 0.4 + 0.08 * Math.sin(TAU * t * 3) };
+  return { ...STALK, by: Math.round(0.6 * Math.sin(TAU * t * 2)), crouch: 3 + 0.5 * s, gx: 72 + 0.8 * s, pole: 58 + 2 * s, swing: -6 + 10 * Math.cos(TAU * t), hem: [1.2 * Math.max(0, s), 1.2 * Math.max(0, -s)], phase: TAU * t * 2, flame: 0.22 + 0.06 * Math.sin(TAU * t * 3) };
 });
 
 /** The combo's windup (66 ticks; 8 @ 14 fps, coiled by tick 60): a dip, the pole drawn back over the shoulder in both
