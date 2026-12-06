@@ -220,7 +220,7 @@ function draw(skin: Skin): void {
   }
   // The slash.
   const x = nil.x;
-  const feet = nil.originY === 1 ? nil.y : nil.y + 16;
+  const feet = nil.flipY ? nil.y + 16 : nil.y;
   const flip = sim.state.player.facing < 0;
   const key = `bazaar-slash-${w}`;
   let sf = -1;

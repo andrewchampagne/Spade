@@ -241,17 +241,25 @@ export function createNil(host: NilHost): Nil {
     }
   };
 
+  /** Frame `i` of a clip held `ticks` each since the clip began (looping or held on the last). */
+  const timed = (clip: NilClip, loop = false): number => {
+    const c = NIL_CLIPS[clip];
+    const f = Math.floor((s.clip === clip ? s.clipTick : 0) / Math.max(1, c.ticks));
+    return loop ? f % c.frames : Math.min(c.frames - 1, f);
+  };
+
   const pickClip = (): [NilClip, number] => {
-    if (s.phase === 'dead') return ['death', Math.min(7, Math.floor(s.phaseTick / NIL_CLIPS.death.ticks))];
-    if (s.phase === 'respawn') return ['hurt', 0];
+    if (s.phase === 'dead') return ['death', Math.min(NIL_CLIPS.death.frames - 1, Math.floor(s.phaseTick / NIL_CLIPS.death.ticks))];
+    if (s.phase === 'respawn') return ['hurt', 1];
     if (s.phase === 'dropin') {
       if (s.phaseTick < NIL.dropInFormTicks) return ['dropin', Math.min(2, Math.floor(s.phaseTick / NIL_CLIPS.dropin.ticks))];
       return ['dropin', 3];
     }
-    if (p.knock > 0) return ['hurt', 0];
+    if (p.knock > 0) return ['hurt', timed('hurt')];
     if (p.dashTicks > 0) {
+      // P3-AN-T03: the burst, two streak frames, the brake.
       const t = FEEL.dashTicks - p.dashTicks;
-      return ['dash', t < 3 ? 0 : p.dashTicks > 4 ? 1 : 2];
+      return ['dash', t < 3 ? 0 : p.dashTicks > 9 ? 1 : p.dashTicks > 4 ? 2 : 3];
     }
     const sw = weapon.state.swing;
     if (sw) {
@@ -262,23 +270,27 @@ export function createNil(host: NilHost): Nil {
       const clip: NilClip = sw.kind === 'side' ? (`side${(sw.index % 3) + 1}` as NilClip) : sw.kind;
       return [clip, frame];
     }
-    // P2-T08: hanging on a vine or rope holds the reach-up apex frame until a climb clip is drawn; on a ladder the
-    // two apex frames alternate every half tile climbed (hand over hand).
-    if (p.ladder >= 0) return ['apex', Math.floor(((p.y + p.h) / SUB) * 2) & 1];
-    if (p.vine >= 0 || p.rope >= 0) return ['apex', 0];
-    if (s.pose) return [s.pose.clip, Math.min(NIL_CLIPS[s.pose.clip].frames - 1, Math.floor((s.pose.tick * NIL_CLIPS[s.pose.clip].frames) / s.pose.len))];
-    if (p.wallSlide !== 0) return ['wall', 0];
-    if (!p.grounded) {
-      if (s.airJumpTick < NIL.airJumpTicks) return ['airjump', Math.floor(s.airJumpTick / NIL_CLIPS.airjump.ticks)];
-      if (p.vy < -FEEL.apexThreshold) return ['rise', s.clip === 'rise' && s.clipTick + 1 >= NIL_CLIPS.rise.ticks ? 1 : 0];
-      if (p.vy < FEEL.apexThreshold) return ['apex', p.vy < 0 ? 0 : 1];
-      return ['fall', Math.floor((s.clip === 'fall' ? s.clipTick : 0) / NIL_CLIPS.fall.ticks) % NIL_CLIPS.fall.frames];
+    // P2-T08 / P3-AN-T03: on a ladder the climb cycles once per tile climbed (hand over hand); hanging on a vine or a
+    // rope holds its first frame.
+    if (p.ladder >= 0) {
+      const n = NIL_CLIPS.climb.frames;
+      return ['climb', ((Math.floor(((p.y + p.h) / SUB) * n) % n) + n) % n];
     }
-    if (p.crouch) return ['crouch', 0];
+    if (p.vine >= 0 || p.rope >= 0) return ['climb', 0];
+    if (s.pose) return [s.pose.clip, Math.min(NIL_CLIPS[s.pose.clip].frames - 1, Math.floor((s.pose.tick * NIL_CLIPS[s.pose.clip].frames) / s.pose.len))];
+    if (p.wallSlide !== 0) return ['wall', timed('wall', true)];
+    if (!p.grounded) {
+      if (s.airJumpTick < NIL.airJumpTicks) return ['airjump', Math.min(NIL_CLIPS.airjump.frames - 1, Math.floor(s.airJumpTick / NIL_CLIPS.airjump.ticks))];
+      if (p.vy < -FEEL.apexThreshold) return ['rise', timed('rise')];
+      // The apex: still rising, weightless, just turning to fall.
+      if (p.vy < FEEL.apexThreshold) return ['apex', p.vy < -FEEL.apexThreshold / 3 ? 0 : p.vy < FEEL.apexThreshold / 3 ? 1 : 2];
+      return ['fall', timed('fall', true)];
+    }
+    if (p.crouch) return ['crouch', timed('crouch')];
     if (s.dropLand) return ['dropin', s.phaseTick < NIL_CLIPS.dropin.ticks ? 4 : 5];
     if (Math.abs(p.vx) > 0.5) return ['run', Math.floor((s.runDist / NIL_RUN_CYCLE_TILES) * NIL_CLIPS.run.frames) % NIL_CLIPS.run.frames];
-    if (s.landTick < NIL.landTicks) return ['land', Math.min(1, Math.floor(s.landTick / NIL_CLIPS.land.ticks))];
-    return ['idle', Math.floor((s.clip === 'idle' ? s.clipTick : 0) / NIL_CLIPS.idle.ticks) % NIL_CLIPS.idle.frames];
+    if (s.landTick < NIL.landTicks) return ['land', Math.min(NIL_CLIPS.land.frames - 1, Math.floor(s.landTick / NIL_CLIPS.land.ticks))];
+    return ['idle', timed('idle', true)];
   };
 
   const updateClip = (): void => {
@@ -294,8 +306,8 @@ export function createNil(host: NilHost): Nil {
       }
     } else {
       s.clipTick++;
-      // A foot plants on run frames 0 and 4 (the step cue).
-      if (clip === 'run' && frame !== s.frame && frame % 4 === 0) cue('player.step');
+      // A foot plants on run frames 0 and 5 (the step cue).
+      if (clip === 'run' && frame !== s.frame && frame % (NIL_CLIPS.run.frames / 2) === 0) cue('player.step');
     }
     s.clip = clip;
     s.frame = frame;

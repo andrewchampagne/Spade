@@ -331,7 +331,7 @@ export class LevelScene extends Phaser.Scene {
 
     // Nil: interpolate, then snap.
     const pos = this.nilPos();
-    this.nil.update(sim.state.nil, p, Math.round(pos.x), Math.round(pos.feet), dt);
+    this.nil.update(sim.state.nil, p, Math.round(pos.x), Math.round(pos.feet), dt, sim.state.hitstop);
     this.slash.update(sim.state.weapon, p, Math.round(pos.x), Math.round(pos.feet), sim.state.hitstop);
     this.dummies.update(sim.state.dummies);
     this.actors.update(sim.state.actors, sim.state.projectiles, sim.state.hitstop > 0 ? 1 : this.alpha, dt);
