@@ -41,6 +41,27 @@ export const CLUBS_CUES: readonly CueDef[] = [
     tone('triangle', 1320, 0.12, 0.03, { at: 0.01 }),
     tone('triangle', 1760, 0.1, 0.02, { at: 0.05 }),
   ]),
+  // Sporeling (P3-AN-T08): a soft spongy squelch when struck; the tell a damp creak and a rising, bubbling hum as it
+  // squashes down; the hop a springy boing; it lands in a wet spore-puff thump with a glassy shimmer; it bursts in a
+  // soft pop and a falling sparkle of spores.
+  sfx('enemy.sporeling.hurt', [noise(900, 0.06, 0.12, { q: 1.4, freqEnd: 500 }), tone('sine', 520, 0.08, 0.04, { freqEnd: 360 })]),
+  sfx('enemy.sporeling.tell', [
+    noise(700, 0.3, 0.05, { q: 1.2, freqEnd: 1400 }),
+    tone('sine', 220, 0.5, 0.05, { freqEnd: 660 }),
+    tone('triangle', 880, 0.3, 0.02, { at: 0.2, freqEnd: 1320 }),
+  ], 0.04),
+  sfx('enemy.sporeling.attack', [tone('sine', 180, 0.2, 0.08, { freqEnd: 520 }), noise(1600, 0.08, 0.06, { q: 1 })]),
+  sfx('enemy.sporeling.impact', [
+    tone('sine', 120, 0.22, 0.12, { freqEnd: 60 }),
+    noise(1100, 0.25, 0.12, { q: 0.8, freqEnd: 300 }),
+    tone('triangle', 1760, 0.3, 0.025, { at: 0.03, freqEnd: 2349 }),
+  ], 0.08),
+  sfx('enemy.sporeling.die', [
+    noise(1400, 0.12, 0.12, { q: 1, freqEnd: 600 }),
+    tone('sine', 440, 0.3, 0.06, { freqEnd: 220 }),
+    tone('triangle', 2093, 0.45, 0.025, { at: 0.05, freqEnd: 1568 }),
+    tone('triangle', 2637, 0.4, 0.018, { at: 0.12, freqEnd: 1976 }),
+  ]),
   // Mossback (P3-AN-T05): a stony thunk when struck; the tell is a deep groan of grinding stone under a crystal hum
   // rising into the bore; the shot a mortar's thoomp with a chime in the blast; the shell lands in a heavy crash of
   // stone and glass (retriggers are throttled); a wasted shot coughs; it dies in a crumbling collapse, crystal tinkling.

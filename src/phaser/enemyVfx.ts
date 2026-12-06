@@ -10,6 +10,7 @@ import { TRAILS as lanternMonk } from './enemyFx/lanternMonk.ts';
 import { TRAILS as lanternRevenant } from './enemyFx/lanternRevenant.ts';
 import { TRAILS as mossback } from './enemyFx/mossback.ts';
 import { TRAILS as quartzHulk } from './enemyFx/quartzHulk.ts';
+import { TRAILS as sporeling } from './enemyFx/sporeling.ts';
 import { TRAILS as stalactite } from './enemyFx/stalactite.ts';
 import { TRAILS as wisp } from './enemyFx/wisp.ts';
 
@@ -17,5 +18,5 @@ export type { ShotTrail } from './enemyFx/kit.ts';
 
 /** Shot trails by projectile sprite. */
 export const SHOT_TRAILS: Readonly<Record<string, ShotTrail>> = {
-  ...mossback, ...glowmite, ...wisp, ...lanternMonk, ...candlewarden, ...quartzHulk, ...lanternRevenant, ...stalactite,
+  ...mossback, ...glowmite, ...wisp, ...lanternMonk, ...candlewarden, ...quartzHulk, ...lanternRevenant, ...stalactite, ...sporeling,
 };

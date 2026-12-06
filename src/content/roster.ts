@@ -16,9 +16,10 @@ export interface RosterEntry {
 
 const row = (suit: Suit | 'void', role: EnemyRole, size: SizeClass, id: string, name: string): RosterEntry => ({ id, name, suit, role, size });
 
-/** The 28 suit enemies plus summons, splits and hazard actors. */
+/** The suit enemies (the bible's 28, plus the Sporeling, P3-AN-T08) plus summons, splits and hazard actors. */
 export const ENEMY_ROSTER: readonly RosterEntry[] = [
   row('C', 'crawler', 'S', 'glowmite', 'Glowmite'),
+  row('C', 'crawler', 'S', 'sporeling', 'Sporeling'),
   row('C', 'flitter', 'S', 'wisp', 'Wisp'),
   row('C', 'ranged', 'M', 'lantern-monk', 'Lantern Monk'),
   row('C', 'sentinel', 'L', 'mossback', 'Mossback'),
