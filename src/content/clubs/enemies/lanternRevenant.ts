@@ -66,6 +66,18 @@ export const REVENANT = {
 
 const HALF_W = 1;
 const CUE = 'enemy.lantern-revenant';
+/**
+ * Presentational effects (P3-AN-T06; `src/phaser/enemyFx/lanternRevenant.ts`): `vfx` events only, no RNG, nothing the
+ * sim reads back. `dir` carries `facing × (1 + stage tick)` where the effect rides the sheet's lantern. In the dark
+ * they are additive particles only (no `light` events: Lights Out stays dark).
+ */
+const FX = 'lantern-revenant';
+const FX_EVERY = { charge: 6, spent: 10, hem: 8, eye: 2, sweep: 2 } as const;
+/** The slam's lantern meets the floor on the active's 4th tick, 45 px ahead (the sheet's slam frame 1). */
+const SLAM_FX = { tick: 4, ahead: 45 / 16 } as const;
+/** The view's eye glow (px from the feet: `ActorView` sets it by the hitbox). */
+const EYE_FX = { x: 6 / 16, y: 47 / 16 } as const;
+const fxAt = (self: Actor<RevenantState>, t: number): number => self.facing * (1 + t);
 
 export type RevStage = 'dormant' | 'idle' | 'windup' | 'active' | 'recover' | 'dark';
 export type DarkPhase = 'stalk' | 'tell' | 'lunge' | 'rest';
@@ -140,6 +152,7 @@ export const LANTERN_REVENANT_BRAIN: EnemyBrain<RevenantState> = {
       case 'windup':
         self.vx = 0;
         self.anim = clipOf[s.move].windup;
+        if ((s.t - 1) % FX_EVERY.charge === 0) ctx.emit({ kind: 'vfx', id: `${FX}.charge.${s.move}`, x: self.x, y: self.y, dir: fxAt(self, s.t) });
         if (s.t >= windupOf(s.move)) fire(self, ctx);
         return;
       case 'active':
@@ -149,6 +162,7 @@ export const LANTERN_REVENANT_BRAIN: EnemyBrain<RevenantState> = {
       case 'recover': {
         self.vx = 0;
         self.anim = 'recover';
+        if ((s.t - 1) % FX_EVERY.spent === 0) ctx.emit({ kind: 'vfx', id: `${FX}.spent.${s.move}`, x: self.x, y: self.y, dir: fxAt(self, s.t - 1) });
         const rec = REVENANT[s.move].recover;
         if (s.t >= rec) {
           s.cycles++;
@@ -226,6 +240,7 @@ function fire(self: Self, ctx: ActorContext): void {
     const y0 = self.y - T.from.y;
     const v = lob(x0, y0, p.x, p.y - 0.3, ACTORS.projectileGravity, T.rise);
     ctx.shoot({ sprite: T.sprite, x: x0, y: y0, vx: v.vx, vy: v.vy, damage: T.damage, radius: T.radius, life: T.life, gravity: 1, impactLight: T.pool });
+    ctx.emit({ kind: 'vfx', id: `${FX}.throw`, x: x0, y: y0, dir: self.facing });
   }
   if (s.move === 'slam') ctx.emit({ kind: 'shake', trauma: 0.4 });
   active(self, ctx);
@@ -242,10 +257,12 @@ function active(self: Self, ctx: ActorContext): void {
     for (const h of C.hits) {
       if (t >= h && t < h + C.stepTicks && canStep(self, ctx, HALF_W, self.facing)) self.vx = self.facing * C.step;
       if (t >= h && t < h + C.hitTicks) ctx.attackBox(self, C.box, C.damage);
+      if (t >= h && t < h + C.hitTicks && (t - h) % FX_EVERY.sweep === 0) ctx.emit({ kind: 'vfx', id: `${FX}.sweep`, x: self.x, y: self.y, dir: fxAt(self, t) });
     }
   } else if (s.move === 'slam') {
     const S = REVENANT.slam;
     if (t < S.hitTicks) ctx.attackBox(self, S.box, S.damage);
+    if (t === SLAM_FX.tick) ctx.emit({ kind: 'vfx', id: `${FX}.slam`, x: self.x + self.facing * SLAM_FX.ahead, y: self.y, dir: self.facing });
   }
   if (t + 1 >= REVENANT[s.move as 'combo' | 'slam' | 'throw'].active) enter(s, 'recover');
 }
@@ -262,8 +279,10 @@ function dark(self: Self, ctx: ActorContext): void {
     enter(s, 'recover');
     self.anim = 'recover';
     ctx.emit({ kind: 'cue', id: `${CUE}.lightsBack`, x: self.x, y: self.y - 2 });
+    ctx.emit({ kind: 'vfx', id: `${FX}.relight`, x: self.x, y: self.y, dir: self.facing });
     return;
   }
+  if (d.elapsed % FX_EVERY.hem === 0 && d.phase !== 'lunge') ctx.emit({ kind: 'vfx', id: `${FX}.hem`, x: self.x, y: self.y });
   const next = (phase: DarkPhase): void => {
     d.phase = phase;
     d.t = 0;
@@ -304,10 +323,12 @@ function dark(self: Self, ctx: ActorContext): void {
         next('rest');
         self.anim = 'stalk';
         ctx.emit({ kind: 'shake', trauma: L.land });
+        ctx.emit({ kind: 'vfx', id: `${FX}.land`, x: self.x, y: self.y, dir: self.facing });
         return;
       }
       if (wallAhead(self, ctx, HALF_W, d.dir)) self.vx = 0;
       self.anim = 'lunge';
+      if (d.t % FX_EVERY.eye === 0) ctx.emit({ kind: 'vfx', id: `${FX}.eye`, x: self.x + self.facing * EYE_FX.x, y: self.y - EYE_FX.y, dir: fxAt(self, d.t) });
       ctx.attackBox(self, L.box, L.damage);
       return;
     case 'rest':
@@ -345,24 +366,32 @@ export const LANTERN_REVENANT_DEF: EnemyDef<RevenantState> = {
   threat: 8,
   brain: LANTERN_REVENANT_BRAIN,
   view: {
-    // `assets/clubs/grids/clubs-lantern-revenant.grid.ts` (80×68 frames, feet on the bottom row, facing right).
+    // `assets/clubs/grids/clubs-lantern-revenant.grid.ts` (128×84 frames, feet on the bottom row, facing right; P3-AN-T06
+    // re-animated on the kit). Each clip's frames ÷ fps fit its stage (ticks): a windup is coiled by its stage's end and
+    // its last frame carries the glint; a strike's frames follow the hit ticks; death fits `ACTORS.deathTicks` (40).
     sheet: 'clubs-lantern-revenant',
     anims: {
-      idle: { frames: 2, fps: 2 },
-      move: { frames: 4, fps: 6 },
-      windup: { frames: 2, fps: 4, loop: false },
-      attack: { frames: 3, fps: 8, loop: false },
-      slamWindup: { frames: 2, fps: 3, loop: false },
-      slam: { frames: 2, fps: 8, loop: false },
-      throwWindup: { frames: 2, fps: 4, loop: false },
-      throw: { frames: 2, fps: 8, loop: false },
-      recover: { frames: 1, fps: 1 },
-      gutter: { frames: 2, fps: 6 },
-      stalk: { frames: 2, fps: 3 },
-      lungeWindup: { frames: 2, fps: 4, loop: false },
-      lunge: { frames: 2, fps: 10 },
-      hurt: { frames: 1, fps: 1 },
-      death: { frames: 4, fps: 8, loop: false },
+      idle: { frames: 8, fps: 8 },
+      move: { frames: 8, fps: 10 },
+      // The combo: windup 66 (8 @ 14: coiled by 60), attack 54 (11 @ 24: the sweeps on ticks 0 and 30).
+      windup: { frames: 8, fps: 14, loop: false },
+      attack: { frames: 11, fps: 24, loop: false },
+      // The slam: windup 84 (10 @ 14: coiled by 77), active 16 (4 @ 30: the hook bites the floor on tick 4).
+      slamWindup: { frames: 10, fps: 14, loop: false },
+      slam: { frames: 4, fps: 30, loop: false },
+      // The throw: windup 72 (9 @ 14: coiled by 69), active 24 (6 @ 30: released on tick 0).
+      throwWindup: { frames: 9, fps: 14, loop: false },
+      throw: { frames: 6, fps: 30, loop: false },
+      // Spent (48–96 ticks after every move): a 1 s haul on the stuck pole, looped.
+      recover: { frames: 8, fps: 8 },
+      // Lights Out: the gutter 96 (12 @ 14: dark by 77, the eye's glint at 94); the dark's stalk (and the idle's glide
+      // back), the lunge's tell 66 (8 @ 14: coiled by 60) and the 72-tick leap (9 @ 12).
+      gutter: { frames: 12, fps: 14, loop: false },
+      stalk: { frames: 8, fps: 8 },
+      lungeWindup: { frames: 8, fps: 14, loop: false },
+      lunge: { frames: 9, fps: 12, loop: false },
+      hurt: { frames: 2, fps: 10, loop: false },
+      death: { frames: 6, fps: 18, loop: false },
     },
     // The ember eye: its glow stays on through Lights Out (the view drops lights, not glows): the tell in the dark.
     // Its lantern is its light, which `lightsOut` puts out.
