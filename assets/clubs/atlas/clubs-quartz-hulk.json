@@ -5,7 +5,7 @@
     "x": 0,
     "y": 0,
     "w": 64,
-    "h": 48
+    "h": 56
    },
    "rotated": false,
    "trimmed": false,
@@ -13,11 +13,11 @@
     "x": 0,
     "y": 0,
     "w": 64,
-    "h": 48
+    "h": 56
    },
    "sourceSize": {
     "w": 64,
-    "h": 48
+    "h": 56
    }
   },
   "idle/1": {
@@ -25,7 +25,7 @@
     "x": 65,
     "y": 0,
     "w": 64,
-    "h": 48
+    "h": 56
    },
    "rotated": false,
    "trimmed": false,
@@ -33,19 +33,99 @@
     "x": 0,
     "y": 0,
     "w": 64,
-    "h": 48
+    "h": 56
    },
    "sourceSize": {
     "w": 64,
-    "h": 48
+    "h": 56
+   }
+  },
+  "idle/2": {
+   "frame": {
+    "x": 130,
+    "y": 0,
+    "w": 64,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 56
+   }
+  },
+  "idle/3": {
+   "frame": {
+    "x": 195,
+    "y": 0,
+    "w": 64,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 56
+   }
+  },
+  "idle/4": {
+   "frame": {
+    "x": 260,
+    "y": 0,
+    "w": 64,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 56
+   }
+  },
+  "idle/5": {
+   "frame": {
+    "x": 325,
+    "y": 0,
+    "w": 64,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 56
    }
   },
   "move/0": {
    "frame": {
     "x": 0,
-    "y": 49,
+    "y": 57,
     "w": 64,
-    "h": 48
+    "h": 56
    },
    "rotated": false,
    "trimmed": false,
@@ -53,19 +133,19 @@
     "x": 0,
     "y": 0,
     "w": 64,
-    "h": 48
+    "h": 56
    },
    "sourceSize": {
     "w": 64,
-    "h": 48
+    "h": 56
    }
   },
   "move/1": {
    "frame": {
     "x": 65,
-    "y": 49,
+    "y": 57,
     "w": 64,
-    "h": 48
+    "h": 56
    },
    "rotated": false,
    "trimmed": false,
@@ -73,19 +153,19 @@
     "x": 0,
     "y": 0,
     "w": 64,
-    "h": 48
+    "h": 56
    },
    "sourceSize": {
     "w": 64,
-    "h": 48
+    "h": 56
    }
   },
   "move/2": {
    "frame": {
     "x": 130,
-    "y": 49,
+    "y": 57,
     "w": 64,
-    "h": 48
+    "h": 56
    },
    "rotated": false,
    "trimmed": false,
@@ -93,19 +173,19 @@
     "x": 0,
     "y": 0,
     "w": 64,
-    "h": 48
+    "h": 56
    },
    "sourceSize": {
     "w": 64,
-    "h": 48
+    "h": 56
    }
   },
   "move/3": {
    "frame": {
     "x": 195,
-    "y": 49,
+    "y": 57,
     "w": 64,
-    "h": 48
+    "h": 56
    },
    "rotated": false,
    "trimmed": false,
@@ -113,19 +193,99 @@
     "x": 0,
     "y": 0,
     "w": 64,
-    "h": 48
+    "h": 56
    },
    "sourceSize": {
     "w": 64,
-    "h": 48
+    "h": 56
+   }
+  },
+  "move/4": {
+   "frame": {
+    "x": 260,
+    "y": 57,
+    "w": 64,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 56
+   }
+  },
+  "move/5": {
+   "frame": {
+    "x": 325,
+    "y": 57,
+    "w": 64,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 56
+   }
+  },
+  "move/6": {
+   "frame": {
+    "x": 390,
+    "y": 57,
+    "w": 64,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 56
+   }
+  },
+  "move/7": {
+   "frame": {
+    "x": 455,
+    "y": 57,
+    "w": 64,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 56
    }
   },
   "windup/0": {
    "frame": {
     "x": 0,
-    "y": 98,
+    "y": 114,
     "w": 64,
-    "h": 48
+    "h": 56
    },
    "rotated": false,
    "trimmed": false,
@@ -133,19 +293,19 @@
     "x": 0,
     "y": 0,
     "w": 64,
-    "h": 48
+    "h": 56
    },
    "sourceSize": {
     "w": 64,
-    "h": 48
+    "h": 56
    }
   },
   "windup/1": {
    "frame": {
     "x": 65,
-    "y": 98,
+    "y": 114,
     "w": 64,
-    "h": 48
+    "h": 56
    },
    "rotated": false,
    "trimmed": false,
@@ -153,19 +313,179 @@
     "x": 0,
     "y": 0,
     "w": 64,
-    "h": 48
+    "h": 56
    },
    "sourceSize": {
     "w": 64,
-    "h": 48
+    "h": 56
+   }
+  },
+  "windup/2": {
+   "frame": {
+    "x": 130,
+    "y": 114,
+    "w": 64,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 56
+   }
+  },
+  "windup/3": {
+   "frame": {
+    "x": 195,
+    "y": 114,
+    "w": 64,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 56
+   }
+  },
+  "windup/4": {
+   "frame": {
+    "x": 260,
+    "y": 114,
+    "w": 64,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 56
+   }
+  },
+  "windup/5": {
+   "frame": {
+    "x": 325,
+    "y": 114,
+    "w": 64,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 56
+   }
+  },
+  "windup/6": {
+   "frame": {
+    "x": 390,
+    "y": 114,
+    "w": 64,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 56
+   }
+  },
+  "windup/7": {
+   "frame": {
+    "x": 455,
+    "y": 114,
+    "w": 64,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 56
+   }
+  },
+  "windup/8": {
+   "frame": {
+    "x": 520,
+    "y": 114,
+    "w": 64,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 56
+   }
+  },
+  "windup/9": {
+   "frame": {
+    "x": 585,
+    "y": 114,
+    "w": 64,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 56
    }
   },
   "attack/0": {
    "frame": {
     "x": 0,
-    "y": 147,
+    "y": 171,
     "w": 64,
-    "h": 48
+    "h": 56
    },
    "rotated": false,
    "trimmed": false,
@@ -173,19 +493,19 @@
     "x": 0,
     "y": 0,
     "w": 64,
-    "h": 48
+    "h": 56
    },
    "sourceSize": {
     "w": 64,
-    "h": 48
+    "h": 56
    }
   },
   "attack/1": {
    "frame": {
     "x": 65,
-    "y": 147,
+    "y": 171,
     "w": 64,
-    "h": 48
+    "h": 56
    },
    "rotated": false,
    "trimmed": false,
@@ -193,19 +513,19 @@
     "x": 0,
     "y": 0,
     "w": 64,
-    "h": 48
+    "h": 56
    },
    "sourceSize": {
     "w": 64,
-    "h": 48
+    "h": 56
    }
   },
   "attack/2": {
    "frame": {
     "x": 130,
-    "y": 147,
+    "y": 171,
     "w": 64,
-    "h": 48
+    "h": 56
    },
    "rotated": false,
    "trimmed": false,
@@ -213,19 +533,79 @@
     "x": 0,
     "y": 0,
     "w": 64,
-    "h": 48
+    "h": 56
    },
    "sourceSize": {
     "w": 64,
-    "h": 48
+    "h": 56
+   }
+  },
+  "attack/3": {
+   "frame": {
+    "x": 195,
+    "y": 171,
+    "w": 64,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 56
+   }
+  },
+  "attack/4": {
+   "frame": {
+    "x": 260,
+    "y": 171,
+    "w": 64,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 56
+   }
+  },
+  "attack/5": {
+   "frame": {
+    "x": 325,
+    "y": 171,
+    "w": 64,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 56
    }
   },
   "recover/0": {
    "frame": {
     "x": 0,
-    "y": 196,
+    "y": 228,
     "w": 64,
-    "h": 48
+    "h": 56
    },
    "rotated": false,
    "trimmed": false,
@@ -233,19 +613,119 @@
     "x": 0,
     "y": 0,
     "w": 64,
-    "h": 48
+    "h": 56
    },
    "sourceSize": {
     "w": 64,
-    "h": 48
+    "h": 56
+   }
+  },
+  "recover/1": {
+   "frame": {
+    "x": 65,
+    "y": 228,
+    "w": 64,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 56
+   }
+  },
+  "recover/2": {
+   "frame": {
+    "x": 130,
+    "y": 228,
+    "w": 64,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 56
+   }
+  },
+  "recover/3": {
+   "frame": {
+    "x": 195,
+    "y": 228,
+    "w": 64,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 56
+   }
+  },
+  "recover/4": {
+   "frame": {
+    "x": 260,
+    "y": 228,
+    "w": 64,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 56
+   }
+  },
+  "recover/5": {
+   "frame": {
+    "x": 325,
+    "y": 228,
+    "w": 64,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 56
    }
   },
   "stun/0": {
    "frame": {
     "x": 0,
-    "y": 245,
+    "y": 285,
     "w": 64,
-    "h": 48
+    "h": 56
    },
    "rotated": false,
    "trimmed": false,
@@ -253,19 +733,19 @@
     "x": 0,
     "y": 0,
     "w": 64,
-    "h": 48
+    "h": 56
    },
    "sourceSize": {
     "w": 64,
-    "h": 48
+    "h": 56
    }
   },
   "stun/1": {
    "frame": {
     "x": 65,
-    "y": 245,
+    "y": 285,
     "w": 64,
-    "h": 48
+    "h": 56
    },
    "rotated": false,
    "trimmed": false,
@@ -273,19 +753,219 @@
     "x": 0,
     "y": 0,
     "w": 64,
-    "h": 48
+    "h": 56
    },
    "sourceSize": {
     "w": 64,
-    "h": 48
+    "h": 56
+   }
+  },
+  "stun/2": {
+   "frame": {
+    "x": 130,
+    "y": 285,
+    "w": 64,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 56
+   }
+  },
+  "stun/3": {
+   "frame": {
+    "x": 195,
+    "y": 285,
+    "w": 64,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 56
+   }
+  },
+  "stun/4": {
+   "frame": {
+    "x": 260,
+    "y": 285,
+    "w": 64,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 56
+   }
+  },
+  "stun/5": {
+   "frame": {
+    "x": 325,
+    "y": 285,
+    "w": 64,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 56
+   }
+  },
+  "stun/6": {
+   "frame": {
+    "x": 390,
+    "y": 285,
+    "w": 64,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 56
+   }
+  },
+  "stun/7": {
+   "frame": {
+    "x": 455,
+    "y": 285,
+    "w": 64,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 56
+   }
+  },
+  "stun/8": {
+   "frame": {
+    "x": 520,
+    "y": 285,
+    "w": 64,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 56
+   }
+  },
+  "stun/9": {
+   "frame": {
+    "x": 585,
+    "y": 285,
+    "w": 64,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 56
+   }
+  },
+  "stun/10": {
+   "frame": {
+    "x": 650,
+    "y": 285,
+    "w": 64,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 56
+   }
+  },
+  "stun/11": {
+   "frame": {
+    "x": 715,
+    "y": 285,
+    "w": 64,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 56
    }
   },
   "hurt/0": {
    "frame": {
     "x": 0,
-    "y": 294,
+    "y": 342,
     "w": 64,
-    "h": 48
+    "h": 56
    },
    "rotated": false,
    "trimmed": false,
@@ -293,19 +973,59 @@
     "x": 0,
     "y": 0,
     "w": 64,
-    "h": 48
+    "h": 56
    },
    "sourceSize": {
     "w": 64,
-    "h": 48
+    "h": 56
+   }
+  },
+  "hurt/1": {
+   "frame": {
+    "x": 65,
+    "y": 342,
+    "w": 64,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 56
+   }
+  },
+  "hurt/2": {
+   "frame": {
+    "x": 130,
+    "y": 342,
+    "w": 64,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 56
    }
   },
   "death/0": {
    "frame": {
     "x": 0,
-    "y": 343,
+    "y": 399,
     "w": 64,
-    "h": 48
+    "h": 56
    },
    "rotated": false,
    "trimmed": false,
@@ -313,19 +1033,19 @@
     "x": 0,
     "y": 0,
     "w": 64,
-    "h": 48
+    "h": 56
    },
    "sourceSize": {
     "w": 64,
-    "h": 48
+    "h": 56
    }
   },
   "death/1": {
    "frame": {
     "x": 65,
-    "y": 343,
+    "y": 399,
     "w": 64,
-    "h": 48
+    "h": 56
    },
    "rotated": false,
    "trimmed": false,
@@ -333,19 +1053,19 @@
     "x": 0,
     "y": 0,
     "w": 64,
-    "h": 48
+    "h": 56
    },
    "sourceSize": {
     "w": 64,
-    "h": 48
+    "h": 56
    }
   },
   "death/2": {
    "frame": {
     "x": 130,
-    "y": 343,
+    "y": 399,
     "w": 64,
-    "h": 48
+    "h": 56
    },
    "rotated": false,
    "trimmed": false,
@@ -353,19 +1073,19 @@
     "x": 0,
     "y": 0,
     "w": 64,
-    "h": 48
+    "h": 56
    },
    "sourceSize": {
     "w": 64,
-    "h": 48
+    "h": 56
    }
   },
   "death/3": {
    "frame": {
     "x": 195,
-    "y": 343,
+    "y": 399,
     "w": 64,
-    "h": 48
+    "h": 56
    },
    "rotated": false,
    "trimmed": false,
@@ -373,11 +1093,51 @@
     "x": 0,
     "y": 0,
     "w": 64,
-    "h": 48
+    "h": 56
    },
    "sourceSize": {
     "w": 64,
-    "h": 48
+    "h": 56
+   }
+  },
+  "death/4": {
+   "frame": {
+    "x": 260,
+    "y": 399,
+    "w": 64,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 56
+   }
+  },
+  "death/5": {
+   "frame": {
+    "x": 325,
+    "y": 399,
+    "w": 64,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 56
    }
   }
  },
@@ -386,8 +1146,8 @@
   "image": "clubs-quartz-hulk.png",
   "format": "RGBA8888",
   "size": {
-   "w": 259,
-   "h": 391
+   "w": 779,
+   "h": 455
   },
   "scale": "1"
  }
