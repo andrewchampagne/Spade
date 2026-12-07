@@ -140,6 +140,7 @@ export const SHIELDBEARER_BRAIN: EnemyBrain<ShieldbearerState> = {
     if (stepCycle(s.cyc, timing(k)) === 'fire') {
       s.shoved = false;
       ctx.emit({ kind: 'cue', id: `${CUE}.attack`, x: self.x + self.facing, y: self.y - 1.2 });
+      ctx.emit({ kind: 'vfx', id: `diamonds.shieldbearer.${s.variant === 'pike' ? 'thrust' : 'bash'}`, x: self.x, y: self.y, dir: self.facing });
     }
     const st = s.cyc.stage;
     if (st === 'windup') {
@@ -204,6 +205,7 @@ export const SHIELDBEARER_BRAIN: EnemyBrain<ShieldbearerState> = {
     return hit.damage;
   },
   onDeath(self, ctx) {
+    self.anim = clip(self.state, 'death');
     release(self, ctx);
   },
 };
@@ -223,21 +225,27 @@ export const SHIELDBEARER_DEF: EnemyDef<ShieldbearerState> = {
   threat: 3,
   brain: SHIELDBEARER_BRAIN,
   view: {
-    // `assets/diamonds/grids/diamonds-shieldbearer.grid.ts`: 80×44 frames, the body's centre on column 22 (18 px
-    // behind the frame's centre: the room in front is the pike's). `…Pike` clips are the pike variant.
+    // `assets/diamonds/grids/diamonds-shieldbearer.grid.ts` (P3-DI-T28, on the animation kit): 80×44 frames, the soles on
+    // the bottom row, the body's centre on column 22 (18 px behind the frame's centre: the room in front is the pike's).
+    // `…Pike` clips are the pike variant (`onDeath` picks the death clip; `hurt` is gear-free). The rates fit the brain
+    // (120 Hz): the windup's 9 frames span its 72 ticks (the glint frame from tick 64), the drive's 4 its 14 / 16 live
+    // ticks, the recovery's 6 its 54 / 48, the block's 3 its 12, the death's 6 the 40; the march's feet keep pace
+    // with the advance (2.0 / 1.8 tiles/s).
     sheet: 'diamonds-shieldbearer',
     origin: { x: 18, y: 0 },
-    anims: variantAnims('tower', SHIELDBEARER_VARIANTS, {
-      idle: { frames: 2, fps: 2 },
-      move: { frames: 4, fps: 6 },
-      windup: { frames: 2, fps: 4, loop: false },
-      attack: { frames: 2, fps: 12, loop: false },
-      recover: { frames: 1, fps: 1 },
-      block: { frames: 1, fps: 1 },
-      hurt: { frames: 1, fps: 1 },
-      death: { frames: 4, fps: 8, loop: false },
-    }),
-    // The great helm's polished crown catches the torchlight: the pogo target (§12.7 accent).
+    anims: {
+      ...variantAnims('tower', SHIELDBEARER_VARIANTS, {
+        idle: { frames: 6, fps: 6 },
+        move: { frames: 8, fps: 18 },
+        windup: { frames: 9, fps: 15, loop: false },
+        attack: { frames: 4, fps: 30, loop: false },
+        recover: { frames: 6, fps: 15, loop: false },
+        block: { frames: 3, fps: 30, loop: false },
+        death: { frames: 6, fps: 18, loop: false },
+      }, { pike: { move: { frames: 8, fps: 17 } } }),
+      hurt: { frames: 3, fps: 24, loop: false },
+    },
+    // The bascinet's polished crown catches the torchlight: the pogo target (§12.7 accent).
     glow: { color: DIAMONDS.ramps['steel']![4]!, radius: 1 },
   },
 };

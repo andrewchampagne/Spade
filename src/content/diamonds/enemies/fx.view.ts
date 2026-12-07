@@ -9,5 +9,6 @@ import './fx/pendulum.view.ts';
 import './fx/archer.view.ts';
 import './fx/hawk.view.ts';
 import './fx/squire.view.ts';
+import './fx/shieldbearer.view.ts';
 
 export {};

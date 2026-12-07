@@ -1,9 +1,11 @@
 /** ♦ sheets vs defs (P3-DI-T26): every view anim names a clip in its sheet with that many frames; windups fit the brain. */
 import { describe, expect, it } from 'vitest';
 import archerSheet from '../../assets/diamonds/grids/diamonds-longbow-archer.grid.ts';
+import shieldbearerSheet from '../../assets/diamonds/grids/diamonds-shieldbearer.grid.ts';
 import squireSheet from '../../assets/diamonds/grids/diamonds-squire.grid.ts';
 import hawkSheet from '../../assets/diamonds/grids/diamonds-war-hawk.grid.ts';
 import { ARCHER, ARCHER_VARIANTS, LONGBOW_ARCHER_DEF } from '../../src/content/diamonds/enemies/longbowArcher.ts';
+import { SHIELDBEARER, SHIELDBEARER_DEF, SHIELDBEARER_VARIANTS } from '../../src/content/diamonds/enemies/shieldbearer.ts';
 import { SQUIRE, SQUIRE_DEF } from '../../src/content/diamonds/enemies/squire.ts';
 import { HAWK_VARIANTS, WAR_HAWK, WAR_HAWK_DEF } from '../../src/content/diamonds/enemies/warHawk.ts';
 import type { GridSheet } from '../../src/schema/art.ts';
@@ -14,6 +16,7 @@ const PAIRS: readonly (readonly [EnemyDef<never>, GridSheet])[] = [
   [SQUIRE_DEF as EnemyDef<never>, squireSheet],
   [LONGBOW_ARCHER_DEF as EnemyDef<never>, archerSheet],
   [WAR_HAWK_DEF as EnemyDef<never>, hawkSheet],
+  [SHIELDBEARER_DEF as EnemyDef<never>, shieldbearerSheet],
 ];
 
 /** Ticks before a clip shows its last frame. */
@@ -73,6 +76,22 @@ describe('♦ sheets', () => {
       expect(lastFrameAt(p.frames as number, p.fps)).toBeLessThan(24);
       const d = a[v === 'hawk' ? 'death' : 'deathFalcon']!;
       expect(lastFrameAt(d.frames as number, d.fps)).toBeLessThan(ACTORS.deathTicks);
+    }
+  });
+
+  it('the shieldbearer: the windup shows its glint frame before the drive, the drive, recovery, block and death fit their ticks', () => {
+    const a = SHIELDBEARER_DEF.view.anims;
+    const last = (name: string): number => lastFrameAt(a[name]!.frames as number, a[name]!.fps);
+    for (const v of SHIELDBEARER_VARIANTS) {
+      const k = SHIELDBEARER.variants[v];
+      const at = (name: string): string => (v === 'tower' ? name : `${name}Pike`);
+      const release = Math.max(ACTORS.minWindup, k.windup);
+      expect(last(at('windup'))).toBeLessThan(release);
+      expect(last(at('windup'))).toBeGreaterThan(release - 12);
+      expect(last(at('attack'))).toBeLessThan(k.active);
+      expect(last(at('recover'))).toBeLessThan(k.recover);
+      expect(last(at('block'))).toBeLessThan(SHIELDBEARER.block);
+      expect(last(at('death'))).toBeLessThan(ACTORS.deathTicks);
     }
   });
 });
