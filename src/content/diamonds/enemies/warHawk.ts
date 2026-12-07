@@ -1,21 +1,23 @@
 /**
  * War Hawk (`war-hawk`, ♦ flitter, rank 3; DESIGN_BIBLE §13.4, the variant table in progress/P3-DIAMONDS.md): a
- * knight's hunting raptor. Unaware it soars in a slow loop over its post. With Nil in sight within 10 tiles it climbs
+ * knight's hunting raptor. Unaware it soars in a slow loop over its post. With Nil in sight within 13 tiles (the
+ * Weald's band, T27; each swoop takes a warband token, so the hawks and the foot soldiers strike in turn) it climbs
  * to circle high over him (7.5 tiles up, under any ceiling), at the top of the view or past it. **Swoop:** a tell (it
  * drops into view and mantles over him, wings high, talons forward; the glint; a screech; and its shadow: dust
  * kicked up from the ground under it, re-dropped as it slides over Nil) → a stoop at where Nil is at the end of the
- * tell, beak first, until it overshoots by a tile or strikes terrain → a labouring climb (the punish window) → 2.5 s
+ * tell, beak first, until it overshoots by a tile or strikes terrain → a labouring climb (the punish window) → 1.5 s
  * before the next. Contact 1 heart. A hit during the tell spooks it off (no dive); a hit during the stoop breaks it.
  * Per-spawn variants (the user, 2026-12-06):
- *   - `hawk`: rust-brown plumage, a gold eye; a 0.6 s tell → 14 tiles/s → a 1 s climb.
+ *   - `hawk`: rust-brown plumage, a gold eye; a 0.6 s tell → 14 tiles/s → a 0.8 s climb.
  *   - `falcon`: pale steel-grey with an azure hood; a 0.5 s tell → 17 tiles/s, then it skims ≈ 3 tiles along the
- *     ground at Nil's height (talons out) before a 1.2 s climb: jumping the skim is the answer.
+ *     ground at Nil's height (talons out) before a 1.0 s climb: jumping the skim is the answer.
  * Answer: watch the ground for its shadow, step aside at the screech, swing it as it climbs. Pure.
  */
 import type { ActorContext, EnemyBrain, EnemyDef } from '../../../schema/index.ts';
 import { faceNil, interrupt, NIL_MID, newAwareness, newCycle, sense, startWindup, stepCycle, type AttackCycle, type Awareness, type CycleTiming } from '../../../sim/level/actorsKit.ts';
 import { ACTORS, secs } from '../../../sim/tuning.ts';
 import { DIAMONDS } from '../../palettes.ts';
+import { claim, release, WEALD } from './warband.ts';
 import { clipOf, variantAnims, variantOf } from './variant.ts';
 
 export const HAWK_VARIANTS = ['hawk', 'falcon'] as const;
@@ -33,7 +35,7 @@ interface Kit {
 
 /** §13.4 and the variant table (ticks, tiles, tiles/s); BIOME_KIT §5 fills the rest. The code owns them from here on. */
 export const WAR_HAWK = {
-  aware: ACTORS.aware,
+  aware: WEALD.aware,
   /** It circles this high over Nil's feet (under a ceiling: 1 tile below it), on a loop this wide, this fast. */
   circle: { up: 7.5, radius: 3, rise: 0.8, period: secs(3.6), speed: 5 },
   /** Unaware: a slow soaring loop over its post. */
@@ -50,12 +52,12 @@ export const WAR_HAWK = {
   maxStoop: secs(1.4),
   /** The climb: hangs at first, then beats upward (tiles/s), drifting on. */
   climbRise: { from: 0.8, to: 5, drift: 1.5 },
-  cooldown: ACTORS.cooldownTicks,
-  notice: secs(0.8),
+  cooldown: secs(1.5),
+  notice: secs(0.5),
   spooked: secs(1),
   variants: {
-    hawk: { tell: secs(0.6), speed: 14, skim: 0, climb: secs(1) },
-    falcon: { tell: secs(0.5), speed: 17, skim: 3, climb: secs(1.2) },
+    hawk: { tell: secs(0.6), speed: 14, skim: 0, climb: secs(0.8) },
+    falcon: { tell: secs(0.5), speed: 17, skim: 3, climb: secs(1.0) },
   } satisfies Record<HawkVariant, Kit>,
 } as const;
 
@@ -148,8 +150,10 @@ export const WAR_HAWK_BRAIN: EnemyBrain<HawkState> = {
     const s = self.state;
     const k = kitOf(s);
     self.gravity = 0;
-    const blockedX = Math.abs(s.dvx) > 1 && Math.abs(self.x - s.lx) < Math.abs(s.dvx) / 240;
-    const blockedY = Math.abs(s.dvy) > 1 && Math.abs(self.y - s.ly) < Math.abs(s.dvy) / 240;
+    // Blocked: it meant to move but didn't. Only a component of at least a sub-unit a tick counts (the body moves in
+    // 1/32-tile steps, so a slow one stands still on most ticks: T27 found a near-vertical stoop "striking" thin air).
+    const blockedX = Math.abs(s.dvx) > 4 && Math.abs(self.x - s.lx) < Math.abs(s.dvx) / 240;
+    const blockedY = Math.abs(s.dvy) > 4 && Math.abs(self.y - s.ly) < Math.abs(s.dvy) / 240;
     s.lx = self.x;
     s.ly = self.y;
     const wasAware = s.mem.aware;
@@ -255,7 +259,7 @@ export const WAR_HAWK_BRAIN: EnemyBrain<HawkState> = {
     if (Math.abs(self.vx) > 0.2) self.facing = self.vx > 0 ? 1 : -1;
     self.anim = clip(s, self.vy < -0.5 ? 'move' : 'idle');
     const drop = py - (self.y - MID);
-    if (s.cyc.cooldown === 0 && drop >= WAR_HAWK.minDrop && ctx.sightClear(self.x, self.y - MID, px, py)) {
+    if (s.cyc.cooldown === 0 && drop >= WAR_HAWK.minDrop && ctx.sightClear(self.x, self.y - MID, px, py) && claim(self, ctx, 'melee', kitOf(s).tell + 40)) {
       startWindup(s.cyc, self, ctx, CUE);
       self.anim = clip(s, 'windup');
     }
@@ -264,8 +268,10 @@ export const WAR_HAWK_BRAIN: EnemyBrain<HawkState> = {
     const s = self.state;
     fx(self, s, ctx, 'hurt');
     // A hit during the tell spooks it off; one during the stoop or skim knocks it into its climb.
-    if (s.cyc.stage === 'windup') interrupt(s.cyc, WAR_HAWK.spooked);
-    else if (s.cyc.stage === 'active') {
+    if (s.cyc.stage === 'windup') {
+      interrupt(s.cyc, WAR_HAWK.spooked);
+      release(self, ctx);
+    } else if (s.cyc.stage === 'active') {
       s.cyc.stage = 'recover';
       s.cyc.t = 0;
       s.skim = -1;
@@ -276,6 +282,7 @@ export const WAR_HAWK_BRAIN: EnemyBrain<HawkState> = {
     // The framework sets `death`; the variant's own tumble and its feathers are presentational only.
     self.anim = clip(self.state, 'death');
     fx(self, self.state, ctx, 'death');
+    release(self, ctx);
   },
 };
 

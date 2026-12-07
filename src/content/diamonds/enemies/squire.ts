@@ -1,11 +1,13 @@
 /**
  * Squire (`squire`, ♦ crawler, rank 2; DESIGN_BIBLE §13.4, the variant table in progress/P3-DIAMONDS.md): a short
- * knight with a round oak buckler held forward. It patrols its stretch of road, never off a ledge; with Nil in sight
- * within 6 tiles it turns to him and closes. **Jab:** with Nil in front, within reach and about level, a windup (the
+ * knight with a round oak buckler held forward. It patrols its stretch of road; with Nil in sight within 9 tiles (the
+ * Weald's band sees across the field, `warband.ts`) it turns and runs at him, dropping off a ledge to reach him when
+ * he is below. **Jab:** with Nil in front, within reach and about level, a windup (the
  * weapon drawn back, a glint on its point, a scrape of steel) → a straight thrust whose box is live for a moment → a
- * short recovery with the point lowered (the punish) → 2.5 s before the next. Contact 1 heart; the thrust 1 heart.
- * **Twist: the buckler blocks the first hit it takes** (any hit but the Maul's, which breaks it and lands): the hit
- * clangs off, the buckler cracks and falls in two, and the squire reels back a step; it fights bare from then on.
+ * short recovery with the point lowered (the punish) → 1.2 s before the next (the Weald's tempo; each jab waits for a
+ * warband token, so a crowd of squires jabs in turn). Contact 1 heart; the thrust 1 heart.
+ * **Twist: the buckler blocks the first hit it takes from the front** (any frontal hit but the Maul's, which breaks it
+ * and lands; a pogo, an up-cut or a cut from behind gets past it, T27): the hit clangs off, the buckler cracks and falls in two, and the squire reels back a step; it fights bare from then on.
  * A nest's hatchling comes without one. Per-spawn variants (the user, 2026-12-06):
  *   - `sword`: azure tabard, an arming sword; jab after 0.45 s, reach ≈ 1 tile past its body; patrols 2 tiles/s.
  *   - `spear`: gold tabard, a spear with a crimson pennant; thrust after 0.55 s, reach ≈ 1.75 tiles; patrols 1.7.
@@ -19,13 +21,16 @@ import {
 import { ACTORS, secs } from '../../../sim/tuning.ts';
 import { DIAMONDS } from '../../palettes.ts';
 import { clipOf, propsOf, variantAnims, variantOf } from './variant.ts';
+import { canDrop, claim, release, WEALD } from './warband.ts';
 
 export const SQUIRE_VARIANTS = ['sword', 'spear'] as const;
 export type SquireVariant = (typeof SQUIRE_VARIANTS)[number];
 
 interface Kit {
-  /** Patrol and approach speed (tiles/s). */
+  /** Patrol speed (tiles/s). */
   readonly speed: number;
+  /** Running at Nil once aware (tiles/s; T27). */
+  readonly run: number;
   readonly windup: number;
   /** Ticks the thrust's box is live. */
   readonly active: number;
@@ -39,16 +44,16 @@ interface Kit {
 
 /** §13.4 and the variant table (ticks, tiles, tiles/s); BIOME_KIT §5 fills the rest. The code owns them from here on. */
 export const SQUIRE = {
-  /** §13.1: crawlers notice Nil in sight within 6 tiles. */
-  aware: ACTORS.awareCrawler,
+  /** The Weald's band notices Nil in sight within 9 tiles (§13.1's 6, widened: `WEALD`). */
+  aware: WEALD.awareCrawler,
   /** Patrol reach either side of its spawn (a `patrol` prop overrides). */
   patrolRange: 3,
   /** Nil's feet must be within this of its own (tiles) for a jab. */
   level: 1.1,
-  recover: secs(0.4),
-  cooldown: ACTORS.cooldownTicks,
+  recover: secs(0.3),
+  cooldown: WEALD.cooldown,
   /** A beat after it first notices Nil before the first jab. */
-  notice: secs(0.35),
+  notice: secs(0.2),
   /** A hit that lands during the windup cancels it (cooldown after). */
   interruptCooldown: secs(0.8),
   /** The buckler breaking: the squire reels back (tiles/s, easing out) and holds the block pose this long. */
@@ -57,9 +62,9 @@ export const SQUIRE = {
   buckler: { x: 6, y: -8 },
   variants: {
     // "Patrols 2; jab after 0.45 s"; reach ≈ 1 tile past the body (7 px half-width + 16): the box ends 23 px out.
-    sword: { speed: 2, windup: secs(0.45), active: 14, box: { x: 3, y: -13, w: 20, h: 8 }, trigger: 1.35, lunge: 2 },
+    sword: { speed: 2, run: 4.2, windup: secs(0.45), active: 14, box: { x: 3, y: -13, w: 20, h: 8 }, trigger: 1.35, lunge: 2 },
     // Spear: a 0.55 s windup, reach ≈ 1.75 tiles (7 + 28 = 35 px), patrols 1.7.
-    spear: { speed: 1.7, windup: secs(0.55), active: 16, box: { x: 3, y: -13, w: 32, h: 8 }, trigger: 2.05, lunge: 1.5 },
+    spear: { speed: 1.7, run: 3.6, windup: secs(0.55), active: 16, box: { x: 3, y: -13, w: 32, h: 8 }, trigger: 2.05, lunge: 1.5 },
   } satisfies Record<SquireVariant, Kit>,
 } as const;
 
@@ -152,35 +157,45 @@ export const SQUIRE_BRAIN: EnemyBrain<SquireState> = {
     const ahead = dxToNil(self, ctx) * self.facing;
     const level = Math.abs(ctx.player.y - self.y) <= SQUIRE.level;
     const inReach = level && ahead > -0.2 && ahead <= k.trigger;
-    self.vx = !inReach && ahead > k.trigger * 0.8 && canStep(self, ctx, HALF_W, self.facing) ? self.facing * k.speed : 0;
+    const go = canStep(self, ctx, HALF_W, self.facing) || canDrop(self, ctx, HALF_W, self.facing);
+    self.vx = !inReach && ahead > k.trigger * 0.8 && go ? self.facing * k.run : 0;
     self.anim = clip(s, self.vx !== 0 ? 'move' : 'idle');
-    if (s.cyc.cooldown === 0 && inReach && self.onGround) {
+    if (s.cyc.cooldown === 0 && inReach && self.onGround && claim(self, ctx, 'melee', Math.max(k.windup, ACTORS.minWindup) + k.active)) {
       self.vx = 0;
       startWindup(s.cyc, self, ctx, CUE);
       self.anim = clip(s, 'windup');
     }
   },
-  onDeath(self) {
+  onDeath(self, ctx) {
     // The framework sets `death`; the variant's own clip (its weapon, its buckler or none) is presentational only.
     self.anim = clip(self.state, 'death');
+    release(self, ctx);
   },
   onHit(self, hit, ctx) {
     const s = self.state;
-    if (s.buckler) {
-      // The first hit meets the buckler: it breaks. The Maul's hit carries through; any other is blocked (the
+    // The buckler faces forward: a pogo, an up-cut or a cut from behind gets past it (T27).
+    const frontal = hit.source !== 'pogo' && hit.dir !== 'down' && hit.dir !== 'up' && (hit.fromX - self.x) * self.facing >= 0;
+    if (s.buckler && frontal) {
+      // The first frontal hit meets the buckler: it breaks. The Maul's hit carries through; any other is blocked (the
       // framework adds the weapon's clang and its spark).
       s.buckler = false;
       const bx = self.x + (self.facing * SQUIRE.buckler.x) / 16;
       const by = self.y + SQUIRE.buckler.y / 16;
       ctx.emit({ kind: 'cue', id: `${CUE}.break`, x: bx, y: by });
       ctx.emit({ kind: 'vfx', id: 'urn.break', x: bx, y: by, dir: self.facing });
-      if (s.cyc.stage === 'windup') interrupt(s.cyc, SQUIRE.interruptCooldown);
+      if (s.cyc.stage === 'windup') {
+        interrupt(s.cyc, SQUIRE.interruptCooldown);
+        release(self, ctx);
+      }
       if (hit.breaksShield) return hit.damage;
       ctx.emit({ kind: 'vfx', id: 'hit.clang', x: bx, y: by, dir: self.facing });
       s.reel = SQUIRE.block.ticks;
       return 0;
     }
-    if (s.cyc.stage === 'windup') interrupt(s.cyc, SQUIRE.interruptCooldown);
+    if (s.cyc.stage === 'windup') {
+      interrupt(s.cyc, SQUIRE.interruptCooldown);
+      release(self, ctx);
+    }
     return hit.damage;
   },
 };
@@ -206,7 +221,7 @@ export const SQUIRE_DEF: EnemyDef<SquireState> = {
     // bottom row, the body's centre on x 18, so the sprite sits 10 px forward of the frame's centre. `…Spear` clips are
     // the spear variant, `bare…` the broken buckler (`onDeath` picks the death clip; `hurt` is gear-free). The rates
     // fit the brain (120 Hz): the windup's 9 frames span the sword's 54 ticks (the glint frame from tick 48), the
-    // spear's 10 its 66 (from 60); the thrust's 6 its 14 / 16 active ticks; the recovery's 6 its 48; the block's 6 the
+    // spear's 10 its 66 (from 60); the thrust's 6 its 14 / 16 active ticks; the recovery's 6 its 36 (T27); the block's 6 the
     // 36-tick reel; the death's 6 the 40 ticks.
     sheet: 'diamonds-squire',
     origin: { x: 10, y: 0 },
@@ -216,13 +231,13 @@ export const SQUIRE_DEF: EnemyDef<SquireState> = {
         move: { frames: 8, fps: 20 },
         windup: { frames: 9, fps: 20, loop: false },
         attack: { frames: 6, fps: 50, loop: false },
-        recover: { frames: 6, fps: 15, loop: false },
+        recover: { frames: 6, fps: 20, loop: false },
         block: { frames: 6, fps: 20, loop: false },
         bareIdle: { frames: 6, fps: 6 },
         bareMove: { frames: 8, fps: 20 },
         bareWindup: { frames: 9, fps: 20, loop: false },
         bareAttack: { frames: 6, fps: 50, loop: false },
-        bareRecover: { frames: 6, fps: 15, loop: false },
+        bareRecover: { frames: 6, fps: 20, loop: false },
         death: { frames: 6, fps: 18, loop: false },
         bareDeath: { frames: 6, fps: 18, loop: false },
       }, {
@@ -237,7 +252,7 @@ export const SQUIRE_DEF: EnemyDef<SquireState> = {
       }),
       hurt: { frames: 3, fps: 24, loop: false },
     },
-    // The bascinet's polished crown catches the torchlight (the steel-on-maroon accent, §12.7).
+    // The kettle hat's polished crown catches the torchlight (the steel-on-maroon accent, §12.7).
     glow: { color: steel[4]!, radius: 1 },
   },
 };

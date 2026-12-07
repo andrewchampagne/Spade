@@ -1,97 +1,35 @@
 /**
- * 9♦ "The Tourney Causeway" (P3-DI-T09; re-cut for combat in T25, the CLUBS T24 rules; was "The Drowned Lists", island
- * to island over the bog on banner poles and ropes). Shape: gallery, the FLAT one of the large trials: the champions'
- * causeway runs dead flat through three lists of the tourney ground, each open to the dusk, the stands' timber towers
- * between them pierced by low lit arches (5 high). Grid 96×20 (large bucket), ≈ 1330 air.
+ * 9♦ "The Tourney Causeway" (P3-DI-T09; re-cut open in T30, the user: "make it more open, i want to be fighting
+ * multiple enemies at once ... an open epic layout"). Shape: gallery, the tourney's long causeway open to the dusk,
+ * west to east through three lists. Grid 94×22 (large bucket). The rank-9 setup (DESIGN_BIBLE §6.1, The Nest): every
+ * seal is a nest that hatches Squires (while Nil is within 10 tiles and fewer than 2 of its own live) until broken.
  *
- * The rank-9 setup (DESIGN_BIBLE §6.1, The Nest): all 9 seals are nests, seal-pods that hatch Squires while Nil is
- * near (3 hits break one). Each list is a mini-room lock: its middle nest slams both its gates and brings two waves,
- * while the list's other nests keep hatching.
+ * Beats: three lists of three nests each, so two or three nests hatch at once and the band grows while you fight:
+ * list 1 (a Shieldbearer among the nests, an archer in the judges' box) → a crumbling drawbridge over the bog moat →
+ * list 2 under the royal stand (archers on both tiers, the Ballista on the top one loosing west down the lane, the
+ * Lancer Knight charging it, a nest on the lower tier) → the second drawbridge → list 3 (a Shieldbearer, a Lancer
+ * Knight, the heralds' platform, a War Hawk and a slot in the air) → the index gate. No locks: the whole causeway is
+ * one battlefield, the nests the pace.
+ * Secret: the first list's road is cracked ('%'): a cache (an urn).
  *
- * Beats (west to east):
- * 1. The landing ('S'), then the tilt yard: the tilt barrier's rail (one-way) on its two end posts; nests on the
- *    floor west of it, on the rail (the lock) and east of it; a War Hawk over the yard. Wave 1 two Squires and a War
- *    Hawk; wave 2 the Lancer Knight in the lane under the rail (the end posts stop his lance) and a Squire.
- * 2. The royal stand (the landmark): its lower tier and two royal boxes, 4 apart; the king's Ballista on the east box
- *    shoots the length of the list; nests on the floor, the lower tier (the lock) and the west box. Wave 1 a
- *    Shieldbearer and a Squire; wave 2 an archer on the tier and a War Hawk.
- * 3. The melee ground: no ledges at all, three nests on the floor (the middle one locks it). Wave 1 a Shieldbearer
- *    and a Squire; wave 2 two War Hawks. The index gate (9 over ♦) waits past the east gate.
- * Secret: the cracked rock behind the landing ('%', 3 hits): the champion's strongbox (an urn).
- *
- * Threat (§6.1, budget 25, rolled): tilt yard 1.5 + 1 + 1 + 1.5 then 4 + 1 · stand 2.5 + 3 + 1 then 2 + 1.5 · melee
- * 3 + 1 then 1.5 + 1.5: 27 per roll. Every enemy is a mob slot; nests are seals and hatchlings are minions (no threat).
- * Props by id (drawn by the biome view, T12).
+ * Threat (§6.1, budget 25): 2 warden + 2 brute + 3 ranged + sentinel + flitter + crawler|flitter slots: 25–25.5
+ * (hatchlings don't count). Every enemy is a mob slot.
  */
-import type { ArenaDef, EntityPlacement, LevelDef } from '../../../schema/index.ts';
-
-/** The tilt yard: cols 7–30, rows 0–17; the nest on the rail (18, 13) locks it; gates at cols 6 and 31, rows 13–17. */
-const TILT_YARD: ArenaDef = {
-  id: 'tilt-yard',
-  rect: { x: 7, y: 0, w: 24, h: 18 },
-  trigger: 'seal',
-  sealAt: { x: 18, y: 13 },
-  waves: [
-    [
-      { enemy: 'mob', role: 'crawler', x: 9, y: 17 },
-      { enemy: 'mob', role: 'crawler', x: 28, y: 17, delay: 30 },
-      { enemy: 'mob', role: 'flitter', x: 18, y: 7, delay: 90 },
-    ],
-    [
-      { enemy: 'mob', role: 'brute', x: 20, y: 17 },
-      { enemy: 'mob', role: 'crawler', x: 9, y: 17, delay: 60 },
-    ],
-  ],
-};
-
-/** The royal stand: cols 37–62, rows 0–17; the nest on the lower tier (49, 13) locks it; gates at cols 36 and 63. */
-const ROYAL_STAND: ArenaDef = {
-  id: 'royal-stand',
-  rect: { x: 37, y: 0, w: 26, h: 18 },
-  trigger: 'seal',
-  sealAt: { x: 49, y: 13 },
-  waves: [
-    [
-      { enemy: 'mob', role: 'warden', x: 44, y: 17 },
-      { enemy: 'mob', role: 'crawler', x: 59, y: 17, delay: 40 },
-    ],
-    [
-      { enemy: 'mob', role: 'ranged', x: 53, y: 13 },
-      { enemy: 'mob', role: 'flitter', x: 50, y: 6, delay: 60 },
-    ],
-  ],
-};
-
-/** The melee ground: cols 69–90, rows 0–17; the nest at (79, 17) locks it; gates at cols 68 and 91. */
-const MELEE_GROUND: ArenaDef = {
-  id: 'melee-ground',
-  rect: { x: 69, y: 0, w: 22, h: 18 },
-  trigger: 'seal',
-  sealAt: { x: 79, y: 17 },
-  waves: [
-    [
-      { enemy: 'mob', role: 'warden', x: 88, y: 17 },
-      { enemy: 'mob', role: 'crawler', x: 71, y: 17, delay: 30 },
-    ],
-    [
-      { enemy: 'mob', role: 'flitter', x: 75, y: 7 },
-      { enemy: 'mob', role: 'flitter', x: 84, y: 7, delay: 50 },
-    ],
-  ],
-};
+import type { EntityPlacement, LevelDef } from '../../../schema/index.ts';
 
 /** Prop clusters, by id (drawn by the biome view). */
 const PROPS: readonly EntityPlacement[] = [
-  { id: 'weald-pavilion', x: 3, y: 17 }, // the champion's tent at the landing
-  { id: 'weald-tilt-post', x: 18, y: 17 }, // the rail's middle post, under it (decor; the end posts are solid)
-  { id: 'weald-lance-rack', x: 27, y: 17 },
-  { id: 'weald-royal-banner', x: 49, y: 17 }, // the landmark: the king's banner under the royal stand
-  { id: 'weald-throne', x: 58, y: 13 }, // the king's chair on the stand's tier, under the east box
-  { id: 'weald-herald-stand', x: 65, y: 17 }, // in the second arch
-  { id: 'weald-target', x: 75, y: 17 }, // the melee ground
-  { id: 'weald-rosebush', x: 82, y: 17 },
-  { id: 'weald-weapon-rack', x: 87, y: 17 },
-  { id: 'weald-fallen-knight', x: 1, y: 17 }, // the champion's strongbox (secret)
+  { id: 'weald-pavilion', x: 7, y: 15 }, // the causeway's west end
+  { id: 'weald-tilt-post', x: 17, y: 15 }, // list 1's tilt rail
+  { id: 'weald-tilt-post', x: 26, y: 15 },
+  { id: 'weald-banner', x: 34, y: 15 },
+  { id: 'weald-royal-banner', x: 52, y: 6 }, // the royal stand
+  { id: 'weald-throne', x: 53, y: 6 },
+  { id: 'weald-lance-rack', x: 61, y: 15 },
+  { id: 'weald-tilt-post', x: 74, y: 15 }, // list 3's tilt rail
+  { id: 'weald-herald-stand', x: 78, y: 10 },
+  { id: 'weald-tilt-post', x: 86, y: 15 },
+  { id: 'weald-fallen-knight', x: 26, y: 18 }, // the cache (secret)
 ];
 
 const LEVEL: LevelDef = {
@@ -99,44 +37,47 @@ const LEVEL: LevelDef = {
   name: 'The Tourney Causeway',
   shape: 'gallery',
   grid: [
-    '########::::::::::::::::::::::########::::::::::::::::::::::::########::::::::::::::::::::######', //  0 three lists open to the dusk; the stands' timber towers between them
-    '########::::::::::::::::::::::########::::::::::::::::::::::::########::::::::::::::::::::######', //  1
-    '########::::::::::::::::::::::########::::::::::::::::::::::::########::::::::::::::::::::######', //  2
-    '########::::::::::::::::::::::########::::::::::::::::::::::::########::::::::::::::::::::######', //  3
-    '########::::::::::::::::::::::########::::::::::::::::::::::::########::::::::::::::::::::######', //  4
-    '#######::::::::::::::::::::::::######::::::::::::::::::::::::::######::::::::::::::::::::::#####', //  5 bay 1 the tilt yard | bay 2 the royal stand | bay 3 the melee ground
-    '#######::::::::::::::::::::::::######::::::::::::::::::::::::::######::::::::::::::::::::::#####', //  6
-    '#######::::::::::::::::::::::::######::::::::::::::::::::::::::######::::::::::::::::::::::#####', //  7
-    '#######:::::::::::::::w::::::::######::::::::::::::::::::::::::######::::::::::::::::::::::#####', //  8 a War Hawk slot over the tilt yard
-    '#######::::::::::::::::::::::::######::::N::::::::::::::::s::::######::::::::::::::::::::::#####', //  9 nest on the west royal box | the king's Ballista on the east box
-    '#######::::::::::::::::::::::::######::=====::::::::::::=====::######::::::::::::::::::::::#####', // 10 the royal boxes (one-way)
-    '#######::::::::::::::::::::::::######::::::::::::::::::::::::::######::::::::::::::::::::::#####', // 11
-    '#######::::::::::::::::::::::::######::::::::::::::::::::::::::######::::::::::::::::::::::#####', // 12
-    '##::l:!:::::::::::N::::::::::::!::l:!::::::::::::N:::::::::::::!::l:!::::::::::::::::::::::!:l::', // 13 the landing | nest on the rail (lock 1) | the arches (gates both ends) | nest on the stand (lock 2)
-    '##::::!:::::==============:::::!::::!:::::::============:::::::!::::!::::::::::::::::::::::!::::', // 14 the tilt barrier's rail (one-way) | the stand's lower tier
-    '..%:::!:::::#::::::::::::#:::::!::::!::::::::::::::::::::::::::!::::!::::::::::::::::::::::!::::', // 15 the cracked rock | the rail's end posts (they stop a lance)
-    '..%:::!:::::#::::::::::::#:::::!::::!::::::::::::::::::::::::::!::::!::::::::::::::::::::::!::::', // 16
-    'u.%:S:!:l:N:#::::::::::::#::N::!::::!:l::N:::::::::::::::::::l:!::::!:l::N:::::N:::::N:::l:!::E:', // 17 the strongbox, 'S' | nests | the middle nest of bay 3 locks it | 'E' the index gate
-    '################################################################################################', // 18
-    '################################################################################################', // 19
+    '::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::', //  0
+    '::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::', //  1
+    '::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::', //  2
+    '::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::', //  3
+    '::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::f:::::::::::::', //  4 a War Hawk slot
+    '::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::', //  5
+    ':::::::::::::::::::::::::::::::::::::::::::::::::::::::k:::t::::::::::::::::::::::::::::::::::', //  6 the royal stand's top tier: an archer, the Ballista facing west
+    ':::::::::::::::::::::::::::::::::::::::::::::::=H===========::::::::::::::::::::::::::::::::::', //  7 the top tier (one-way), its ladder
+    '::::::::::::::::::::::::::::::::::::::::::::::::H::::::::::::::::::::::::r::::::::::::::::::::', //  8 a crawler|flitter slot
+    '::::::::::::::::::::::::::::::::::::::::::::::::H:::::::::::::::::::::::::::::::::::::::::::::', //  9
+    '::::::::::::::::::::::::::::::::::::::::::::::k:H:::N::::::::::::::::::::::::::::l::::::::::::', // 10 the lower tier: an archer, a nest | the heralds’ platform
+    '::::::::::::::::::::::::::::::k:::::::::::::=H==============::::::::::::::::===H===:::::::::::', // 11 the judges' box: an archer | the stand's lower tier | the heralds' platform
+    ':::::::::::::::::::::::::::==H==:::::::::::::H:::::::::::::::::::::::::::::::::H::::::::::::::', // 12
+    ':::S:::::::::::::::::::::::::H:::::::::::::::H:::::::::::::::::::::::::::::::::H::::::::::::::', // 13 'S'
+    ':::::::::::::::::::::::::::::H:::::::::::::::H:::::::::::::::::::::::::::::::::H::::::::::::::', // 14
+    ':::::l:::::l::N:::w:::N::::::H:::N:l:::::lN::H::::b:::::::::::Nl::::l::N::::w::HN:::bl::N:::E:', // 15 list 1: three nests, a Shieldbearer | list 2: nests either side of the stand, the Lancer Knight on the lane | list 3: three nests, a Shieldbearer, a Lancer Knight | E
+    '#########################%##########----########################----##########################', // 16 the causeway; the crumbling drawbridges (x 36 and 64) | the cracked road
+    '########################...#########~~~~########################~~~~##########################', // 17 the blood bog under the drawbridges
+    '########################u..#########~~~~########################~~~~##########################', // 18
+    '##############################################################################################', // 19
+    '##############################################################################################', // 20
+    '##############################################################################################', // 21
   ],
   legend: {
     N: 'nest',
-    w: { id: 'mob', props: { role: 'flitter' } },
-    s: { id: 'mob', props: { role: 'sentinel', facing: -1 } },
+    w: { id: 'mob', props: { role: 'warden', facing: -1 } },
+    b: { id: 'mob', props: { role: 'brute', facing: -1 } },
+    k: { id: 'mob', props: { role: 'ranged', facing: -1 } },
+    t: { id: 'mob', props: { role: 'sentinel', facing: -1 } },
+    f: { id: 'mob', props: { role: 'flitter' } },
+    r: { id: 'mob', props: { role: 'crawler|flitter' } },
     l: 'lantern',
     u: 'urn',
   },
   entities: [...PROPS],
-  arenas: [TILT_YARD, ROYAL_STAND, MELEE_GROUND],
   notes:
-    "Shape: gallery (the super flat one). Landmark: the royal stand, its two boxes and the king's banner. Signature " +
-    'feature: one dead-flat causeway through three lists open to the dusk, joined by low lit arches; every seal a ' +
-    'nest, and each list a mini-room lock (its middle nest slams both gates, two waves) while its other nests keep ' +
-    "hatching. The tilt yard: the tilt barrier's rail on two end posts (the Lancer Knight's lane). The royal stand: " +
-    "two tiers 4 apart, the king's Ballista. The melee ground: no ledges at all. Route: S → the tilt yard (3 nests) → " +
-    'arch → the royal stand (3 nests) → arch → the melee ground (3 nests) → the index gate past the east gate. ' +
-    'Secret: % behind the landing (an urn). Target 70–100 s.',
+    "Shape: gallery, the long causeway open to the dusk. Landmark: the royal stand, its two tiers and the king's " +
+    'banner. Signature feature: three open lists of three nests each, so the band grows while you fight; crumbling ' +
+    'drawbridges over the bog moats between them; archers on the stand and the boxes, the Ballista and a Lancer Knight ' +
+    'down the lane. No locks. Route: west to east, nine nests, the index gate at the east end. Secret: % in the first ' +
+    "list's road (an urn). Target 70–100 s.",
 };
 
 export default LEVEL;

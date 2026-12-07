@@ -3,7 +3,8 @@
  * BIOME_KIT §5, the `boss-design` skill): a wandering champion in full plate, a crimson surcoat with a rose-gold
  * diamond, a tall heater shield and an arming sword. One look (the Elite stays unique). Contact 1.
  *
- * He stands guard until Nil comes within 14 tiles in sight, then fights in cycles: a ~1 s idle (he faces Nil and
+ * He stands guard until Nil comes within 16 tiles in sight (the Weald's band, T27: `warband.ts`; every move claims a
+ * warband token by right, so his escorts hold off while he strikes), then fights in cycles: a ~0.6 s idle (he faces Nil and
  * walks in to sword's reach), then a move. Every third move is the signature, **Oath Charge**; the others are a
  * seeded weighted pick that never repeats the last move (the combo only within reach). Hits never stop his windups
  * (an elite's poise: knockback 0). Every attack opens with a `glint` event and the `.tell` cue on the same tick.
@@ -28,23 +29,24 @@ import type { Actor, ActorContext, EnemyBrain, EnemyDef, HitInfo, PxBox } from '
 import { canStep, dxToNil, faceNil, ledgeAhead, newAwareness, sense, wallAhead, type Awareness } from '../../../sim/level/actorsKit.ts';
 import { ACTORS, FEEL, secs } from '../../../sim/tuning.ts';
 import { DIAMONDS } from '../../palettes.ts';
+import { claim, release, WEALD } from './warband.ts';
 
 export type KnightMove = 'combo' | 'parry' | 'shield' | 'oath';
 export const KNIGHT_MOVES: readonly KnightMove[] = ['combo', 'parry', 'shield', 'oath'];
 
 /** §13.4's row and BIOME_KIT §5 (ticks, tiles, tiles/s); the code owns them from here on. */
 export const KNIGHT_ERRANT = {
-  /** §13.1: Elites are aware within 14 tiles; his eye is in the helm (tiles over the feet). */
-  aware: ACTORS.awareElite,
+  /** Elites are aware within 16 tiles in the Weald (§13.1's 14, widened: `WEALD`); his eye is in the helm (tiles over the feet). */
+  aware: WEALD.awareElite,
   eye: 3,
   /** The idle between moves (the skill's ~1 s), and how long he may keep walking in before he picks anyway. */
-  idle: secs(1.0),
-  idleMax: secs(1.8),
+  idle: secs(0.6),
+  idleMax: secs(1.1),
   /** Walking in (tiles/s), until Nil's centre is this near (tiles); home again (guard) when he loses interest. */
-  walk: 1.6,
+  walk: 2.6,
   near: 2.2,
   /** On noticing Nil he squares up this long before the first cycle. */
-  notice: secs(0.5),
+  notice: secs(0.3),
   /** Every n-th move is the Oath Charge. */
   signatureEvery: 3,
   /** Weights for the seeded pick (no immediate repeats; the combo only with Nil within `comboReach`). */
@@ -61,7 +63,7 @@ export const KNIGHT_ERRANT = {
     /** A step into each slash (tiles/s, its first ticks). */
     step: 3,
     stepTicks: 8,
-    recover: secs(0.6),
+    recover: secs(0.45),
     hearts: 1,
     /** Rising cut, cross cut (px, facing right, from the feet), then the overhead (taller, from above the helm). */
     boxes: [
@@ -78,9 +80,9 @@ export const KNIGHT_ERRANT = {
     active: 12,
     step: 4,
     stepTicks: 10,
-    recover: secs(0.4),
+    recover: secs(0.3),
     /** Unanswered: open (the punish). */
-    open: secs(0.6),
+    open: secs(0.5),
     hearts: 1,
     /** The riposte thrust: low and long, at Nil's chest (a crouch ducks the blade, not the lunge). */
     box: { x: 6, y: -24, w: 46, h: 12 } as PxBox,
@@ -96,7 +98,7 @@ export const KNIGHT_ERRANT = {
     shove: { tiles: 2, ticks: secs(0.25) },
     /** A wall: the stagger (the punish); the open ground: the halt. */
     reel: secs(1.0),
-    halt: secs(0.6),
+    halt: secs(0.45),
     shake: 0.3,
   },
   oath: {
@@ -109,7 +111,7 @@ export const KNIGHT_ERRANT = {
     box: { x: 6, y: -26, w: 44, h: 14 } as PxBox,
     /** The beat between a dash's end and the next glint, and the kneel after the third. */
     beat: 10,
-    recover: secs(1.2),
+    recover: secs(0.9),
     shake: 0.2,
   },
 } as const;
@@ -187,6 +189,8 @@ function start(self: Actor<KnightState>, ctx: ActorContext, move: KnightMove): v
   const s = self.state;
   s.last = move;
   s.n = 0;
+  // The Elite strikes by right; the token makes his escorts wait their turn (the move's length, roughly).
+  claim(self, ctx, 'melee', move === 'oath' ? 300 : 150, true);
   faceNil(self, ctx);
   if (move === 'combo') tell(self, ctx, 'comboWindup');
   else if (move === 'parry') {
@@ -390,6 +394,9 @@ export const KNIGHT_ERRANT_BRAIN: EnemyBrain<KnightState> = {
         if (s.t >= K.oath.recover) enter(s, 'idle');
         return;
     }
+  },
+  onDeath(self, ctx) {
+    release(self, ctx);
   },
   onHit(self, hit: HitInfo, ctx) {
     const s = self.state;

@@ -1,76 +1,34 @@
 /**
- * 8♦ "The Breached Bailey" (P3-DI-T08; re-cut for combat in T25, the CLUBS T24 rules; was "The Curtain Wall", a
- * gallery of tower rooms joined by rope swings). Shape: hollow, the OPEN one of the large trials: the castle's outer
- * bailey under the dusk sky, one 52×18 courtyard the camera holds, entered through the breach the siege blew in the
- * curtain wall. Grid 80×26 (large bucket), ≈ 1400 air.
+ * 8♦ "The Breached Bailey" (P3-DI-T08; re-cut open in T30, the user: "make it more open, i want to be fighting
+ * multiple enemies at once ... an open epic layout"). Shape: hollow, the castle's outer bailey as one huge courtyard
+ * open to the dusk (62 across). Grid 92×21 (large bucket). The rank-8 setup (DESIGN_BIBLE §6.1, The Siege): Brutes and
+ * Wardens guard clusters of seals in fortified places. Introduces the Lancer Knight.
  *
- * The rank-8 setup (DESIGN_BIBLE §6.1, The Siege), as one long `enter` lock (CLUBS' 8♣ pattern, the user's ask
- * there: a chamber where the soldiers keep coming): stepping through the breach slams it and the east gate; four
- * trickling waves pour in; the eight seals wait on the hoarding, the siege scaffolds and the floor. New role: the
- * Lancer Knight (brute), whose charge runs the flat floor; the well and the cart stop his lance (stuck 1 s: the
- * punish), the scaffolds and the hoarding are the way over it.
+ * Beats: the siege camp (two Squires) → through the breach in the curtain wall → the bailey, all of it in view: pen A
+ * behind its barricades (seals 1–2, a Shieldbearer), the Lancer Knight's lane between the well and the cart (bait the
+ * charge into either), the siege tower (seal 3 on its top, two archers on its floors, its ladder), pen C (seals 4–5,
+ * a Shieldbearer), the hoarding along the gatehouse (seal 6, the Ballista loosing west, its ladder), a War Hawk over
+ * it all → the gateway into the postern court (seals 7–8, two Squires, a slot) → the index gate. No lock: take the
+ * clusters in any order; the open field brings their fire in together, the tokens keep it readable.
+ * Secret: the camp's floor is cracked ('%'): the sappers' cache (an urn).
  *
- * Beats:
- * 1. The siege camp outside the breach: 'S', the sappers' fire. Through the breach into the bailey: the lock.
- * 2. Wave 1, the breach floods: Squires on the floor and the scaffolds, a War Hawk in the open air above.
- * 3. Wave 2, the hoarding: an archer on the long hoarding, a Shieldbearer on the floor, a Squire behind.
- * 4. Wave 3, the Lancer Knight between the well and the cart; a Squire and a War Hawk a beat later.
- * 5. Wave 4: a Shieldbearer and a Squire. All the while the castle's Ballista on the hoarding's east end shoots the
- *    length of the bailey (its bolts stick in the curtain wall as ledges for 3 s).
- * 6. The gates open: the postern court under the gatehouse (the landmark: its portcullis and the castle's Ballista
- *    over it), the index gate (8 over ♦), outside the lock.
- * Secret: the camp's west wall is cracked ('%', 3 hits): the sappers' cache (an urn).
- *
- * Threat (§6.1, budget 22, rolled): waves 1 + 1 + 1.5 + 1–1.5 + 1 · 2 + 3 + 1 · 4 + 1 + 1.5 · 3 + 1, the Ballista
- * 2.5: 24.5–25 per roll. Every enemy is a mob slot. Props by id (drawn by the biome view, T12).
+ * Threat (§6.1, budget 22): 5 crawler + 2 warden + brute + 2 ranged + sentinel + flitter + crawler|flitter slots:
+ * 24–24.5. Every enemy is a mob slot.
  */
-import type { ArenaDef, EntityPlacement, LevelDef } from '../../../schema/index.ts';
-
-/** The bailey: cols 13–64, rows 6–23; stepping in locks it; the breach (col 12) and the east gate (col 65) slam. */
-const BAILEY: ArenaDef = {
-  id: 'bailey',
-  rect: { x: 13, y: 6, w: 52, h: 18 },
-  trigger: 'enter',
-  waves: [
-    // Wave 1, the breach floods: Squires on the floor and the scaffolds, a War Hawk in the open air.
-    [
-      { enemy: 'mob', role: 'crawler', x: 16, y: 23 },
-      { enemy: 'mob', role: 'crawler', x: 61, y: 23, delay: 60 },
-      { enemy: 'mob', role: 'flitter', x: 38, y: 10, delay: 150 },
-      { enemy: 'mob', role: 'crawler|flitter', x: 22, y: 19, delay: 260 },
-      { enemy: 'mob', role: 'crawler', x: 55, y: 19, delay: 360 },
-    ],
-    // Wave 2, the hoarding: the archer up top, a Shieldbearer holding the floor, a Squire behind.
-    [
-      { enemy: 'mob', role: 'ranged', x: 44, y: 15 },
-      { enemy: 'mob', role: 'warden', x: 40, y: 23, delay: 90 },
-      { enemy: 'mob', role: 'crawler', x: 30, y: 15, delay: 200 },
-    ],
-    // Wave 3, the Lancer Knight between the well and the cart (bait the charge into one), escorts a beat later.
-    [
-      { enemy: 'mob', role: 'brute', x: 40, y: 23 },
-      { enemy: 'mob', role: 'crawler', x: 15, y: 23, delay: 150 },
-      { enemy: 'mob', role: 'flitter', x: 52, y: 9, delay: 280 },
-    ],
-    // Wave 4, the last surge.
-    [
-      { enemy: 'mob', role: 'warden', x: 24, y: 23 },
-      { enemy: 'mob', role: 'crawler', x: 57, y: 23, delay: 60 },
-    ],
-  ],
-};
+import type { EntityPlacement, LevelDef } from '../../../schema/index.ts';
 
 /** Prop clusters, by id (drawn by the biome view). */
 const PROPS: readonly EntityPlacement[] = [
-  { id: 'weald-campfire', x: 4, y: 15 }, // the sappers' fire in the siege camp
-  { id: 'weald-tent', x: 10, y: 15 },
-  { id: 'weald-weapon-rack', x: 21, y: 23 },
-  { id: 'weald-banner', x: 40, y: 15 }, // the castle's banner on the hoarding
-  { id: 'weald-fallen-knight', x: 35, y: 23 },
-  { id: 'weald-rosebush', x: 44, y: 23 },
-  { id: 'weald-royal-banner', x: 68, y: 23 }, // the gatehouse's banner in the postern court
-  { id: 'weald-armour-stand', x: 77, y: 23 },
-  { id: 'weald-fallen-knight', x: 1, y: 15 }, // the cache (secret)
+  { id: 'weald-tent', x: 8, y: 15 }, // the siege camp
+  { id: 'weald-campfire', x: 4, y: 15 },
+  { id: 'weald-weapon-rack', x: 22, y: 17 }, // pen A
+  { id: 'weald-fallen-knight', x: 35, y: 17 },
+  { id: 'weald-banner', x: 40, y: 13 }, // the siege tower
+  { id: 'weald-armour-stand', x: 55, y: 17 },
+  { id: 'weald-lance-rack', x: 63, y: 17 }, // pen C
+  { id: 'weald-royal-banner', x: 72, y: 10 }, // the hoarding
+  { id: 'weald-herald-stand', x: 86, y: 17 }, // the postern court
+  { id: 'weald-fallen-knight', x: 3, y: 18 }, // the cache (secret)
 ];
 
 const LEVEL: LevelDef = {
@@ -78,47 +36,46 @@ const LEVEL: LevelDef = {
   name: 'The Breached Bailey',
   shape: 'hollow',
   grid: [
-    '###:::::::::#::::::::::::::::::::::::::::::::::::::::::::::::::::###############', //  0 the dusk over the siege camp and the bailey
-    '###:::::::::#::::::::::::::::::::::::::::::::::::::::::::::::::::###############', //  1
-    '###::::::::##::::::::::::::::::::::::::::::::::::::::::::::::::::###############', //  2 the curtain wall's broken stump
-    '###::::::::##::::::::::::::::::::::::::::::::::::::::::::::::::::###############', //  3
-    '###::::::::##::::::::::::::::::::::::::::::::::::::::::::::::::::###############', //  4
-    '###::::::::##::::::::::::::::::::::::::::::::::::::::::::::::::::###############', //  5
-    '###::::::::##::::::::::::::::::::::::::::::::::::::::::::::::::::###############', //  6
-    '###::::::::##::::::::::::::::::::::::::::::::::::::::::::::::::::###############', //  7
-    '###::::::::##::::::::::::::::::::::::::::::::::::::::::::::::::::###############', //  8
-    '###::::::::##::::::::::::::::::::::::::::::::::::::::::::::::::::###############', //  9
-    '###::::::::##::::::::::::::::::::::::::::::::::::::::::::::::::::###############', // 10
-    '###::::::::##::::::::::::::::::::::::::::::::::::::::::::::::::::###############', // 11
-    '###:::::::::!::::::::::::::::::::::::::::::::::::::::::::::::::::###############', // 12 the breach: the west gate (the lock slams it)
-    '..%:::::::::!::::::::::::::::::::::::::::::::::::::::::::::::::::###############', // 13 the sappers' cache behind a cracked wall
-    '..%:::::::::!::::::::::::::::::::::::::::::::::::::::::::::::::::###############', // 14
-    'u.%:::S:l:::!:::P:::::::::::::::::P::::::::::P:::::::::::::::t::P###############', // 15 'S' in the siege camp | seals on the hoarding | the castle's Ballista
-    '#############======H:::::::H=======================H:::::::H=====#..............', // 16 the hoarding (one-way), four ladders | the postern court under the gatehouse
-    '#############::::::H:::::::H:::::::::::::::::::::::H:::::::H:::::#..............', // 17
-    '#############::::::H:::::::H:::::::::::::::::::::::H:::::::H:::::#..............', // 18
-    '#############::::::H:::P:::H:::::::::::::::::::::::H::::P::H:::::#..............', // 19 seals on the siege scaffolds
-    '#############::::::H======:H:::::::::::::::::::::::H:======H:::::!..............', // 20 the scaffolds (one-way) | the east gate
-    '#############::::::H:::::::H:::::::::::::::::::::::H:::::::H:::::!..............', // 21
-    '#############::::::H:::::::H:::##::::::::::::::##::H:::::::H:::::!..............', // 22 the well and the cart (they stop a lance)
-    '#############:P::::H:::::l:H:::##:::::P::::::::##::Hl::::::H:::::!....l...E.....', // 23 seals on the floor | 'E' the index gate in the postern court
-    '################################################################################', // 24
-    '################################################################################', // 25
+    ':::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::###############', //  0
+    ':::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::###############', //  1
+    ':::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::###############', //  2
+    '::::::::::::::::::::::::::::::::::::::::::::::::f::::::::::::::::::::::::::::###############', //  3 a War Hawk slot in the open air
+    ':::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::###############', //  4
+    ':::::::::::::::::::::::::::::::::::::::P:::k:::::::::::::::::::::::::::::::::###############', //  5 the siege tower's top: seal 3, an archer
+    '::::::::::::###:::::::::::::::::::::::===H===::::::::::::::::::::::::::::::::###############', //  6 the curtain wall's broken top | the tower's floors
+    '::::::::::::###::::::::::::::::::::::::::H:::::::::::::::::::::::::::::::::::###############', //  7
+    '::::::::::::###::::::::::::::::::::::::::H:::::::::::::::::::::::::::::::::::###############', //  8
+    '::::::::::::###::::::::::::::::::::::::::H:k:::::::::::::::::::::::::::::::::###############', //  9 an archer on the middle floor
+    '::::::::::::###:::::::::::::::::::::::===H===::::::::::::::::::::::P:::::::tl####...........', // 10 the hoarding: seal 6, the Ballista facing west | the postern court
+    '::::::::::::###::::::::::::::::::::::::::H::::::::::::::::::::::======H======####...........', // 11
+    '::::::::::::...::::::::::::::::::::::::::H::::::::::::::::::::::::::::H::::::####...r.......', // 12 the breach | a slot in the court
+    ':::S::::::::...::::::::::::::::::::::::::H::::::::::::::::::::::::::::H::::::####...........', // 13 'S'
+    '::::::::::::...:::::::::::::::::::::::===H===:::::::::::::::::::::::::H::::::...............', // 14
+    ':::::lc::c::.l.:::#::::::::#:::::::::::::H::::::::::::::::#:::::::#:::H::::::...............', // 15 the camp: two Squire slots | the pens’ barricades
+    '##%############:::#::::::::#:::###:::::::H::::::::####::::#:::::::#:::H::::::...............', // 16 the cracked camp floor | the well, the cart
+    '#...###########:l:#:P::w:P:#:cl###:::l:::H::::b::l####:::l#:P:w::P#:l:H::::::..l..lP.c.cP.E.', // 17 pen A: seals 1 and 2, a Shieldbearer | the Lancer Knight between the well and the cart | pen C: seals 4 and 5, a Shieldbearer | the court: seals 7 and 8, two Squires, E
+    '#u..########################################################################################', // 18 the cache (urn)
+    '############################################################################################', // 19
+    '############################################################################################', // 20
   ],
   legend: {
+    c: { id: 'mob', props: { role: 'crawler' } },
+    w: { id: 'mob', props: { role: 'warden', facing: -1 } },
+    b: { id: 'mob', props: { role: 'brute', facing: -1 } },
+    k: { id: 'mob', props: { role: 'ranged', facing: -1 } },
     t: { id: 'mob', props: { role: 'sentinel', facing: -1 } },
+    f: { id: 'mob', props: { role: 'flitter' } },
+    r: { id: 'mob', props: { role: 'crawler|flitter' } },
     l: 'lantern',
     u: 'urn',
   },
   entities: [...PROPS],
-  arenas: [BAILEY],
   notes:
-    "Shape: hollow (the open one). Landmark: the gatehouse over the postern court, its portcullis and the castle's " +
-    'Ballista on the hoarding. Signature feature: the siege as one long lock: through the breach, both gates slam and ' +
-    'four waves pour into one open bailey the camera holds (two tiers 4 apart: the scaffolds, then the hoarding; four ' +
-    "ladders); the Lancer Knight's charge runs the floor between the well and the cart. Seals: four on the hoarding, " +
-    'two on the scaffolds, two on the floor. Route: S → the breach (the lock: 4 waves) → seals → the east gate → the ' +
-    "index gate in the postern court. Secret: % in the camp's west wall (an urn). Target 70–100 s.",
+    'Shape: hollow, one huge bailey open to the dusk. Landmark: the gatehouse and its hoarding over the postern court, ' +
+    "the castle's Ballista on it. Signature feature: the whole bailey in view at once: barricaded pens round the seal " +
+    "clusters, the Lancer Knight's lane between the well and the cart, the siege tower's floors and ladder, the " +
+    'hoarding; take the clusters in any order. Seals: pen A (2), the tower top, pen C (2), the hoarding, the postern ' +
+    "court (2). Secret: % in the camp's floor (an urn). Target 60–90 s.",
 };
 
 export default LEVEL;

@@ -29,7 +29,8 @@ function watch(r: ReturnType<typeof rig>, a: ActorRecord, n: number): { from: nu
 }
 
 describe('lancer knight', () => {
-  it('lowers his lance for 0.8 s (glint and tell on one tick), then charges 11 tiles/s for at most 14 tiles and reins in', () => {
+  it('lowers his lance for 0.8 s (glint and tell on one tick), then charges at his speed for at most his reach and reins in', () => {
+    const L = LANCER.variants.lancer;
     const r = rig({ x: 22, y: 10 });
     r.nil.invulnerable = true;
     const a = r.spawn('lancer-knight', 12, 10, { variant: 'lancer' });
@@ -40,9 +41,9 @@ describe('lancer knight', () => {
     expect(attack.tick - glint.tick).toBe(LANCER.windup);
     expect(LANCER.windup).toBeGreaterThanOrEqual(54);
     expect(charges.length).toBe(1);
-    expect(charges[0]!.speed).toBe(11);
-    expect(charges[0]!.to - charges[0]!.from).toBeGreaterThan(13.5);
-    expect(charges[0]!.to - charges[0]!.from).toBeLessThan(14.3);
+    expect(charges[0]!.speed).toBe(L.speed);
+    expect(charges[0]!.to - charges[0]!.from).toBeGreaterThan(L.reach - 0.5);
+    expect(charges[0]!.to - charges[0]!.from).toBeLessThan(L.reach + 0.3);
     expect(r.of('cue').some((c) => c.id === 'enemy.lancer-knight.impact')).toBe(false);
   });
 
@@ -85,17 +86,18 @@ describe('lancer knight', () => {
     expect(r.of('cue').some((c) => c.id === 'enemy.lancer-knight.attack')).toBe(true);
   });
 
-  it('the jouster charges 12 tiles/s for at most 9 tiles, wheels (a 54-tick glint and tell) and charges back once', () => {
+  it('the jouster charges at his speed for at most his reach, wheels (a 54-tick glint and tell) and charges back once', () => {
+    const J = LANCER.variants.jouster;
     const r = rig({ x: 20, y: 10 });
     r.nil.invulnerable = true;
     const a = r.spawn('lancer-knight', 14, 10, { variant: 'jouster' });
     const charges = watch(r, a, 520);
     expect(charges.length).toBe(2);
-    expect(charges[0]!.speed).toBe(12);
-    expect(charges[0]!.to - charges[0]!.from).toBeGreaterThan(8.5);
-    expect(charges[0]!.to - charges[0]!.from).toBeLessThan(9.3);
+    expect(charges[0]!.speed).toBe(J.speed);
+    expect(charges[0]!.to - charges[0]!.from).toBeGreaterThan(J.reach - 0.5);
+    expect(charges[0]!.to - charges[0]!.from).toBeLessThan(J.reach + 0.3);
     // Back the other way, toward Nil.
-    expect(charges[1]!.to).toBeLessThan(charges[1]!.from - 8.5);
+    expect(charges[1]!.to).toBeLessThan(charges[1]!.from - (J.reach - 0.5));
     const glints = r.of('glint').filter((g) => g.actor === a.uid);
     const tells = r.of('cue').filter((c) => c.id === 'enemy.lancer-knight.tell');
     const attacks = r.of('cue').filter((c) => c.id === 'enemy.lancer-knight.attack');

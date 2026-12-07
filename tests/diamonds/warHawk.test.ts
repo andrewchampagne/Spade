@@ -26,7 +26,8 @@ function swoop(variant: HawkVariant, invulnerable = false) {
     if (tellAt >= 0 && fireAt < 0 && s.cyc.stage === 'active') fireAt = t;
     if (fireAt >= 0 && climbAt < 0 && s.cyc.stage === 'recover') climbAt = t;
     if (fireAt >= 0 && climbAt < 0 && s.cyc.stage === 'active' && s.cyc.t > 0) fastest = Math.max(fastest, Math.hypot(a.vx, a.vy));
-    if (s.cyc.stage === 'active' && s.skim > 0 && a.vy === 0) skimTiles += Math.abs(a.vx) / 120;
+    // The first swoop's skim only (the Weald's tempo fits several swoops in the run: T27).
+    if (climbAt < 0 && s.cyc.stage === 'active' && s.skim > 0 && a.vy === 0) skimTiles += Math.abs(a.vx) / 120;
     if (climbAt >= 0 && s.cyc.stage === 'recover') climbTicks++;
   });
   return { r, a, tellAt, fireAt, climbAt, fastest, skimTiles, climbTicks };

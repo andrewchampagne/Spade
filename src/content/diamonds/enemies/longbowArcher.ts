@@ -1,7 +1,8 @@
 /**
  * Longbow Archer (`longbow-archer`, ♦ ranged, rank 4; DESIGN_BIBLE §13.4, the variant table in progress/P3-DIAMONDS.md):
- * a forest archer. Patrols 1.2 tiles/s, never off ledges; aware (Nil in sight within 10), it faces him and keeps 6–9
- * tiles (backs off 1.6, closes 1.2). **Shot:** only with a clear line from its bow to Nil: a draw (glint on the
+ * a forest archer. Patrols 1.2 tiles/s, never off ledges; aware (Nil in sight within 13: the Weald's band, T27, whose
+ * shots take warband tokens so a line of archers looses in turn), it faces him and keeps 6–9
+ * tiles (backs off 2.4, closes 2.0). **Shot:** only with a clear line from its bow to Nil: a draw (glint on the
  * arrowhead, the creak of the bow) → the loose (if it lost sight during the draw, it lowers the bow instead) → a short
  * recovery → it **ducks behind cover** to reload (the crouched reload pose, in place; a readable "not now" beat, no
  * gameplay change) → then it repositions until the cooldown ends. A hit during the draw spoils the shot. Contact 1.
@@ -22,6 +23,7 @@ import {
 import { ACTORS, secs } from '../../../sim/tuning.ts';
 import { DIAMONDS } from '../../palettes.ts';
 import { clipOf, propsOf, variantAnims, variantOf } from './variant.ts';
+import { claim, release, WEALD } from './warband.ts';
 
 export const ARCHER_VARIANTS = ['longbow', 'crossbow', 'fire'] as const;
 export type ArcherVariant = (typeof ARCHER_VARIANTS)[number];
@@ -42,18 +44,18 @@ export const ARCHER = {
   patrolSpeed: 1.2,
   /** Patrol reach either side of its spawn (a `patrol` prop overrides). */
   patrolRange: 3,
-  aware: ACTORS.aware,
+  aware: WEALD.aware,
   /** §13.4: keeps 6–9 tiles. */
   near: 6,
   far: 9,
-  backOff: 1.6,
-  approach: 1.2,
+  backOff: 2.4,
+  approach: 2.0,
   /** The loose clip, then the recovery (bow lowered). */
   loose: 16,
   recover: secs(0.4),
   /** The duck: crouched behind cover reloading, this long at the start of the cooldown. */
-  duck: secs(1.1),
-  notice: secs(0.6),
+  duck: secs(0.7),
+  notice: secs(0.35),
   /** A hit during the draw spoils the shot; lost sight lowers the bow. */
   interruptCooldown: secs(1.2),
   lostSightCooldown: secs(0.5),
@@ -69,9 +71,9 @@ export const ARCHER = {
   /** The fire archer's carried ember: a small light pool re-dropped every `every` ticks. */
   ember: { radius: 1.25, every: 6, life: 9, color: torch },
   variants: {
-    longbow: { windup: secs(0.6), cooldown: ACTORS.cooldownTicks, shots: 3, spacing: 6, spread: [-1, 0, 1] },
-    crossbow: { windup: secs(0.75), cooldown: secs(3.2), shots: 1, spacing: 0, spread: [0] },
-    fire: { windup: secs(0.75), cooldown: ACTORS.cooldownTicks, shots: 1, spacing: 0, spread: [0] },
+    longbow: { windup: secs(0.6), cooldown: secs(1.6), shots: 3, spacing: 6, spread: [-1, 0, 1] },
+    crossbow: { windup: secs(0.75), cooldown: secs(2.2), shots: 1, spacing: 0, spread: [0] },
+    fire: { windup: secs(0.75), cooldown: secs(1.8), shots: 1, spacing: 0, spread: [0] },
   } satisfies Record<ArcherVariant, Kit>,
 } as const;
 
@@ -85,9 +87,10 @@ const CUE = 'enemy.longbow-archer';
  */
 const FX = {
   glintBefore: { longbow: 8, crossbow: 10, fire: 10 } satisfies Record<ArcherVariant, number>,
-  crank: [40, 53, 67, 80, 93],
-  load: 107,
-  kindle: 67,
+  // Scaled to the 0.7 s duck (T27; drawn for 1.1 s: × 84 / 132).
+  crank: [25, 34, 43, 51, 59],
+  load: 68,
+  kindle: 43,
   ember: 20,
 } as const;
 
@@ -240,17 +243,24 @@ export const ARCHER_BRAIN: EnemyBrain<ArcherState> = {
     self.vx = speed > 0 && canStep(self, ctx, HALF_W, dir) ? dir * speed : 0;
     // Backing off it steps back, still facing him (the walk run backwards).
     self.anim = clip(s, self.vx === 0 ? 'idle' : Math.sign(self.vx) === self.facing ? 'move' : 'retreat');
-    if (s.cyc.cooldown === 0 && self.onGround && ctx.sightClear(self.x + (self.facing * ARCHER.hand.x) / 16, handY, px, py)) {
+    if (
+      s.cyc.cooldown === 0 && self.onGround && ctx.sightClear(self.x + (self.facing * ARCHER.hand.x) / 16, handY, px, py) &&
+      claim(self, ctx, 'ranged', Math.max(k.windup, ACTORS.minWindup) + ARCHER.loose + (k.shots - 1) * k.spacing)
+    ) {
       self.vx = 0;
       startWindup(s.cyc, self, ctx, CUE);
       self.anim = clip(s, 'windup');
     }
   },
-  onHit(self, hit) {
-    if (self.state.cyc.stage === 'windup') interrupt(self.state.cyc, ARCHER.interruptCooldown);
+  onHit(self, hit, ctx) {
+    if (self.state.cyc.stage === 'windup') {
+      interrupt(self.state.cyc, ARCHER.interruptCooldown);
+      release(self, ctx);
+    }
     return hit.damage;
   },
   onDeath(self, ctx) {
+    release(self, ctx);
     // The framework sets `death`; the variant's own fall (and its gear's effect) is presentational only.
     self.anim = clip(self.state, 'death');
     fx(self, self.state, ctx, 'fall');
@@ -289,7 +299,7 @@ export const LONGBOW_ARCHER_DEF: EnemyDef<ArcherState> = {
         windup: { frames: 9, fps: 15, loop: false },
         attack: { frames: 6, fps: 24, loop: false },
         recover: { frames: 6, fps: 15, loop: false },
-        duck: { frames: 10, fps: 9, loop: false },
+        duck: { frames: 10, fps: 14, loop: false },
         death: { frames: 6, fps: 16, loop: false },
       }, {
         crossbow: { windup: { frames: 10, fps: 13.5, loop: false }, attack: { frames: 6, fps: 40, loop: false } },

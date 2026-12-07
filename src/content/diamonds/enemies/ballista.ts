@@ -1,7 +1,7 @@
 /**
  * Ballista (`ballista`, ♦ sentinel, rank 5; DESIGN_BIBLE §13.4, the variant table in progress/P3-DIAMONDS.md): a
- * siege crossbow on a wheeled carriage. It never moves; with Nil in sight within 10 tiles it swivels to face him and,
- * every 3.5 s, **cranks** (the windlass turns, the string comes back, a bolt drops into the groove: a glint on its
+ * siege crossbow on a wheeled carriage. It never moves; with Nil in sight within 13 tiles it swivels to face him and,
+ * every 2.6 s (the Weald's tempo, T27; the bible's 3.5), **cranks** (the windlass turns, the string comes back, a bolt drops into the groove: a glint on its
  * head and the ratchet's clatter) → looses a **flat, heavy bolt** at 20 tiles/s (the sword can't cut it: jump it).
  * **Twist: a bolt that reaches a wall sticks in it as a one-way ledge** (`ctx.setTile(…, '=', ticks)`): the shaft
  * juts back out of the wall toward the ballista, so its fire builds a stair you can climb, for a moment. A bolt that
@@ -17,8 +17,9 @@
  */
 import type { Actor, ActorContext, EnemyBrain, EnemyDef } from '../../../schema/index.ts';
 import { faceNil, newAwareness, newCycle, sense, startWindup, stepCycle, type AttackCycle, type Awareness, type CycleTiming } from '../../../sim/level/actorsKit.ts';
-import { ACTORS, FEEL, secs, TICK_HZ } from '../../../sim/tuning.ts';
+import { FEEL, secs, TICK_HZ } from '../../../sim/tuning.ts';
 import { DIAMONDS } from '../../palettes.ts';
+import { WEALD } from './warband.ts';
 import { clipOf, variantAnims, variantOf } from './variant.ts';
 
 export const BALLISTA_VARIANTS = ['ballista', 'repeater'] as const;
@@ -44,8 +45,8 @@ interface Kit {
 
 /** §13.4 and the variant table (ticks, tiles, tiles/s); BIOME_KIT §5 fills the rest. The code owns them from here on. */
 export const BALLISTA = {
-  /** §13.4: "every 3.5 s": crank, loose, recovery and cooldown add up to this. */
-  period: secs(3.5),
+  /** §13.4's "every 3.5 s", quickened for the Weald (T27): crank, loose, recovery and cooldown add up to this. */
+  period: secs(2.6),
   /** §13.4: 20 tiles/s, flat. */
   speed: 20,
   radius: 3,
@@ -57,7 +58,7 @@ export const BALLISTA = {
   loose: 10,
   recover: secs(0.5),
   /** A beat after it first notices Nil before the first crank. */
-  notice: secs(0.5),
+  notice: secs(0.3),
   /** It swivels to Nil during the first part of the crank, then holds its aim. */
   lockAt: 0.6,
   variants: {
@@ -163,7 +164,7 @@ export const BALLISTA_BRAIN: EnemyBrain<BallistaState> = {
     const k = kitOf(s);
     self.vx = 0;
     const wasAware = s.mem.aware;
-    const aware = sense(self, s.mem, ctx, ACTORS.aware, 0.9);
+    const aware = sense(self, s.mem, ctx, WEALD.aware, 0.9);
     if (aware && !wasAware) s.cyc.cooldown = Math.max(s.cyc.cooldown, BALLISTA.notice);
     if (stepCycle(s.cyc, timing(k)) === 'fire') {
       s.shot = 0;

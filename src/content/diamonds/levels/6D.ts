@@ -1,40 +1,35 @@
 /**
- * 6♦ "The King's Chase" (P3-DI-T06; theme table row 6). Shape: loop, a ring round the royal hunting grounds: the
- * canopy walk (north) with the king's lodge in its middle, the kennels (east), the blood bog (south), the hunt camp
- * (west), back to the start. Grid 60×24 (medium bucket), ≈ 900 air. The rank-6 setup (DESIGN_BIBLE §6.1, The Hunt):
- * 3 of the 6 seals ride on fleeing Pip-Bearers (rolled crawler slots, `bearer: true`). New role: the Shieldbearer
- * (warden).
+ * 6♦ "The King's Chase" (P3-DI-T06; re-cut open in T30, the user: "make it more open, i want to be fighting multiple
+ * enemies at once ... an open epic layout"). Shape: loop, the king's hunting meadow under the open dusk. Grid 72×22
+ * (medium bucket). The rank-6 setup (DESIGN_BIBLE §6.1, The Hunt): 3 of the 6 seals ride on fleeing Pip-Bearers
+ * (crawler slots, `bearer: true`). Introduces the Shieldbearer.
  *
- * Beats:
- * 1. The hunt camp: 'S' drops in at the canopy's west end, above the camp; a bearer (a squire with the king's seal)
- *    on the canopy walk ahead flees east toward the lodge or back toward the camp's drop.
- * 2. The king's lodge: its gabled hall lies across the canopy walk, open at both ends. A Shieldbearer holds the hall;
- *    seal 1 under the royal banner; a second bearer flees out of whichever door Nil does not come through. The
- *    lodge's cellar hole drops to the island in the bog (the shortcut through the ring); its vine climbs back.
- * 3. The canopy's east end: an archer on an oak bough. Down into the kennels: seal 2 on the kennel ledge.
- * 4. The blood bog (the signature): the east bank (a second Shieldbearer), then west across it: a standing vine,
- *    a fallen log on stumps (the third bearer flees along it), the island (the Ballista turns on its stand, seal 3),
- *    the second log, the second vine. A bearer that runs is cut off from the other side: by the cellar hole from
- *    the lodge, or round the ring.
- * 5. The hunt camp again: the west bank, the index gate (6 over ♦) under the hunters' ledge, 'S' just above.
- *    The camp's ledges (crates, the buttress, the outer wall) climb back to the canopy.
- * Secret: the east bank's outer wall is cracked ('%', 3 hits); behind it a cache (an urn).
+ * The ring: the upper road runs from the hunt camp over the west fallen trunk, through the lodge's hall on its rise,
+ * over the east trunk to the kennel hill; the lower road runs down the steps into the west hollow, through the root
+ * cellar under the rise and the east hollow, back up the kennel steps. Both hollows hold the blood bog, crossed by a
+ * log on stumps, and vines hang from the trunks above them: drop anywhere, climb back at the vines. A bearer that
+ * flees round one road is cut off by the other. The whole meadow is open: archers on the lodge roof and the kennel
+ * hill see across both hollows, hawks work the open air, Squires drop off the trunks.
+ * Seals: the hall (under the banner), the west log, the cellar, and the three bearers (the camp's trunk, the east
+ * bank, the kennel hill). The index gate stands on the west bank, under the camp: the chase ends near its start.
+ * Secret: the cellar floor is cracked ('%'): the huntsman's cache (an urn).
  *
- * Threat (§6.1, budget 16, rolled): 3 bearer crawlers (3) + 2 wardens (6) + a ranged (2) + a sentinel (2.5) + a
- * flitter (1.5) + a crawler|flitter (1 or 1.5): 16 or 16.5 per roll. Every enemy is a mob slot.
+ * Threat (§6.1, budget 16): 3 bearers + 3 crawler + warden + 2 ranged + flitter + crawler|flitter slots: 15.5–16.
  */
 import type { EntityPlacement, LevelDef } from '../../../schema/index.ts';
 
-/** Prop clusters, by id (drawn with the biome kit's props). */
+/** Prop clusters, by id (drawn by the biome view). */
 const PROPS: readonly EntityPlacement[] = [
-  { id: 'weald-tent', x: 3, y: 10 }, // the hunt camp's tent on the outer-wall ledge
-  { id: 'weald-weapon-rack', x: 3, y: 16 }, // spears on the camp crates
-  { id: 'weald-campfire', x: 10, y: 19 }, // the hunt camp's fire on the west bank
-  { id: 'weald-royal-banner', x: 27, y: 7 }, // the landmark: the king's banner in the lodge hall
-  { id: 'weald-trophy', x: 31, y: 7 }, // antlers on the hall wall
-  { id: 'weald-rosebush', x: 44, y: 7 }, // thorn roses at the canopy's east end
-  { id: 'weald-kennel', x: 47, y: 11 }, // the kennels
-  { id: 'weald-fallen-knight', x: 58, y: 19 }, // the cache (secret)
+  { id: 'weald-tent', x: 1, y: 8 }, // the hunt camp
+  { id: 'weald-campfire', x: 4, y: 8 },
+  { id: 'weald-royal-banner', x: 36, y: 8 }, // the hall: the king's banner over seal 1
+  { id: 'weald-trophy', x: 32, y: 8 },
+  { id: 'weald-throne', x: 39, y: 8 },
+  { id: 'weald-banner', x: 33, y: 2 }, // on the lodge roof
+  { id: 'weald-rosebush', x: 23, y: 17 }, // the hollows' banks
+  { id: 'weald-fallen-knight', x: 48, y: 17 },
+  { id: 'weald-weapon-rack', x: 43, y: 17 }, // the cellar
+  { id: 'weald-kennel', x: 70, y: 8 }, // the kennel hill
 ];
 
 const LEVEL: LevelDef = {
@@ -42,36 +37,34 @@ const LEVEL: LevelDef = {
   name: "The King's Chase",
   shape: 'loop',
   grid: [
-    '######::::::::####::::::########::::::::#####:::::##########', //  0 north arc: the canopy walk | foliage clumps under the canopy
-    '##::::::::::::::::::::############::::::::::::::::::::######', //  1 the royal hunting lodge's gabled roof
-    '##::::::::::::::::::################::::::::::::::::::######', //  2
-    '##:::::::::::r::::::................:::::k::::::::::::######', //  3
-    '##::::::::::=====:::................:::=====::::::::::######', //  4 oak boughs (one-way)
-    '##::::::::::::::::::................::::::::::::::::::######', //  5
-    '##::::::::::::::::::................::::::::::::::::::######', //  6
-    '##::::::::Sl:::::b::.lw..P......b.l.::::::::::::::::::######', //  7 'S' | a bearer | the hall: a Shieldbearer, seal 1, a bearer
-    '##:::::::###################|.#################:::::::######', //  8
-    '##:::::::###################|.#################:::::::######', //  9 the lodge's cellar hole, a vine to the island
-    '##:::::::###################|.#################:::::::######', // 10
-    '#####::::###::::::::::::::::|:::::::::::::::###:Pl:|::######', // 11 south arc: the bog hollow | Wc: a ledge on the outer wall
-    '#####::::###::::::::::::::::|:::::::::::::::######:|::######', // 12 the kennel ledge
-    '##:::::::###::::::::::::::::|::f::::::::::::######:|::######', // 13
-    '##::::######::::::::::::::::|:::::::::::::::###::::|::######', // 14 Wb: a ledge on the buttress, the gate beneath
-    '##::::###:::::::::::::::::::|::::::::::::::::::::::|::######', // 15 a vine up from the east bank
-    '##::::::::::::|:::::::::::::|::::::::::::|:::::::::|::######', // 16
-    '#####:::::::::|::::::::::::::::::::::::::|:::::::::|::%....#', // 17 standing vines in the bog | Wa: the camp crates
-    '#####:::::::::|::::::::::::t::P:::::b::::|:::::::::|::%....#', // 18 the cracked wall | the cache | the Ballista on the island, seal 3 | a bearer on the log
-    '#####l:E::::::|:::#====#::#####::#====#::|::l:::w:::::%.ul.#', // 19 fallen logs on stumps
-    '############::|:::#::::#::#####::#::::#::|::################', // 20 the island
-    '############~~~~~~#~~~~#~~#####~~#~~~~#~~~~~################', // 21 the blood bog
-    '############~~~~~~#~~~~#~~#####~~#~~~~#~~~~~################', // 22
-    '############################################################', // 23
+    '::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::', //  0
+    '::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::', //  1
+    '::::::::::::::::::::::::::::::::::::::::k:::::::::::::::::::::::::::::::', //  2 an archer slot on the lodge roof
+    ':::::::::::::::::::::::::::##################|::::::::::::::::::::::::::', //  3 the lodge's roof (a vine up its east eave)
+    ':::::::::::::::::::::::::::#................#|::::::::::::::::::::::::::', //  4
+    '::::::::::::::::::f::::::::#................#|::::::::r:::::::::::::::::', //  5 a War Hawk slot over the west hollow | a slot over the east hollow
+    '::S:::::::::::::::::::::::::................:|::::::::::::::::::::::::::', //  6 'S' over the hunt camp
+    '::::::::::::::::::::::::::::................:|::::::::::::::::::::::::::', //  7
+    '::::l:::::::b:::::::::::::::.lw.....P.....l.:::::::::::::::::::::::klb::', //  8 the camp | a bearer on the west trunk | the hall: a Shieldbearer, seal 1 under the banner | a bearer, an archer on the kennel hill
+    '######====================####################====================######', //  9 the fallen trunks (one-ways) from hill to rise to hill
+    '######::::::::|::::::|::::####################::::|::::::|::::::::######', // 10 vines down from the trunks
+    '######:l::::::|::::::|::::####################::::|::::::|::::::::######', // 11
+    '########::::::|::::::|::::####################::::|::::::|::::::########', // 12
+    '########::::::|::::::|::::####################::::|::::::|::::::########', // 13
+    '########::::::|::::::|::::....................::::|::::::|::::::########', // 14 the root cellar
+    '##########::::|::P:::|::::....................::::|::c:::|::::##########', // 15 seal 2 on the west log | a Squire slot on the east log
+    '##########::::|======|::::....................::::|======|::::##########', // 16 the logs on their stumps
+    '##########:E:::#::::#:::cl..c.l..P.......l....:l:::#::::#:::b:##########', // 17 E the index gate on the west bank | Squire slots | seal 3 in the cellar | a bearer on the east bank
+    '#############~~#~~~~#~~#############%############~~#~~~~#~~#############', // 18 the blood bog | the cracked cellar floor
+    '###################################...##################################', // 19
+    '###################################..u##################################', // 20 the cache (urn)
+    '########################################################################', // 21
   ],
   legend: {
     b: { id: 'mob', props: { role: 'crawler', bearer: true } },
-    w: { id: 'mob', props: { role: 'warden', facing: -1 } },
+    c: { id: 'mob', props: { role: 'crawler' } },
+    w: { id: 'mob', props: { role: 'warden', facing: 1 } },
     k: { id: 'mob', props: { role: 'ranged', facing: -1 } },
-    t: { id: 'mob', props: { role: 'sentinel', facing: -1 } },
     f: { id: 'mob', props: { role: 'flitter' } },
     r: { id: 'mob', props: { role: 'crawler|flitter' } },
     l: 'lantern',
@@ -79,13 +72,11 @@ const LEVEL: LevelDef = {
   },
   entities: [...PROPS],
   notes:
-    "Shape: loop. Landmark: the royal hunting lodge (gabled, the king's banner in its hall) on the canopy walk. " +
-    'Signature feature: the blood bog splits the chase: standing vines and fallen logs on stumps cross it, and the ' +
-    "lodge's cellar hole drops onto its island, so a fleeing bearer is cut off from the other side. Route (either " +
-    'way round): S → canopy (bearer) → lodge hall (Shieldbearer, seal 1, bearer) → canopy east (archer) → kennels ' +
-    '(seal 2) → east bank (Shieldbearer) → the bog: vine, log (bearer), island (Ballista, seal 3), log, vine → ' +
-    'west bank → the index gate under the camp ledges, S above. Secret: % in the east bank\'s outer wall (an urn). ' +
-    'Target 50–80 s.',
+    "Shape: loop round the king's hunting meadow, open to the dusk. Landmark: the royal hunting lodge on its rise " +
+    "under the king's banner. Signature feature: the blood bog in both hollows splits the chase: logs on stumps and " +
+    'vines from the fallen trunks cross it, the trunks make the upper road, the root cellar the lower, so a fleeing ' +
+    'bearer can be cut off. Seals: the hall, the west log, the cellar and three bearers. Gate on the west bank. ' +
+    'Secret: % in the cellar floor (an urn). Target 50–80 s.',
 };
 
 export default LEVEL;

@@ -1,12 +1,13 @@
 /**
  * Squire (DESIGN_BIBLE §13.4, S 14×16; the variant table in progress/P3-DIAMONDS.md; P3-DI-T26 re-animated on the
- * kit): a short knight in a rounded bascinet with a dark visor slit and a mail aventail, a heraldic tabard with a
- * lozenge over a belt, steel limbs, a round oak buckler with a steel rim and boss held forward on the near arm.
+ * kit; P3-DI-T28, the user: "change the knights so theyre more human"): a young man-at-arms in a steel kettle hat, his
+ * face open under the brim (rose-gold skin, an eye, a nose, brown hair at the nape), a mail collar, a heraldic tabard
+ * with a lozenge over a belt, steel limbs, a round oak buckler with a steel rim and boss held forward on the near arm.
  * 56×32 frames, facing right, the soles on the bottom row (feet origin), the body's centre on x 18 (the view's
  * `origin.x` 10), so a full spear thrust (35 px) and a drawn-back butt both fit.
  *
  * Each frame is painted from a pose (`SquirePose`) with the animation kit: the legs and arms are two-bone reaches
- * (far ones a shade darker, behind), the tabard, aventail and helm lean and crouch over the hips, the buckler rides
+ * (far ones a shade darker, behind), the tabard, collar, head and hat lean and crouch over the hips, the buckler rides
  * the near hand; the weapon is painted on its own layer and laid in behind the near parts, then the 1-px ink outline;
  * the thrust's smear and the glint go on top. Variants (one sheet, camelCase clips):
  *   - `sword` (base clips): azure tabard, a gold lozenge, an arming sword levelled over the buckler (the jab 23 px).
@@ -19,7 +20,8 @@
  * rises at the end), block 6 (the buckler takes the hit with a spark, cracks, splits and its halves fall), `bare*`
  * (the same five without the buckler, a gauntlet raised in front), death 6 + `bareDeath` (it staggers, drops to a
  * knee, the weapon falls, it topples face down). `hurt` 3 is gear-free (the framework plays it for every variant).
- * 16 colours: `DIAMONDS` steel ×5, azure ×2, herald gold ×2, bark ×3, crimson ×2 + the universal ink and glint.
+ * 16 colours: `DIAMONDS` steel ×5, azure ×2, herald gold ×2, bark ×3 (the oak, the hair, the skin's shade), crimson,
+ * rose-gold (the skin) + the universal ink and glint.
  */
 import { DIAMONDS, UNIVERSAL } from '../../../src/content/palettes.ts';
 import type { GridSheet } from '../../../src/schema/art.ts';
@@ -33,7 +35,7 @@ const c = (k: string, i: number): string => r[k]![i]!;
 const palette = [
   '#000000', UNIVERSAL.ramps['ink']![0]!, c('steel', 0), c('steel', 1), c('steel', 2), c('steel', 3), c('steel', 4),
   c('azure', 0), c('azure', 1), c('heraldGold', 0), c('heraldGold', 1), c('bark', 1), c('bark', 2), c('bark', 3),
-  c('foliage', 3), c('foliage', 1), UNIVERSAL.ramps['glint']![0]!,
+  c('foliage', 3), c('roseGold', 0), UNIVERSAL.ramps['glint']![0]!,
 ];
 const O = 1;
 const S0 = 2;
@@ -49,7 +51,8 @@ const B1 = 11;
 const B2 = 12;
 const B3 = 13;
 const CR = 14;
-const CD = 15;
+/** Skin (the Weald's rose-gold; its shade is the warm bark `B3`, its hair `B1`/`B2`). */
+const SK = 15;
 const GL = 16;
 
 export type SquirePose = {
@@ -100,7 +103,8 @@ const FEET = { near: 20.4, far: 15.8 } as const;
 const LEG = [3.1, 3.2] as const;
 const ARM = [3.0, 3.1] as const;
 const SHOULDER = { near: [17.0, 21.0], far: [19.6, 20.6] } as const;
-const HELM = { cx: 18.9, cy: 16.9, rx: 3.6, ry: 3.5 };
+/** The face's centre and the kettle hat's brim (body px). */
+const HEAD = { cx: 19.4, cy: 17.6, brim: 15.2 };
 /** The sword: grip behind the hand, the blade from the guard. The spear: grip 5 px from the butt, 30 px long. */
 const SWORD = { grip: 2.5, blade: 11 };
 const SPEAR = { butt: 5, head: 20.5, tip: 25 };
@@ -179,7 +183,7 @@ function weapon(kind: 'sword' | 'spear', gx: number, gy: number, ang: number, pe
   const r1 = at(SPEAR.head - 3.6);
   const tx = (r0[0] + r1[0]) / 2 + (pen[0] ?? 0);
   const ty = (r0[1] + r1[1]) / 2 + (pen[1] ?? 0);
-  cv.part(sdf.poly([[r0[0], r0[1]], [r1[0], r1[1]], [tx, ty]]), (l: Lit) => (l.light > 0.5 ? CR : CD), { depth: 1 });
+  cv.part(sdf.poly([[r0[0], r0[1]], [r1[0], r1[1]], [tx, ty]]), (l: Lit) => (l.light > 0.5 ? CR : B2), { depth: 1 });
   return { cv, tip, ux, uy };
 }
 
@@ -222,14 +226,26 @@ function paint(p: SquirePose, gear: Gear, spearPal: boolean): string[] {
     const X = Math.floor(lx) + dx;
     const Y = Math.floor(ly) + dy;
     const v = cv.get(X, Y);
-    if (v === cloth0 || v === cloth1) cv.set(X, Y, dy < 0 || dx > 0 || (dx === 0 && dy === 0) ? loz : spearPal ? CD : G0);
+    if (v === cloth0 || v === cloth1) cv.set(X, Y, dy < 0 || dx > 0 || (dx === 0 && dy === 0) ? loz : spearPal ? B2 : G0);
   }
-  // The aventail: mail over the shoulders, under the helm.
-  cv.part(inBody(sdf.ellipse(18.1, 20.4, 3.2, 1.5)), mailShade, { depth: 1.5 });
+  // The collar: mail over the shoulders, under the chin.
+  cv.part(inBody(sdf.ellipse(18.1, 21.0, 3.0, 1.1)), mailShade, { depth: 1.5 });
+  // The head: a young face (a nose, an eye in the brim's shade), his hair at the nape; over it the kettle hat.
   const hx = p.head[0] ?? 0;
   const hy = p.head[1] ?? 0;
-  const helm = sdf.smooth(1, sdf.ellipse(HELM.cx + hx, HELM.cy + hy, HELM.rx, HELM.ry), sdf.capsule(HELM.cx + hx + 1, HELM.cy + hy + 1.3, HELM.cx + hx + 3.4, HELM.cy + hy + 1.9, 1.7, 1.1));
-  const helmId = cv.part(inBody(helm), helmShade, { depth: 2.4, contour: S1 });
+  const fx = HEAD.cx + hx;
+  const fy = HEAD.cy + hy;
+  const face = sdf.smooth(0.6, sdf.ellipse(fx, fy, 2.4, 2.4), sdf.capsule(fx + 2.0, fy - 0.1, fx + 3.1, fy + 0.3, 0.55, 0.5));
+  cv.part(inBody(face), (l: Lit) => {
+    const [u, v] = from(l.x + 0.5, l.y + 0.5);
+    if (u < fx - 1.5 || (u < fx - 0.6 && v < fy - 0.6)) return v > fy + 1.2 ? B1 : B2;
+    return l.light > 0.3 || v < fy + 1 ? SK : B3;
+  }, { depth: 1.6 });
+  const hat = sdf.union(
+    sdf.above(sdf.ellipse(fx - 0.3, HEAD.brim + hy + 0.2, 2.8, 2.3), HEAD.brim + hy + 0.2),
+    sdf.capsule(fx - 4.0, HEAD.brim + hy + 0.6, fx + 3.6, HEAD.brim + hy + 0.4, 0.55, 0.55),
+  );
+  cv.part(inBody(hat), helmShade, { depth: 1.8, contour: S1 });
   // The near pauldron and arm (to the buckler hand).
   const [nsx, nsy] = to(SHOULDER.near[0], SHOULDER.near[1]);
   const [shx, shy] = lift(p.sh[0] ?? 0, p.sh[1] ?? 0);
@@ -271,13 +287,13 @@ function paint(p: SquirePose, gear: Gear, spearPal: boolean): string[] {
   }
   cv.tidy({ spurs: false });
   cv.outline(O);
-  // The visor slit: a dark band across the helm's snout at eye level.
-  for (let y = 0; y < H; y++)
-    for (let x = 0; x < W; x++) {
-      if (cv.own[y * W + x] !== helmId) continue;
-      const [u, v] = from(x + 0.5, y + 0.5);
-      if (v - hy > 16.7 && v - hy < 17.8 && u - hx > 19.6) cv.set(x, y, O);
-    }
+  // The eye: one dark pixel under the brim, on the face's front.
+  {
+    const [ex, ey] = to(fx + 1.4, HEAD.brim + hy + 1.7);
+    const X = Math.floor(ex);
+    const Y = Math.floor(ey);
+    if (cv.get(X, Y) === SK || cv.get(X, Y) === B3) cv.set(X, Y, O);
+  }
   if (wpn && !loose) {
     const [tx, ty] = wpn.tip;
     // The thrust's smear: the blade's ghost fused to it above and below (over its outline), behind the point,
