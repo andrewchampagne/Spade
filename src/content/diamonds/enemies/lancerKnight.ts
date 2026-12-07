@@ -1,6 +1,6 @@
 /**
  * Lancer Knight (`lancer-knight`, ♦ brute, rank 8; DESIGN_BIBLE §13.4, the variant table in progress/P3-DIAMONDS.md):
- * a knight on a barded destrier. He walks his beat (1.4 tiles/s), never off a ledge; with Nil in sight within 13
+ * a knight (a man: his visor raised over his face, P3-DI-T28) on a barded destrier. He walks his beat (1.4 tiles/s), never off a ledge; with Nil in sight within 13
  * tiles (the Weald's band, T27: `warband.ts`) he turns to him and closes at a canter. **Lance charge:** with Nil about
  * level, in sight and within 16 tiles ahead, holding a warband token for the whole run, a 0.8 s windup (the lance lowers, a glint on its point, a trumpet-like whinny) → a gallop along his facing,
  * **heavy** (2 hearts) from the lance and the horse's chest, until he has run his length (a halt: the horse reins in,
@@ -59,6 +59,12 @@ export const LANCER = {
   /** The couched lance: its point this far ahead of the centre, at this height over the hooves (px). */
   lance: { x: 46, y: 26 },
   shake: 0.35,
+  /**
+   * Presentational: the ticks of the windup and the wheel on which the view's glint frame shows (its last; the def's
+   * fps), when the brain emits the glint's sparkle at the lance's point; hoof dust every `dustEvery` ticks of a charge.
+   */
+  glintAt: { windup: 88, wheel: 50 },
+  dustEvery: 12,
   variants: {
     lancer: { speed: 13, reach: 18, passes: 1 },
     jouster: { speed: 14, reach: 11, passes: 2 },
@@ -106,6 +112,7 @@ function endCharge(self: Actor<LancerState>, ctx: ActorContext, wall: boolean): 
     ctx.emit({ kind: 'shake', trauma: LANCER.shake });
     return;
   }
+  ctx.emit({ kind: 'vfx', id: 'diamonds.lancer.halt', x: self.x, y: self.y, dir: s.dir });
   if (s.pass < kitOf(s).passes) {
     claim(self, ctx, 'melee', LANCER.wheel + Math.ceil((kitOf(s).reach / kitOf(s).speed) * 120), true);
     enter(s, 'wheel');
@@ -137,6 +144,7 @@ export const LANCER_BRAIN: EnemyBrain<LancerState> = {
         // He aims at Nil's position through the tell, then holds it.
         if (s.t < len * 0.75) faceNil(self, ctx);
         self.anim = clip(s, s.stage);
+        if (s.t === (s.stage === 'windup' ? LANCER.glintAt.windup : LANCER.glintAt.wheel)) ctx.emit({ kind: 'vfx', id: 'diamonds.lancer.glint', x: self.x, y: self.y, dir: self.facing });
         if (s.t >= len) {
           enter(s, 'charge');
           s.dir = self.facing;
@@ -156,6 +164,7 @@ export const LANCER_BRAIN: EnemyBrain<LancerState> = {
         s.run += k.speed / 120;
         ctx.attackBox(self, LANCER.box, LANCER.hearts);
         self.anim = clip(s, 'attack');
+        if (s.t % LANCER.dustEvery === 0) ctx.emit({ kind: 'vfx', id: 'diamonds.lancer.gallop', x: self.x, y: self.y, dir: s.dir });
         return;
       }
       case 'stuck':
@@ -193,6 +202,7 @@ export const LANCER_BRAIN: EnemyBrain<LancerState> = {
     }
   },
   onDeath(self, ctx) {
+    self.anim = clip(self.state, 'death');
     release(self, ctx);
   },
 };
@@ -212,21 +222,26 @@ export const LANCER_KNIGHT_DEF: EnemyDef<LancerState> = {
   threat: 4,
   brain: LANCER_BRAIN,
   view: {
-    // `assets/diamonds/grids/diamonds-lancer-knight.grid.ts`: 96×60 frames, feet on the bottom row, the body centred.
-    // `…Jouster` clips are the jouster variant.
+    // `assets/diamonds/grids/diamonds-lancer-knight.grid.ts` (P3-DI-T28, on the animation kit): 96×76 frames, the hooves
+    // on the bottom row, the body centred. `…Jouster` clips are the jouster variant (`onDeath` picks the death clip;
+    // `hurt` is one). The rates fit the brain (120 Hz): the windup's 9 frames span its 96 ticks (the glint frame from
+    // tick 88, `glintAt`), the wheel's 6 its 54 (the glint from tick 50), the halt's 6 its 60, the death's 6 the 40;
+    // the gallop strides 3⅓ times a second, the walk's feet keep pace with the patrol.
     sheet: 'diamonds-lancer-knight',
-    anims: variantAnims('lancer', LANCER_VARIANTS, {
-      idle: { frames: 2, fps: 2 },
-      move: { frames: 4, fps: 5 },
-      windup: { frames: 2, fps: 2.5, loop: false },
-      attack: { frames: 2, fps: 10 },
-      stuck: { frames: 2, fps: 8 },
-      wheel: { frames: 2, fps: 4.5, loop: false },
-      recover: { frames: 1, fps: 1 },
-      hurt: { frames: 1, fps: 1 },
-      death: { frames: 4, fps: 7, loop: false },
-    }),
-    // The lance's point and the great helm catch the torchlight (§12.7 accent).
+    anims: {
+      ...variantAnims('lancer', LANCER_VARIANTS, {
+        idle: { frames: 6, fps: 6 },
+        move: { frames: 8, fps: 14 },
+        windup: { frames: 9, fps: 11, loop: false },
+        attack: { frames: 6, fps: 20 },
+        stuck: { frames: 4, fps: 8 },
+        wheel: { frames: 6, fps: 12, loop: false },
+        recover: { frames: 6, fps: 12, loop: false },
+        death: { frames: 6, fps: 18, loop: false },
+      }),
+      hurt: { frames: 2, fps: 12, loop: false },
+    },
+    // The lance's point and the raised visor catch the torchlight (§12.7 accent).
     glow: { color: DIAMONDS.ramps['steel']![4]!, radius: 1 },
   },
 };

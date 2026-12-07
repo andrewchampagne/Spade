@@ -10,5 +10,6 @@ import './fx/archer.view.ts';
 import './fx/hawk.view.ts';
 import './fx/squire.view.ts';
 import './fx/shieldbearer.view.ts';
+import './fx/lancer.view.ts';
 
 export {};

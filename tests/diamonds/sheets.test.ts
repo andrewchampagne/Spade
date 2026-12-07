@@ -1,9 +1,11 @@
 /** ♦ sheets vs defs (P3-DI-T26): every view anim names a clip in its sheet with that many frames; windups fit the brain. */
 import { describe, expect, it } from 'vitest';
+import lancerSheet from '../../assets/diamonds/grids/diamonds-lancer-knight.grid.ts';
 import archerSheet from '../../assets/diamonds/grids/diamonds-longbow-archer.grid.ts';
 import shieldbearerSheet from '../../assets/diamonds/grids/diamonds-shieldbearer.grid.ts';
 import squireSheet from '../../assets/diamonds/grids/diamonds-squire.grid.ts';
 import hawkSheet from '../../assets/diamonds/grids/diamonds-war-hawk.grid.ts';
+import { LANCER, LANCER_KNIGHT_DEF, LANCER_VARIANTS } from '../../src/content/diamonds/enemies/lancerKnight.ts';
 import { ARCHER, ARCHER_VARIANTS, LONGBOW_ARCHER_DEF } from '../../src/content/diamonds/enemies/longbowArcher.ts';
 import { SHIELDBEARER, SHIELDBEARER_DEF, SHIELDBEARER_VARIANTS } from '../../src/content/diamonds/enemies/shieldbearer.ts';
 import { SQUIRE, SQUIRE_DEF } from '../../src/content/diamonds/enemies/squire.ts';
@@ -17,6 +19,7 @@ const PAIRS: readonly (readonly [EnemyDef<never>, GridSheet])[] = [
   [LONGBOW_ARCHER_DEF as EnemyDef<never>, archerSheet],
   [WAR_HAWK_DEF as EnemyDef<never>, hawkSheet],
   [SHIELDBEARER_DEF as EnemyDef<never>, shieldbearerSheet],
+  [LANCER_KNIGHT_DEF as EnemyDef<never>, lancerSheet],
 ];
 
 /** Ticks before a clip shows its last frame. */
@@ -93,5 +96,22 @@ describe('♦ sheets', () => {
       expect(last(at('block'))).toBeLessThan(SHIELDBEARER.block);
       expect(last(at('death'))).toBeLessThan(ACTORS.deathTicks);
     }
+  });
+
+  it('the lancer knight: the windup and the wheel show their glint frames on the brain glint ticks, the halt and death fit theirs', () => {
+    const a = LANCER_KNIGHT_DEF.view.anims;
+    const last = (name: string): number => lastFrameAt(a[name]!.frames as number, a[name]!.fps);
+    for (const v of LANCER_VARIANTS) {
+      const at = (name: string): string => (v === 'lancer' ? name : `${name}Jouster`);
+      for (const [clip, len] of [['windup', LANCER.windup], ['wheel', LANCER.wheel]] as const) {
+        const release = Math.max(ACTORS.minWindup, len);
+        expect(last(at(clip))).toBeLessThan(release);
+        expect(last(at(clip))).toBeGreaterThan(release - 12);
+        expect(Math.ceil(last(at(clip)))).toBe(LANCER.glintAt[clip]);
+      }
+      expect(last(at('recover'))).toBeLessThan(LANCER.halt);
+      expect(last(at('death'))).toBeLessThan(ACTORS.deathTicks);
+    }
+    expect(lancerSheet.clips['death']).not.toEqual(lancerSheet.clips['deathJouster']);
   });
 });
