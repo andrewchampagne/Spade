@@ -65,8 +65,8 @@ const LEVEL: LevelDef = {
     '##:P::r:l::|###......###########', // 25 seal 1, a crawler-or-flitter slot, a torch on L1
     '#########::|###......###########', // 26 L1: a ledge on the forest wall
     '#########::|###......###########', // 27
-    '##:::::::::|###......###########', // 28 vine 1 up the tower face
-    '##:::::::::|###........#########', // 29 the core opens into the mews hall
+    '##:::::::::|.........###########', // 28 vine 1 up the tower face
+    '##:::::::::|...........#########', // 29 the core opens into the mews hall
     '##::::::::::...........#....####', // 30
     '##l:::::::::.......l...%....####', // 31 the cracked wall | the cache
     '##:S:::::c::.....c...E.%..u.####', // 32 'S' | a Squire slot | the mews door | a Squire slot | 'E' the index gate | the urn
