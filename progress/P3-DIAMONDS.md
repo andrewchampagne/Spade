@@ -61,7 +61,7 @@ The stream's living status (brief: `docs/phases/PHASE_3_DIAMONDS.md`). **Start e
 | T17–T19 | Ballista, Shieldbearer, Lancer Knight, each with its variants | builder F2 (after F1) |
 | T20 | Knight-Errant (elite, one look) | builder F3 (after F2) |
 | T21 ✓ | Ace sanctum skin `sanctum-D` + `fountain-basin-D` | session |
-| T22 | Previews (3 seeds) and play-throughs (2 seeds) of 2♦–10♦; polish | session + builder |
+| T22 | Previews (3 seeds: done 2026-12-06, contact sheets `artifacts/diamonds/previews/contact-*.png`) and play-throughs (2 seeds) of 2♦–10♦; polish | session + builder |
 | T23 | Gate | session |
 
 ## Variant table (T11a; the user's ask; one def per enemy, its variants drawn as extra clips in its sheet)
