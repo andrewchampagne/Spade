@@ -1,14 +1,14 @@
 /**
  * Knight-Errant (`knight-errant`, ♦ elite, the last opponent of 10♦'s Champion's List; DESIGN_BIBLE §13.1, §13.4,
- * BIOME_KIT §5, the `boss-design` skill): a wandering champion in full plate, a crimson surcoat with a rose-gold
- * diamond, a tall heater shield and an arming sword. One look (the Elite stays unique). Contact 1.
+ * BIOME_KIT §5, the `boss-design` skill): a wandering champion (a man, bare-headed under a gold circlet, P3-DI-T28) in plate, a crimson surcoat with a gold
+ * lozenge, a torn crimson half-cape, a heater shield and an arming sword. One look (the Elite stays unique). Contact 1.
  *
  * He stands guard until Nil comes within 16 tiles in sight (the Weald's band, T27: `warband.ts`; every move claims a
  * warband token by right, so his escorts hold off while he strikes), then fights in cycles: a ~0.6 s idle (he faces Nil and
  * walks in to sword's reach), then a move. Every third move is the signature, **Oath Charge**; the others are a
  * seeded weighted pick that never repeats the last move (the combo only within reach). Hits never stop his windups
  * (an elite's poise: knockback 0). Every attack opens with a `glint` event and the `.tell` cue on the same tick.
- *   1. **3-hit combo** (0.5 s windup: the sword drawn back over the shoulder, glint) → three quick slashes, a small
+ *   1. **3-hit combo** (0.5 s windup: the sword drawn back low behind him, glint) → three quick slashes, a small
  *      step into each (rising cut, cross cut, overhead): 1 heart each. Then a 0.6 s punish (the sword's tip down).
  *      Answer: back off a step during the windup, or jump the overhead; punish the recovery.
  *   2. **Parry stance** (the 0.45 s blue flash *is* the tell: a glint, the tell cue and a blue-steel frame): a hit
@@ -101,6 +101,12 @@ export const KNIGHT_ERRANT = {
     halt: secs(0.45),
     shake: 0.3,
   },
+  /**
+   * Presentational (P3-DI-T28): the windup ticks on which the view's glint frame shows (each clip's last; the def's
+   * fps), when the brain emits the glint's sparkle there; dust every `dustEvery` ticks of the shield charge.
+   */
+  glintAt: { combo: 55, shield: 67, oath: 50 },
+  dustEvery: 10,
   oath: {
     /** §13.4: "three dashing thrusts, each after a 0.45 s glint". */
     thrusts: 3,
@@ -152,10 +158,18 @@ function enter(s: KnightState, stage: KnightStage): void {
   s.t = 0;
 }
 
+/** Each windup's clip, set on its first tick (so the view's glint frame lands on `glintAt`). */
+const TELL_ANIM: Partial<Record<KnightStage, string>> = { comboWindup: 'windup', stance: 'parry', shieldWindup: 'brace', oathWindup: 'oath' };
+
+/** A presentational effect at his feet (`fx/knightErrant.view.ts`). */
+const fx = (self: Actor<KnightState>, ctx: ActorContext, what: string): void =>
+  ctx.emit({ kind: 'vfx', id: `diamonds.knight.${what}`, x: self.x, y: self.y, dir: self.facing });
+
 /** A windup starts: the glint and the tell on the same tick (BIOME_KIT §5). */
 function tell(self: Actor<KnightState>, ctx: ActorContext, stage: KnightStage): void {
   enter(self.state, stage);
   self.vx = 0;
+  self.anim = TELL_ANIM[stage] ?? self.anim;
   ctx.emit({ kind: 'glint', actor: self.uid });
   ctx.emit({ kind: 'cue', id: `${CUE}.tell`, x: self.x, y: self.y - 2 });
 }
@@ -266,10 +280,12 @@ export const KNIGHT_ERRANT_BRAIN: EnemyBrain<KnightState> = {
         self.vx = 0;
         if (s.t < K.combo.windup * K.aimFraction) faceNil(self, ctx);
         self.anim = 'windup';
+        if (s.t === K.glintAt.combo) fx(self, ctx, 'glint.combo');
         if (s.t >= K.combo.windup) {
           enter(s, 'slash');
           s.n = 0;
           attackCue(self, ctx);
+          fx(self, ctx, 'slash1');
         }
         return;
       }
@@ -278,12 +294,13 @@ export const KNIGHT_ERRANT_BRAIN: EnemyBrain<KnightState> = {
         if (s.t <= K.combo.stepTicks) stepIn(self, ctx, K.combo.step);
         else self.vx = 0;
         if (live) ctx.attackBox(self, K.combo.boxes[s.n]!, K.combo.hearts);
-        self.anim = live || s.n === 2 ? (['slash1', 'slash2', 'slash3'] as const)[s.n]! : 'slashBack';
+        self.anim = live || s.n === 2 ? (['slash1', 'slash2', 'slash3'] as const)[s.n]! : s.n === 0 ? 'slashBack' : 'slashBack2';
         if (s.t >= K.combo.active + (s.n < 2 ? K.combo.gap : 0)) {
           if (s.n < 2) {
             s.n++;
             s.t = 0;
             attackCue(self, ctx);
+            fx(self, ctx, `slash${s.n + 1}`);
           } else enter(s, 'comboRecover');
         }
         return;
@@ -302,6 +319,7 @@ export const KNIGHT_ERRANT_BRAIN: EnemyBrain<KnightState> = {
             faceNil(self, ctx);
             enter(s, 'riposte');
             attackCue(self, ctx);
+            fx(self, ctx, 'thrust');
           }
         } else if (s.t >= K.parry.stance) enter(s, 'open');
         return;
@@ -324,12 +342,14 @@ export const KNIGHT_ERRANT_BRAIN: EnemyBrain<KnightState> = {
         self.vx = 0;
         if (s.t < K.shield.windup * K.aimFraction) faceNil(self, ctx);
         self.anim = 'brace';
+        if (s.t === K.glintAt.shield) fx(self, ctx, 'glint.shield');
         if (s.t >= K.shield.windup) {
           enter(s, 'charge');
           s.dir = self.facing;
           s.run = 0;
           s.shoved = false;
           attackCue(self, ctx);
+          fx(self, ctx, 'charge');
         }
         return;
       }
@@ -349,6 +369,7 @@ export const KNIGHT_ERRANT_BRAIN: EnemyBrain<KnightState> = {
           ctx.push((s.dir * K.shield.shove.tiles) / (K.shield.shove.ticks / 120), 0, K.shield.shove.ticks);
         }
         self.anim = 'charge';
+        if (s.t % K.dustEvery === 0) fx(self, ctx, 'dust');
         return;
       }
       case 'reel':
@@ -362,11 +383,13 @@ export const KNIGHT_ERRANT_BRAIN: EnemyBrain<KnightState> = {
         self.vx = 0;
         if (s.t < K.oath.windup * K.aimFraction) faceNil(self, ctx);
         self.anim = 'oath';
+        if (s.t === K.glintAt.oath) fx(self, ctx, 'glint.oath');
         if (s.t >= K.oath.windup) {
           enter(s, 'thrust');
           s.dir = self.facing;
           s.run = 0;
           attackCue(self, ctx);
+          fx(self, ctx, 'thrust');
         }
         return;
       }
@@ -377,6 +400,7 @@ export const KNIGHT_ERRANT_BRAIN: EnemyBrain<KnightState> = {
           if (d === 'wall') impact(self, ctx, K.oath.shake);
           s.n++;
           enter(s, s.n < K.oath.thrusts ? 'oathBeat' : 'kneel');
+          if (s.n >= K.oath.thrusts) fx(self, ctx, 'kneel');
           return;
         }
         ctx.attackBox(self, K.oath.box, K.oath.hearts);
@@ -432,32 +456,37 @@ export const KNIGHT_ERRANT_DEF: EnemyDef<KnightState> = {
   threat: 8,
   brain: KNIGHT_ERRANT_BRAIN,
   view: {
-    // `assets/diamonds/grids/diamonds-knight-errant.grid.ts`: 112×68 frames, feet on the bottom row, the body's centre
-    // on column 44 (12 px behind the frame's centre: the room in front is the sword's and the thrusts').
+    // `assets/diamonds/grids/diamonds-knight-errant.grid.ts` (P3-DI-T28, on the animation kit): 112×68 frames, the soles
+    // on the bottom row, the body's centre on column 44 (12 px behind the frame's centre: the room in front is the
+    // sword's and the thrusts'). The rates fit the brain (120 Hz): the windups' glint frames show from `glintAt` (the
+    // draw's 6 frames over its 60 ticks, the brace's over 72, the Oath's over 54); each slash's 3 frames within its 10
+    // live ticks, the wind-backs' within the 16 between; the thrust's within the riposte's 12; recover's 5 within the
+    // shortest of its stages (36); reel's within 120, the kneel's within 108, death's within 40.
     sheet: 'diamonds-knight-errant',
     origin: { x: 12, y: 0 },
     anims: {
-      idle: { frames: 2, fps: 2 },
-      move: { frames: 4, fps: 6 },
-      windup: { frames: 2, fps: 4, loop: false },
-      attack: { frames: 2, fps: 10 },
-      slash1: { frames: 1, fps: 1 },
-      slash2: { frames: 1, fps: 1 },
-      slash3: { frames: 1, fps: 1 },
-      slashBack: { frames: 1, fps: 1 },
-      parry: { frames: 2, fps: 8 },
-      parried: { frames: 1, fps: 1 },
-      thrust: { frames: 1, fps: 1 },
-      brace: { frames: 2, fps: 3, loop: false },
-      charge: { frames: 2, fps: 10 },
-      reel: { frames: 2, fps: 5 },
-      oath: { frames: 2, fps: 4.5, loop: false },
-      recover: { frames: 1, fps: 1 },
-      kneel: { frames: 1, fps: 1 },
-      hurt: { frames: 1, fps: 1 },
-      death: { frames: 4, fps: 6, loop: false },
+      idle: { frames: 6, fps: 6 },
+      move: { frames: 8, fps: 21 },
+      windup: { frames: 6, fps: 11, loop: false },
+      attack: { frames: 3, fps: 30, loop: false },
+      slash1: { frames: 3, fps: 30, loop: false },
+      slash2: { frames: 3, fps: 30, loop: false },
+      slash3: { frames: 3, fps: 30, loop: false },
+      slashBack: { frames: 3, fps: 18, loop: false },
+      slashBack2: { frames: 3, fps: 18, loop: false },
+      parry: { frames: 4, fps: 10 },
+      parried: { frames: 2, fps: 12, loop: false },
+      thrust: { frames: 3, fps: 30, loop: false },
+      brace: { frames: 6, fps: 9, loop: false },
+      charge: { frames: 6, fps: 16 },
+      reel: { frames: 6, fps: 6, loop: false },
+      oath: { frames: 6, fps: 12, loop: false },
+      recover: { frames: 5, fps: 14, loop: false },
+      kneel: { frames: 4, fps: 8, loop: false },
+      hurt: { frames: 2, fps: 12, loop: false },
+      death: { frames: 6, fps: 18, loop: false },
     },
-    // The sword's edge and the great helm's crown catch the torchlight (§12.7 accent).
+    // The sword's edge and the circlet catch the torchlight (§12.7 accent).
     glow: { color: DIAMONDS.ramps['steel']![4]!, radius: 1 },
   },
 };

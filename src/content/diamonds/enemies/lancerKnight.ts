@@ -116,6 +116,7 @@ function endCharge(self: Actor<LancerState>, ctx: ActorContext, wall: boolean): 
   if (s.pass < kitOf(s).passes) {
     claim(self, ctx, 'melee', LANCER.wheel + Math.ceil((kitOf(s).reach / kitOf(s).speed) * 120), true);
     enter(s, 'wheel');
+    self.anim = clip(s, 'wheel');
     startWindup({ stage: 'ready', t: 0, cooldown: 0 }, self, ctx, CUE);
     return;
   }

@@ -1,10 +1,12 @@
 /** ♦ sheets vs defs (P3-DI-T26): every view anim names a clip in its sheet with that many frames; windups fit the brain. */
 import { describe, expect, it } from 'vitest';
+import knightSheet from '../../assets/diamonds/grids/diamonds-knight-errant.grid.ts';
 import lancerSheet from '../../assets/diamonds/grids/diamonds-lancer-knight.grid.ts';
 import archerSheet from '../../assets/diamonds/grids/diamonds-longbow-archer.grid.ts';
 import shieldbearerSheet from '../../assets/diamonds/grids/diamonds-shieldbearer.grid.ts';
 import squireSheet from '../../assets/diamonds/grids/diamonds-squire.grid.ts';
 import hawkSheet from '../../assets/diamonds/grids/diamonds-war-hawk.grid.ts';
+import { KNIGHT_ERRANT, KNIGHT_ERRANT_DEF } from '../../src/content/diamonds/enemies/knightErrant.ts';
 import { LANCER, LANCER_KNIGHT_DEF, LANCER_VARIANTS } from '../../src/content/diamonds/enemies/lancerKnight.ts';
 import { ARCHER, ARCHER_VARIANTS, LONGBOW_ARCHER_DEF } from '../../src/content/diamonds/enemies/longbowArcher.ts';
 import { SHIELDBEARER, SHIELDBEARER_DEF, SHIELDBEARER_VARIANTS } from '../../src/content/diamonds/enemies/shieldbearer.ts';
@@ -20,6 +22,7 @@ const PAIRS: readonly (readonly [EnemyDef<never>, GridSheet])[] = [
   [WAR_HAWK_DEF as EnemyDef<never>, hawkSheet],
   [SHIELDBEARER_DEF as EnemyDef<never>, shieldbearerSheet],
   [LANCER_KNIGHT_DEF as EnemyDef<never>, lancerSheet],
+  [KNIGHT_ERRANT_DEF as EnemyDef<never>, knightSheet],
 ];
 
 /** Ticks before a clip shows its last frame. */
@@ -113,5 +116,25 @@ describe('♦ sheets', () => {
       expect(last(at('death'))).toBeLessThan(ACTORS.deathTicks);
     }
     expect(lancerSheet.clips['death']).not.toEqual(lancerSheet.clips['deathJouster']);
+  });
+
+  it('the knight-errant: each windup shows its glint frame on the brain glint tick, every move clip fits its stage', () => {
+    const K = KNIGHT_ERRANT;
+    const a = KNIGHT_ERRANT_DEF.view.anims;
+    const last = (name: string): number => lastFrameAt(a[name]!.frames as number, a[name]!.fps);
+    for (const [clip, len, at] of [['windup', K.combo.windup, K.glintAt.combo], ['brace', K.shield.windup, K.glintAt.shield], ['oath', K.oath.windup, K.glintAt.oath]] as const) {
+      const release = Math.max(ACTORS.minWindup, len);
+      expect(last(clip), clip).toBeLessThan(release);
+      expect(last(clip), clip).toBeGreaterThan(release - 12);
+      expect(Math.ceil(last(clip)), clip).toBe(at);
+    }
+    for (const s of ['slash1', 'slash2', 'slash3']) expect(last(s), s).toBeLessThan(K.combo.active);
+    for (const s of ['slashBack', 'slashBack2']) expect(last(s), s).toBeLessThan(K.combo.gap);
+    expect(last('thrust')).toBeLessThan(K.parry.active);
+    expect(last('parried')).toBeLessThan(K.parry.minDelay);
+    expect(last('recover')).toBeLessThan(Math.min(K.combo.recover, K.parry.recover, K.parry.open, K.shield.halt));
+    expect(last('reel')).toBeLessThan(K.shield.reel);
+    expect(last('kneel')).toBeLessThan(K.oath.recover);
+    expect(last('death')).toBeLessThan(ACTORS.deathTicks);
   });
 });

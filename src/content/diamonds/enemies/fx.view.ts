@@ -11,5 +11,6 @@ import './fx/hawk.view.ts';
 import './fx/squire.view.ts';
 import './fx/shieldbearer.view.ts';
 import './fx/lancer.view.ts';
+import './fx/knightErrant.view.ts';
 
 export {};
