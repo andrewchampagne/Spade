@@ -126,4 +126,26 @@ export const DIAMONDS_CUES: readonly CueDef[] = [
     tone('square', 330, 0.12, 0.03, { at: 0.04, cutoff: 1600 }),
     noise(450, 0.25, 0.12, { q: 0.8, at: 0.2 }),
   ]),
+  // Lancer Knight: plate and a horse's snort when struck; the tell is the destrier's whinny (a rising, wavering neigh)
+  // over the lance's scrape as it lowers; the charge a drum of hooves under a rush of air; the lance driven into a
+  // wall a splintering crack and a heavy iron clang; he dies with a falling neigh and a crash of plate.
+  sfx('enemy.lancer-knight.hurt', [noise(900, 0.07, 0.13, { q: 1.2 }), tone('saw', 220, 0.12, 0.02, { freqEnd: 165, cutoff: 900 })]),
+  sfx('enemy.lancer-knight.tell', [
+    tone('saw', 520, 0.55, 0.03, { freqEnd: 880, cutoff: 2400, vibrato: [11, 40] }),
+    noise(2600, 0.35, 0.05, { q: 3, freqEnd: 4400, at: 0.1 }),
+  ], 0.03),
+  sfx('enemy.lancer-knight.attack', [
+    noise(300, 0.06, 0.16, { q: 1.2, repeat: { times: 6, every: 0.1 } }),
+    noise(1800, 0.6, 0.05, { q: 0.8, freqEnd: 900 }),
+  ], 0.04),
+  sfx('enemy.lancer-knight.impact', [
+    noise(700, 0.12, 0.18, { q: 1 }),
+    noise(2400, 0.08, 0.12, { q: 2, at: 0.01 }),
+    tone('square', 131, 0.3, 0.05, { freqEnd: 98, cutoff: 900, detune: 20 }),
+  ], 0.04),
+  sfx('enemy.lancer-knight.die', [
+    tone('saw', 700, 0.5, 0.03, { freqEnd: 330, cutoff: 2000, vibrato: [9, 30] }),
+    noise(600, 0.3, 0.15, { q: 0.9, at: 0.25 }),
+    tone('square', 196, 0.15, 0.03, { at: 0.3, cutoff: 1200 }),
+  ]),
 ];
