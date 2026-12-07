@@ -4,30 +4,30 @@
    "frame": {
     "x": 0,
     "y": 0,
-    "w": 1856,
-    "h": 793
+    "w": 640,
+    "h": 480
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 1856,
-    "h": 793
+    "w": 640,
+    "h": 480
    },
    "sourceSize": {
-    "w": 1856,
-    "h": 793
+    "w": 640,
+    "h": 480
    }
   }
  },
  "meta": {
-  "app": "spade art:build (kit)",
+  "app": "spade art:build (diamonds backdrops)",
   "image": "diamonds-far.png",
   "format": "RGBA8888",
   "size": {
-   "w": 1856,
-   "h": 793
+   "w": 640,
+   "h": 480
   },
   "scale": "1"
  }

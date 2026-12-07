@@ -40,20 +40,20 @@ const LEVEL: LevelDef = {
     '################################################', //  0 canopy
     '#############:::################::##############', //  1 light shafts: over the hollow way | over the ditch
     '#############:::################::##############', //  2
-    '############.:::...|#########.|.::###..........#', //  3 the hollow way's vine (x 19) | the ditch's vine (x 30) | the statue's clearing
-    '###########..:::...|..#######.|.::..............', //  4
-    '##.................|..........|.::..............', //  5
-    '...................|..........|.................', //  6
-    '...................|..........|.................', //  7
-    '...................|..........|.......P.c.#.....', //  8 seal 2 on the knight's breastplate, a Squire slot | his helm
-    '.l.S...............|..........|....l.######....l', //  9 a torch and 'S' on the drop-in shelf | a torch on the shield | a torch by the gate
-    '########...........|..........|....########c.E..', // 10 the knight's shield and body | a Squire slot, 'E' the index gate
-    '########..c........|...c..l........#############', // 11 the road: Squire slots | a torch on the ditch's west lip | the gate dais
-    '############.......|#######........#############', // 12 the hollow way opens (8 wide) | the bramble ditch (8 wide)
-    '############.......|#######^^^^^^^^#############', // 13 brambles
-    '############.......|############################', // 14
-    '########...%.......|############################', // 15 the cache behind the cracked wall
-    '########.u.%..P..l.#############################', // 16 the urn | seal 1 on the hollow's floor, a torch by the vine's foot
+    '############:::::::|#########:|:::###::::::::::#', //  3 the hollow way's vine (x 19) | the ditch's vine (x 30) | the statue's clearing
+    '###########::::::::|::#######:|:::::::::::::::::', //  4
+    '##:::::::::::::::::|::::::::::|:::::::::::::::::', //  5
+    ':::::::::::::::::::|::::::::::|:::::::::::::::::', //  6
+    ':::::::::::::::::::|::::::::::|:::::::::::::::::', //  7
+    ':::::::::::::::::::|::::::::::|:::::::P:c:#:::::', //  8 seal 2 on the knight's breastplate, a Squire slot | his helm
+    ':l:S:::::::::::::::|::::::::::|::::l:######::::l', //  9 a torch and 'S' on the drop-in shelf | a torch on the shield | a torch by the gate
+    '########:::::::::::|::::::::::|::::########c:E::', // 10 the knight's shield and body | a Squire slot, 'E' the index gate
+    '########::c::::::::|:::c::l::::::::#############', // 11 the road: Squire slots | a torch on the ditch's west lip | the gate dais
+    '############:::::::|#######::::::::#############', // 12 the hollow way opens (8 wide) | the bramble ditch (8 wide)
+    '############:::::::|#######^^^^^^^^#############', // 13 brambles
+    '############:::::::|############################', // 14
+    '########...%:::::::|############################', // 15 the cache behind the cracked wall
+    '########.u.%::P::l:#############################', // 16 the urn | seal 1 on the hollow's floor, a torch by the vine's foot
     '################################################', // 17
   ],
   legend: {
