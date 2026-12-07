@@ -36,6 +36,11 @@ export interface RunState {
   gold: number;
   /** Owned boons, in purchase order. */
   boons: BoonId[];
+  /**
+   * The Q/E slots (the user, 2026-12-05): the Q/E actives (Valkyrie, Zeus, Fūjin) fill them in claim order; a third
+   * one swaps out the one held longer (`claimSlot`, boons.ts). R is always Ra.
+   */
+  slots: { q: BoonId | null; e: BoonId | null };
   /** Current weapon. */
   weapon: WeaponId;
   /** Invincibility potions held (max 2). */
@@ -44,8 +49,8 @@ export interface RunState {
   deathDefiance: boolean;
   /** Ra has been used this run. */
   raUsed: boolean;
-  /** Strength Draughts bought (0–3, +10% damage each). */
-  strength: number;
+  /** Size Charms bought (no cap; each makes every weapon 15% larger, the user 2026-12-05). */
+  charms: number;
   /** The Void hand order, rolled when the deck empties; the God is always last. */
   voidOrder: VoidCardId[];
   /** Index into `voidOrder` of the next Void card. */

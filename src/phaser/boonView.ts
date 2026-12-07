@@ -8,7 +8,7 @@ import Phaser from 'phaser';
 import type { BoonsState, SwordState } from '../sim/level/abilities.ts';
 import { BOON } from '../sim/boons.ts';
 import { store } from '../ui/store.ts';
-import { registerVfx } from './vfx.ts';
+import { chips, motes, puff, RAMP, registerVfx } from './vfx.ts';
 
 const TS = 16;
 const VIEW_W = 640;
@@ -221,53 +221,99 @@ export class BoonView {
   }
 }
 
-// ---- One-shot effects (sim `vfx` events, x/y in px here).
-registerVfx('boon.valkyrie.cast', (fx, x, y, dir) =>
-  fx.burst(x + dir * 6, y - 20, { n: 10, colors: [PAL.gilt, PAL.giltHi, PAL.white], speed: [40, 90], angle: -Math.PI / 2, spread: 1.2, life: [0.15, 0.3], drag: 3 }),
-);
+// ---- One-shot effects (sim `vfx` events, x/y in px here), re-juiced by PARTICLES (P3-PX-T05): streaking gilt, the
+// Valkyrie's landing shockwave, Zeus's crackling zaps, Ra's light gathering into Nil and the blast's flash.
+registerVfx('boon.valkyrie.cast', (fx, x, y, dir) => {
+  fx.burst(x + dir * 6, y - 20, { n: 12, ramp: RAMP.gilt, speed: [40, 110], angle: -Math.PI / 2, spread: 1.2, life: [0.15, 0.32], drag: 3, streak: 0.02, glow: 1 });
+  fx.juice.rumble(0.1, 0.35, 60);
+});
 registerVfx('boon.valkyrie.impact', (fx, x, y) => {
   fx.star(x, y - 8, 9, PAL.white, 0.16);
-  fx.ring(x, y - 6, 4, 44, PAL.giltHi, 0.4);
+  fx.shock(x, y - 6, 60, PAL.giltHi, 0.45, 260);
   fx.ring(x, y - 6, 2, 26, PAL.white, 0.25);
-  fx.burst(x, y - 2, { n: 34, colors: [PAL.gilt, PAL.giltHi, PAL.glint], speed: [60, 180], angle: -Math.PI / 2, spread: Math.PI * 0.9, life: [0.25, 0.55], g: 380, drag: 1, sizes: [[2, 1], [1, 2], [2, 2]] });
-  fx.burst(x, y - 1, { n: 16, colors: [0x3e3a48, 0x8f8aa8], speed: [40, 110], angle: -Math.PI / 2, spread: Math.PI * 1.2, life: [0.2, 0.45], g: 300, drag: 2, sizes: [[2, 2], [1, 1]] });
+  fx.lines(x, y - 6, 12, 8, 60, PAL.glint, 0.22, -Math.PI / 2, Math.PI);
+  fx.burst(x, y - 2, { n: 30, ramp: RAMP.gilt, speed: [60, 190], angle: -Math.PI / 2, spread: Math.PI * 0.9, life: [0.3, 0.6], g: 380, drag: 1, bounce: 0.4, glow: 1, sizes: [[2, 1], [1, 2], [1, 1]] });
+  chips(fx, x, y - 1, 10, [0x8f8aa8, 0x3e3a48, 0x2b2834], 1.1);
+  for (const s of [-1, 1]) puff(fx, x + s * 6, y - 2, s * 40, -6, 2, 6, 0.4);
+  fx.light(x, y - 8, 80, 0xfff4c8, 0.5);
+  fx.juice.flash(0xfff4c8, 0.18, 1);
+  fx.juice.kick(0, 3);
+  fx.juice.rumble(0.85, 0.6, 240);
 });
 registerVfx('boon.valkyrie.strike', (fx, x, y) => {
   fx.star(x + (Math.random() - 0.5) * 30, y - 10 - Math.random() * 24, 6, PAL.white, 0.1);
   fx.ring(x, y - 12, 3, 24, PAL.giltHi, 0.22);
-  fx.burst(x, y - 12, { n: 14, colors: [PAL.gilt, PAL.giltHi, PAL.white], speed: [80, 160], life: [0.1, 0.24], drag: 5, sizes: [[2, 1], [1, 2]] });
+  fx.burst(x, y - 12, { n: 14, ramp: RAMP.gilt, speed: [80, 170], life: [0.1, 0.24], drag: 5, streak: 0.02, glow: 1 });
+  fx.light(x, y - 12, 40, 0xfff4c8, 0.25);
+  fx.juice.kick(0, 1);
+  fx.juice.rumble(0.3, 0.45, 70);
 });
-registerVfx('boon.zeus.launch', (fx, x, y) =>
-  fx.burst(x, y, { n: 12, colors: [PAL.cyan, PAL.white, PAL.bolt], speed: [60, 140], life: [0.08, 0.18], drag: 6 }),
-);
+registerVfx('boon.zeus.launch', (fx, x, y, dir) => {
+  fx.burst(x, y, { n: 12, ramp: RAMP.cyan, speed: [70, 160], angle: dir > 0 ? 0 : Math.PI, spread: 1.4, life: [0.08, 0.18], drag: 6, streak: 0.02, glow: 1 });
+  fx.zap(x, y, x + dir * 18, y + (Math.random() - 0.5) * 10, PAL.bolt, 0.07);
+  fx.juice.rumble(0.05, 0.45, 50);
+});
 registerVfx('boon.zeus.hit', (fx, x, y) => {
   fx.star(x, y, 8, PAL.white, 0.12);
-  fx.ring(x, y, 2, 18, PAL.cyan, 0.2);
-  fx.burst(x, y, { n: 18, colors: [PAL.cyan, PAL.white, PAL.bolt], speed: [90, 200], life: [0.08, 0.2], drag: 6, sizes: [[2, 1], [1, 2], [1, 1]] });
+  fx.zap(x + (Math.random() - 0.5) * 24, y - 70, x, y, PAL.cyan, 0.08);
+  for (let i = 0; i < 3; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const r = 14 + Math.random() * 12;
+    fx.zap(x, y, x + Math.cos(a) * r, y + Math.sin(a) * r, PAL.bolt, 0.09 + i * 0.02);
+  }
+  fx.burst(x, y, { n: 18, ramp: RAMP.cyan, speed: [90, 220], life: [0.1, 0.24], drag: 6, streak: 0.02, glow: 1 });
+  fx.light(x, y, 50, 0xc8fff6, 0.4);
+  fx.juice.flash(0xa8fff0, 0.14, 1);
+  fx.juice.rumble(0.25, 0.7, 80);
 });
-registerVfx('boon.zeus.fizzle', (fx, x, y) =>
-  fx.burst(x, y, { n: 10, colors: [PAL.cyan, PAL.bolt], speed: [20, 60], life: [0.15, 0.3], drag: 4 }),
-);
-registerVfx('boon.ra.windup', (fx, x, y) =>
-  fx.burst(x, y - 30, { n: 20, colors: [PAL.gilt, PAL.giltHi], speed: [10, 30], life: [0.4, 0.6], g: -40, jitter: 22 }),
-);
+registerVfx('boon.zeus.fizzle', (fx, x, y) => {
+  fx.burst(x, y, { n: 10, ramp: RAMP.cyan, cool: 0.4, speed: [20, 60], life: [0.15, 0.3], drag: 4, glow: 1 });
+  fx.zap(x, y, x + (Math.random() - 0.5) * 16, y + (Math.random() - 0.5) * 16, PAL.bolt, 0.06);
+});
+registerVfx('boon.ra.windup', (fx, x, y) => {
+  // Light gathers into Nil: motes from a wide ring fly home while the hand feels it swell.
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2;
+    fx.burst(x + Math.cos(a) * 40, y - 14 + Math.sin(a) * 30, { n: 1, ramp: RAMP.gilt, speed: [8, 24], angle: a + Math.PI / 2, spread: 0.5, life: [0.6, 0.8], home: 0.05 + (i % 4) * 0.03, shape: 'mote', glow: 1 });
+  }
+  fx.burst(x, y - 30, { n: 14, ramp: RAMP.gilt, speed: [10, 30], life: [0.4, 0.6], g: -40, jitter: 22, glow: 1 });
+  fx.light(x, y - 14, 50, 0xffe0a8, 0.3);
+  for (const [d, s, w] of [[0, 0.1, 0.05], [120, 0.2, 0.1], [240, 0.32, 0.16], [360, 0.45, 0.2]] as const) fx.juice.rumble(s, w, 130, d);
+});
 registerVfx('boon.ra.blast', (fx, x, y) => {
   fx.ring(x, y, 6, 260, PAL.giltHi, 0.6);
   fx.ring(x, y, 4, 160, PAL.white, 0.4);
+  fx.shock(x, y - 20, 200, PAL.giltHi, 0.6, 360);
+  fx.lines(x, y - 20, 20, 20, 160, PAL.glint, 0.35);
   fx.star(x, y - 20, 12, PAL.white, 0.25);
-  fx.burst(x, y - 20, { n: 60, colors: [PAL.gilt, PAL.giltHi, PAL.white, PAL.ember], speed: [80, 260], life: [0.3, 0.7], drag: 2, sizes: [[2, 2], [2, 1], [1, 2]] });
+  fx.burst(x, y - 20, { n: 50, ramp: RAMP.heat, speed: [80, 280], life: [0.3, 0.75], drag: 2, streak: 0.025, glow: 1 });
+  motes(fx, x, y - 20, 16, RAMP.gilt, 30, 30);
+  fx.light(x, y - 20, 220, 0xffe0a8, 0.9);
+  fx.juice.flash(0xffe0a8, 0.35, 2);
+  fx.juice.split(2, 0.3);
+  fx.juice.kick(0, 3);
+  fx.juice.rumble(0.95, 0.85, 480);
 });
 registerVfx('boon.ra.burn', (fx, x, y) => {
   fx.star(x, y, 7, PAL.giltHi, 0.2);
-  fx.burst(x, y, { n: 16, colors: [PAL.gilt, PAL.giltHi, PAL.ember], speed: [30, 90], angle: -Math.PI / 2, spread: Math.PI, life: [0.3, 0.6], g: -60, drag: 2 });
+  fx.burst(x, y, { n: 16, ramp: RAMP.ember, speed: [30, 90], angle: -Math.PI / 2, spread: Math.PI, life: [0.4, 0.8], g: -60, drag: 2, glow: 1, flicker: 9 });
+  fx.light(x, y, 30, 0xff8a3a, 0.3);
 });
-registerVfx('boon.ra.none', (fx, x, y) =>
-  fx.burst(x, y - 30, { n: 6, colors: [PAL.gilt], speed: [6, 18], life: [0.3, 0.5], g: 40 }),
-);
+registerVfx('boon.ra.none', (fx, x, y) => {
+  fx.burst(x, y - 30, { n: 8, ramp: RAMP.gilt, cool: 0.5, speed: [6, 18], life: [0.3, 0.5], g: 40, glow: 1 });
+  fx.juice.rumble(0.05, 0.15, 60);
+});
 registerVfx('boon.achilles', (fx, x, y) => {
   fx.card(x, y - 12);
-  fx.burst(x, y - 12, { n: 22, colors: [PAL.gilt, PAL.giltHi, PAL.white], speed: [40, 100], life: [0.2, 0.4], drag: 3 });
+  fx.ring(x, y - 12, 4, 34, PAL.giltHi, 0.4, 2);
+  fx.burst(x, y - 12, { n: 22, ramp: RAMP.gilt, speed: [40, 110], life: [0.2, 0.45], drag: 3, streak: 0.015, glow: 1 });
+  fx.light(x, y - 12, 60, 0xfff4c8, 0.4);
+  fx.juice.flash(0xf0d38a, 0.2, 2);
+  fx.juice.rumble(0.5, 0.7, 200);
 });
-registerVfx('boon.sealed', (fx, x, y) =>
-  fx.burst(x, y - 16, { n: 18, colors: [PAL.violet, PAL.ink, 0x9a7ac8], speed: [20, 70], life: [0.3, 0.6], g: 60, drag: 2, jitter: 6 }),
-);
+registerVfx('boon.sealed', (fx, x, y) => {
+  fx.ring(x, y - 16, 30, 4, PAL.violet, 0.35, 2);
+  fx.burst(x, y - 16, { n: 18, colors: [PAL.violet, PAL.ink, 0x9a7ac8], speed: [20, 70], life: [0.3, 0.6], g: 60, drag: 2, jitter: 6 });
+  fx.juice.split(2, 0.25);
+  fx.juice.rumble(0.45, 0.1, 180);
+});

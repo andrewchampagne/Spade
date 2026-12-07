@@ -198,6 +198,14 @@ const ABILITY: CueDef[] = [
     noise(150, 1.2, 0.4, { filter: 'lowpass', attack: 0.03, at: 0.12 }),
     tone('sine', 70, 0.6, 0.5, { at: 0.1, freqEnd: 35 }),
   ], { duck: [5, 0.4] }),
+  // Fūjin's thrust (the user, 2026-12-05): a rising gust, the blade's ring, a low punch.
+  cue('ability.fujin', [
+    noise(900, 0.22, 0.3, { attack: 0.01, q: 0.7, freqEnd: 5200 }),
+    noise(5000, 0.12, 0.12, { filter: 'highpass', at: 0.03 }),
+    tone('triangle', 1975, 0.25, 0.06, { at: 0.04 }),
+    tone('sine', 2960, 0.2, 0.04, { at: 0.05 }),
+    tone('sine', 110, 0.18, 0.4, { at: 0.02, freqEnd: 50 }),
+  ], { jitter: 0.04 }, 1.2),
   cue('ability.ra', [
     tone('sine', 220, 0.05, 0.2, { attack: 0.55, freqEnd: 880 }),
     noise(800, 0.05, 0.1, { attack: 0.55, q: 0.6, freqEnd: 6000 }),
@@ -415,6 +423,11 @@ const LOOSE: CueDef[] = [
     noise(800, 0.12, 0.06, { q: 0.6, freqEnd: 500 }),
     tone('sine', 140, 0.06, 0.1, { freqEnd: 90 }),
   ], { jitter: 0.12 }, 1.6),
+  // A ladder taken (2026-12-05): two dry wooden knocks, a hand and a foot on the rungs.
+  cue('level.ladder', [
+    noise(1400, 0.025, 0.07, { q: 1.2, repeat: { times: 2, every: 0.07 } }),
+    tone('triangle', 230, 0.05, 0.08, { freqEnd: 160, repeat: { times: 2, every: 0.07 } }),
+  ], { jitter: 0.1 }, 1.4),
   // The God's Flip: two sweeps crossing (the world turning over) on a hollow whoosh, then the new floor.
   cue('level.flip', [
     tone('sine', 220, 0.5, 0.09, { attack: 0.08, freqEnd: 880 }),

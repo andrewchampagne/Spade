@@ -125,14 +125,13 @@ export interface LevelSim {
   readonly objectives: Objectives;
 }
 
-/** Movement mods from the run's boons (Hermes, Iris, Fūjin, Fenrir's swing speed; DESIGN_BIBLE §8.2). */
+/** Movement mods from the run's boons (Hermes, Iris, Fenrir's swing speed; DESIGN_BIBLE §8.2). The dash is base. */
 export function moveModsFor(run: RunState): MoveMods {
   return {
     ...BASE_MODS,
     moveSpeed: run.boons.includes('hermes') ? BOON.hermesSpeed : 1,
     accel: run.boons.includes('hermes') ? BOON.hermesAccel : 1,
     airJumps: run.boons.includes('iris') ? 1 : 0,
-    dash: run.boons.includes('fujin'),
     attackSpeed: run.boons.includes('fenrir') ? BOON.fenrirSpeed : 1,
   };
 }
@@ -300,6 +299,13 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
     targets: () => boonTargets(actors.list, dummies, hits, targetBuf),
     solid: (tx, ty) => level.map.solid(tx, ty),
     baseMods: () => moveModsFor(run),
+    lunge(dir, ticks, distance) {
+      player.dashDir = dir;
+      player.facing = dir;
+      player.dashTicks = ticks;
+      player.dashV = distance / (ticks * DT);
+      player.jumping = false;
+    },
   });
 
   /** P2-T16.2: Nil's live swing cuts light hostile shots (`Projectiles.cut`), with a hit's spark, cue and beat. */
@@ -397,7 +403,7 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
           `${run.hearts}|${n.phase}|${n.clip}|${n.frame}|${n.safeX},${n.safeY}|${hitstop}|` +
           `${nil.weapon.state.swings},${nil.weapon.state.hitsLanded},${nil.weapon.state.chain}|${dummies.map((d) => d.total).join(',')}|` +
           `${run.gold}|${actors.hashString()}|${objectives.hashString()}|${boons.hashString()}|` +
-          `${player.grav},${player.vine},${player.rope},${player.windVx.toFixed(4)}|${mech.state.ropes.map((r) => r.theta.toFixed(4)).join(',')}`,
+          `${player.grav},${player.vine},${player.rope},${player.ladder},${player.windVx.toFixed(4)}|${mech.state.ropes.map((r) => r.theta.toFixed(4)).join(',')}`,
       );
     },
     hits,

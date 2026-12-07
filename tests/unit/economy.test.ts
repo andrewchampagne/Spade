@@ -4,7 +4,7 @@ import { RngStreams } from '../../src/core/rng.ts';
 import { AVERAGE_BOON_PRICE, BOONS, boon } from '../../src/sim/boons.ts';
 import { applyClear, clearGold, drinkFountain, openChest } from '../../src/sim/economy.ts';
 import { newRun } from '../../src/sim/run.ts';
-import { FORTUNE_PRICE, buyBoon, buyWare, eligibleBoons, grantBoon, openShop, pullFortune, rollPrismReel, wareStatus } from '../../src/sim/shop.ts';
+import { FORTUNE_PRICE, buyBoon, buyWare, eligibleBoons, grantBoon, openShop, pullFortune, rollPrismReel } from '../../src/sim/shop.ts';
 
 const fresh = (seed = 1, gold = 0) => {
   const streams = new RngStreams(seed);
@@ -18,7 +18,7 @@ describe('boons (§8)', () => {
     expect(AVERAGE_BOON_PRICE).toBe(200);
     expect(FORTUNE_PRICE).toBe(200);
     expect(boon('fujin').name).toBe('Boon of Fūjin');
-    expect(BOONS.filter((b) => b.kind === 'active').map((b) => b.key)).toEqual(['Q', 'E', 'R']);
+    expect(BOONS.filter((b) => b.kind === 'active').map((b) => [b.id, b.key])).toEqual([['fujin', 'Q'], ['valkyrie', 'Q'], ['zeus', 'E'], ['ra', 'R']]);
   });
 
   it('copies the CSV verbatim (Yasuo → Fūjin is the only rename)', () => {
@@ -57,11 +57,11 @@ describe('shop (§9)', () => {
     expect(run.hearts).toBe(10);
     expect(buyWare(run, 'heart-vessel')).toBe('ok');
     expect([run.hearts, run.maxHearts]).toEqual([11, 11]);
-    run.strength = 3;
-    expect(wareStatus(run, 'strength-draught')).toBe('sold-out');
+    for (let i = 0; i < 5; i++) expect(buyWare(run, 'size-charm')).toBe('ok'); // never sells out
+    expect(run.charms).toBe(5);
     expect(buyWare(run, 'death-defiance')).toBe('ok');
     expect(run.deathDefiance).toBe(true);
-    expect(run.gold).toBe(1000 - 45 - 45 - 110 - 180);
+    expect(run.gold).toBe(1000 - 45 - 45 - 110 - 5 * 70 - 180);
     run.gold = 10;
     expect(buyWare(run, 'invincibility-potion')).toBe('too-poor');
   });
@@ -125,14 +125,15 @@ describe('economy (§10, §11)', () => {
     expect(drinkFountain(run)).toEqual({ kind: 'gulp', healed: 3 });
   });
 
-  it('chest: 80 + 20 × tier plus one eligible ware, else +40', () => {
+  it('chest: 80 + 20 × tier plus one eligible ware (a Size Charm always is)', () => {
     const { run, streams } = fresh(9);
     run.n = 40;
     const r = openChest(run, streams);
     expect(r.gold).toBe(120);
     expect(r.ware).not.toBe('heart-tonic'); // full hearts
     const { run: maxed, streams: s2 } = fresh(9);
-    Object.assign(maxed, { n: 1, strength: 3, potions: 2, maxHearts: 14, hearts: 14 });
-    expect(openChest(maxed, s2)).toEqual({ gold: 120, ware: null });
+    Object.assign(maxed, { n: 1, potions: 2, maxHearts: 14, hearts: 14 });
+    expect(openChest(maxed, s2)).toEqual({ gold: 80, ware: 'size-charm' });
+    expect(maxed.charms).toBe(1);
   });
 });

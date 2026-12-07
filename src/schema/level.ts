@@ -14,10 +14,11 @@ import type { CardId, Orientation } from './cards.ts';
  * '^' spikes (facing is auto from the neighbouring solid) · '-' crumbling ledge · '%' breakable wall (secrets)
  * '~' liquid hazard (biome-coloured) · '|' climbable vine, rope or chain · '*' bounce pad (biome-skinned)
  * '&' updraft column · '+' light-bridge (off until lit) · '!' arena gate (closed while an arena is locked)
+ * 'H' ladder (2026-12-05, the user's ask): taken with W (never caught falling past), climbed fast, its top a one-way
  * Reserved letters (never legend keys): 'P' pip seal; free layout only: 'S' the start (Nil's drop-in cell; air) and
  * 'E' the exit (the bottom-centre cell of a 3-wide × 4-tall doorway, the index gate; air).
  */
-export type TerrainGlyph = '.' | ':' | '#' | '=' | '^' | '-' | '%' | '~' | '|' | '*' | '&' | '+' | '!';
+export type TerrainGlyph = '.' | ':' | '#' | '=' | '^' | '-' | '%' | '~' | '|' | '*' | '&' | '+' | '!' | 'H';
 
 /** `free`: any rectangle in a 2-tile dark bound, with 'S' and 'E'. `card`: the card frame, nooks and fixed size. */
 export type LevelLayout = 'free' | 'card';
@@ -162,6 +163,11 @@ export interface LevelDef {
   readonly biome?: string;
   /** Free notes for authors and reviewers: the route, the landmark, the signature feature, the secret, the feel. */
   readonly notes?: string;
+  /**
+   * Roles this level may use above its rank (DESIGN_BIBLE §6.1's role ranks), only with the user's explicit OK:
+   * e.g. 8♣'s chamber, where the ♣ Elite sometimes joins the last wave (the user, 2026-12-05).
+   */
+  readonly allowRoles?: readonly string[];
   /** Generated graybox or test level: `levels:check` skips the size bucket, shape tag, budget, mob share, role and setup checks (grid, S/E, seals, reachability still apply). */
   readonly test?: boolean;
 }

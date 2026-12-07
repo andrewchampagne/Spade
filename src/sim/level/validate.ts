@@ -7,7 +7,9 @@
  *
  * Vines (P2-T08): a cell Nil hangs on is a graph node of its own (`VINE + cell`): from it he climbs a cell up or
  * down, jumps off left or right (three holds, four steering variants) or lets go (S + Space); a macro that catches
- * a vine ends there. Ropes are vines down their length (`prepMap`).
+ * a vine ends there. Ropes are vines down their length (`prepMap`). Ladders ('H', 2026-12-05) are nodes the same
+ * way, taken from a standing node by W (at the foot or anywhere along it) or S (standing on its top); climbing past
+ * the top stands on it. Mid-air ladder grabs (a jump with W held) are not searched.
  *
  * P2-T16.3: free layouts (size bucket, shape tag, the seal spread rule, S/E from the builder), rolled spawns (a slot's
  * roles by rank, the mob share, the threat budget over seeds 1–32: `rollThreat`) and the suit's theme variety
@@ -33,10 +35,9 @@ export interface Kit {
 }
 
 export const KITS: readonly Kit[] = [
+  // The base kit dashes (the user, 2026-12-05: the dash is everyone's); Iris adds the double jump.
   { name: 'base', mods: BASE_MODS },
   { name: 'iris', mods: { ...BASE_MODS, airJumps: 1 } },
-  { name: 'fujin', mods: { ...BASE_MODS, dash: true } },
-  { name: 'both', mods: { ...BASE_MODS, airJumps: 1, dash: true } },
 ];
 
 /** DESIGN_BIBLE §6.1: the rank that introduces each role (a level uses only roles at its rank or below). */
@@ -148,19 +149,22 @@ interface Macro {
   pogo: boolean;
   /** Iris: press jump again at this tick (0 = never). */
   airJumpAt: number;
-  /** Fūjin: dash at this tick (−1 = never). */
+  /** Dash at this tick (−1 = never). */
   dashAt: number;
   walk: boolean;
+  /** Ladders: hold W (−1) or S (1) from standing to take one. */
+  climb: -1 | 0 | 1;
 }
 
 function macro(m: Partial<Macro>): Macro {
-  return { dir: 0, hold: 0, switchAt: -1, switchTo: 0, running: false, drop: false, pogo: false, airJumpAt: 0, dashAt: -1, walk: false, ...m };
+  return { dir: 0, hold: 0, switchAt: -1, switchTo: 0, running: false, drop: false, pogo: false, airJumpAt: 0, dashAt: -1, walk: false, climb: 0, ...m };
 }
 
 const HOLDS = [3, 9, 18, 40];
 
-function buildMacros(kit: MoveMods, pogo: boolean): Macro[] {
+function buildMacros(kit: MoveMods, pogo: boolean, ladders = false): Macro[] {
   const out: Macro[] = [macro({ dir: -1, walk: true }), macro({ dir: 1, walk: true }), macro({ drop: true })];
+  if (ladders) out.push(macro({ climb: -1 }), macro({ climb: 1 }));
   for (const dir of [-1, 0, 1] as const) {
     for (const hold of HOLDS) {
       out.push(macro({ dir, hold }));
@@ -239,8 +243,9 @@ class Explorer {
   constructor(readonly level: BuiltLevel, readonly map: TileMap, readonly mods: MoveMods) {
     this.W = level.w;
     this.H = level.h;
-    this.macros = buildMacros(mods, hasSpikes(map));
-    this.vineMacros = hasTile(map, T.Vine) ? buildVineMacros() : [];
+    const ladders = hasTile(map, T.Ladder);
+    this.macros = buildMacros(mods, hasSpikes(map), ladders);
+    this.vineMacros = hasTile(map, T.Vine) || ladders ? buildVineMacros() : [];
     this.VINE = this.W * this.H;
     this.env = { map, mods };
   }
@@ -267,21 +272,31 @@ class Explorer {
   }
 
   nodeOf(p: PlayerState): number {
-    if (p.vine >= 0) return this.VINE + Math.floor((p.y + p.h / 2) / SUB) * this.W + Math.floor((p.x + p.w / 2) / SUB);
+    if (p.vine >= 0 || p.ladder >= 0) return this.VINE + Math.floor((p.y + p.h / 2) / SUB) * this.W + Math.floor((p.x + p.w / 2) / SUB);
     return Math.floor((p.y + p.h - 1) / SUB) * this.W + Math.floor((p.x + p.w / 2) / SUB);
   }
 
-  /** Nil hanging on the vine cell of a vine node, or null. */
+  /** Is a vine node's cell a vine or a ladder? */
+  private climbCell(node: number): boolean {
+    const c = node - this.VINE;
+    if (c < 0) return false;
+    const t = this.map.get(c % this.W, Math.floor(c / this.W));
+    return t === T.Vine || t === T.Ladder;
+  }
+
+  /** Nil hanging on the vine (or ladder) cell of a vine node, or null. */
   private vinePlayer(node: number): PlayerState | null {
     const c = node - this.VINE;
     const tx = c % this.W;
     const ty = (c - tx) / this.W;
-    if (this.map.get(tx, ty) !== T.Vine) return null;
+    const tile = this.map.get(tx, ty);
+    if (tile !== T.Vine && tile !== T.Ladder) return null;
     // The centre somewhere in the cell where the body fits (a vine under a ceiling or over a floor).
     for (const f of [0.5, 0.7, 0.3, 0.9, 0.1]) {
       const p = createPlayer(tx + 0.5, ty + f + FEEL.hitboxH / 2);
       if (overlapsSolidBody(this.map, p)) continue;
-      p.vine = tx;
+      if (tile === T.Ladder) p.ladder = tx;
+      else p.vine = tx;
       p.airJumps = this.mods.airJumps;
       p.dashCharges = this.mods.dash ? 1 : 0;
       return p;
@@ -310,15 +325,16 @@ class Explorer {
       if (this.exitTouched(p)) out.exit = true;
       if (touchesHazard(this.map, p) || p.y > this.H * SUB) return -2;
       if (climbing) {
-        if (p.vine < 0) return p.grounded ? this.nodeOf(p) : -2;
+        if (p.vine < 0 && p.ladder < 0) return p.grounded ? this.nodeOf(p) : -2;
         const n = this.nodeOf(p);
-        if (n !== start) return n;
+        // (Near a ladder's top his centre is over it while his feet are still on it: climb on to the top.)
+        if (n !== start && this.climbCell(n)) return n;
         still = p.y === lastY ? still + 1 : 0;
         lastY = p.y;
         if (still > 3 || t > 60) return -2;
         continue;
       }
-      if (t > 0 && p.vine >= 0) {
+      if (t > 0 && (p.vine >= 0 || p.ladder >= 0)) {
         const n = this.nodeOf(p);
         return n === start ? -2 : n;
       }
@@ -355,8 +371,8 @@ class Explorer {
       const dir = m.switchAt >= 0 && t >= m.switchAt ? m.switchTo : m.dir;
       inp.left = dir < 0;
       inp.right = dir > 0;
-      inp.up = false;
-      inp.down = m.drop && t < 3;
+      inp.up = m.climb < 0;
+      inp.down = (m.drop && t < 3) || m.climb > 0;
       inp.jumpPressed = (m.hold > 0 && t === 0) || (m.drop && t === 0) || (m.airJumpAt > 0 && t === m.airJumpAt);
       inp.jumpHeld = (m.hold > 0 && t < m.hold) || (m.airJumpAt > 0 && t >= m.airJumpAt && t < m.airJumpAt + 24);
       inp.dashPressed = m.dashAt >= 0 && t === m.dashAt;
@@ -376,6 +392,15 @@ class Explorer {
       if (this.exitTouched(p)) out.exit = true;
       if (touchesHazard(this.map, p) || p.y > this.H * SUB) return -2;
       if (p.vine >= 0) return this.nodeOf(p);
+      if (p.ladder >= 0) {
+        // Taken from its top, the centre is still over it: keep climbing down until it is on a ladder cell.
+        if (!this.climbCell(this.nodeOf(p)) && t < 40) continue;
+        return this.nodeOf(p);
+      }
+      if (m.climb !== 0) {
+        if (t >= 2) return -2;
+        continue;
+      }
       if (!p.grounded) left = true;
       if (m.walk) {
         still = p.x === lastX ? still + 1 : 0;
@@ -570,7 +595,7 @@ export interface ValidationReport {
 }
 
 export interface ValidateOptions {
-  /** Also explore with Iris/Fūjin to tag optional areas (slower; for the preview). */
+  /** Also explore with Iris to tag optional areas (slower; for the preview). */
   readonly boonKits?: boolean;
 }
 
@@ -641,14 +666,15 @@ export function validateLevel(level: BuiltLevel, reg: Registry, opts: ValidateOp
   if (rank !== null && !def.test) {
     const enemies = level.entities.map((e) => ({ e, info: reg.entityInfo(e.id, e.props) })).filter(({ info }) => info.kind === 'enemy');
     threat = { total: enemies.reduce((s, { info }) => s + info.threat, 0), budget: threatBudget(rank) };
+    const allowed = new Set(def.allowRoles ?? []);
     for (const { e, info } of enemies) {
-      const intro = info.role ? ROLE_RANK[info.role] : undefined;
+      const intro = info.role && !allowed.has(info.role) ? ROLE_RANK[info.role] : undefined;
       if (info.role === 'minion' || (intro !== undefined && intro > rank)) errors.push(`'${e.id}' (${info.role}) is not allowed at rank ${rank}`);
     }
     // A slot's roles must all be introduced at this rank or below (whatever the roll picks).
     for (const s of slots)
       for (const role of s.roles) {
-        const intro = ROLE_RANK[role as EnemyRole];
+        const intro = allowed.has(role) ? undefined : ROLE_RANK[role as EnemyRole];
         if (intro !== undefined && intro > rank) errors.push(`mob at ${s.where}: '${role}' is not allowed at rank ${rank}`);
       }
     // At least half the enemies come from mob slots (fixed ids are set pieces; hazards and bosses don't count).

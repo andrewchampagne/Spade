@@ -16,7 +16,11 @@ import { DummyView } from './dummyView.ts';
 import { MechanicsView } from './mechanicsView.ts';
 import { NilView } from './nilView.ts';
 import { SlashView } from './slashView.ts';
-import { Fx, playVfx } from './vfx.ts';
+import { cueVfx, Fx, playVfx } from './vfx.ts';
+import { Juice } from './juice.ts';
+import { attachJuicePass } from './post.ts';
+import { store } from '../ui/store.ts';
+import { rumble } from '../core/haptics.ts';
 import { backwallFrame, makeFrame, makeLightDisc, makeMechSheet, makeNilBox, makeSeal, makeTileset, MECH, type TilePalette } from './placeholderArt.ts';
 import { BiomeView } from './biomeView.ts';
 import { drawIndexGate, FREE_PAST, makeBound } from './freeLayout.ts';
@@ -26,6 +30,8 @@ import { ObjectiveView } from './objectiveView.ts';
 const TS = 16;
 const VIEW_W = 640;
 const VIEW_H = 360;
+type Player = LevelSim['state']['player'];
+
 /** DESIGN_BIBLE §2.1: Nil's self-light radius, 4 tiles, centred on the mask (px above the feet). */
 const NIL_LIGHT = 4 * TS;
 const MASK_Y = 23;
@@ -90,6 +96,14 @@ export class LevelScene extends Phaser.Scene {
   private fill = 0xffffff;
   private boxes?: Phaser.GameObjects.Graphics;
   private biome?: BiomeView;
+  /** Where homing particles fly: Nil's chest (px), updated in place every frame. */
+  private readonly fxTarget = { x: 0, y: 0 };
+  /** Screen juice (P3-PX-T03): kicks, shake and the post pass; none on the overview camera. */
+  private juice?: Juice;
+  /** Movement juice (P3-PX-T05): Nil's last fall speed (tiles/s) for his landing, the wall-slide and heartbeat timers. */
+  private fallSpeed = 0;
+  private slideT = 0;
+  private beatT = 0;
 
   constructor() {
     super('level');
@@ -153,7 +167,15 @@ export class LevelScene extends Phaser.Scene {
     // Nil and the VFX layer.
     this.nil = new NilView(this, 'ph-nil');
     this.fx = new Fx(this);
-    this.slash = new SlashView(this);
+    // P3-PX-T02: debris bounces off the live terrain (one-ways only from above), dust takes the biome's rock colours.
+    this.fx.solid = (x, y, fromY) => {
+      const tx = Math.floor(x / TS);
+      const ty = Math.floor(y / TS);
+      return level.map.solid(tx, ty) || (level.map.oneWay(tx, ty) && Math.floor(fromY / TS) < ty);
+    };
+    this.fx.ground = [...pal.rock].reverse().slice(0, 3).map((c) => parseInt(c.slice(1), 16));
+    this.fx.target = this.fxTarget;
+    this.slash = new SlashView(this, this.fx);
     this.dummies = new DummyView(this);
     this.actors = new ActorView(this, this.fx);
     this.boons = new BoonView(this);
@@ -180,6 +202,12 @@ export class LevelScene extends Phaser.Scene {
       cam.setZoom(1);
       this.rig.snap(this.target());
     }
+    // P3-PX-T03: the effects' screen juice (kicks, flashes, impact frames, split, drain) through `fx.juice`.
+    this.juice = data.overview ? undefined : new Juice(this.rig, attachJuicePass(this, cam), { reducedMotion: () => store.settings.value.reducedMotion });
+    if (this.juice) {
+      this.juice.rumbleSink = rumble;
+      this.fx.juice = this.juice;
+    }
   }
 
   private mechFrame(x: number, y: number, t: T): number | null {
@@ -195,6 +223,8 @@ export class LevelScene extends Phaser.Scene {
         return MECH.liquid;
       case T.Vine:
         return MECH.vine;
+      case T.Ladder:
+        return MECH.ladder;
       case T.Bounce:
         return MECH.bounce;
       case T.Updraft:
@@ -231,6 +261,39 @@ export class LevelScene extends Phaser.Scene {
     return { x: ((x + p.w / 2) / SUB) * TS, feet: ((y + p.h) / SUB) * TS };
   }
 
+  /**
+   * Debug (`__SPADE__.vfx`, P3-PX): plays an effect at Nil + (dx, dy) tiles, facing his way unless `dir` is given;
+   * returns where it played on screen (grid px), so a snap can crop to it.
+   */
+  debugVfx(id: string, dx = 2, dy = -1, dir?: number): { x: number; y: number } {
+    const p = this.d.sim.state.player;
+    const pos = this.nilPos();
+    const x = pos.x / TS + dx * p.facing;
+    const y = pos.feet / TS + dy;
+    playVfx(this.fx, id, x, y, dir ?? p.facing);
+    const cam = this.cameras.main;
+    return { x: Math.round(x * TS - cam.scrollX), y: Math.round(y * TS - cam.scrollY) };
+  }
+
+  /** P3-PX-T05: juice read from Nil's state: his fall speed, grit off a wall he slides down, the last heart's beat. */
+  private moveJuice(p: Player, pos: { x: number; feet: number }, dt: number): void {
+    if (!p.grounded) this.fallSpeed = Math.abs(p.vy);
+    if (p.wallSlide !== 0) {
+      this.slideT -= dt;
+      if (this.slideT <= 0) {
+        this.slideT = 0.06;
+        playVfx(this.fx, 'nil.wallslide', (pos.x + (p.wallSlide * p.w * TS) / SUB / 2) / TS, (pos.feet - 8) / TS, p.wallSlide);
+      }
+    } else this.slideT = 0;
+    if (store.hud.value?.hearts === 1 && !this.d.sim.result) {
+      this.beatT -= dt;
+      if (this.beatT <= 0) {
+        this.beatT = 1.1;
+        playVfx(this.fx, 'nil.heartbeat', pos.x / TS, pos.feet / TS);
+      }
+    } else this.beatT = 0.4;
+  }
+
   private target() {
     const p = this.d.sim.state.player;
     const pos = this.nilPos();
@@ -245,23 +308,42 @@ export class LevelScene extends Phaser.Scene {
 
     let snapCamera = false;
     for (const ev of this.d.events()) {
-      if (ev.kind === 'shake') this.rig.addTrauma(ev.trauma);
+      if (ev.kind === 'shake') {
+        if (this.juice) this.juice.trauma(ev.trauma);
+        else this.rig.addTrauma(ev.trauma);
+      }
       else if (ev.kind === 'vfx') {
-        playVfx(this.fx, ev.id, ev.x, ev.y, ev.dir ?? 1);
+        // P3-PX-T05: a landing (dust with no direction) plays by how fast he fell.
+        if (ev.id === 'nil.dust' && ev.dir === undefined) playVfx(this.fx, 'nil.land', ev.x, ev.y, this.fallSpeed);
+        else playVfx(this.fx, ev.id, ev.x, ev.y, ev.dir ?? 1);
         if (ev.id === 'nil.respawn') snapCamera = true;
       } else if (ev.kind === 'glint' || ev.kind === 'light' || ev.kind === 'lightsOut') this.actors.event(ev, sim.state.actors);
       else if (ev.kind === 'playerLight') this.nilLight = { r: Math.max(1, Math.round(ev.radius * TS)), until: this.frames + Math.round((ev.ticks / 120) * 60) };
+      else if (ev.kind === 'cue') {
+        // P3-PX-T05: some cues also get an effect (a boss's roar and defeat, tells, gates, the flip, footsteps).
+        const id = cueVfx(ev.id);
+        if (id) {
+          const at = this.nilPos();
+          // An enemy's cue aims from where it happened toward Nil (its attacks face him); the rest take Nil's facing.
+          const dir = ev.id.startsWith('enemy.') && ev.x !== undefined ? (at.x / TS >= ev.x ? 1 : -1) : p.facing;
+          playVfx(this.fx, id, ev.x ?? at.x / TS, ev.y ?? at.feet / TS, dir);
+        }
+      }
     }
 
     // Nil: interpolate, then snap.
     const pos = this.nilPos();
-    this.nil.update(sim.state.nil, p, Math.round(pos.x), Math.round(pos.feet), dt);
+    this.nil.update(sim.state.nil, p, Math.round(pos.x), Math.round(pos.feet), dt, sim.state.hitstop);
     this.slash.update(sim.state.weapon, p, Math.round(pos.x), Math.round(pos.feet), sim.state.hitstop);
     this.dummies.update(sim.state.dummies);
     this.actors.update(sim.state.actors, sim.state.projectiles, sim.state.hitstop > 0 ? 1 : this.alpha, dt);
     this.boons.update(sim.boons.state, Math.round(pos.x), Math.round(pos.feet), dt);
     this.mechanics.update(this.frames);
+    this.fxTarget.x = pos.x;
+    this.fxTarget.y = pos.feet - 14;
+    if (!store.paused.value) this.moveJuice(p, pos, dt);
     this.fx.update(dt);
+    this.juice?.update(dt);
 
     // Tiles and seals that change (P2-T07: cells an actor changed with `setTile` join the refresh list).
     if (sim.state.tileVersion !== this.tileVersion) {
@@ -309,6 +391,7 @@ export class LevelScene extends Phaser.Scene {
       this.light.draw(this.nilLight ? makeLightDisc(this, nr) : this.lightKey, lx, ly);
       this.actors.drawLights(this.light, cam, (r) => makeLightDisc(this, r));
       this.objectives.drawLights(this.light, cam, (r) => makeLightDisc(this, r));
+      this.fx.drawLights(this.light, cam, (r) => makeLightDisc(this, r));
     }
 
     // Hitboxes.

@@ -27,7 +27,7 @@ export const DROP_IN_TILES = 3;
 /** Terrain glyphs → tiles (ARCHITECTURE §5.2). '.' and ':' are both air; ':' has no backwall. */
 export const GLYPH_TILE: Readonly<Record<string, T>> = {
   '.': T.Empty, ':': T.Empty, '#': T.Solid, '=': T.OneWay, '^': T.Spike, '-': T.Crumble, '%': T.Breakable,
-  '~': T.Liquid, '|': T.Vine, '*': T.Bounce, '&': T.Updraft, '+': T.Bridge, '!': T.Gate,
+  '~': T.Liquid, '|': T.Vine, '*': T.Bounce, '&': T.Updraft, '+': T.Bridge, '!': T.Gate, H: T.Ladder,
 };
 
 export interface BuiltEntity {

@@ -35,6 +35,8 @@ export interface SpadeDebugApi {
   flip?(on?: boolean): void;
   /** Breaks seal `i` (index into the level's seals; nests and carried seals too) as a hit would (P2-T08). */
   breakSeal?(i: number): void;
+  /** P3-PX: plays VFX `id` at Nil + (dx, dy) tiles (default 2, −1) with `dir` (default his facing): effect review. Returns its screen position (grid px). */
+  vfx?(id: string, dx?: number, dy?: number, dir?: number): { x: number; y: number } | null;
   /** The objective kit's state: seals (kind, live cell, standing), the locked arena, the threat (P2-T08). */
   objectives?(): unknown;
   /** Advance exactly n sim ticks (works while paused). */

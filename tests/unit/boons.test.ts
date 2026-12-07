@@ -67,23 +67,23 @@ const play = (r: Rig, n: number, inp: Partial<PlayerInput> = {}): void => {
 const nilX = (sim: LevelSim): number => (sim.state.player.x + sim.state.player.w / 2) / SUB;
 
 describe('the passives (DESIGN_BIBLE §8.2)', () => {
-  it('Hermes, Iris, Fūjin and Fenrir set the movement mods', () => {
-    const m = moveModsFor(newRun(1, new RngStreams(1), { boons: ['hermes', 'iris', 'fujin', 'fenrir'] }));
+  it('Hermes, Iris and Fenrir set the movement mods; the dash is everyone\'s (2026-12-05)', () => {
+    const m = moveModsFor(newRun(1, new RngStreams(1), { boons: ['hermes', 'iris', 'fenrir'] }));
     expect(m).toMatchObject({ moveSpeed: 1.2, accel: 1.15, airJumps: 1, dash: true, attackSpeed: 1.25 });
-    expect(moveModsFor(newRun(1, new RngStreams(1), {}))).toMatchObject({ moveSpeed: 1, accel: 1, airJumps: 0, dash: false, attackSpeed: 1 });
+    expect(moveModsFor(newRun(1, new RngStreams(1), {}))).toMatchObject({ moveSpeed: 1, accel: 1, airJumps: 0, dash: true, attackSpeed: 1 });
     // Fenrir: the Edge's 34-tick cycle → 27; never below 8.
     expect(swingTicks(scaleSwing(EDGE.chain[0]!, 1.25))).toBe(27);
     expect(swingTicks(scaleSwing({ ...EDGE.chain[0]!, startup: 2, active: 2, recovery: 5 }, 1.25))).toBe(8);
   });
 
-  it('the bonus bucket: Fenrir +20%, Heracles +1%/s capped at +50% (resets with the level tick), Strength stacks', () => {
+  it('the bonus bucket: Fenrir +20%, Heracles +1%/s capped at +50% (resets with the level tick); Size Charms add none', () => {
     const run = newRun(1, new RngStreams(1), { boons: ['fenrir', 'heracles'] });
     expect(damageMods({ run, levelTick: 0 }).bonus).toBeCloseTo(0.2);
     expect(damageMods({ run, levelTick: secs(10) }).bonus).toBeCloseTo(0.3);
     expect(damageMods({ run, levelTick: secs(10) - 1 }).bonus).toBeCloseTo(0.29); // whole seconds only
     expect(damageMods({ run, levelTick: secs(300) }).bonus).toBeCloseTo(0.7);
-    run.strength = 2;
-    expect(damageMods({ run, levelTick: 0 }).bonus).toBeCloseTo(0.4);
+    run.charms = 2;
+    expect(damageMods({ run, levelTick: 0 }).bonus).toBeCloseTo(0.2);
     // The Edge's 10 with Fenrir: 12.
     expect(resolveDamage(10, damageMods({ run: newRun(1, new RngStreams(1), { boons: ['fenrir'] }), levelTick: 0 }), 1, {}).damage).toBe(12);
   });
@@ -304,16 +304,50 @@ describe('Excommunicate (§8.2 edge rules: the Void Bishop)', () => {
     expect(r.sim.boons.state.casts.q).toBe(1);
   });
 
-  it('else the Fūjin dash (gone while sealed), else nothing; both actives owned → one of them', () => {
+  it('seals a slotted Q/E active (Fūjin too; the dash is never sealed), else nothing; two slotted → one of them', () => {
     const r = rig(['fujin']);
     expect(r.sim.boons.excommunicate(secs(1))).toBe('fujin');
-    r.step(1, { dashPressed: true });
-    expect(r.sim.state.player.dashTicks).toBe(0);
-    play(r, secs(1) + 5);
+    r.step(1, { abilityQ: true });
+    expect(r.sim.boons.state.thrust).toBeNull();
     r.step(1, { dashPressed: true });
     expect(r.sim.state.player.dashTicks).toBeGreaterThan(0);
     expect(rig([]).sim.boons.excommunicate()).toBeNull();
-    expect(['valkyrie', 'zeus']).toContain(rig(['valkyrie', 'zeus', 'fujin']).sim.boons.excommunicate());
+    // A third Q/E active swaps out the first: Fūjin replaces Valkyrie on Q.
+    expect(['zeus', 'fujin']).toContain(rig(['valkyrie', 'zeus', 'fujin']).sim.boons.excommunicate());
+  });
+});
+
+describe('Q/E · Fūjin and the slots (the user, 2026-12-05)', () => {
+  it('a wind thrust: lunges 5 tiles, pierces each target once for 20, untouchable mid-lunge; 4 s recharge', () => {
+    const r = rig(['fujin']);
+    r.sim.teleport(2, 10);
+    r.sim.spawnDummy(4.5, 10);
+    const [d] = r.sim.state.dummies;
+    const x0 = r.sim.state.player.x / SUB;
+    r.step(1, { abilityQ: true, right: true });
+    expect(r.sim.boons.state.thrust).not.toBeNull();
+    expect(r.sim.state.nil.invulnerable).toBe(true);
+    expect(r.sim.boons.slot('q')).toMatchObject({ boon: 'fujin', state: 'cooling', secs: 4 });
+    play(r, BOON.fujin.ticks + 4);
+    expect(r.sim.state.player.x / SUB - x0).toBeGreaterThan(4.5);
+    expect([d!.hits, d!.total]).toEqual([1, 20]);
+    expect(r.sim.boons.state.thrust).toBeNull();
+    play(r, secs(4));
+    expect(r.sim.boons.slot('q').state).toBe('ready');
+  });
+
+  it('Q/E fill in claim order; a third swaps out the one held longer, and the altar warns first', () => {
+    const run = newRun(1, new RngStreams(1), { boons: ['zeus', 'fujin'] });
+    expect(run.slots).toEqual({ q: 'fujin', e: 'zeus' });
+    expect(idleSlot(run, 'q').boon).toBe('fujin');
+    const streams = new RngStreams(1);
+    run.gold = 1000;
+    openShop(run, streams);
+    run.shop!.altar = ['valkyrie', 'hermes'];
+    const b = buyBoon(run, streams, 'valkyrie');
+    expect(b.ok && b.grant.replaced).toBe('zeus');
+    expect(run.boons).toEqual(['fujin', 'valkyrie']);
+    expect(run.slots).toEqual({ q: 'fujin', e: 'valkyrie' });
   });
 });
 

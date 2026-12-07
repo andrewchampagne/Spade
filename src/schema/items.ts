@@ -104,7 +104,7 @@ export interface BoonDef {
   readonly price: number;
   /** Kind. */
   readonly kind: BoonKind;
-  /** Key for actives. */
+  /** Key for actives: R for Ra; for a Q/E active, the slot it prefers when both are free. */
   readonly key?: 'Q' | 'E' | 'R';
   /** Recharge (ticks) for actives; Ra has none. */
   readonly cooldown?: number;
@@ -117,7 +117,7 @@ export interface BoonDef {
 }
 
 /** The five shop wares. */
-export type WareId = 'heart-tonic' | 'heart-vessel' | 'strength-draught' | 'invincibility-potion' | 'death-defiance';
+export type WareId = 'heart-tonic' | 'heart-vessel' | 'size-charm' | 'invincibility-potion' | 'death-defiance';
 
 /** One shop ware. */
 export interface WareDef {
@@ -131,7 +131,7 @@ export interface WareDef {
   readonly rule: string;
   /** Most you can hold at once (potions 2, Death Defiance 1). */
   readonly maxHeld?: number;
-  /** Most you can buy per run (Strength Draught 3). */
+  /** Most you can buy per run (none cap one now). */
   readonly maxPerRun?: number;
   /** 24×24 icon id. */
   readonly icon: string;
