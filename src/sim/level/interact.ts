@@ -11,7 +11,7 @@ import type { BoonId, RunState, SimEvent, WareId } from '../../schema/index.ts';
 import type { FortuneData, ShopTooltipData, TabletData } from '../../ui/registry.ts';
 import { SUB } from '../platformer/collide.ts';
 import type { PlayerState } from '../platformer/controller.ts';
-import { boon, isBoonId } from '../boons.ts';
+import { boon, isBoonId, slotPlan } from '../boons.ts';
 import { drinkFountain, openChest } from '../economy.ts';
 import { buyBoon, buyWare, FORTUNE_PRICE, openShop, pullFortune, wareStatus } from '../shop.ts';
 import { MECHANICS } from '../tuning.ts';
@@ -114,9 +114,12 @@ export function createInteractions(host: InteractHost): Interactions {
     if (!b) return null;
     const def = boon(b);
     const taken = run.boons.includes(b);
+    // A third Q/E active swaps one out (the user, 2026-12-05): say which before the buy.
+    const plan = slotPlan(run, b);
     return {
       kind: 'boon', id: b, name: def.name, rule: def.rule, price: def.price, affordable: run.gold >= def.price,
       ...(taken ? { unavailable: 'Taken' } : {}),
+      ...(plan?.replaces ? { warn: `Replaces ${boon(plan.replaces).name} (${plan.key.toUpperCase()})` } : {}),
     };
   };
 
@@ -178,7 +181,7 @@ export function createInteractions(host: InteractHost): Interactions {
           cue('shop.buy', i);
           cue('ui.boon', i);
           host.event({ kind: 'vfx', id: 'shop.buy', ...at(i) });
-          say(boon(b).name, i, 'gold');
+          say(r.grant.replaced ? `${boon(b).name} · ${boon(r.grant.replaced).name} lost` : boon(b).name, i, 'gold');
           host.pose('interact');
         } else if (r.reason === 'too-poor') {
           cue('shop.kazoo', i);
@@ -200,7 +203,10 @@ export function createInteractions(host: InteractHost): Interactions {
         i.used = true;
         cue('reel.pull', i);
         host.pose('interact');
-        const data: FortuneData = { reels: [r.boon, r.boon, r.boon], result: r.boon, price: FORTUNE_PRICE, jackpot: r.jackpot };
+        const data: FortuneData = {
+          reels: [r.boon, r.boon, r.boon], result: r.boon, price: FORTUNE_PRICE, jackpot: r.jackpot,
+          ...(r.grant.replaced ? { replaced: r.grant.replaced } : {}),
+        };
         host.event({ kind: 'overlay', id: 'fortune', data });
         return;
       }

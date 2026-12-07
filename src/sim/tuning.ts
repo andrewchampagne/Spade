@@ -155,8 +155,8 @@ export const NIL = {
   safeMargin: 1,
   /** §2.1 death 8 frames (shatters into card shards); then the level reports 'dead'. */
   deathTicks: secs(1.25),
-  /** The death frame at which the card shards burst (the `nil.shatter` VFX). */
-  shatterFrame: 5,
+  /** The death frame at which the card shards burst (the `nil.shatter` VFX). P3-AN-T03: 10 frames, the break on 6. */
+  shatterFrame: 6,
   /** §2.1 drop-in: Nil forms from card dust (frames 0–2, frozen), falls (3), lands (4–5). */
   dropInFormTicks: 18,
   dropInLandTicks: 14,
@@ -171,41 +171,49 @@ export const NIL = {
 } as const;
 
 /**
- * §2.1: Nil's clips (frame counts) and their timing in ticks per frame. The sheet (`assets/core/grids/nil.grid.ts`)
- * must match these counts (a unit test checks). `run` advances by distance (one cycle per 2 tiles), the attack
- * clips are locked to the swing's ticks, and `fall` loops.
+ * §2.1: Nil's clips (frame counts) and their timing in ticks per frame. The sheet (`assets/core/grids/nil.grid.ts`,
+ * drawn from the rig in `src/content/core/nilRig.ts`) must match these counts (a unit test checks). `run` advances by
+ * distance (one cycle per 2 tiles), the attack clips are locked to the swing's ticks, and `fall` loops.
+ * P3-AN-T03 (the user, 2026-12-06: "more fluid animations ... smooth attacks"): more in-betweens everywhere; every pose
+ * clip keeps its length in ticks (interact 21, drink 36, casts 18/12/72), so the sim's timing is unchanged; `climb`
+ * (ladders, vines and ropes) replaces the borrowed apex frames.
  */
 export const NIL_CLIPS = {
-  idle: { frames: 6, ticks: 17 },
-  run: { frames: 8, ticks: 0 },
-  rise: { frames: 2, ticks: 6 },
-  apex: { frames: 2, ticks: 0 },
-  fall: { frames: 3, ticks: 7 },
-  land: { frames: 2, ticks: 5 },
+  idle: { frames: 8, ticks: 13 },
+  run: { frames: 10, ticks: 0 },
+  rise: { frames: 3, ticks: 4 },
+  apex: { frames: 3, ticks: 0 },
+  fall: { frames: 4, ticks: 6 },
+  land: { frames: 3, ticks: 4 },
   airjump: { frames: 4, ticks: 4 },
-  dash: { frames: 3, ticks: 0 },
-  side1: { frames: 4, ticks: 0 },
-  side2: { frames: 4, ticks: 0 },
-  side3: { frames: 4, ticks: 0 },
-  up: { frames: 4, ticks: 0 },
-  down: { frames: 4, ticks: 0 },
-  hurt: { frames: 1, ticks: 0 },
-  death: { frames: 8, ticks: 9 },
+  dash: { frames: 4, ticks: 0 },
+  side1: { frames: 8, ticks: 0 },
+  side2: { frames: 8, ticks: 0 },
+  side3: { frames: 8, ticks: 0 },
+  up: { frames: 8, ticks: 0 },
+  down: { frames: 8, ticks: 0 },
+  hurt: { frames: 2, ticks: 6 },
+  death: { frames: 10, ticks: 8 },
   dropin: { frames: 6, ticks: 6 },
-  interact: { frames: 3, ticks: 7 },
-  drink: { frames: 4, ticks: 9 },
-  castQ: { frames: 3, ticks: 6 },
-  castE: { frames: 2, ticks: 6 },
-  castR: { frames: 3, ticks: 24 },
-  /** P2-T16.2: crouching, and sliding down a wall (drawn facing away from it). */
-  crouch: { frames: 1, ticks: 0 },
-  wall: { frames: 1, ticks: 0 },
+  interact: { frames: 7, ticks: 3 },
+  drink: { frames: 6, ticks: 6 },
+  castQ: { frames: 6, ticks: 3 },
+  castE: { frames: 4, ticks: 3 },
+  castR: { frames: 6, ticks: 12 },
+  /** P2-T16.2: crouching (in, then held), and sliding down a wall (drawn facing away from it). */
+  crouch: { frames: 2, ticks: 5 },
+  wall: { frames: 2, ticks: 8 },
+  /** P3-AN-T03: hand over hand on ladders (by distance climbed); vines and ropes hold frame 0. */
+  climb: { frames: 4, ticks: 0 },
 } as const;
 
-/** §2.1 run: one cycle (8 frames) per 2 tiles. Frames 0 and 4 plant a foot (the `player.step` cue). */
+/** §2.1 run: one cycle (10 frames) per 2 tiles. Frames 0 and 5 plant a foot (the `player.step` cue). */
 export const NIL_RUN_CYCLE_TILES = 2;
-/** §7.2 the Edge: active ticks 0–6 of a 34-tick cycle; the 4 attack frames start at these fractions of the swing. */
-export const NIL_ATTACK_FRAMES = [0, 3 / 34, 9 / 34, 19 / 34] as const;
+/**
+ * §7.2 the Edge: active ticks 0–6 of a 34-tick cycle. P3-AN-T03: 8 attack frames start at these fractions of the swing
+ * (ticks 0, 2, 4, 7, 11, 16, 22, 28 of 34): the strike, its end, the follow-through, then an eased return to guard.
+ */
+export const NIL_ATTACK_FRAMES = [0, 2 / 34, 4 / 34, 7 / 34, 11 / 34, 16 / 34, 22 / 34, 28 / 34] as const;
 
 /**
  * §7.1, §3.3, §1.2: combat (Nil → targets). Each swing's timing, boxes, knockback and hit-stop live in its weapon def
@@ -311,9 +319,8 @@ export const VOID = { winHeal: 3 } as const;
 /** §9.2: ware caps. */
 export const WARES = {
   maxPotions: 2,
-  maxStrength: 3,
-  /** +10% damage per Strength Draught. */
-  strengthBonus: 0.1,
+  /** Size Charm (the user, 2026-12-05, replacing the Strength Draught): every weapon +15% larger per charm, no cap. */
+  charmSize: 0.15,
   tonicHeal: 3,
 } as const;
 

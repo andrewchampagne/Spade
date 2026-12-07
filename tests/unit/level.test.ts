@@ -252,8 +252,8 @@ describe('validator (ARCHITECTURE §5.4)', () => {
     expect(three.errors.join()).toMatch(/mean threat 3\.00 .* outside 4 ±15%/);
     grid[12] = '..a..P..a...a...a...E...';
     expect(rollThreat(def(grid, { legend: { a: crawl } }), card, reg).errors).toEqual([]);
-    // Two crawlers fixed plus four 50% slots: the mean holds near 4 but some rolls fall outside ±35%.
-    grid[12] = '..a..P..a.o.o.o.o...E...';
+    // One crawler fixed plus six 50% slots: the mean holds near 4 but some rolls fall outside ±35%.
+    grid[12] = '..a..P..o.o.o.o.o.o.E...';
     const swingy = rollThreat(def(grid, { legend: { a: crawl, o: { id: MOB, props: { role: 'crawler', chance: 0.5 } } } }), card, reg);
     expect(swingy.min).toBeLessThan(2.6);
     expect(swingy.errors.join()).toMatch(/outside 4 ±35%/);
@@ -327,7 +327,7 @@ describe('rolled spawns (P2-T16.3, DESIGN_BIBLE §13.1)', () => {
     });
     const b = buildLevel(withArena, parseCard('2C'));
     expect(b.arenas[0]!.waves).toHaveLength(2);
-    expect(['glowmite', 'wisp']).toContain(b.arenas[0]!.waves[0]![0]!.enemy);
+    expect(['glowmite', 'sporeling', 'wisp']).toContain(b.arenas[0]!.waves[0]![0]!.enemy);
     expect(b.arenas[0]!.waves[1]![0]!.enemy).toBe('lantern-monk');
     expect(b.entities.filter((e) => e.from === 'wave').map((e) => e.wave)).toEqual([0, 1]);
   });

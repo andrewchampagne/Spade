@@ -1,0 +1,34 @@
+{
+ "frames": {
+  "layer": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 1280,
+    "h": 656
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 1280,
+    "h": 656
+   },
+   "sourceSize": {
+    "w": 1280,
+    "h": 656
+   }
+  }
+ },
+ "meta": {
+  "app": "spade art:build (diamonds backdrops)",
+  "image": "diamonds-near.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 1280,
+   "h": 656
+  },
+  "scale": "1"
+ }
+}

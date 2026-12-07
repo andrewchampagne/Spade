@@ -1,0 +1,34 @@
+{
+ "frames": {
+  "layer": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 960,
+    "h": 512
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 960,
+    "h": 512
+   },
+   "sourceSize": {
+    "w": 960,
+    "h": 512
+   }
+  }
+ },
+ "meta": {
+  "app": "spade art:build (diamonds backdrops)",
+  "image": "diamonds-mid.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 960,
+   "h": 512
+  },
+  "scale": "1"
+ }
+}

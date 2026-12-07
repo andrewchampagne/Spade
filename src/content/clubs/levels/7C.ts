@@ -15,8 +15,8 @@
  * 1. The nave: 'S' at its east end; seal 1 mid-floor (a crawler slot by it) wakes the dark; the west door, shaft A.
  * 2. The lamp hall (a lock, the mini-room pattern): seal 2 mid-floor slams both doors; wave 1 three on the floor,
  *    wave 2 the Monk on the west shelf; seal 3 on the east shelf. Out the east door: shaft B.
- * 3. The bell loft (open): the fallen great bell hangs mid-hall; a Prism Sentinel on the west ledge beams the ledges
- *    (fight on the floor under the beam), a Wisp over the east ledge; seal 4 under the bell. Out west: shaft C.
+ * 3. The bell loft (open): the fallen great bell hangs mid-hall; a Mossback on the west ledge lobs shells onto the ledges
+ *    (fight on the floor under its arcs), a Wisp over the east ledge; seal 4 under the bell. Out west: shaft C.
  * 4. The reliquary (a lock): seal 5 on the central dais slams both doors; wave 1 a Wisp and two on the floor, wave 2
  *    a Monk and a crawler; seal 6 on the east floor. Out east: shaft D.
  * 5. The broken belfry under the night: seal 7, the index gate (7 over ♣), kept by a Candlewarden (set piece).
@@ -155,7 +155,7 @@ const LEVEL: LevelDef = {
     "ladder shafts zig-zagging the spire's sides (fast ladders, no breakaway ledges: the user), with the Rising Dark " +
     "coming up behind once a hall's seals are broken; two halls are mini-room locks (a seal slams both doors, two " +
     'waves), held still against the dark. Route: S (nave, east) → seal 1 wakes the dark → shaft A (west) → the lamp ' +
-    'hall: seal 2 locks it, seal 3 on the east shelf → shaft B (east) → the bell loft: sentinel beam over the ledges, ' +
+    'hall: seal 2 locks it, seal 3 on the east shelf → shaft B (east) → the bell loft: a Mossback shelling the ledges, ' +
     'seal 4 under the bell → shaft C (west) → the reliquary: seal 5 on the dais locks it, seal 6 → shaft D (east) → ' +
     "the belfry: seal 7, the Candlewarden, the index gate. Secret: % wall at the nave's east end (the bell-ringer's " +
     'crypt, an urn). Target 60–90 s.',

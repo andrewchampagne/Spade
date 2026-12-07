@@ -2,7 +2,8 @@
  * 5♣ "The Dripping Cloister" (P3-CL-T14; theme table row 5). Shape: loop, a ring round the crystal font: east along
  * the upper cloister, down the far stair, back west along the lower cloister under the stalactite rows, and up the
  * west shaft to the index gate, which stands beside the drop-in. Grid 56×28 (medium bucket), ≈ 795 air. The rank-5
- * setup (DESIGN_BIBLE §6.1, Trapwork): a gauntlet of the biome's traps. New role: the Prism Sentinel (sentinel).
+ * setup (DESIGN_BIBLE §6.1, Trapwork): a gauntlet of the biome's traps. New role: the Mossback (sentinel; P3-AN-T05,
+ * in the Prism Sentinel's place).
  *
  * Beats (clockwise):
  * 1. The drop-in: 'S' under a sky window in the cloister roof; the gate (5 over ♣) stands six tiles west, dark and
@@ -10,9 +11,10 @@
  * 2. The upper cloister: one stalactite under a lantern teaches the rhythm (it shakes as Nil passes, then drops
  *    behind him: keep moving); seal 1 and a flitter slot past it; row B, three stalactites round a lantern with a
  *    crawler slot under them (a fight under a row is the stakes).
- * 3. The beam corridor: the roof drops; Prism Sentinel 1 (fixed, facing west) stands on its plinth past the far
- *    stair's mouth, its line running the corridor's floor. Seal 2 lies in the line: break it in the quiet, or hop up
- *    onto a broken-arch shelf (above the line) while the beam runs. Then drop into the stair, in front of the lens.
+ * 3. The mortar corridor: the roof drops; Mossback 1 (facing west) squats on its plinth past the far stair's mouth;
+ *    under the low roof its shells fly flat and float down the corridor. Seal 2 lies in their path: break it between
+ *    shots, or hop up onto a broken-arch shelf (the shells pass under it) as it fires. Then drop into the stair, under
+ *    its barrel.
  * 4. The far stair: shelf A or the ledge by the cracked wall (the secret), shelf B with seal 3 and a ranged slot
  *    (the Monk's perch, lobbing at the stair), the floor; a column stump climbs back to shelf B.
  * 5. Row A: three stalactites round a lantern over the lower floor, a crawler slot under them (patrol capped well
@@ -22,8 +24,9 @@
  *    lip, then regrow 4 s later: stop and cross in the gap, or leap at once and pogo off a falling crystal. A spike
  *    fall respawns at the lip.
  * 7. The crystal font: a stepped dais under a sky window, its lantern and seal 4 on top.
- * 8. The west hall: Prism Sentinel 2 (fixed, facing east) guards the west shaft's mouth; its line runs the floor to
- *    the dais. Two chain-hung shelves above the line are the cover; a crawler-or-flitter slot walks the line.
+ * 8. The west hall: Mossback 2 (facing east, a short patrol) guards the west shaft's mouth, lobbing shells across the
+ *    hall to the dais. The two chain-hung shelves are roofs against its arcs (one-ways stop shells); a
+ *    crawler-or-flitter slot keeps Nil moving.
  * 9. The west shaft: root one-ways and rock ledges up (3 at a time), seal 5 on a ledge (a flitter slot above), out
  *    through the cap onto the cloister floor by the gate.
  * Secret: a cracked '%' wall off the ledge in the far stair (3 hits) opens the reliquary under the plinth (an urn).
@@ -73,9 +76,9 @@ const LEVEL: LevelDef = {
     '##..........:::::.l.t....#.t.tl.t.######################', //  3 lantern | the lone stalactite (it teaches) | an arch stub | row B: three stalactites round a lantern | the corridor roof
     '##..........:::S:........#........######################', //  4 'S' the drop-in under the sky window
     '##...................................#....#...........##', //  5 the arch stubs over the corridor
-    '##......................w...........===..===..........##', //  6 a flitter slot past seal 1 | two broken-arch shelves (one-ways) above the beam line
+    '##......................w...........===..===..........##', //  6 a flitter slot past seal 1 | two broken-arch shelves (one-ways) over the shells' path
     '##.......................................l............##', //  7 the upper cloister | (T21) a lantern at 41,7
-    '##.......E.............P.l..c...........P.........h...##', //  8 'E' the index gate (dark until the ring is run) | seal 1 | a crawler slot under row B | seal 2 in the beam's line | Prism Sentinel 1 on its plinth, facing west | (T21) a lantern at 25,8
+    '##.......E.............P.l..c...........P.........h...##', //  8 'E' the index gate (dark until the ring is run) | seal 1 | a crawler slot under row B | seal 2 in the shells' path | Mossback 1 on its plinth, facing west | (T21) a lantern at 25,8
     '##=====#####################################......######', //  9 the shaft cap (root one-ways) | the cloister floor | the far stair's mouth | the plinth
     '##.....#####################################......######', // 10
     '##..w..###############::::##################......%...##', // 11 a flitter slot in the west shaft | the font's sky window | the cracked wall (secret)
@@ -88,9 +91,9 @@ const LEVEL: LevelDef = {
     '##...###......|...|.............................########', // 18 the ledge | shelf B
     '##............|...|...................................##', // 19 the shaft opens into the west hall
     '##............|...|.....Pl............................##', // 20 seal 4 on the font dais and its lantern (the crystal font)
-    '##===........===.===..####.........................#####', // 21 a root one-way | the cover shelves (one-ways, above the beam) | the dais | a broken column stump
+    '##===........===.===..####.........................#####', // 21 a root one-way | the cover shelves (one-ways: roofs against the shells) | the dais | a broken column stump
     '##...................######........................#####', // 22
-    '##.........k....m....######.........l.......q......#####', // 23 Prism Sentinel 2 facing east | a crawler-or-flitter slot in its line | a crawler slot under row A (patrol 3) | (T21) a lantern at 36,23
+    '##.........k....m....######.........l.......q......#####', // 23 Mossback 2 facing east | a crawler-or-flitter slot in its range | a crawler slot under row A (patrol 3) | (T21) a lantern at 36,23
     '###########################........#####################', // 24 the lower floor | the font kerb, a step down (the landing) | the crystal-spike trench (4 wide)
     '###############################^^^^#####################', // 25 crystal spikes
     '########################################################', // 26
@@ -99,8 +102,9 @@ const LEVEL: LevelDef = {
   legend: {
     l: 'lantern',
     t: { id: 'stalactite', props: { ceiling: true } },
-    h: { id: 'prism-sentinel', props: { facing: -1 } },
-    k: { id: 'prism-sentinel', props: { facing: 1 } },
+    // The Mossbacks: one planted on the plinth, one on a short patrol across the hall's west end.
+    h: { id: 'mossback', props: { facing: -1, patrol: 0.5 } },
+    k: { id: 'mossback', props: { facing: 1, patrol: 2 } },
     c: { id: 'mob', props: { role: 'crawler', patrol: 4 } },
     // Row A's crawler keeps 6+ tiles off the trench lip, so its bump never knocks Nil into the spikes.
     q: { id: 'mob', props: { role: 'crawler', patrol: 3 } },
@@ -116,9 +120,10 @@ const LEVEL: LevelDef = {
     'feature: falling stalactites as the gauntlet\'s rhythm: a lone one teaches (keep moving and it drops behind you), ' +
     'rows B and A drop as Nil passes (a crawler under each), and over the crystal-spike trench a row wakes as Nil ' +
     'runs in and falls about when he reaches the lip: wait for it to fall and cross in the 4 s gap, or leap and pogo off a falling crystal. Every row hangs ' +
-    'round a lantern. Prism Sentinels on fixed lines: the beam corridor (seal 2 in the line, broken-arch shelves above ' +
-    'it) and the west hall (chain-hung shelves). Route: S → lone stalactite → seal 1 → row B → beam corridor, seal 2 → ' +
-    'far stair, seal 3 → row A → trench → font, seal 4 → west hall (sentinel 2) → west shaft, seal 5 → the index ' +
+    'round a lantern. Mossbacks (slow mortars): the corridor (a low roof: flat, floating shells; seal 2 in their path, ' +
+    'broken-arch shelves over it) and the west hall (high arcs; the chain-hung shelves are roofs). Route: S → lone ' +
+    'stalactite → seal 1 → row B → mortar corridor, seal 2 → far stair, seal 3 → row A → trench → font, seal 4 → west ' +
+    'hall (Mossback 2) → west shaft, seal 5 → the index ' +
     'gate. Secret: % wall off the stair ledge (the reliquary under the plinth, an urn). Target 45–70 s.',
 };
 

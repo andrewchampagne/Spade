@@ -6,6 +6,7 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { BoonId, Settings } from '../schema/index.ts';
 import { cardName } from '../sim/cards.ts';
+import { boon } from '../sim/boons.ts';
 import { badgeUrl } from './icons.ts';
 import { CardButton, CardTitle, Icon, KeyCap, Panel, Prompt, Slider, SuitText, Toggle, useMenuNav } from './kit.tsx';
 import type {
@@ -403,6 +404,7 @@ function ShopTooltip(props: OverlayProps<ShopTooltipData>) {
         <span class="f-title">{d.name}</span>
       </div>
       <div class="f-body tooltip-body">{d.rule}</div>
+      {d.warn && !d.unavailable ? <div class="f-body tooltip-warn">{d.warn}</div> : null}
       <div class="tooltip-foot">
         {d.unavailable ? (
           <span class="f-caps sold">{d.unavailable}</span>
@@ -445,6 +447,7 @@ function Fortune(props: OverlayProps<FortuneData>) {
           ))}
         </div>
         <div class={`f-caps fortune-result ${d.jackpot ? 'won' : ''}`}>{d.jackpot ? 'Jackpot!' : 'The house smiles.'}</div>
+        {d.replaced ? <div class="f-body tooltip-warn">Replaces {boon(d.replaced).name}</div> : null}
         <div class="screen-foot">
           <Prompt k="F" label="Take it" />
         </div>

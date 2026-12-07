@@ -49,6 +49,7 @@ img.pip { display: inline-block; vertical-align: baseline; }
 .tooltip { width: 168px; }
 .tooltip-head { display: flex; align-items: center; gap: 4px; color: var(--gilt-bright); }
 .tooltip-body { margin-top: 4px; color: var(--parch); }
+.tooltip-warn { margin-top: 3px; color: var(--danger); }
 .tooltip-foot { margin-top: 6px; display: flex; gap: 6px; align-items: center; color: var(--parch-dim); }
 
 /* ── Key cap ── */

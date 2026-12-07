@@ -9,11 +9,11 @@
  * controller's attack fields, so the facing lock and the pogo check keep working), the controller calls
  * `pogoProbe()`, and `post()` resolves hits after movement. The validator keeps the controller's built-in swing. Pure.
  */
-import type { HitInfo, Rng, RunState, SimEvent, SwingDef, WeaponDef, WeaponHookContext } from '../../schema/index.ts';
+import type { HitInfo, PxBox, Rng, RunState, SimEvent, SwingDef, WeaponDef, WeaponHookContext } from '../../schema/index.ts';
 import { moveX, SUB } from '../platformer/collide.ts';
 import { DT, FEEL, type MoveMods, type PlayerInput, type PlayerState } from '../platformer/controller.ts';
 import { T, type TileMap } from '../platformer/tilemap.ts';
-import { COMBAT } from '../tuning.ts';
+import { COMBAT, WARES } from '../tuning.ts';
 import { damageMods, resolveDamage } from './damage.ts';
 import { pxBoxToTiles, type HitRegistry, type Hittable, type TileBox } from './hits.ts';
 
@@ -51,6 +51,8 @@ export interface WeaponState {
   swings: number;
   /** Hits landed this level (the dummy's counter and tests read it). */
   hitsLanded: number;
+  /** The weapon's size (Size Charms, `weaponScale`), refreshed each swing; the view draws its arcs at this size. */
+  scale: number;
 }
 
 export interface WeaponHost {
@@ -95,11 +97,25 @@ export function scaleSwing(s: SwingDef, speed: number): SwingDef {
   return { ...s, startup, active, recovery: Math.max(0, total - startup - active) };
 }
 
+/** Size Charms (the user, 2026-12-05): every weapon 15% larger per charm. The view draws its arcs at this size too. */
+export function weaponScale(run: Pick<RunState, 'charms'>): number {
+  return 1 + Math.max(0, run.charms) * WARES.charmSize;
+}
+
+/** Height (px above the feet) a weapon grows about: Nil's hand at chest height. */
+export const WEAPON_PIVOT_Y = -12;
+
+/** A swing box grown by `k` about Nil's hand (x from his centre, y about the pivot). */
+export function scaleBox(b: PxBox, k: number): PxBox {
+  if (k === 1) return b;
+  return { x: b.x * k, y: WEAPON_PIVOT_Y + (b.y - WEAPON_PIVOT_Y) * k, w: b.w * k, h: b.h * k };
+}
+
 const inActive = (sw: SwingState): boolean => sw.tick >= sw.def.startup && sw.tick < sw.def.startup + sw.def.active;
 
 export function createWeapon(host: WeaponHost): WeaponRuntime {
   const { def, player: p, map, run, hits } = host;
-  const s: WeaponState = { id: def.id, swing: null, chain: 0, lastSideEnd: -1e9, buffer: 0, recoil: 0, recoilDir: 1, swings: 0, hitsLanded: 0 };
+  const s: WeaponState = { id: def.id, swing: null, chain: 0, lastSideEnd: -1e9, buffer: 0, recoil: 0, recoilDir: 1, swings: 0, hitsLanded: 0, scale: weaponScale(run) };
   const box: TileBox = { x0: 0, y0: 0, x1: 0, y1: 0 };
   const found: Hittable[] = [];
   /** Set by the probe: what the pogo struck (null = the controller's own spike check). */
@@ -114,7 +130,10 @@ export function createWeapon(host: WeaponHost): WeaponRuntime {
 
   const cx = (): number => (p.x + p.w / 2) / SUB;
   const feet = (): number => (p.y + p.h) / SUB;
-  const swingBox = (sw: SwingState): TileBox => pxBoxToTiles(cx(), feet(), sw.kind === 'side' ? p.facing : 1, sw.def.box, box);
+  const swingBox = (sw: SwingState): TileBox => {
+    s.scale = weaponScale(run);
+    return pxBoxToTiles(cx(), feet(), sw.kind === 'side' ? p.facing : 1, scaleBox(sw.def.box, s.scale), box);
+  };
   const cue = (id: string, x = cx(), y = feet()): void => host.event({ kind: 'cue', id, x, y });
 
   const spikeIn = (b: TileBox): boolean => {

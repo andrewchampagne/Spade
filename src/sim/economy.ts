@@ -51,14 +51,14 @@ export function drinkFountain(run: RunState): { kind: 'gulp'; healed: number } |
 }
 
 /**
- * The Ace chest (§10): a purse of `80 + 20 × tier` plus one random eligible ware (Heart Tonic below max hearts; Strength Draught
- * under 3; Invincibility Potion under 2; Heart Vessel under the cap); none eligible: +40 gold. `loot` stream.
+ * The Ace chest (§10): a purse of `80 + 20 × tier` plus one random eligible ware (Heart Tonic below max hearts; a Size Charm
+ * (always); Invincibility Potion under 2; Heart Vessel under the cap); none eligible: +40 gold. `loot` stream.
  */
 export function openChest(run: RunState, streams: RngStreams): { gold: number; ware: WareId | null } {
   const gold = earnGold(run, SANCTUM.chestBase + SANCTUM.chestPerTier * tierOf(run.n));
   const pool: WareId[] = [];
   if (run.hearts < run.maxHearts) pool.push('heart-tonic');
-  if (run.strength < WARES.maxStrength) pool.push('strength-draught');
+  pool.push('size-charm');
   if (run.potions < WARES.maxPotions) pool.push('invincibility-potion');
   if (run.maxHearts < HEARTS.cap) pool.push('heart-vessel');
   if (pool.length === 0) return { gold: gold + earnGold(run, SANCTUM.chestFallbackGold), ware: null };
