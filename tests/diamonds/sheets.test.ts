@@ -1,6 +1,7 @@
 /** ♦ sheets vs defs (P3-DI-T26): every view anim names a clip in its sheet with that many frames; windups fit the brain. */
 import { describe, expect, it } from 'vitest';
 import ballistaSheet from '../../assets/diamonds/grids/diamonds-ballista.grid.ts';
+import brigandSheet from '../../assets/diamonds/grids/diamonds-brigand.grid.ts';
 import knightSheet from '../../assets/diamonds/grids/diamonds-knight-errant.grid.ts';
 import lancerSheet from '../../assets/diamonds/grids/diamonds-lancer-knight.grid.ts';
 import archerSheet from '../../assets/diamonds/grids/diamonds-longbow-archer.grid.ts';
@@ -8,6 +9,7 @@ import shieldbearerSheet from '../../assets/diamonds/grids/diamonds-shieldbearer
 import squireSheet from '../../assets/diamonds/grids/diamonds-squire.grid.ts';
 import hawkSheet from '../../assets/diamonds/grids/diamonds-war-hawk.grid.ts';
 import { BALLISTA, BALLISTA_DEF, BALLISTA_VARIANTS } from '../../src/content/diamonds/enemies/ballista.ts';
+import { BRIGAND, BRIGAND_DEF, BRIGAND_VARIANTS } from '../../src/content/diamonds/enemies/brigand.ts';
 import { KNIGHT_ERRANT, KNIGHT_ERRANT_DEF } from '../../src/content/diamonds/enemies/knightErrant.ts';
 import { LANCER, LANCER_KNIGHT_DEF, LANCER_VARIANTS } from '../../src/content/diamonds/enemies/lancerKnight.ts';
 import { ARCHER, ARCHER_VARIANTS, LONGBOW_ARCHER_DEF } from '../../src/content/diamonds/enemies/longbowArcher.ts';
@@ -26,6 +28,7 @@ const PAIRS: readonly (readonly [EnemyDef<never>, GridSheet])[] = [
   [LANCER_KNIGHT_DEF as EnemyDef<never>, lancerSheet],
   [KNIGHT_ERRANT_DEF as EnemyDef<never>, knightSheet],
   [BALLISTA_DEF as EnemyDef<never>, ballistaSheet],
+  [BRIGAND_DEF as EnemyDef<never>, brigandSheet],
 ];
 
 /** Ticks before a clip shows its last frame. */
@@ -160,5 +163,23 @@ describe('♦ sheets', () => {
       expect(last(at('death'))).toBeLessThan(ACTORS.deathTicks);
     }
     expect(ballistaSheet.clips['death']).not.toEqual(ballistaSheet.clips['deathRepeater']);
+  });
+
+  it('the brigand: the crouch shows its glint frame on the brain glint tick, the hop and recovery fit their ticks', () => {
+    const a = BRIGAND_DEF.view.anims;
+    const last = (name: string): number => lastFrameAt(a[name]!.frames as number, a[name]!.fps);
+    for (const v of BRIGAND_VARIANTS) {
+      const k = BRIGAND.variants[v];
+      const at = (name: string): string => (v === 'cutthroat' ? name : `${name}Footpad`);
+      const release = Math.max(ACTORS.minWindup, k.windup);
+      expect(last(at('windup'))).toBeLessThan(release);
+      expect(last(at('windup'))).toBeGreaterThan(release - 12);
+      expect(Math.ceil(last(at('windup')))).toBe(BRIGAND.glintAt[v]);
+      expect(last(at('recover'))).toBeLessThan(k.recover);
+      expect(last(at('death'))).toBeLessThan(ACTORS.deathTicks);
+    }
+    // The hop's frames span its airborne ticks (up at `hop.vy` against the actors' gravity).
+    expect(last('hopFootpad')).toBeLessThan((2 * BRIGAND.hop.vy * TICK_HZ) / ACTORS.gravity);
+    expect(brigandSheet.clips['death']).not.toEqual(brigandSheet.clips['deathFootpad']);
   });
 });

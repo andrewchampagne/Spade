@@ -32,6 +32,23 @@ export const DIAMONDS_CUES: readonly CueDef[] = [
     tone('square', 311, 0.12, 0.025, { at: 0.11, cutoff: 1500 }),
     noise(500, 0.2, 0.1, { q: 0.8, at: 0.16 }),
   ]),
+  // Brigand: leather and a grunt when struck; the tell a knife whetted on a whetstone (two quick bright scrapes), the
+  // rush a low whoosh with scuffing feet, the footpad's hop a grunt and his smash a dull thud on the earth; he dies with
+  // a gasp and his blades in the dirt.
+  sfx('enemy.brigand.hurt', [noise(500, 0.06, 0.13, { q: 1.2 }), tone('triangle', 220, 0.06, 0.03, { freqEnd: 170 })]),
+  sfx('enemy.brigand.tell', [
+    noise(4200, 0.09, 0.08, { q: 3, freqEnd: 5600 }),
+    noise(4600, 0.12, 0.08, { q: 3, freqEnd: 6400, at: 0.12 }),
+    tone('triangle', 2637, 0.18, 0.02, { at: 0.14 }),
+  ], 0.03),
+  sfx('enemy.brigand.attack', [noise(1600, 0.22, 0.14, { q: 0.8, freqEnd: 600 }), noise(300, 0.06, 0.08, { q: 1, at: 0.04, repeat: { times: 3, every: 0.06 } })]),
+  sfx('enemy.brigand.hop', [tone('triangle', 180, 0.08, 0.04, { freqEnd: 240 }), noise(800, 0.08, 0.06, { q: 1 })]),
+  sfx('enemy.brigand.smash', [tone('sine', 90, 0.2, 0.08, { freqEnd: 50 }), noise(400, 0.18, 0.14, { q: 0.8 })], 0.05),
+  sfx('enemy.brigand.die', [
+    tone('triangle', 196, 0.18, 0.04, { freqEnd: 120 }),
+    noise(2400, 0.05, 0.08, { q: 2, at: 0.12 }),
+    noise(600, 0.18, 0.1, { q: 0.8, at: 0.16 }),
+  ]),
   // War Hawk: a ruffle and a chirp when struck; the tell is the raptor's screech (a falling, rasping scream over wing
   // beats), the stoop a rising rush of air, a thump of feathers on stone, and a last cry under scattering feathers.
   sfx('enemy.war-hawk.hurt', [noise(3000, 0.07, 0.1, { q: 1 }), tone('square', 1760, 0.06, 0.02, { freqEnd: 1320, cutoff: 3200 })]),
