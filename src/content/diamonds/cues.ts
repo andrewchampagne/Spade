@@ -32,4 +32,18 @@ export const DIAMONDS_CUES: readonly CueDef[] = [
     tone('square', 311, 0.12, 0.025, { at: 0.11, cutoff: 1500 }),
     noise(500, 0.2, 0.1, { q: 0.8, at: 0.16 }),
   ]),
+  // War Hawk: a ruffle and a chirp when struck; the tell is the raptor's screech (a falling, rasping scream over wing
+  // beats), the stoop a rising rush of air, a thump of feathers on stone, and a last cry under scattering feathers.
+  sfx('enemy.war-hawk.hurt', [noise(3000, 0.07, 0.1, { q: 1 }), tone('square', 1760, 0.06, 0.02, { freqEnd: 1320, cutoff: 3200 })]),
+  sfx('enemy.war-hawk.tell', [
+    tone('saw', 2640, 0.42, 0.035, { freqEnd: 1480, cutoff: 4200, vibrato: [38, 60] }),
+    noise(4800, 0.4, 0.045, { q: 2.5, freqEnd: 2600 }),
+    noise(600, 0.06, 0.06, { q: 1, at: 0.1, repeat: { times: 3, every: 0.12 } }),
+  ], 0.04),
+  sfx('enemy.war-hawk.attack', [noise(900, 0.45, 0.12, { q: 0.8, freqEnd: 4200 }), tone('sine', 330, 0.3, 0.025, { freqEnd: 880 })]),
+  sfx('enemy.war-hawk.impact', [noise(450, 0.09, 0.13, { q: 1.1 }), noise(2600, 0.12, 0.05, { q: 1, at: 0.02 })]),
+  sfx('enemy.war-hawk.die', [
+    tone('saw', 1980, 0.35, 0.03, { freqEnd: 990, cutoff: 3600, vibrato: [30, 40] }),
+    noise(3400, 0.35, 0.07, { q: 0.8, freqEnd: 900 }),
+  ]),
 ];
