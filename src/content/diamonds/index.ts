@@ -3,8 +3,9 @@
  * `src/content/packs.ts`. Pure except *.view.ts(x). The ♦ Crimson Weald biome `D` (P3-DI-T11) and the nine number
  * levels (theme table: progress/P3-DIAMONDS.md); enemies, props and the sanctum skin come next.
  */
-import type { ContentPack } from '../../schema/index.ts';
+import type { ContentPack, EnemyDef } from '../../schema/index.ts';
 import { DIAMONDS_BIOME } from './biome.ts';
+import { PENDULUM_DEF } from './enemies/pendulum.ts';
 import LEVEL_2D from './levels/2D.ts';
 import LEVEL_3D from './levels/3D.ts';
 import LEVEL_4D from './levels/4D.ts';
@@ -15,9 +16,13 @@ import LEVEL_8D from './levels/8D.ts';
 import LEVEL_9D from './levels/9D.ts';
 import LEVEL_10D from './levels/10D.ts';
 
+/** Brains are typed per state; the pack holds them erased (`EnemyDef<never>`). */
+const enemy = <S>(d: EnemyDef<S>): EnemyDef<never> => d as unknown as EnemyDef<never>;
+
 const diamonds: ContentPack = {
   id: 'diamonds',
   biomes: [DIAMONDS_BIOME],
+  enemies: [enemy(PENDULUM_DEF)],
   levels: [LEVEL_2D, LEVEL_3D, LEVEL_4D, LEVEL_5D, LEVEL_6D, LEVEL_7D, LEVEL_8D, LEVEL_9D, LEVEL_10D],
 };
 
