@@ -1,14 +1,18 @@
 /**
  * The DIAMONDS content pack (Phase 3 stream DIAMONDS; brief: docs/phases/PHASE_3_DIAMONDS.md). Registered by
  * `src/content/packs.ts`. Pure except *.view.ts(x). The ♦ Crimson Weald biome `D` (P3-DI-T11) and the nine number
- * levels (theme table: progress/P3-DIAMONDS.md); the roster so far (Squire, War Hawk, Longbow Archer, the pendulum
- * axe), the Ace sanctum skin (`sanctum-D`, `fountain-basin-D`); the rest of the roster and the props come next.
+ * levels (theme table: progress/P3-DIAMONDS.md); the roster so far (Squire, War Hawk, Longbow Archer, Ballista,
+ * Shieldbearer, Lancer Knight, the pendulum axe) and the Ace sanctum skin (`sanctum-D`, `fountain-basin-D`); the
+ * Knight-Errant and the props come next.
  */
 import type { ContentPack, EnemyDef } from '../../schema/index.ts';
 import { DIAMONDS_BIOME, DIAMONDS_SANCTUM_BIOME } from './biome.ts';
 import { DIAMONDS_CUES } from './cues.ts';
+import { BALLISTA_DEF } from './enemies/ballista.ts';
+import { LANCER_KNIGHT_DEF } from './enemies/lancerKnight.ts';
 import { LONGBOW_ARCHER_DEF } from './enemies/longbowArcher.ts';
 import { PENDULUM_DEF } from './enemies/pendulum.ts';
+import { SHIELDBEARER_DEF } from './enemies/shieldbearer.ts';
 import { SQUIRE_DEF } from './enemies/squire.ts';
 import { WAR_HAWK_DEF } from './enemies/warHawk.ts';
 import { DIAMONDS_PROPS } from './props.ts';
@@ -28,7 +32,7 @@ const enemy = <S>(d: EnemyDef<S>): EnemyDef<never> => d as unknown as EnemyDef<n
 const diamonds: ContentPack = {
   id: 'diamonds',
   biomes: [DIAMONDS_BIOME, DIAMONDS_SANCTUM_BIOME],
-  enemies: [enemy(SQUIRE_DEF), enemy(WAR_HAWK_DEF), enemy(LONGBOW_ARCHER_DEF), enemy(PENDULUM_DEF)],
+  enemies: [enemy(SQUIRE_DEF), enemy(WAR_HAWK_DEF), enemy(LONGBOW_ARCHER_DEF), enemy(BALLISTA_DEF), enemy(SHIELDBEARER_DEF), enemy(LANCER_KNIGHT_DEF), enemy(PENDULUM_DEF)],
   props: DIAMONDS_PROPS,
   cues: DIAMONDS_CUES,
   levels: [LEVEL_2D, LEVEL_3D, LEVEL_4D, LEVEL_5D, LEVEL_6D, LEVEL_7D, LEVEL_8D, LEVEL_9D, LEVEL_10D],

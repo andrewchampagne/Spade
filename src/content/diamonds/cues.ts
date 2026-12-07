@@ -83,4 +83,69 @@ export const DIAMONDS_CUES: readonly CueDef[] = [
     tone('square', 147, 0.14, 0.012, { freqEnd: 123, cutoff: 700 }),
   ], 0.08),
   sfx('enemy.pendulum.attack', [noise(700, 0.24, 0.07, { q: 1.2, freqEnd: 2600 })], 0.08),
+  // Ballista: a dry timber knock when struck; the tell is the windlass's ratchet (a run of hard clicks over a rising
+  // creak of rope); the loose a deep thrum and a slap of the arms; the repeater's iron rack a harder clack; a bolt
+  // hits with a heavy thock; one sticking in a wall quivers (a low, wobbling buzz); it dies in falling timbers.
+  sfx('enemy.ballista.hurt', [noise(600, 0.07, 0.14, { q: 1.6 }), tone('triangle', 196, 0.07, 0.03, { freqEnd: 150 })]),
+  sfx('enemy.ballista.tell', [
+    noise(2400, 0.02, 0.1, { q: 3, repeat: { times: 7, every: 0.11 } }),
+    tone('saw', 90, 0.8, 0.025, { freqEnd: 140, cutoff: 600, vibrato: [9, 12] }),
+  ], 0.03),
+  sfx('enemy.ballista.attack', [
+    tone('triangle', 82, 0.3, 0.08, { freqEnd: 55, vibrato: [26, 20] }),
+    noise(800, 0.08, 0.15, { q: 1.1 }),
+    noise(3600, 0.2, 0.05, { q: 1.2, freqEnd: 1800, at: 0.02 }),
+  ]),
+  sfx('enemy.ballista.impact', [noise(500, 0.07, 0.16, { q: 2 }), tone('sine', 110, 0.08, 0.05, { freqEnd: 70 })], 0.08),
+  sfx('enemy.ballista.stick', [
+    noise(700, 0.05, 0.14, { q: 2.5 }),
+    tone('square', 98, 0.45, 0.03, { cutoff: 500, vibrato: [22, 16] }),
+  ], 0.06),
+  sfx('enemy.ballista.die', [
+    noise(500, 0.25, 0.15, { q: 0.9 }),
+    tone('triangle', 147, 0.12, 0.04, { at: 0.05, freqEnd: 110 }),
+    noise(900, 0.06, 0.1, { q: 1.5, at: 0.14, repeat: { times: 3, every: 0.09 } }),
+  ]),
+  // Shieldbearer: plate rings dully when struck; the tell is a grunt under a scrape of steel on the shield's rim (the
+  // brace, or the pike drawn back along it); the bash a heavy wooden boom with a scuff of feet, the thrust a sharp
+  // hiss; the shove lands with a thud; a blocked blow is a deep, flat clank off the shield; he dies in a fall of plate.
+  sfx('enemy.shieldbearer.hurt', [noise(1000, 0.06, 0.13, { q: 1.3 }), tone('square', 247, 0.08, 0.025, { freqEnd: 196, cutoff: 1300 })]),
+  sfx('enemy.shieldbearer.tell', [
+    tone('saw', 110, 0.22, 0.035, { freqEnd: 92, cutoff: 500 }),
+    noise(3000, 0.4, 0.06, { q: 3.5, freqEnd: 5200, at: 0.05 }),
+  ], 0.03),
+  sfx('enemy.shieldbearer.attack', [noise(1600, 0.14, 0.12, { q: 0.8, freqEnd: 700 }), tone('sine', 98, 0.12, 0.06, { freqEnd: 65 })]),
+  sfx('enemy.shieldbearer.impact', [noise(400, 0.1, 0.16, { q: 1.2 }), tone('triangle', 82, 0.12, 0.06, { freqEnd: 55 })], 0.05),
+  sfx('enemy.shieldbearer.block', [
+    noise(1300, 0.05, 0.13, { q: 2 }),
+    tone('square', 185, 0.16, 0.03, { cutoff: 1100, detune: 14 }),
+    tone('triangle', 740, 0.1, 0.015, { at: 0.01 }),
+  ], 0.05),
+  sfx('enemy.shieldbearer.die', [
+    noise(1100, 0.2, 0.14, { q: 1 }),
+    tone('square', 330, 0.12, 0.03, { at: 0.04, cutoff: 1600 }),
+    noise(450, 0.25, 0.12, { q: 0.8, at: 0.2 }),
+  ]),
+  // Lancer Knight: plate and a horse's snort when struck; the tell is the destrier's whinny (a rising, wavering neigh)
+  // over the lance's scrape as it lowers; the charge a drum of hooves under a rush of air; the lance driven into a
+  // wall a splintering crack and a heavy iron clang; he dies with a falling neigh and a crash of plate.
+  sfx('enemy.lancer-knight.hurt', [noise(900, 0.07, 0.13, { q: 1.2 }), tone('saw', 220, 0.12, 0.02, { freqEnd: 165, cutoff: 900 })]),
+  sfx('enemy.lancer-knight.tell', [
+    tone('saw', 520, 0.55, 0.03, { freqEnd: 880, cutoff: 2400, vibrato: [11, 40] }),
+    noise(2600, 0.35, 0.05, { q: 3, freqEnd: 4400, at: 0.1 }),
+  ], 0.03),
+  sfx('enemy.lancer-knight.attack', [
+    noise(300, 0.06, 0.16, { q: 1.2, repeat: { times: 6, every: 0.1 } }),
+    noise(1800, 0.6, 0.05, { q: 0.8, freqEnd: 900 }),
+  ], 0.04),
+  sfx('enemy.lancer-knight.impact', [
+    noise(700, 0.12, 0.18, { q: 1 }),
+    noise(2400, 0.08, 0.12, { q: 2, at: 0.01 }),
+    tone('square', 131, 0.3, 0.05, { freqEnd: 98, cutoff: 900, detune: 20 }),
+  ], 0.04),
+  sfx('enemy.lancer-knight.die', [
+    tone('saw', 700, 0.5, 0.03, { freqEnd: 330, cutoff: 2000, vibrato: [9, 30] }),
+    noise(600, 0.3, 0.15, { q: 0.9, at: 0.25 }),
+    tone('square', 196, 0.15, 0.03, { at: 0.3, cutoff: 1200 }),
+  ]),
 ];

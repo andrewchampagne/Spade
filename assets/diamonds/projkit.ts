@@ -48,3 +48,19 @@ oFFoooFTgTFTo
 oFWWWWWbFTeeo
 oFFoooooooooo
 .oo..........`;
+
+/** The ballista's oak bolt: 17×5, crimson vanes, a thick ash shaft, an iron head (heavy: it can't be cut). */
+export const BALLISTA_BOLT = `
+.ooo........ooo..
+oFFFoooooooodddo.
+oFWWWWWWWWWWcdeeo
+oFFFoooooooodddo.
+.ooo........ooo..`;
+
+/** The repeater's iron bolt: 15×5, black-iron vanes and shaft, a bright steel head. */
+export const REPEATER_BOLT = `
+.oo........oo..
+obboooooooodddo
+obcccccccccddeo
+obboooooooodddo
+.oo........oo..`;

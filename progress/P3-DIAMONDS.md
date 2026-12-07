@@ -7,8 +7,8 @@ The stream's living status (brief: `docs/phases/PHASE_3_DIAMONDS.md`). **Start e
 | Field | Value |
 |---|---|
 | **State** | Session 2 (the user, 2026-12-06: "complete diamonds, and make sure the enemies have slight differences in both appearance and functionality (like changing the projectiles)"; then "no more than 1 subagent", work on this branch). Branch `p3/diamonds` in worktree `.claude/worktrees/diamond-stream-level-design-89cc89`. Levels (session 1), the variant kit and the biome kit `D` are in. Builder F1's branch `claude/diamonds-foes-a` (T14–T16) is merged. |
-| **Last completed** | T21: the Ace sanctum skin (`sanctum-D`: calmer rose-gold planes, darkness 0.2; `fountain-basin-D`, a ♦-pip chalice). Before it T14–T16 (F1's foes, merged and reviewed on the real kit), T13 (pendulum), T11 (kit). |
-| **Next task** | Builder F2 is building T17–T19 (Ballista, Shieldbearer, Lancer Knight) in `D:/ProductionLevelProducts/Spade_v2-diamonds-foes-a` on `claude/diamonds-foes-a` (from 22311ed): merge it here when it reports. Then one builder at a time: T20 Knight-Errant, T12 props/skins, T22 play-throughs; T23 gate. |
+| **Last completed** | T17–T19 merged from builder F2 (Ballista, Shieldbearer, Lancer Knight, each with variants; reviewed on the real kit). Before them T21 (sanctum skin), T14–T16 (F1's foes), T13 (pendulum), T11 (kit). |
+| **Next task** | T20 Knight-Errant by builder F3 in `D:/ProductionLevelProducts/Spade_v2-diamonds-foes-a` (branch `claude/diamonds-foes-a`, fast-forwarded to `p3/diamonds`), merged here when it reports. Then one builder at a time: T12 props/skins, T22 play-throughs (2 seeds each); T23 gate. |
 | **How to verify** | `npm run typecheck`, `lint`, `test`, `levels:check`; `npm run levels:preview <id> -- --seed n`; dev on 5193, `?card=2D&seed=1&skipShuffle`; `npm run snap -- "<url>" <out.png>`. |
 | **Gotchas** | At most ONE subagent at a time (the user). Framework frozen: changes go in Requests. Never stop 5173/5180/5186–5188/5190. Never push or merge into `main`. The desktop preview launches from the session's start folder: if that isn't this worktree, start Vite with `npm --prefix <this worktree> run dev -- --port 5193 --strictPort` (a local launch entry, never committed). `art:build` clip names are camelCase (`idleSpear`), ≤ 16 colours per sheet (variants share their def's sheet). Projectiles draw unrotated and unflipped: left and right shots need their own sprite ids. Packs can't register VFX or draw `PropDef`s (CLUBS Requests #10, #7). Backdrop `import` drops semi-transparent pixels (the forest's light shafts). |
 
@@ -27,9 +27,9 @@ The stream's living status (brief: `docs/phases/PHASE_3_DIAMONDS.md`). **Start e
 - [x] Squire (crawler, rank 2; buckler blocks the first hit)
 - [x] War Hawk (flitter, 3)
 - [x] Longbow Archer (ranged, 4)
-- [ ] Ballista (sentinel, 5; bolts become ledges via `ctx.setTile`)
-- [ ] Shieldbearer (warden, 6)
-- [ ] Lancer Knight (brute, 8)
+- [x] Ballista (sentinel, 5; bolts become ledges via `ctx.setTile`)
+- [x] Shieldbearer (warden, 6)
+- [x] Lancer Knight (brute, 8)
 - [ ] Knight-Errant (elite, 10)
 - [ ] Each: unit tests with `tests/helpers/actor.ts` (every attack's windup ≥ 54 ticks with a glint event, its twist, determinism); sheet reviewed
 
@@ -58,7 +58,7 @@ The stream's living status (brief: `docs/phases/PHASE_3_DIAMONDS.md`). **Start e
 | T12 | Props for every `weald-*` id the levels place, skins for the Phase-4 slots, bearer / Wildfire / nest sheets | session |
 | T13 ✓ | `pendulum` hazard actor (brain, art, tests) | session |
 | T14–T16 ✓ | Squire, War Hawk, Longbow Archer, each with its variants | builder F1 (merged) |
-| T17–T19 | Ballista, Shieldbearer, Lancer Knight, each with its variants | builder F2 (after F1) |
+| T17–T19 ✓ | Ballista, Shieldbearer, Lancer Knight, each with its variants | builder F2 (merged) |
 | T20 | Knight-Errant (elite, one look) | builder F3 (after F2) |
 | T21 ✓ | Ace sanctum skin `sanctum-D` + `fountain-basin-D` | session |
 | T22 | Previews (3 seeds: done 2026-12-06, contact sheets `artifacts/diamonds/previews/contact-*.png`) and play-throughs (2 seeds) of 2♦–10♦; polish | session + builder |
@@ -112,6 +112,9 @@ Shapes: 8 kinds over 2–10 (`gallery` 2 and 8, never consecutive); rank 3 is a 
 | 5 | Shots face their velocity (a frame by octant from vx/vy, or a `ProjectileSpec` flag) | Arcing arrows and an aimed-down bolt stay horizontal in flight | Low–Medium | Open |
 | 6 | Per-variant glow and light in `ActorView` (e.g. keyed by an anim suffix) | The fire archer's torch light is brain-emitted `light` events today | Low | Open |
 | 7 | The view draws `ActorView.rim` | Rim light is painted into the sprites instead | Low | Open |
+| 8 | A projectile wall hook (e.g. `ProjectileSpec.onWall: { glyph, ticks, len }`) | The Ballista flies its own copy of each bolt to place the ledge on the impact tick; a bolt in flight when the Ballista dies leaves no ledge | Medium | Open |
+| 9 | A skin for actor-made one-way tiles (a stuck bolt) | Bolt ledges draw as the biome's plain one-way planks | Low | Open |
+| 10 | An `ActorView` clip offset for wide-weapon frames | The Shieldbearer's frame is 80 px wide only to fit the pike's thrust | Low | Open |
 
 ## Known bugs
 
@@ -136,6 +139,9 @@ Shapes: 8 kinds over 2–10 (`gallery` 2 and 8, never consecutive); rank 3 is a 
 | 2026-12-06 | War Hawk: circles 7.5 tiles up (radius 3, 3.6 s, 5 tiles/s; the aware range of 10 caps the height); swoops only from ≥ 3 tiles above with a clear line; its "shadow" is `nil.dust` under it every 10 ticks | `enemies/warHawk.ts` |
 | 2026-12-06 | Longbow Archer: keeps 6–9 tiles, draws only with a clear line; arcs peak 2.5 tiles over the higher point and flatten under ceilings; the crossbow bolt flies flat at chest height when Nil is level (a crouch passes under); the duck after a shot is a pose only | `enemies/longbowArcher.ts` |
 | 2026-12-06 | Sanctum `sanctum-D` "The Rose Shrine": the Weald's tiles and decor under the forest planes recoloured warm (a rose-gold glow between the far trunks, rose-gold leaf flecks), no thorn fg, darkness 0.2, ambient bark-brown, lights rose-gold and torch; `fountain-basin-D` is a crimson-stone lozenge chalice with a herald-gold rim and a rose-gold pool | `biome.ts`, `props.ts` |
+| 2026-12-06 | Ballista: still; faces Nil in sight ≤ 10 tiles; heavy bolts (a swing can't cut them, "piercing"), a bolt that hits Nil leaves no ledge; a wall hit becomes one-way tiles jutting back toward it (oak: 2 tiles, 3 s; repeater: upper rack 1 tile then lower rack 2 tiles, 2 s, the upper first so a standing Nil passes under it and jumps the low one) | `enemies/ballista.ts` |
+| 2026-12-06 | Shieldbearer: slow to turn (tower 0.5 s, pike 0.35 s; a hit from behind turns him 0.15 s sooner); the tower blocks frontal side/up swings and shots, bashes body-high (1 heart + a 2.5-tile shove); the kite blocks frontal side swings only and drops from the thrust to the end of its recovery; the pike's chest-high thrust reaches 2.5 tiles and a crouch ducks it | `enemies/shieldbearer.ts` |
+| 2026-12-06 | Lancer Knight: charges when Nil is about level, in sight, ≤ 12 ahead; 2 hearts; a wall (lance point or horse's chest) embeds him exactly 1.0 s, a ledge or full length reins him in (0.7 s); the jouster's return aims at Nil when its wheel ends; a brute's windup isn't interrupted by hits | `enemies/lancerKnight.ts` |
 | 2026-12-06 | 10♦ The Crucible as a hub: the three lists in any order, each closing on its shield seal; the Champion's List (the elite) is meant last by layout (high, up the ropes; the low lists sit by the drop-in) and is last in `arenas`, as `levels:check` requires. The index gate stands at the royal stand's foot, not beneath it (a passage under a supported stand can't reach the floor in side view) | `levels/10D.ts` |
 
 ## Session log
