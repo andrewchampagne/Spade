@@ -106,4 +106,24 @@ export const DIAMONDS_CUES: readonly CueDef[] = [
     tone('triangle', 147, 0.12, 0.04, { at: 0.05, freqEnd: 110 }),
     noise(900, 0.06, 0.1, { q: 1.5, at: 0.14, repeat: { times: 3, every: 0.09 } }),
   ]),
+  // Shieldbearer: plate rings dully when struck; the tell is a grunt under a scrape of steel on the shield's rim (the
+  // brace, or the pike drawn back along it); the bash a heavy wooden boom with a scuff of feet, the thrust a sharp
+  // hiss; the shove lands with a thud; a blocked blow is a deep, flat clank off the shield; he dies in a fall of plate.
+  sfx('enemy.shieldbearer.hurt', [noise(1000, 0.06, 0.13, { q: 1.3 }), tone('square', 247, 0.08, 0.025, { freqEnd: 196, cutoff: 1300 })]),
+  sfx('enemy.shieldbearer.tell', [
+    tone('saw', 110, 0.22, 0.035, { freqEnd: 92, cutoff: 500 }),
+    noise(3000, 0.4, 0.06, { q: 3.5, freqEnd: 5200, at: 0.05 }),
+  ], 0.03),
+  sfx('enemy.shieldbearer.attack', [noise(1600, 0.14, 0.12, { q: 0.8, freqEnd: 700 }), tone('sine', 98, 0.12, 0.06, { freqEnd: 65 })]),
+  sfx('enemy.shieldbearer.impact', [noise(400, 0.1, 0.16, { q: 1.2 }), tone('triangle', 82, 0.12, 0.06, { freqEnd: 55 })], 0.05),
+  sfx('enemy.shieldbearer.block', [
+    noise(1300, 0.05, 0.13, { q: 2 }),
+    tone('square', 185, 0.16, 0.03, { cutoff: 1100, detune: 14 }),
+    tone('triangle', 740, 0.1, 0.015, { at: 0.01 }),
+  ], 0.05),
+  sfx('enemy.shieldbearer.die', [
+    noise(1100, 0.2, 0.14, { q: 1 }),
+    tone('square', 330, 0.12, 0.03, { at: 0.04, cutoff: 1600 }),
+    noise(450, 0.25, 0.12, { q: 0.8, at: 0.2 }),
+  ]),
 ];
