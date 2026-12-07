@@ -7,7 +7,7 @@ The stream's living status (brief: `docs/phases/PHASE_3_DIAMONDS.md`). **Start e
 | Field | Value |
 |---|---|
 | **State** | Session 5 (2026-12-07; the user: "finish up diamonds (including the enemies) and commit to main once finished. also theres an issue where there are chunks in the diamond cards where there are random blocks placed around that dont go anywhere or block enemies from moving freely, try to fix this"). Worktree `.claude/worktrees/diamonds-enemies-chunks-f11e44` now holds `p3/diamonds` (the old one, `diamonds-completion-visuals-32aff3`, was detached). **T31 done** (the chunks). Builder K2 (xhigh) on T28 in this worktree. Merging into `main` OK'd for this session's work once finished. |
-| **Last completed** | T31: stray chunks and floor stubs out of 2♦, 3♦, 4♦, 6♦, 8♦ (Decisions row); Request #12 applied in `build.ts` (+ a unit test). 473 tests, 59/59 levels; snapped in game. |
+| **Last completed** | T12 part 3: the 13 missing props drawn and registered (`weald-tent`, `-pavilion`, `-throne`, `-lance-rack`, `-herald-stand`, `-trophy`, `-armour-stand`, `-perch`, `-kennel`, `-headsman-block`, `-gibbet`, `-shrine` and `-charred-tree` (both `idle` 2 + glow)); `weald-fallen-knight` bare-headed (T28). No ♦ prop warnings left in `levels:check`. The view still draws no PropDefs (CLUBS Request #10). Also T28 part 3 (K2, fbc9717): the Lancer Knight human. |
 | **Next task** | 1) T28 rest (builder K2: the Lancer Knight + the jouster's death clip, the Knight-Errant, the Ballista crewman). 2) T12 (session, alongside): the 13 missing props (`weald-tent`, `-throne`, `-lance-rack`, `-herald-stand`, `-trophy`, `-armour-stand`, `-shrine`, `-perch`, `-pavilion`, `-kennel`, `-headsman-block`, `-gibbet`, `-charred-tree`), `weald-fallen-knight` redrawn human, `diamonds-skins` / `-bearer` / `-threat` (Wildfire) / `-nest` as CLUBS did. 3) T29 the Brigand (a builder, after K2). 4) T22 smoke, T23 gate, merge `p3/diamonds` into `main` (`--no-ff`, in `.claude/worktrees/diamond-stream-level-design-89cc89`, which has `main`). |
 | **How to verify** | `npm run typecheck`, `lint`, `test`, `levels:check`; `npm run levels:preview -- <id> --seed n`; dev: launch entry `spade-diamonds` (5193) serves this worktree; `?card=2D&seed=1&skipShuffle&overview`; `npm run snap -- "<url>" <out.png> --size 1920x1080 --wait 4500`. |
 | **Gotchas** | ONE subagent at a time, effort **xhigh**; light playtesting. Builders work in this worktree and commit with a pathspec (`git commit -m … -- <paths>`), never `-a`. Framework frozen except the user's asks (log Requests). Walkers can't climb a step: keep shared floors flat (T31). Never stop 5173/5180/5186–5190; never push. |
@@ -100,7 +100,7 @@ The user: "finish up diamonds (including the enemies) and commit to main once fi
 |---|---|---|
 | T31 ✓ | The chunks: floating and stray solids out (2♦ canopy crowns and the knight's helm, 3♦ parapet bits, 4♦ bough tip, 8♦ the floating wall top), floor stubs out (6♦ stumps → log rafts over the bog, 8♦ posts, well, cart), cramped lanes opened; Request #12 applied (no backwall behind a glyph in open air) | session |
 | T28 | Lancer Knight, Knight-Errant, Ballista crew made human | builder K2 |
-| T12 | 13 props, the fallen knight redrawn, skins, Wildfire / nest / bearer sheets | session |
+| T12 | 13 props ✓, the fallen knight redrawn ✓; skins, Wildfire / nest / bearer sheets | session |
 | T29 | The Brigand (crawler, M) | builder |
 | T22 / T23 | Smoke checks; gate; merge into `main` (the user: "commit to main once finished") | session |
 

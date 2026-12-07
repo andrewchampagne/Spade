@@ -1,7 +1,8 @@
 /**
  * `weald-fallen-knight` (P3-DI-T12; DESIGN_BIBLE §12.4 "fallen knights"): a knight who sat down against the wall and
- * never rose, helm bowed, his crimson kite shield with the gold ♦ propped on his knees, his sword planted at his feet
- * with a torn pennon on its cross. The levels lay one by every secret, so it reads as a marker. 32×16, `back`.
+ * never rose, his helm off and his bare head bowed (T28: the knights more human), his crimson kite shield with the
+ * gold ♦ propped on his knees, his sword planted at his feet with a torn pennon on its cross. The levels lay one by
+ * every secret, so it reads as a marker (and 2♦'s landmark by the gate). 32×16, `back`.
  */
 import { art, OUTLINE, Pix, propSheet } from '../propkit.ts';
 
@@ -31,18 +32,18 @@ dcb
 ..b
 .b.
 `);
-// The plume and the bowed helm.
-art(p, 2, 1, `
-...bcc
-.bcb..
-bb....
+// His bare head bowed over the shield (the helm off: T28, "more human"): dark hair, a rose-gold face in shadow, a
+// beard; the mail coif pushed back round his neck.
+art(p, 6, 1, `
+.kkkl.
+klllkk
+klleek
+kleenk
+.lenmk
+.knnk.
 `);
-art(p, 6, 2, `
-.tuuu.
-tuuvvt
-tuuvvu
-tuuoou
-tuuuut
+art(p, 5, 6, `
+tuvvut
 `);
 // The body, leaning on the wall behind; the gauntlet at rest by the shield.
 art(p, 3, 7, `
