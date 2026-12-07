@@ -6,11 +6,11 @@ The stream's living status (brief: `docs/phases/PHASE_3_DIAMONDS.md`). **Start e
 
 | Field | Value |
 |---|---|
-| **State** | Levels pass done (the user, 2026-12-06: "just do the level design for now (the layouts and all) and dont do any enemies just yet"; light testing). Theme table and all nine levels (2♦–10♦) laid out; whole-suite `levels:check` 59/59, typecheck, lint, test (230) green. Enemies are rolled mob slots (role placeholders), pendulums are `pendulum` placeholders, props are unregistered `weald-*` ids. No play-throughs yet. Biome kit, enemies, sanctum not started. |
-| **Last completed** | Suit pass: stray props fixed (5♦ gibbet, headsman's block; 7♦ cache knight), header air figures, whole-suit checks. |
-| **Next task** | Ask the user what comes next (they asked for levels only). By the brief's order: P3-DI-T11, the biome kit on `?card=2D` (tiles, backdrop, light; BIBLE §12.4, the pixel-art checklist), then the enemies in rank order, the Squire first, each played in its levels. |
+| **State** | Session 2 (the user, 2026-12-06: "complete diamonds, and make sure the enemies have slight differences in both appearance and functionality (like changing the projectiles)"). Branch `claude/enemy-variety-diamonds-f17bc4` (its own worktree), fast-forwarded from `p3/diamonds` @ 3af5598. Levels as session 1; the variant kit (`enemies/variant.ts`, tested) is in. Kit, enemies, sanctum: building (plan below). |
+| **Last completed** | T11a: the per-spawn variant kit and the variant table (below). |
+| **Next task** | The plan's open rows in order: T11 biome kit and T14–T16 (Squire, War Hawk, Longbow Archer) run as two builders in their own worktrees, merged here; then T12/T13 (props, skins, pendulum) with T17–T19; then T20 Knight-Errant, T21 sanctum, T22 play-throughs, T23 gate. |
 | **How to verify** | `npm run typecheck`, `lint`, `test`, `levels:check`; `npm run levels:preview <id> -- --seed n`; `npm run dev -- --port 5193 --strictPort`, `?card=2D&seed=1`. |
-| **Gotchas** | Framework frozen: changes go in Requests. Never stop 5173/5180/5190. Never push or merge into `main`. Enemies are role placeholders until built; props (`weald-*`) are unregistered ids (warnings) until the biome kit registers them. A vine's top needs open air above it (a ledge overhead kills the jump-off). A rope crossing must work both ways: hang it mid-gap (7 wide, 4 tiles from each edge), wide landings both sides; check with the real controller (`ropecheck.mts`, scratch). 10♦'s Champion's List is last by layout, not enforced (no framework gate opens after N arenas). |
+| **Gotchas** | Framework frozen: changes go in Requests. Never stop 5173/5180/5186–5188/5190. Never push or merge into `main`. `art:build` clip names are camelCase (`idleSpear`), ≤ 16 colours per sheet (every variant shares its def's sheet). Projectiles draw unrotated and unflipped (`proj-<sprite>` one-frame atlas): give left and right shots their own sprite ids. Packs can't register VFX or draw `PropDef`s here (CLUBS Requests #10, #7). A rope crossing must work both ways (session 1). |
 
 ## Checklist (from the brief's §5)
 
@@ -49,6 +49,42 @@ The stream's living status (brief: `docs/phases/PHASE_3_DIAMONDS.md`). **Start e
 - [ ] Ace sanctum skin (brief §5)
 - [ ] Gate (brief §7) passed
 
+## Plan (session 2; tasks after T10)
+
+| Task | What | Who |
+|---|---|---|
+| T11a | Per-spawn variant kit (`enemies/variant.ts`) + test | session |
+| T11 | Biome kit `D`: tileset + mech (vines, brambles, bog, logs), backwall, 3 parallax layers + fg thorns, light, decor, torches (the `lantern` skin), snapped on 2♦ | builder K1 |
+| T12 | Props for every `weald-*` id the levels place, skins for the Phase-4 slots, bearer / Wildfire / nest sheets | builder K2 |
+| T13 | `pendulum` hazard actor (brain, art, tests) | builder K2 |
+| T14–T16 | Squire, War Hawk, Longbow Archer, each with its variants | builder F1 |
+| T17–T19 | Ballista, Shieldbearer, Lancer Knight, each with its variants | builder F2 |
+| T20 | Knight-Errant (elite, one look) | builder F3 |
+| T21 | Ace sanctum skin `sanctum-D` + `fountain-basin-D` | builder K2/K3 |
+| T22 | Previews (3 seeds) and play-throughs (2 seeds) of 2♦–10♦; polish | session + builder |
+| T23 | Gate | session |
+
+## Variant table (T11a; the user's ask; one def per enemy, its variants drawn as extra clips in its sheet)
+
+The variant is fixed at spawn (`variantOf`: the prop `variant`, else a hash of the run seed, spawn cell and id). Same role, size, hitbox, HP and threat; a different look and a different twist. Starting values: the builders tune and log them.
+
+| Enemy | Variant (base first) | Look | Function |
+|---|---|---|---|
+| Squire | `sword` | azure tabard, round buckler, arming sword | jab after 0.45 s, reach ≈ 1 tile |
+| | `spear` | gold tabard, a spear with a crimson pennant | thrust after 0.55 s, reach ≈ 1.75 tiles; patrols 1.7 |
+| War Hawk | `hawk` | rust-brown plumage, gold eye | 0.6 s shadow + screech → 14 tiles/s dive → 1 s climb |
+| | `falcon` | pale steel-grey plumage, azure hood | 0.5 s tell → 17 tiles/s dive, skims 3 tiles low, then a 1.2 s climb |
+| Longbow Archer | `longbow` | maroon hood, yew longbow | draw 0.6 s → an arcing 3-arrow volley (light: a swing cuts them) |
+| | `crossbow` | steel kettle helm, crossbow | aim 0.75 s → one flat, fast heavy bolt (no arc; can't be cut: jump or crouch) |
+| | `fire` | ember-red cloak, a burning arrow | draw 0.75 s → one arcing fire arrow: an ember light where it lands; a one-way plank it hits burns 2 s |
+| Ballista | `ballista` | oak frame, one bolt | crank 1.0 s → a bolt at 20 tiles/s; it sticks in a wall 3 s as a ledge |
+| | `repeater` | iron-bound black frame, twin rack | crank 1.2 s → two bolts 0.25 s apart, the second a tile higher (a two-step stair, 2 s each) |
+| Shieldbearer | `tower` | azure tower shield, gold lozenge | advances 1.2; shield bash after 0.6 s (1 heart, a shove) |
+| | `pike` | crimson kite shield, a pike | advances 1.0; a pike thrust over the shield after 0.6 s, reach ≈ 2.5 tiles |
+| Lancer Knight | `lancer` | azure caparison, white plume | lance charge after 0.8 s → 11 tiles/s ≤ 14 tiles, heavy; a wall embeds the lance 1 s |
+| | `jouster` | crimson-and-gold barding, gold plume | charge ≤ 9 tiles at 12 tiles/s, then wheels (a 0.45 s glint) and charges back once |
+| Knight-Errant | (one) | the Elite stays unique | bible row |
+
 ## Theme table (P3-DI-T01; BIBLE §5.5, §6.1; each row's name, landmark and signature go in the level's `notes`)
 
 | Rank | Name | `shape` | Setup (§6.1) and new role | Landmark | Signature feature (kit, used freshly) | Plan: grid ≈, air ≈, route |
@@ -84,6 +120,7 @@ Shapes: 8 kinds over 2–10 (`gallery` 2 and 8, never consecutive); rank 3 is a 
 | 2026-12-06 | Pendulum placements carry `length` (tiles from the pivot to the blade's centre: the walk row minus the axe's cell row, so the blade crosses a standing Nil's body) and `phase` (ticks into the 2.4 s swing; 144 = half a swing); the `pendulum` actor reads both | `levels/5D.ts`+ |
 | 2026-12-06 | Vines are the main ♦ climb; ropes only cross gaps (the validator treats a rope as a climbable vine, the game hangs Nil on its end only), each with a landing reachable from the rope's end | `levels/*.ts` |
 | 2026-12-06 | Every rope crossing is two-way, so no softlock hides from the validator (it treats a rope as a vine and ignores which way a swing can go): the rope hangs mid-gap in a 7-wide gap, 4.0 tiles from each takeoff edge's centre, wide landings both sides. 8♦ with the real controller: every hold ≥ 14 catches; 180 of 630 plans land going east, about 165 going west (on the towers' inner galleries) | `levels/8D.ts`+ |
+| 2026-12-06 | **Enemy variants** (the user: "slight differences in both appearance and functionality (like changing the projectiles)"): each ♦ enemy def carries 2–3 per-spawn variants (variant table), fixed at spawn by prop or a seed hash, drawn as extra camelCase clips in the def's one sheet; the roster stays one row per role (no framework change) | `enemies/variant.ts` |
 | 2026-12-06 | 10♦ The Crucible as a hub: the three lists in any order, each closing on its shield seal; the Champion's List (the elite) is meant last by layout (high, up the ropes; the low lists sit by the drop-in) and is last in `arenas`, as `levels:check` requires. The index gate stands at the royal stand's foot, not beneath it (a passage under a supported stand can't reach the floor in side view) | `levels/10D.ts` |
 
 ## Session log
