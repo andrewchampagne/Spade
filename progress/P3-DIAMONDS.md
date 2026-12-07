@@ -6,9 +6,9 @@ The stream's living status (brief: `docs/phases/PHASE_3_DIAMONDS.md`). **Start e
 
 | Field | Value |
 |---|---|
-| **State** | Session 5 (2026-12-07; the user: "finish up diamonds (including the enemies) and commit to main once finished. also theres an issue where there are chunks in the diamond cards where there are random blocks placed around that dont go anywhere or block enemies from moving freely, try to fix this"). Worktree `.claude/worktrees/diamonds-enemies-chunks-f11e44` now holds `p3/diamonds` (the old one, `diamonds-completion-visuals-32aff3`, was detached). **T31 done** (the chunks). Builder K2 (xhigh) on T28 in this worktree. Merging into `main` OK'd for this session's work once finished. |
-| **Last completed** | T12 part 4 (the session): `diamonds-skins` (oak planks, brambles ×4 directions, a leaf-litter crumble ledge, the blood bog + `liquidGlow`, a climbing rose, hemp rope), `diamonds-threat` (the Wildfire: a seamless 160-px flame lip over a tiling body), `diamonds-nest` (a thorn nest, the ♦ egg, wobble/hatch/broken), `diamonds-bearer` (a gilt reliquary on a crimson baldric), all in `DIAMONDS_BIOME.skins` (the view reads them in Phase 4: CLUBS Request #2). T12 is done. Also T28 parts 3–4 (K2: fbc9717 the Lancer Knight, 6d6e9c3 the Knight-Errant, both human, effects, reviewed in game). |
-| **Next task** | 1) T28 rest: the Ballista crewman (builder: K2's steps in Decisions; a crewman in a gambeson at the windlass, `fx/ballista.view.ts`). 2) T29 the Brigand (a builder, after). 3) T22 smoke, T23 gate, merge `p3/diamonds` into `main` (`--no-ff`, in `.claude/worktrees/diamond-stream-level-design-89cc89`, which has `main`). |
+| **State** | Session 5 done (2026-12-07; the user: "finish up diamonds (including the enemies) and commit to main once finished", and the chunks). ♦ is complete but for the user's play-throughs: T31 the chunks, T28 every knight and the crewman human, T29 the Brigand, T12 props and skins, T22 smoke, T23 gate. Merged into `main` (`--no-ff`, the user's OK) in `.claude/worktrees/diamond-stream-level-design-89cc89`. |
+| **Last completed** | T23: the gate (all but the play-throughs), e2e 5/5, levels:check 59/59, 489 tests; the merge into `main`. Before it: T29 the Brigand (a8e8a83), T28 part 5 the Ballista's crewman (41c20df), T12 part 4 the skins (c6c6745). |
+| **Next task** | The user plays 2♦–10♦ (`?card=<n>D&seed=<s>&skipShuffle`) and reports. Then, in Phase 4, the view reads the ♦ skins/props/petals (CLUBS #2, #10; ours #1, #13) and the Requests list. Nothing in the stream is open but those. |
 | **How to verify** | `npm run typecheck`, `lint`, `test`, `levels:check`; `npm run levels:preview -- <id> --seed n`; dev: launch entry `spade-diamonds` (5193) serves this worktree; `?card=2D&seed=1&skipShuffle&overview`; `npm run snap -- "<url>" <out.png> --size 1920x1080 --wait 4500`. |
 | **Gotchas** | ONE subagent at a time, effort **xhigh**; light playtesting. Builders work in this worktree and commit with a pathspec (`git commit -m … -- <paths>`), never `-a`. Framework frozen except the user's asks (log Requests). Walkers can't climb a step: keep shared floors flat (T31). Never stop 5173/5180/5186–5190; never push. |
 
@@ -31,6 +31,7 @@ The stream's living status (brief: `docs/phases/PHASE_3_DIAMONDS.md`). **Start e
 - [x] Shieldbearer (warden, 6)
 - [x] Lancer Knight (brute, 8)
 - [x] Knight-Errant (elite, 10)
+- [x] Brigand (crawler M, the user's "another human character"; T29)
 - [x] Each: unit tests with `tests/helpers/actor.ts` (every attack's windup ≥ 54 ticks with a glint event, its twist, determinism); sheet reviewed
 
 **Levels**
@@ -47,7 +48,7 @@ The stream's living status (brief: `docs/phases/PHASE_3_DIAMONDS.md`). **Start e
 - [ ] Each: `levels:check` green (bucket, seals, spread, shapes, rolled threat, mob share, base-kit reach), previews opened at 3 seeds (`levels:preview <id> --seed n`), played start to finish within its target time at 2 seeds (`?card=<id>&seed=n`)
 
 - [x] Ace sanctum skin (brief §5): `sanctum-D` + `fountain-basin-D` (picked by BAZAAR's `A*` layout, not on this branch)
-- [ ] Gate (brief §7) passed
+- [ ] Gate (brief §7) passed: everything but "each level played start to finish" (light playtesting: the user plays them). levels:check 59/59, previews and snaps reviewed, 8 enemies tested and reviewed (the 7 + the Brigand), checks green, Requests 1–16 listed, final Handoff (T23)
 
 ## Plan (session 2; tasks after T10)
 
@@ -99,10 +100,10 @@ The user: "finish up diamonds (including the enemies) and commit to main once fi
 | Task | What | Who |
 |---|---|---|
 | T31 ✓ | The chunks: floating and stray solids out (2♦ canopy crowns and the knight's helm, 3♦ parapet bits, 4♦ bough tip, 8♦ the floating wall top), floor stubs out (6♦ stumps → log rafts over the bog, 8♦ posts, well, cart), cramped lanes opened; Request #12 applied (no backwall behind a glyph in open air) | session |
-| T28 | Lancer Knight, Knight-Errant, Ballista crew made human | builder K2 |
+| T28 ✓ | Lancer Knight (fbc9717), Knight-Errant (6d6e9c3), the Ballista's crewman (41c20df) made human, each with effects | builders K2, L1 |
 | T12 | 13 props ✓, the fallen knight redrawn ✓; skins, Wildfire / nest / bearer sheets ✓ | session |
-| T29 | The Brigand (crawler, M) | builder |
-| T22 / T23 | Smoke checks; gate; merge into `main` (the user: "commit to main once finished") | session |
+| T29 ✓ | The Brigand (crawler, M; a8e8a83): `cutthroat` (the crossing dash) and `footpad` (the hop-smash); Request #16 | builder L1 |
+| T22 ✓ / T23 ✓ | Smoke: `e2e` 5/5, all nine levels loaded in game at seed 3 (`artifacts/diamonds/t22/montage.png`); gate (all but the play-throughs, which the user does); merge into `main` (the user: "commit to main once finished") | session |
 
 ## Variant table (T11a; the user's ask; one def per enemy, its variants drawn as extra clips in its sheet)
 
@@ -211,3 +212,4 @@ Shapes since T25: 7 kinds over 2–10 (`gallery` 2 and 9, `hollow` 4 and 8, neve
 | 3 | 2026-12-07 | The user's ask: finish ♦, match CLUBS' upgrades, a striking background; one subagent at a time, light playtesting. T24 the background (a hand-painted crimson dusk, the rose-gold moon, the castle on its crag; the ruined curtain wall; the forest) and open skies (`:`, `levels/sky.ts`); T25 7♦–10♦ re-cut for combat per CLUBS' T24 rules; T26 builders G and G2 one at a time (Squire, pendulum effects, Longbow Archer, War Hawk), reviewed by montage and merged; T12 parts 1–2 (`propkit.ts`, 8 props). Paused builders at 91% of the 5-hour usage |
 | 4 | 2026-12-07 | The user's ask (Handoff). `main` merged into `p3/clubs` (8c6906c) and builder H1 on the ♣ Tallow Pilgrim; T27 the warband (tempo, tokens, dropping in) and all seven brains faster |
 | 4 (cont.) | 2026-12-07 | T30: all nine ♦ levels re-cut as open battlefields (bf301c6 + this commit); H1's Tallow Pilgrim reviewed (a23a058); K1 (T28): the Squire human (69cf76a, unmerged), blocked by the worktree guard before the Shieldbearer landed. |
+| 5 | 2026-12-07 | The user's ask: finish ♦ (the enemies too), fix the chunks, commit to main. T31 the chunks out of 2♦/3♦/4♦/6♦/8♦ (Request #12 applied); T12 parts 3–4 (13 props, the fallen knight bare-headed, `diamonds-skins`, the Wildfire, nest and bearer sheets); builders K2 (the Lancer Knight, the Knight-Errant) and L1 (the Ballista's crewman, the Brigand: Request #16), one at a time, reviewed in game; T22 smoke, T23 gate; merged into `main` |
