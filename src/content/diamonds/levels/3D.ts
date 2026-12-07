@@ -1,35 +1,28 @@
 /**
- * 3♦ "The Falconer's Tower" (P3-DI-T03; theme table row 3). Shape: tower, a climb up the outside of the ruined
- * falconers' tower and a fall down its hollow core. Grid 32×36 (small bucket), ≈ 520 air. The rank-3 setup
- * (DESIGN_BIBLE §6.1, The Ascent): a vertical climb past the seals, then a chute to the exit. New role: the War Hawk
- * (flitter).
+ * 3♦ "The Falconer's Tower" (P3-DI-T03; re-cut open in T30, the user: "make it more open, i want to be fighting
+ * multiple enemies at once ... an open epic layout"). Shape: tower, a ruined falconers' tower standing in the open
+ * dusk over a forest gulf. Grid 32×34 (small bucket). The rank-3 setup (DESIGN_BIBLE §6.1, The Ascent): climb past
+ * the seals in the open air, then the chute down the tower's hollow core to the gate. Introduces the War Hawk.
  *
- * Beats (up the west face, over the top, down the core):
- * 1. The clearing floor: 'S' drops in by a torch and a falconer's perch. Through the mews door the index gate
- *    already shows, dark, in the tower's ground hall (a Squire patrols there): the goal is set before the climb.
- * 2. The climb, in alternating pitches: a vine up the tower face (vine 1, from the floor) → jump west onto ledge L1
- *    on the forest wall (seal 1, a torch) → hop onto corbel L2 → vine 2 → jump west onto L3 (seal 2, a Squire) → hop
- *    onto corbel L4 → vine 3 to the top. No pitch can be skipped by a plain jump (each vine climbs 5+ tiles), and
- *    none is precise: every hop is 3 up and 2 across. War Hawks circle in the open air beside the face; a swoop can
- *    knock Nil off a vine, onto the ledge below, never off the level.
- * 3. The battlements: the jump off vine 3 is caught by the inner parapet, onto the walk where seal 3 waits under
- *    the open sky of the broken roof.
- * 4. The chute: hop the parapet into the hollow core and fall: a perch beam breaks the fall halfway, then the mews
- *    hall and the index gate (3 over ♦), lit by its torch.
- * Secret: the hall's east wall is cracked '%' (3 hits); behind it the falconer's cache (an urn).
+ * Beats: drop onto the forest floor, two Squires on you at once → up the west face: window ledge 1, the low cliff ledge,
+ * window ledge 2 (seal 1) while two War Hawks circle the open gulf → the long vine from the roof beam: off it west to
+ * the cliff ledge (seal 2) and back, then east through the window into the mews (seal 3, a Squire, a slot over the
+ * broken roof) → drop down the chute into the gate hall. The hall's door opens on the gulf floor, so a skipped seal
+ * is a climb away, never a softlock.
+ * Secret: the cliff's foot is cracked ('%'): the falconer's cache (an urn).
  *
- * Threat (§6.1, budget 7, rolled): crawler slots ×3 (3), flitter slots ×2 (3), one crawler|flitter slot (1 or 1.5):
- * 7 or 7.5 per roll. All six enemies are mob slots.
+ * Threat (§6.1, budget 7): 3 crawler + 2 flitter + 1 crawler|flitter slots: 7–7.5. Every enemy is a mob slot.
  */
 import type { EntityPlacement, LevelDef } from '../../../schema/index.ts';
 
-/** Prop clusters, by id (drawn with the biome kit's props). */
+/** Prop clusters, by id (drawn by the biome view). */
 const PROPS: readonly EntityPlacement[] = [
-  { id: 'weald-perch', x: 6, y: 32 }, // a falconer's perch with a hooded hawk by the drop-in
-  { id: 'weald-banner', x: 10, y: 23 }, // a banner hung under corbel L2
-  { id: 'weald-rosebush', x: 2, y: 23 }, // thorn roses on ledge L1
-  { id: 'weald-weapon-rack', x: 14, y: 32 }, // inside the mews door
-  { id: 'weald-fallen-knight', x: 25, y: 32 }, // the cache (secret), beside the urn
+  { id: 'weald-rosebush', x: 8, y: 29 }, // the forest floor
+  { id: 'weald-fallen-knight', x: 13, y: 29 },
+  { id: 'weald-perch', x: 22, y: 7 }, // the mews: the hawks' perch by the chute
+  { id: 'weald-royal-banner', x: 17, y: 7 },
+  { id: 'weald-weapon-rack', x: 25, y: 29 }, // the gate hall
+  { id: 'weald-banner', x: 27, y: 29 },
 ];
 
 const LEVEL: LevelDef = {
@@ -37,42 +30,40 @@ const LEVEL: LevelDef = {
   name: "The Falconer's Tower",
   shape: 'tower',
   grid: [
-    '############:::::::::::#########', //  0
-    '###########::::::::::::#########', //  1
-    '###########:::::::::::::########', //  2
-    '######::::::::::::::::::########', //  3
-    '####::::::::::::::::::::########', //  4
-    '##::::::::::::#::::::#:#########', //  5
-    '##::::::::::lP#::::::#:#########', //  6 seal 3 and a torch on the battlement walk | the core mouth
-    '##:::::::::|###......###########', //  7
-    '##:::::::::|###......###########', //  8
-    '###::::::::|###......###########', //  9
-    '###::::::::|###......###########', // 10 vine 3, to the battlements
-    '###:::f::::|###......###########', // 11 a War Hawk slot
-    '##:::::::::|###......###########', // 12
-    '##:::::::::|###......###########', // 13
-    '##::::::::::###...===###########', // 14 a perch beam in the core
-    '##::::::::::###......###########', // 15
-    '##:P::c:l::|###......###########', // 16 seal 2, a Squire slot, a torch on L2
-    '#########::|###......###########', // 17 L2: a ledge on the forest wall
-    '#########::|###......###########', // 18
-    '##:::::::::|###......###########', // 19
-    '##:::::::::|###......###########', // 20 vine 2
-    '##::::f::::|###===...###########', // 21 a perch beam in the core | a War Hawk slot
-    '##:::::::::|###......###########', // 22
-    '##::::::::::###......###########', // 23
-    '##::::::::::###......###########', // 24
-    '##:P::r:l::|###......###########', // 25 seal 1, a crawler-or-flitter slot, a torch on L1
-    '#########::|###......###########', // 26 L1: a ledge on the forest wall
-    '#########::|###......###########', // 27
-    '##:::::::::|.........###########', // 28 vine 1 up the tower face
-    '##:::::::::|...........#########', // 29 the core opens into the mews hall
-    '##::::::::::...........#....####', // 30
-    '##l:::::::::.......l...%....####', // 31 the cracked wall | the cache
-    '##:S:::::c::.....c...E.%..u.####', // 32 'S' | a Squire slot | the mews door | a Squire slot | 'E' the index gate | the urn
+    '::::::::::::::::::::::::::::::::', //  0
+    '::::::::::::::::::::::::::::::::', //  1
+    '::::::::::::::::::::::::r:::::::', //  2 a crawler|flitter slot over the broken roof
+    '::::::::::::::::::::::::::::::::', //  3
+    '::::::::::########:::##::#::::::', //  4 the roof beam out over the gulf | the parapet, broken open
+    ':::::::::::|::::.........#::::::', //  5 the vine (x 11) | the west window into the mews
+    ':::::::::::|::::.........#######', //  6
+    '::::::f::::|::::l.P.c....#######', //  7 a War Hawk circling | the mews: seal 3, a Squire slot
+    ':::::::::::|:::######...########', //  8 the chute opens in the mews floor
+    ':::::::::::|:::######...########', //  9
+    '###::::::::|:::######...########', // 10
+    '###::::::::|:::######...########', // 11
+    '###:P::::::|:::######...########', // 12 seal 2 on the cliff ledge (jump off the vine)
+    '#######::::|:::######...########', // 13
+    '###::::::::|:::######...########', // 14
+    '###:::::f::|:::######...########', // 15 a War Hawk over the gulf
+    '###::::::::|:::######...########', // 16
+    '###::::::::|:::######...########', // 17
+    '###::::::::|:::######...########', // 18
+    '###::::::::::::######...########', // 19
+    '###::::::::::Pl######...########', // 20 seal 1 on window ledge 2
+    '###::::::::##########...########', // 21
+    '###::::::::::::######...########', // 22
+    '###::::::::::::######...########', // 23
+    '########:::::::######...########', // 24 the low cliff ledge
+    '###::::::::::::######...########', // 25
+    '###:S:::::::c::#...............#', // 26 'S' | a Squire slot on window ledge 1 | the gate hall
+    '###::::::::####................#', // 27
+    '..%::::::::::::................#', // 28
+    'u.%::l::::c::::....l.........E.#', // 29 the cache (urn) | the forest floor (a Squire slot) | E the index gate
+    '################################', // 30
+    '################################', // 31
+    '################################', // 32
     '################################', // 33
-    '################################', // 34
-    '################################', // 35
   ],
   legend: {
     c: { id: 'mob', props: { role: 'crawler' } },
@@ -83,12 +74,11 @@ const LEVEL: LevelDef = {
   },
   entities: [...PROPS],
   notes:
-    "Shape: tower. Landmark: the ruined falconers' tower, its mews door, perch beams and broken roof open to the " +
-    "dusk. Signature feature: vines up the tower's west face, climbed in pitches between forest-wall ledges and " +
-    'corbels while War Hawks circle in the open air beside it; the hollow core is the chute back down. Route: S → see ' +
-    'the gate through the mews door → vine 1 → L1 (seal 1) → L2 → vine 2 → L3 (seal 2) → L4 → vine 3 → the battlement ' +
-    'walk (seal 3) → over the parapet, down the core (a perch beam) → the mews hall and the index gate. Secret: % in ' +
-    "the hall's east wall (the falconer's cache, an urn). Target 30–50 s.",
+    "Shape: tower, standing in the open dusk. Landmark: the ruined falconers' tower, its mews and broken roof open to " +
+    "the sky. Signature feature: the tower's west face climbed in the open air (window ledges, cliff ledges, the long " +
+    'vine from the roof beam) while War Hawks circle the gulf; the hollow core is the chute down to the gate. Route: S ' +
+    '→ two Squires → ledges (seal 1) → the vine, the cliff ledge (seal 2) → the mews (seal 3) → the chute → the gate ' +
+    "hall. Secret: % at the cliff's foot (an urn). Target 30–50 s.",
 };
 
 export default LEVEL;
