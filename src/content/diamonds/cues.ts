@@ -46,4 +46,33 @@ export const DIAMONDS_CUES: readonly CueDef[] = [
     tone('saw', 1980, 0.35, 0.03, { freqEnd: 990, cutoff: 3600, vibrato: [30, 40] }),
     noise(3400, 0.35, 0.07, { q: 0.8, freqEnd: 900 }),
   ]),
+  // Longbow Archer: a leather thump when struck; the tell is the bow's creak as it bends (a low wooden groan, rising)
+  // with a soft click of the nock; the longbow's loose a taut twang and a hiss; the crossbow's a hard iron clack and a
+  // heavy thrum; the fire arrow's a twang under a whoosh of flame; arrows strike with a dry thock; it dies with a
+  // cry and the bow clattering down.
+  sfx('enemy.longbow-archer.hurt', [noise(800, 0.07, 0.12, { q: 1 }), tone('triangle', 392, 0.08, 0.03, { freqEnd: 330 })]),
+  sfx('enemy.longbow-archer.tell', [
+    tone('saw', 110, 0.5, 0.03, { freqEnd: 165, cutoff: 700, vibrato: [14, 30] }),
+    noise(1400, 0.45, 0.04, { q: 4, freqEnd: 2000 }),
+    tone('square', 1760, 0.03, 0.02, { cutoff: 3000 }),
+  ], 0.03),
+  sfx('enemy.longbow-archer.attack', [
+    tone('triangle', 196, 0.22, 0.06, { freqEnd: 150, vibrato: [22, 25] }),
+    noise(5200, 0.18, 0.05, { q: 1.5, freqEnd: 3000 }),
+  ]),
+  sfx('enemy.longbow-archer.crossbow', [
+    noise(1800, 0.05, 0.16, { q: 2 }),
+    tone('square', 98, 0.2, 0.05, { freqEnd: 82, cutoff: 600 }),
+    noise(3600, 0.14, 0.05, { q: 1.2, at: 0.02 }),
+  ], 0.04),
+  sfx('enemy.longbow-archer.fire', [
+    tone('triangle', 196, 0.2, 0.05, { freqEnd: 150 }),
+    noise(900, 0.4, 0.09, { q: 0.7, freqEnd: 2200 }),
+  ]),
+  sfx('enemy.longbow-archer.impact', [noise(1100, 0.05, 0.12, { q: 2.5 }), tone('sine', 220, 0.05, 0.03, { freqEnd: 160 })], 0.1),
+  sfx('enemy.longbow-archer.die', [
+    tone('triangle', 330, 0.3, 0.04, { freqEnd: 196 }),
+    noise(900, 0.12, 0.1, { q: 1, at: 0.12 }),
+    tone('square', 262, 0.08, 0.02, { at: 0.18, cutoff: 1200 }),
+  ]),
 ];

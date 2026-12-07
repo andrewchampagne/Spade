@@ -5,6 +5,7 @@
  */
 import type { ContentPack, EnemyDef } from '../../schema/index.ts';
 import { DIAMONDS_CUES } from './cues.ts';
+import { LONGBOW_ARCHER_DEF } from './enemies/longbowArcher.ts';
 import { SQUIRE_DEF } from './enemies/squire.ts';
 import { WAR_HAWK_DEF } from './enemies/warHawk.ts';
 import LEVEL_2D from './levels/2D.ts';
@@ -22,7 +23,7 @@ const enemy = <S>(d: EnemyDef<S>): EnemyDef<never> => d as unknown as EnemyDef<n
 
 const diamonds: ContentPack = {
   id: 'diamonds',
-  enemies: [enemy(SQUIRE_DEF), enemy(WAR_HAWK_DEF)],
+  enemies: [enemy(SQUIRE_DEF), enemy(WAR_HAWK_DEF), enemy(LONGBOW_ARCHER_DEF)],
   cues: DIAMONDS_CUES,
   levels: [LEVEL_2D, LEVEL_3D, LEVEL_4D, LEVEL_5D, LEVEL_6D, LEVEL_7D, LEVEL_8D, LEVEL_9D, LEVEL_10D],
 };
