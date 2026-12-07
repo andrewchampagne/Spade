@@ -273,6 +273,8 @@ function paint(p: SquirePose, gear: Gear, spearPal: boolean): string[] {
     // The steel rim on the round edge only; the split face shows the oak.
     cv.part(half(x, y, hv[i + 2]!), (l: Lit) => (Math.hypot(l.x + 0.5 - x, l.y + 0.5 - y) > 2.3 ? (l.light > 0.5 ? S3 : S2) : l.light > 0.45 ? B3 : B2), { depth: 1.6, contour: O });
   }
+  // Tidy the body before the weapon goes in: a 1-px shaft on a diagonal has no 4-neighbours and would be erased.
+  cv.tidy({ spurs: false });
   // ---- The weapon, laid in behind the near parts (a dropped one lies over everything).
   let wpn: ReturnType<typeof weapon> | null = null;
   const loose = p.loose.length === 3;
@@ -285,7 +287,6 @@ function paint(p: SquirePose, gear: Gear, spearPal: boolean): string[] {
       cv.own[i] = -1;
     }
   }
-  cv.tidy({ spurs: false });
   cv.outline(O);
   // The eye: one dark pixel under the brim, on the face's front.
   {

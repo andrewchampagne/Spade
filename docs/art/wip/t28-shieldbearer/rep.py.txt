@@ -1,9 +1,0 @@
-import sys
-p=sys.argv[1]; pairs=sys.argv[2:]
-s=open(p,encoding='utf8',newline='').read()
-for i in range(0,len(pairs),2):
-    a,b=pairs[i],pairs[i+1]
-    if a not in s: print('MISSING:',a[:80]); sys.exit(1)
-    s=s.replace(a,b)
-open(p,'w',encoding='utf8',newline='').write(s)
-print('ok')
