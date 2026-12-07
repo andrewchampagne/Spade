@@ -12,7 +12,7 @@
  *     ground at Nil's height (talons out) before a 1.2 s climb: jumping the skim is the answer.
  * Answer: watch the ground for its shadow, step aside at the screech, swing it as it climbs. Pure.
  */
-import type { EnemyBrain, EnemyDef } from '../../../schema/index.ts';
+import type { ActorContext, EnemyBrain, EnemyDef } from '../../../schema/index.ts';
 import { faceNil, interrupt, NIL_MID, newAwareness, newCycle, sense, startWindup, stepCycle, type AttackCycle, type Awareness, type CycleTiming } from '../../../sim/level/actorsKit.ts';
 import { ACTORS, secs } from '../../../sim/tuning.ts';
 import { DIAMONDS } from '../../palettes.ts';
@@ -62,6 +62,29 @@ export const WAR_HAWK = {
 /** Body centre above its bottom (tiles): a 12-px body. */
 const MID = 6 / 16;
 const CUE = 'enemy.war-hawk';
+/**
+ * Presentational effects (P3-DI-T26, `fx/hawk.view.ts`): the glint on the tell's last frame (this many ticks before
+ * the stoop: the hawk's 8 frames at 13 fps show it from tick 65 of 72, the falcon's at 15.5 from 55 of 60); its
+ * shadow on the ground with the dust; streaks every `streak` ticks of the stoop (`dir` = its heading, radians); the
+ * talons raking as it passes within `rake` tiles of Nil; grit off the ground every `skim` ticks of the skim; the
+ * wings flaring out of the dive (the `pullout` clip for its first ticks) and beating down through the climb; a loose
+ * feather now and then while it circles.
+ */
+const FX = {
+  glintBefore: { hawk: 7, falcon: 5 } satisfies Record<HawkVariant, number>,
+  streak: 6,
+  rake: 1.3,
+  skim: 8,
+  pullout: 24,
+  /** The climb's downstrokes: the recover clip's 8 frames at 12 fps (80 ticks a beat), the downstroke at tick 20. */
+  beat: { every: 80, at: 20 },
+  feather: 420,
+} as const;
+
+/** A presentational effect at its feet: `diamonds.hawk.<what>.<variant>` (`dir` = facing unless given). */
+function fx(self: { x: number; y: number; facing: 1 | -1 }, s: HawkState, ctx: ActorContext, what: string, dir: number = self.facing, y = self.y): void {
+  ctx.emit({ kind: 'vfx', id: `diamonds.hawk.${what}.${s.variant}`, x: self.x, y, dir });
+}
 
 export interface HawkState {
   variant: HawkVariant;
@@ -151,12 +174,14 @@ export const WAR_HAWK_BRAIN: EnemyBrain<HawkState> = {
       const dx = px - self.x;
       self.vx = Math.sign(dx) * Math.min(Math.abs(dx) * 4, WAR_HAWK.tellTrack);
       self.vy = (WAR_HAWK.tellDrop * 120) / k.tell;
+      if (s.cyc.t === Math.max(k.tell, ACTORS.minWindup) - FX.glintBefore[s.variant]) fx(self, s, ctx, 'glint');
       if (s.cyc.t % WAR_HAWK.shadow.every === 0) {
         // Its shadow on the ground: dust kicked up under it (the view draws one sprite per actor).
         for (let dy = 0; dy <= WAR_HAWK.shadow.reach; dy++) {
           const ty = Math.floor(self.y) + dy;
           if (ctx.ground(Math.floor(self.x), ty)) {
             ctx.emit({ kind: 'vfx', id: 'nil.dust', x: self.x, y: ty, dir: self.facing });
+            fx(self, s, ctx, 'shadow', dy, ty);
             break;
           }
         }
@@ -191,6 +216,11 @@ export const WAR_HAWK_BRAIN: EnemyBrain<HawkState> = {
         self.vx = s.dvx;
         self.vy = s.dvy;
         self.anim = clip(s, s.skim > 0 ? 'skim' : 'attack');
+        if (s.skim > 0 && s.cyc.t % FX.skim === 0) fx(self, s, ctx, 'skim');
+        else if (s.skim <= 0 && s.cyc.t % FX.streak === 0) fx(self, s, ctx, 'stoop', Math.atan2(s.dvy, s.dvx));
+        // The talons rake as it passes him (crossing into reach this tick).
+        const near = (x: number, y: number): boolean => Math.hypot(px - x, py - (y - MID)) <= FX.rake;
+        if (near(self.x, self.y) && !near(self.x - self.vx / 120, self.y - self.vy / 120)) fx(self, s, ctx, 'rake');
         return;
       }
     }
@@ -200,11 +230,15 @@ export const WAR_HAWK_BRAIN: EnemyBrain<HawkState> = {
       const c = WAR_HAWK.climbRise;
       self.vx = self.facing * c.drift * (1 - t * 0.5);
       self.vy = -(c.from + (c.to - c.from) * t * t);
-      self.anim = clip(s, 'recover');
+      // Out of the dive the wings flare (the `pullout` clip), then it labours up.
+      if (s.cyc.t === 0) fx(self, s, ctx, 'flare');
+      else if (s.cyc.t >= FX.pullout && (s.cyc.t - FX.pullout) % FX.beat.every === FX.beat.at) fx(self, s, ctx, 'beat');
+      self.anim = clip(s, s.cyc.t < FX.pullout ? 'pullout' : 'recover');
       s.dvx = s.dvy = 0;
       return;
     }
     s.dvx = s.dvy = 0;
+    if ((ctx.tick + s.phase) % FX.feather === 0) fx(self, s, ctx, 'feather');
     if (!aware) {
       const o = WAR_HAWK.soar;
       const a = ((ctx.tick + s.phase) / o.period) * Math.PI * 2;
@@ -226,8 +260,9 @@ export const WAR_HAWK_BRAIN: EnemyBrain<HawkState> = {
       self.anim = clip(s, 'windup');
     }
   },
-  onHit(self, hit) {
+  onHit(self, hit, ctx) {
     const s = self.state;
+    fx(self, s, ctx, 'hurt');
     // A hit during the tell spooks it off; one during the stoop or skim knocks it into its climb.
     if (s.cyc.stage === 'windup') interrupt(s.cyc, WAR_HAWK.spooked);
     else if (s.cyc.stage === 'active') {
@@ -236,6 +271,11 @@ export const WAR_HAWK_BRAIN: EnemyBrain<HawkState> = {
       s.skim = -1;
     }
     return hit.damage;
+  },
+  onDeath(self, ctx) {
+    // The framework sets `death`; the variant's own tumble and its feathers are presentational only.
+    self.anim = clip(self.state, 'death');
+    fx(self, self.state, ctx, 'death');
   },
 };
 
@@ -254,20 +294,26 @@ export const WAR_HAWK_DEF: EnemyDef<HawkState> = {
   threat: 1.5,
   brain: WAR_HAWK_BRAIN,
   view: {
-    // `assets/diamonds/grids/diamonds-war-hawk.grid.ts`: 24×20 frames, the body's bottom on the bottom row; the wing
-    // rises above the hitbox. `…Falcon` clips are the falcon (and its `skimFalcon`).
+    // `assets/diamonds/grids/diamonds-war-hawk.grid.ts` (P3-DI-T26, on the animation kit): 40×32 frames, the body's
+    // centre on (19, 22), the hitbox's bottom on row 27: the frame sits 1 px forward and 4 px low, so the wings beat
+    // above and below the body. `…Falcon` clips are the falcon (and its `skimFalcon`); `hurt` is shared. The rates fit
+    // the brain (120 Hz): a 0.5 s wingbeat; the tell's 8 frames over the hawk's 72 ticks (the glint frame from tick
+    // 65), the falcon's over 60 (from 55); the pullout's 4 the climb's first 24 ticks, then 0.67 s labouring beats;
+    // the death's 6 its 40.
     sheet: 'diamonds-war-hawk',
+    origin: { x: 1, y: 4 },
     anims: {
       ...variantAnims('hawk', HAWK_VARIANTS, {
-        idle: { frames: 2, fps: 2.5 },
-        move: { frames: 4, fps: 10 },
-        windup: { frames: 2, fps: 4, loop: false },
-        attack: { frames: 2, fps: 12 },
-        recover: { frames: 2, fps: 7 },
-        hurt: { frames: 1, fps: 1 },
-        death: { frames: 4, fps: 9, loop: false },
-      }),
-      skimFalcon: { frames: 2, fps: 12 },
+        idle: { frames: 6, fps: 6 },
+        move: { frames: 8, fps: 16 },
+        windup: { frames: 8, fps: 13, loop: false },
+        attack: { frames: 4, fps: 20 },
+        pullout: { frames: 4, fps: 20, loop: false },
+        recover: { frames: 8, fps: 12 },
+        death: { frames: 6, fps: 16, loop: false },
+      }, { falcon: { windup: { frames: 8, fps: 15.5, loop: false } } }),
+      skimFalcon: { frames: 4, fps: 16 },
+      hurt: { frames: 3, fps: 24, loop: false },
     },
     // The gold eye (§12.7 accent).
     glow: { color: DIAMONDS.ramps['heraldGold']![1]!, radius: 1 },

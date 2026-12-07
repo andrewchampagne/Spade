@@ -2,8 +2,10 @@
 import { describe, expect, it } from 'vitest';
 import archerSheet from '../../assets/diamonds/grids/diamonds-longbow-archer.grid.ts';
 import squireSheet from '../../assets/diamonds/grids/diamonds-squire.grid.ts';
+import hawkSheet from '../../assets/diamonds/grids/diamonds-war-hawk.grid.ts';
 import { ARCHER, ARCHER_VARIANTS, LONGBOW_ARCHER_DEF } from '../../src/content/diamonds/enemies/longbowArcher.ts';
 import { SQUIRE, SQUIRE_DEF } from '../../src/content/diamonds/enemies/squire.ts';
+import { HAWK_VARIANTS, WAR_HAWK, WAR_HAWK_DEF } from '../../src/content/diamonds/enemies/warHawk.ts';
 import type { GridSheet } from '../../src/schema/art.ts';
 import type { EnemyDef } from '../../src/schema/index.ts';
 import { ACTORS, TICK_HZ } from '../../src/sim/tuning.ts';
@@ -11,6 +13,7 @@ import { ACTORS, TICK_HZ } from '../../src/sim/tuning.ts';
 const PAIRS: readonly (readonly [EnemyDef<never>, GridSheet])[] = [
   [SQUIRE_DEF as EnemyDef<never>, squireSheet],
   [LONGBOW_ARCHER_DEF as EnemyDef<never>, archerSheet],
+  [WAR_HAWK_DEF as EnemyDef<never>, hawkSheet],
 ];
 
 /** Ticks before a clip shows its last frame. */
@@ -52,6 +55,20 @@ describe('♦ sheets', () => {
       expect(lastFrameAt(d.frames as number, d.fps)).toBeLessThan(ARCHER.duck);
       const x = a[at('death', v)]!;
       expect(lastFrameAt(x.frames as number, x.fps)).toBeLessThan(ACTORS.deathTicks);
+    }
+  });
+
+  it('the war hawk: the tell shows its glint frame before the stoop, the pullout fits its ticks, the death its own', () => {
+    const a = WAR_HAWK_DEF.view.anims;
+    for (const v of HAWK_VARIANTS) {
+      const w = a[v === 'hawk' ? 'windup' : 'windupFalcon']!;
+      const release = Math.max(ACTORS.minWindup, WAR_HAWK.variants[v].tell);
+      expect(lastFrameAt(w.frames as number, w.fps)).toBeLessThan(release);
+      expect(lastFrameAt(w.frames as number, w.fps)).toBeGreaterThan(release - 12);
+      const p = a[v === 'hawk' ? 'pullout' : 'pulloutFalcon']!;
+      expect(lastFrameAt(p.frames as number, p.fps)).toBeLessThan(24);
+      const d = a[v === 'hawk' ? 'death' : 'deathFalcon']!;
+      expect(lastFrameAt(d.frames as number, d.fps)).toBeLessThan(ACTORS.deathTicks);
     }
   });
 });
