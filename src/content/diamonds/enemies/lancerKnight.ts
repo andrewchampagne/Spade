@@ -1,24 +1,25 @@
 /**
  * Lancer Knight (`lancer-knight`, ♦ brute, rank 8; DESIGN_BIBLE §13.4, the variant table in progress/P3-DIAMONDS.md):
- * a knight on a barded destrier. He walks his beat (1.0 tiles/s), never off a ledge; with Nil in sight within 10
- * tiles he turns to him and closes at a walk. **Lance charge:** with Nil about level, in sight and within 12 tiles
- * ahead, a 0.8 s windup (the lance lowers, a glint on its point, a trumpet-like whinny) → a gallop along his facing,
+ * a knight on a barded destrier. He walks his beat (1.4 tiles/s), never off a ledge; with Nil in sight within 13
+ * tiles (the Weald's band, T27: `warband.ts`) he turns to him and closes at a canter. **Lance charge:** with Nil about
+ * level, in sight and within 16 tiles ahead, holding a warband token for the whole run, a 0.8 s windup (the lance lowers, a glint on its point, a trumpet-like whinny) → a gallop along his facing,
  * **heavy** (2 hearts) from the lance and the horse's chest, until he has run his length (a halt: the horse reins in,
  * the punish), reaches a ledge (he reins in on its lip) or meets a wall. **Twist: a wall embeds the lance** (its
  * point, or the horse's chest, strikes it): he is stuck 1.0 s, straining (the punish window: hit him from behind or
  * pogo the rider). Hits never stop a brute's windup. Contact 1.
  * Per-spawn variants (the user, 2026-12-06: "slight differences in both appearance and functionality"):
- *   - `lancer`: azure caparison, white plume; charges 11 tiles/s up to 14 tiles.
- *   - `jouster`: crimson-and-gold barding, gold plume; charges 12 tiles/s up to 9 tiles, then **wheels round** (the
- *     horse rears: a 0.45 s windup with its own glint and tell) and charges back toward Nil once more (≤ 9 tiles).
+ *   - `lancer`: azure caparison, white plume; charges 13 tiles/s up to 18 tiles (T27; the bible's 11 and 14).
+ *   - `jouster`: crimson-and-gold barding, gold plume; charges 14 tiles/s up to 11 tiles, then **wheels round** (the
+ *     horse rears: a 0.45 s windup with its own glint and tell) and charges back toward Nil once more (≤ 11 tiles).
  *     A wall still embeds him on either pass (no second pass after the first embeds).
  * Answer: bait the charge into a wall, or jump it (pogo the rider), then punish the stop. Pure.
  */
 import type { Actor, ActorContext, EnemyBrain, EnemyDef, PxBox } from '../../../schema/index.ts';
 import { canStep, dxToNil, faceNil, ledgeAhead, NIL_MID, newAwareness, patrol, sense, startWindup, wallAhead, type Awareness } from '../../../sim/level/actorsKit.ts';
-import { ACTORS, secs } from '../../../sim/tuning.ts';
+import { secs } from '../../../sim/tuning.ts';
 import { DIAMONDS } from '../../palettes.ts';
 import { clipOf, propsOf, variantAnims, variantOf } from './variant.ts';
+import { claim, release, WEALD } from './warband.ts';
 
 export const LANCER_VARIANTS = ['lancer', 'jouster'] as const;
 export type LancerVariant = (typeof LANCER_VARIANTS)[number];
@@ -33,14 +34,14 @@ interface Kit {
 
 /** §13.4 and the variant table (ticks, tiles, tiles/s); BIOME_KIT §5 fills the rest. The code owns them from here on. */
 export const LANCER = {
-  walk: 1.0,
+  walk: 1.4,
   /** Closing in when aware (tiles/s), until Nil is within `range`. */
-  approach: 1.2,
+  approach: 2.4,
   patrolRange: 4,
-  aware: ACTORS.aware,
+  aware: WEALD.aware,
   /** He charges at Nil about level (feet within this, tiles), in sight, no farther than this ahead. */
   level: 1.5,
-  range: 12,
+  range: 16,
   /** §13.4: "0.8 s (lowers lance, glint)". */
   windup: secs(0.8),
   /** The jouster's wheel: a 0.45 s (54-tick) rear with its own glint. */
@@ -48,9 +49,10 @@ export const LANCER = {
   /** §13.4: "a wall embeds the lance: stuck 1.0 s". */
   stuck: secs(1.0),
   /** Reining in after a charge that ends in the open or at a ledge (the punish). */
-  halt: secs(0.7),
-  cooldown: ACTORS.cooldownTicks,
-  notice: secs(0.5),
+  halt: secs(0.5),
+  /** A heavy's breath between charges (the Weald's tempo, a little longer than the foot's). */
+  cooldown: secs(1.6),
+  notice: secs(0.3),
   /** Heavy: 2 hearts (§7). The charge box: the horse's chest and the couched lance (px, facing right). */
   hearts: 2,
   box: { x: 6, y: -36, w: 40, h: 30 } as PxBox,
@@ -58,8 +60,8 @@ export const LANCER = {
   lance: { x: 46, y: 26 },
   shake: 0.35,
   variants: {
-    lancer: { speed: 11, reach: 14, passes: 1 },
-    jouster: { speed: 12, reach: 9, passes: 2 },
+    lancer: { speed: 13, reach: 18, passes: 1 },
+    jouster: { speed: 14, reach: 11, passes: 2 },
   } satisfies Record<LancerVariant, Kit>,
 } as const;
 
@@ -97,6 +99,7 @@ function endCharge(self: Actor<LancerState>, ctx: ActorContext, wall: boolean): 
   self.vx = 0;
   if (wall) {
     enter(s, 'stuck');
+    release(self, ctx);
     const tx = self.x + (s.dir * LANCER.lance.x) / 16;
     ctx.emit({ kind: 'cue', id: `${CUE}.impact`, x: tx, y: self.y - LANCER.lance.y / 16 });
     ctx.emit({ kind: 'vfx', id: 'hit.clang', x: tx, y: self.y - LANCER.lance.y / 16, dir: s.dir });
@@ -104,11 +107,13 @@ function endCharge(self: Actor<LancerState>, ctx: ActorContext, wall: boolean): 
     return;
   }
   if (s.pass < kitOf(s).passes) {
+    claim(self, ctx, 'melee', LANCER.wheel + Math.ceil((kitOf(s).reach / kitOf(s).speed) * 120), true);
     enter(s, 'wheel');
     startWindup({ stage: 'ready', t: 0, cooldown: 0 }, self, ctx, CUE);
     return;
   }
   enter(s, 'halt');
+  release(self, ctx);
 }
 
 export const LANCER_BRAIN: EnemyBrain<LancerState> = {
@@ -178,13 +183,17 @@ export const LANCER_BRAIN: EnemyBrain<LancerState> = {
     self.anim = clip(s, self.vx !== 0 ? 'move' : 'idle');
     const level = Math.abs(ctx.player.y - self.y) <= LANCER.level;
     const sight = ctx.sightClear(self.x, self.y - 1.5, ctx.player.x, ctx.player.y - NIL_MID);
-    if (s.cooldown === 0 && self.onGround && level && sight && ahead > 0 && ahead <= LANCER.range) {
+    const run = LANCER.windup + Math.ceil((k.reach / k.speed) * 120);
+    if (s.cooldown === 0 && self.onGround && level && sight && ahead > 0 && ahead <= LANCER.range && claim(self, ctx, 'melee', run)) {
       self.vx = 0;
       enter(s, 'windup');
       s.pass = 0;
       startWindup({ stage: 'ready', t: 0, cooldown: 0 }, self, ctx, CUE);
       self.anim = clip(s, 'windup');
     }
+  },
+  onDeath(self, ctx) {
+    release(self, ctx);
   },
 };
 

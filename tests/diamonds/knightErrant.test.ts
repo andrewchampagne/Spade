@@ -171,16 +171,22 @@ describe('knight-errant', () => {
     Object.assign(st(a), { stage: 'oathWindup', t: 0, n: 0 });
     const dirs: number[] = [];
     let kneel = 0;
+    let kneelEnd = -1;
     r.step(500, () => {
       // Nil hops to the far side before each new windup: the knight turns to him.
       if (st(a).stage === 'oathBeat' && st(a).t === 1) r.nil.x = a.x + (a.facing > 0 ? -5 : 5);
       if (st(a).stage === 'thrust' && st(a).t === 1) dirs.push(st(a).dir);
-      if (st(a).stage === 'kneel') kneel++;
+      if (st(a).stage === 'kneel') {
+        kneel++;
+        kneelEnd = r.tick;
+      }
     });
     expect(dirs).toEqual([-1, 1, -1]);
-    const glints = r.of('glint').filter((g) => g.actor === a.uid).map((g) => g.tick);
-    const tells = r.of('cue').filter((c) => c.id === 'enemy.knight-errant.tell').map((c) => c.tick);
-    const attacks = r.of('cue').filter((c) => c.id === 'enemy.knight-errant.attack').map((c) => c.tick);
+    // Only the Oath's own events (the Weald's short idle starts his next move inside the window: T27).
+    const own = (t: number): boolean => t <= kneelEnd;
+    const glints = r.of('glint').filter((g) => g.actor === a.uid && own(g.tick)).map((g) => g.tick);
+    const tells = r.of('cue').filter((c) => c.id === 'enemy.knight-errant.tell' && own(c.tick)).map((c) => c.tick);
+    const attacks = r.of('cue').filter((c) => c.id === 'enemy.knight-errant.attack' && own(c.tick)).map((c) => c.tick);
     expect(tells.length).toBe(2);
     expect(attacks.length).toBe(3);
     expect(tells).toEqual(glints);

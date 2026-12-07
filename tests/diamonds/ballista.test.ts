@@ -58,6 +58,8 @@ describe('ballista', () => {
     const impact = r.of('vfx').find((v) => v.id === 'proj.diamonds-ballista-bolt-r')!;
     expect(impact.tick).toBe(stuck.tick);
     expect(impact.x).toBeGreaterThan(38.5);
+    // The Weald's ballista shoots again before 3 s are up (T27's 2.6 s period) and would re-stick the ledge: kill it.
+    r.hit(a, { damage: 1000 });
     const left = BALLISTA.variants.ballista.stick - (r.tick - stuck.tick);
     r.step(left - 2);
     expect(r.map.get(38, 9)).toBe(T.OneWay);
