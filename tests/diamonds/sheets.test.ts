@@ -1,12 +1,17 @@
 /** ♦ sheets vs defs (P3-DI-T26): every view anim names a clip in its sheet with that many frames; windups fit the brain. */
 import { describe, expect, it } from 'vitest';
+import archerSheet from '../../assets/diamonds/grids/diamonds-longbow-archer.grid.ts';
 import squireSheet from '../../assets/diamonds/grids/diamonds-squire.grid.ts';
+import { ARCHER, ARCHER_VARIANTS, LONGBOW_ARCHER_DEF } from '../../src/content/diamonds/enemies/longbowArcher.ts';
 import { SQUIRE, SQUIRE_DEF } from '../../src/content/diamonds/enemies/squire.ts';
 import type { GridSheet } from '../../src/schema/art.ts';
 import type { EnemyDef } from '../../src/schema/index.ts';
 import { ACTORS, TICK_HZ } from '../../src/sim/tuning.ts';
 
-const PAIRS: readonly (readonly [EnemyDef<never>, GridSheet])[] = [[SQUIRE_DEF as EnemyDef<never>, squireSheet]];
+const PAIRS: readonly (readonly [EnemyDef<never>, GridSheet])[] = [
+  [SQUIRE_DEF as EnemyDef<never>, squireSheet],
+  [LONGBOW_ARCHER_DEF as EnemyDef<never>, archerSheet],
+];
 
 /** Ticks before a clip shows its last frame. */
 const lastFrameAt = (frames: number, fps: number): number => ((frames - 1) * TICK_HZ) / fps;
@@ -30,5 +35,23 @@ describe('♦ sheets', () => {
     }
     const d = a['death']!;
     expect(lastFrameAt(d.frames as number, d.fps)).toBeLessThan(ACTORS.deathTicks);
+  });
+
+  it('the archer: each draw shows its glint frame before the loose, the loose and the duck fit their stages, the death its ticks', () => {
+    const a = LONGBOW_ARCHER_DEF.view.anims;
+    const at = (name: string, v: string): string => (v === 'longbow' ? name : `${name}${v[0]!.toUpperCase()}${v.slice(1)}`);
+    for (const v of ARCHER_VARIANTS) {
+      const k = ARCHER.variants[v];
+      const w = a[at('windup', v)]!;
+      const release = Math.max(ACTORS.minWindup, k.windup);
+      expect(lastFrameAt(w.frames as number, w.fps)).toBeLessThan(release);
+      expect(lastFrameAt(w.frames as number, w.fps)).toBeGreaterThan(release - 12);
+      const l = a[at('attack', v)]!;
+      expect(lastFrameAt(l.frames as number, l.fps)).toBeLessThan(ARCHER.loose + (k.shots - 1) * k.spacing);
+      const d = a[at('duck', v)]!;
+      expect(lastFrameAt(d.frames as number, d.fps)).toBeLessThan(ARCHER.duck);
+      const x = a[at('death', v)]!;
+      expect(lastFrameAt(x.frames as number, x.fps)).toBeLessThan(ACTORS.deathTicks);
+    }
   });
 });

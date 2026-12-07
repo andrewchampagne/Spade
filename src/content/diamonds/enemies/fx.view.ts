@@ -6,6 +6,7 @@
  * its side effects by `../index.view.ts`.
  */
 import './fx/pendulum.view.ts';
+import './fx/archer.view.ts';
 import './fx/squire.view.ts';
 
 export {};

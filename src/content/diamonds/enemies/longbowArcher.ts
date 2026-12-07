@@ -77,6 +77,24 @@ export const ARCHER = {
 
 const HALF_W = 10 / 16;
 const CUE = 'enemy.longbow-archer';
+/**
+ * Presentational effects (P3-DI-T26, `fx/archer.view.ts`): the glint on the draw's last frame (this many ticks before
+ * the loose: the longbow's 9 frames at 15 fps show it from tick 64 of 72, the others' 10 at 13.5 from 80 of 90); in
+ * the duck (ticks into it) the crossbow's crank clicks a quarter turn at a time and the bolt drops in, the fire arrow
+ * catches at the pot; the carried fire arrow sheds an ember every `ember` ticks.
+ */
+const FX = {
+  glintBefore: { longbow: 8, crossbow: 10, fire: 10 } satisfies Record<ArcherVariant, number>,
+  crank: [40, 53, 67, 80, 93],
+  load: 107,
+  kindle: 67,
+  ember: 20,
+} as const;
+
+/** A presentational effect at the feet (`dir` = facing): `diamonds.archer.<what>.<variant>`. */
+function fx(self: { x: number; y: number; facing: 1 | -1 }, s: ArcherState, ctx: ActorContext, what: string): void {
+  ctx.emit({ kind: 'vfx', id: `diamonds.archer.${what}.${s.variant}`, x: self.x, y: self.y, dir: self.facing });
+}
 
 export interface ArcherState {
   variant: ArcherVariant;
@@ -183,6 +201,7 @@ export const ARCHER_BRAIN: EnemyBrain<ArcherState> = {
     if (st === 'windup') {
       self.vx = 0;
       faceNil(self, ctx);
+      if (s.cyc.t === Math.max(k.windup, ACTORS.minWindup) - FX.glintBefore[s.variant]) fx(self, s, ctx, 'glint');
       self.anim = clip(s, 'windup');
       return;
     }
@@ -201,9 +220,14 @@ export const ARCHER_BRAIN: EnemyBrain<ArcherState> = {
       // Ducked behind cover, reloading.
       s.duck--;
       self.vx = 0;
+      const t = ARCHER.duck - s.duck;
+      if (s.variant === 'crossbow' && (FX.crank as readonly number[]).includes(t)) fx(self, s, ctx, 'crank');
+      if (s.variant === 'crossbow' && t === FX.load) fx(self, s, ctx, 'load');
+      if (s.variant === 'fire' && t === FX.kindle) fx(self, s, ctx, 'kindle');
       self.anim = clip(s, 'duck');
       return;
     }
+    if (s.variant === 'fire' && ctx.tick % FX.ember === 0) fx(self, s, ctx, 'ember');
     if (!aware) {
       patrol(self, ctx, { homeX: s.homeX, range: s.range }, HALF_W, ARCHER.patrolSpeed);
       self.anim = clip(s, self.vx !== 0 ? 'move' : 'idle');
@@ -214,7 +238,8 @@ export const ARCHER_BRAIN: EnemyBrain<ArcherState> = {
     const dir = (dx < ARCHER.near ? -self.facing : self.facing) as 1 | -1;
     const speed = dx < ARCHER.near ? ARCHER.backOff : dx > ARCHER.far ? ARCHER.approach : 0;
     self.vx = speed > 0 && canStep(self, ctx, HALF_W, dir) ? dir * speed : 0;
-    self.anim = clip(s, self.vx !== 0 ? 'move' : 'idle');
+    // Backing off it steps back, still facing him (the walk run backwards).
+    self.anim = clip(s, self.vx === 0 ? 'idle' : Math.sign(self.vx) === self.facing ? 'move' : 'retreat');
     if (s.cyc.cooldown === 0 && self.onGround && ctx.sightClear(self.x + (self.facing * ARCHER.hand.x) / 16, handY, px, py)) {
       self.vx = 0;
       startWindup(s.cyc, self, ctx, CUE);
@@ -224,6 +249,11 @@ export const ARCHER_BRAIN: EnemyBrain<ArcherState> = {
   onHit(self, hit) {
     if (self.state.cyc.stage === 'windup') interrupt(self.state.cyc, ARCHER.interruptCooldown);
     return hit.damage;
+  },
+  onDeath(self, ctx) {
+    // The framework sets `death`; the variant's own fall (and its gear's effect) is presentational only.
+    self.anim = clip(self.state, 'death');
+    fx(self, self.state, ctx, 'fall');
   },
 };
 
@@ -242,19 +272,31 @@ export const LONGBOW_ARCHER_DEF: EnemyDef<ArcherState> = {
   threat: 2,
   brain: ARCHER_BRAIN,
   view: {
-    // `assets/diamonds/grids/diamonds-longbow-archer.grid.ts`: 40×34 frames, feet on the bottom row, the body centred.
-    // `…Crossbow` and `…Fire` clips are the variants. Shots: `proj-diamonds-{arrow,bolt,fire-arrow}-{r,l}`.
+    // `assets/diamonds/grids/diamonds-longbow-archer.grid.ts` (P3-DI-T26, on the animation kit): 48×36 frames, the
+    // soles on the bottom row, the body's centre on x 20, so the sprite sits 4 px forward of the frame's centre.
+    // `…Crossbow` and `…Fire` clips are the variants (`onDeath` picks the death clip; `hurt` is gear-free). Shots:
+    // `proj-diamonds-{arrow,bolt,fire-arrow}-{r,l}`. The rates fit the brain (120 Hz): the walk's 8 frames a 0.67 s
+    // stride of 12.8 px (1.2 tiles/s; 16 fps stepping back at 1.6); the longbow's draw 9 frames over its 72 ticks (the
+    // glint frame from tick 64), the others' 10 over 90 (from 80); the loose's 6 the volley's 28 active ticks (the
+    // others' 16); the recovery's 6 its 48; the duck's 10 its 132 (rising into the idle pose); the death's 6 its 40.
     sheet: 'diamonds-longbow-archer',
-    anims: variantAnims('longbow', ARCHER_VARIANTS, {
-      idle: { frames: 3, fps: 3 },
-      move: { frames: 4, fps: 7 },
-      windup: { frames: 2, fps: 3.4, loop: false },
-      attack: { frames: 2, fps: 12, loop: false },
-      recover: { frames: 1, fps: 1 },
-      duck: { frames: 2, fps: 2.5, loop: false },
-      hurt: { frames: 1, fps: 1 },
-      death: { frames: 4, fps: 9, loop: false },
-    }),
+    origin: { x: 4, y: 0 },
+    anims: {
+      ...variantAnims('longbow', ARCHER_VARIANTS, {
+        idle: { frames: 6, fps: 6 },
+        move: { frames: 8, fps: 12 },
+        retreat: { frames: 8, fps: 16 },
+        windup: { frames: 9, fps: 15, loop: false },
+        attack: { frames: 6, fps: 24, loop: false },
+        recover: { frames: 6, fps: 15, loop: false },
+        duck: { frames: 10, fps: 9, loop: false },
+        death: { frames: 6, fps: 16, loop: false },
+      }, {
+        crossbow: { windup: { frames: 10, fps: 13.5, loop: false }, attack: { frames: 6, fps: 40, loop: false } },
+        fire: { windup: { frames: 10, fps: 13.5, loop: false }, attack: { frames: 6, fps: 40, loop: false } },
+      }),
+      hurt: { frames: 3, fps: 24, loop: false },
+    },
     // The steel arrowhead and the archer's eye catch the torchlight (§12.7 accent).
     glow: { color: DIAMONDS.ramps['roseGold']![1]!, radius: 1 },
   },
