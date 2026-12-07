@@ -1,0 +1,34 @@
+{
+ "frames": {
+  "layer": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 640,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 640,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 640,
+    "h": 52
+   }
+  }
+ },
+ "meta": {
+  "app": "spade art:build (kit)",
+  "image": "diamonds-fg.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 640,
+   "h": 52
+  },
+  "scale": "1"
+ }
+}
