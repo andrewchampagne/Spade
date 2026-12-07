@@ -14,6 +14,7 @@ import type { SimEvent } from '../schema/index.ts';
 import { ACTORS, TICK_HZ } from '../sim/tuning.ts';
 import { glowTexture, placeholderSheet, projectileTexture } from './actorArt.ts';
 import { chips, coins, confetti, motes, puff, RAMP, registerVfx, type Fx } from './vfx.ts';
+import { SHOT_TRAILS } from './enemyVfx.ts';
 
 const TS = 16;
 
@@ -43,6 +44,8 @@ const soft = (c: string): number => {
 export class ActorView {
   private readonly sprites = new Map<number, ActorSprite>();
   private readonly shots = new Map<number, Phaser.GameObjects.Image>();
+  /** Shot trails (`SHOT_TRAILS`): seconds banked toward the next emission, and the emission count, per shot. */
+  private readonly trails = new Map<number, { t: number; k: number }>();
   private pools: { x: number; y: number; r: number; tint: number; life: number; max: number }[] = [];
   private dark = 0;
   private t = 0;
@@ -135,12 +138,19 @@ export class ActorView {
       const x = Math.round((p.prevX + (p.x - p.prevX) * alpha) * TS);
       const y = Math.round((p.prevY + (p.y - p.prevY) * alpha) * TS);
       img.setPosition(x, y);
+      const trail = SHOT_TRAILS[p.spec.sprite];
+      if (trail && dt > 0) {
+        const tr = this.trails.get(p.uid) ?? { t: trail.every, k: 0 };
+        for (tr.t += dt; tr.t >= trail.every; tr.t -= trail.every) trail.fn(this.fx, x, y, (p.x - p.prevX) * TICK_HZ * TS, (p.y - p.prevY) * TICK_HZ * TS, tr.k++);
+        this.trails.set(p.uid, tr);
+      }
       if (p.spec.impactLight && this.dark <= 0) this.lights.push({ x, y, r: Math.round(TS * 1.75), tint: soft(p.spec.impactLight.color) });
     }
     for (const [uid, img] of this.shots) {
       if (live.has(uid)) continue;
       img.destroy();
       this.shots.delete(uid);
+      this.trails.delete(uid);
     }
     // Light pools: full for most of their life, then shrinking in 2-px steps.
     this.pools = this.pools.filter((p) => (p.life -= dt) > 0);
@@ -186,7 +196,7 @@ registerVfx('enemy.lantern-monk', (fx, x, y) => {
   fx.juice.rumble(0.4, 0.5, 110);
 });
 /** Built projectile atlases by `ProjectileSpec.sprite` (frames `fly/0..2`); others use the generated texture. */
-const SHOT_ATLAS: Record<string, string> = { 'lantern-monk-orb': 'core-lantern-orb' };
+const SHOT_ATLAS: Record<string, string> = { 'lantern-monk-orb': 'core-lantern-orb', 'clubs-mossback-shell': 'proj-clubs-mossback-shell' };
 
 registerVfx('proj', (fx, x, y) => {
   fx.burst(x, y, { n: 8, ramp: RAMP.heat, cool: 0.3, speed: [30, 90], life: [0.15, 0.35], drag: 3, glow: 1 });

@@ -14,8 +14,8 @@
  * Beats (west to east):
  * 1. The landing (S), then bay 1, the pilgrims' arcade: two low root ledges, a nest on each and one mid-floor (the
  *    lock); a Wisp in the high air. Wave 1 two crawlers and a Wisp, wave 2 the Monk on the east ledge and one more.
- * 2. Bay 2, the drowned nave under its broken dome: a Prism Sentinel at the west door beams the length of the floor
- *    (strike its back first, or jump the beam), a dais and two high galleries, two stalactites; nests on the floor,
+ * 2. Bay 2, the drowned nave under its broken dome: a Mossback at the west door shells the length of the floor
+ *    (strike its back first, or read the marks), a dais and two high galleries, two stalactites; nests on the floor,
  *    the dais (the lock) and the east gallery. Wave 1 a Candlewarden and a crawler, wave 2 a Monk and a Wisp.
  * 3. Bay 3, the hatchery: no ledges at all, three nests on the floor (the middle one locks it), the Quartz Hulk from
  *    the east end (walls are its stun posts), then two Wisps. The index gate (9 over ♣) waits past the east gate.
@@ -137,7 +137,7 @@ const LEVEL: LevelDef = {
     "Shape: gallery (the super flat one). Landmark: the drowned nave's broken dome over the causeway. Signature " +
     'feature: one dead-flat floor end to end through three tall shrine bays joined by low lit arches; every seal a ' +
     'Glowmite nest, and each bay a mini-room lock (its middle nest slams both gates, two waves) while its other nests ' +
-    'keep hatching. Bay 1: two low ledges. Bay 2: a Prism Sentinel beams the length of the floor, a dais, high ' +
+    'keep hatching. Bay 1: two low ledges. Bay 2: a Mossback shells the length of the floor, a dais, high ' +
     'galleries, stalactites. Bay 3: no ledges at all, the Quartz Hulk. Route: S → bay 1 (3 nests) → arch → bay 2 ' +
     '(3 nests) → arch → bay 3 (3 nests) → the index gate past the east gate. Secret: % wall behind the landing (an ' +
     'urn). Target 70–100 s.',

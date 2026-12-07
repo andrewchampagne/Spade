@@ -11,6 +11,7 @@ import { BASE_MODS, createPlayer, NO_INPUT, stepPlayer, touchesHazard, type Play
 import { T, TileMap } from '../../src/sim/platformer/tilemap.ts';
 import { newRun } from '../../src/sim/run.ts';
 import nilSheet from '../../assets/core/grids/nil.grid.ts';
+import { NIL_FRAME, nilAnchors } from '../../src/content/core/nilRig.ts';
 import { FEEL, NIL, NIL_CLIPS } from '../../src/sim/tuning.ts';
 
 const reg = createRegistry([core]);
@@ -279,22 +280,40 @@ describe('Nil: corner correction and drop-through (DESIGN_BIBLE §3.1)', () => {
 });
 
 describe("Nil's sheet (DESIGN_BIBLE §2.1, §1.3)", () => {
-  it('has every clip the sim plays, with matching frame counts, 32×40, within 16 colours', () => {
-    expect(nilSheet.frameW).toBe(32);
-    expect(nilSheet.frameH).toBe(40);
+  it('has every clip the sim plays, with matching frame counts, 48×60, within 16 colours', () => {
+    // P3-AN-T03: 48×60 (the feet on row 52) so the longer swings and the down swing's blade fit.
+    expect(nilSheet.frameW).toBe(48);
+    expect(nilSheet.frameH).toBe(60);
     for (const [clip, spec] of Object.entries(NIL_CLIPS)) expect(nilSheet.clips[clip]?.length, clip).toBe(spec.frames);
     const used = new Set<string>();
     for (const frames of Object.values(nilSheet.clips))
       for (const rows of frames) {
-        expect(rows.length).toBe(40);
+        expect(rows.length).toBe(60);
         for (const row of rows) {
-          expect(row.length).toBe(32);
+          expect(row.length).toBe(48);
           for (const ch of row) if (ch !== '0') used.add(nilSheet.palette[parseInt(ch, 36)]!);
         }
       }
     expect(used.size).toBeLessThanOrEqual(16);
     // Standing still, the hood tip stays ≤ 30 px above the feet (2-tile corridors).
     const idle = nilSheet.clips['idle']![0]!;
-    expect(40 - idle.findIndex((r) => /[^0]/.test(r))).toBeLessThanOrEqual(30);
+    expect(NIL_FRAME.feet - idle.findIndex((r) => /[^0]/.test(r))).toBeLessThanOrEqual(30);
+    // The soles stand on the feet row (the view's origin), never below it when standing.
+    const lowest = idle.length - 1 - [...idle].reverse().findIndex((r) => /[^0]/.test(r));
+    expect(lowest).toBe(NIL_FRAME.feet - 1);
+  });
+
+  it('has anchors (scarf knot, ember eye) for every frame, inside the frame', () => {
+    const anchors = nilAnchors();
+    for (const [clip, spec] of Object.entries(NIL_CLIPS)) {
+      expect(anchors[clip]?.length, clip).toBe(spec.frames);
+      for (const a of anchors[clip]!) {
+        for (const [x, y] of [a.knot, a.eye]) {
+          expect(Math.abs(x)).toBeLessThan(NIL_FRAME.w / 2);
+          expect(y).toBeGreaterThan(-NIL_FRAME.feet);
+          expect(y).toBeLessThan(NIL_FRAME.h - NIL_FRAME.feet);
+        }
+      }
+    }
   });
 });

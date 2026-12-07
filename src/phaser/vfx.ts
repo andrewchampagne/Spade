@@ -887,14 +887,27 @@ const CUE_FX: readonly (readonly [RegExp, string])[] = [
   [/^level\.gate$/, 'cue.gate'],
   [/^level\.flip$/, 'cue.flip'],
   [/^player\.step$/, 'cue.step'],
+  [/^player\.pogo$/, 'cue.pogo'],
 ];
 
 /** The effect a sim `cue` also plays, if any. */
 export function cueVfx(id: string): string | null {
+  // P3-AN-T06: an enemy's cue plays `cue.<cue id>` when an effect is registered under exactly that id.
+  if (id.startsWith('enemy.') && registry.has(`cue.${id}`)) return `cue.${id}`;
   for (const [re, fx] of CUE_FX) if (re.test(id)) return fx;
   return null;
 }
 
+/** A pogo off a foe or spikes (P3-AN-T04): a steel ring under the feet, sparks sprayed down and out, a glint, embers, the camera bounces. */
+registerVfx('cue.pogo', (fx, x, y) => {
+  fx.ring(x, y + 5, 2, 15, 0xdfe6f8, 0.16);
+  fx.star(x, y + 5, 4, 0xfff4c8, 0.07);
+  for (const s of [-1, 1]) fx.burst(x + s * 3, y + 5, { n: 4, ramp: RAMP.steel, speed: [120, 220], angle: Math.PI / 2 + s * 0.95, spread: 0.45, life: [0.1, 0.2], drag: 6, streak: 0.022, glow: 1, bounce: 0.3 });
+  fx.burst(x, y + 3, { n: 4, ramp: RAMP.heat, cool: 0.3, speed: [40, 110], angle: -Math.PI / 2, spread: 2.2, life: [0.3, 0.6], g: 480, drag: 1.2, glow: 1, flicker: 9 });
+  fx.light(x, y + 4, 28, 0xdfe6f8, 0.1);
+  fx.juice.kick(0, -1);
+  fx.juice.rumble(0.1, 0.35, 45);
+});
 /** A boss's phase roar: shockwaves, speed lines, dust shaken from the ceiling, a split, a tremor in four pulses. */
 registerVfx('cue.roar', (fx, x, y) => {
   fx.shock(x, y - 8, 110, 0xfff4c8, 0.55, 260);

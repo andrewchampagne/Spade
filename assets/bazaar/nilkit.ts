@@ -1,6 +1,7 @@
 /**
  * Nil's attack clips for BAZAAR's weapons (P3-BZ-T04–T06; `WeaponDef.view.nilSheet` = `bazaar-nil-<weapon>`). Each
- * frame is Nil's own core frame (`assets/core/grids/nil.grid.ts`: same pose, palette and proportions) with the Edge's
+ * frame is one of Nil's own core frames (P3-AN-T03: four of the Edge's eight per swing, drawn without the Edge;
+ * `assets/core/grids/nil.grid.ts`: same pose, palette and proportions) with the Edge's
  * blade lifted out and the new weapon drawn in its place at build time (never rotated at runtime): the grip is the
  * blade pixel nearest Nil's body, the swing direction runs from it to the blade's far tip.
  * - **Maul** (♣): a root-wood haft along the swing and an iron-caged lantern head (11×9, amber glass) at its end;
@@ -11,7 +12,7 @@
  * Colours: `NIL` only (the 16-colour budget); a 1-px ink outline. Pure.
  */
 import type { GridSheet } from '../../src/schema/art.ts';
-import nil from '../core/grids/nil.grid.ts';
+import nil, { nilBare } from '../core/grids/nil.grid.ts';
 
 export type BazaarWeapon = 'maul' | 'darts' | 'rapier';
 
@@ -169,6 +170,8 @@ function rapier(frame: Px, pose: Pose, dir: [number, number], len: number): void
 
 /** The Rapier's thrust length per frame (windup, strike, hold, recover) for a side, up or down thrust. */
 const THRUST = [5, 14, 14, 9];
+/** The four frames a BAZAAR swing shows (startup, active, early and late recovery) from the Edge's eight (P3-AN-T03). */
+const PICK = [0, 2, 4, 6] as const;
 /** The Rapier's side thrusts hold one lunging body pose (the Edge's follow-through, arm forward and low). */
 const THRUST_BODY: Readonly<Record<string, [string, number]>> = { side1: ['side1', 3], side2: ['side2', 3], side3: ['side3', 3] };
 /** The lunge: the Edge's deep wide stance (side3 frame 0), drawn 5 px back so the blade has room in the frame. */
@@ -176,11 +179,12 @@ const LUNGE_SHIFT = 5;
 
 function clipFor(weapon: BazaarWeapon, src: string, kind: 'side' | 'up' | 'down', opts: { glint?: boolean; long?: boolean } = {}): string[][] {
   const body = weapon === 'rapier' && kind === 'side' ? (opts.long ? (['side3', 0] as [string, number]) : THRUST_BODY[src]) : undefined;
-  const frames = nil.clips[src]!;
-  return frames.map((rows, f) => {
-    let px = decode(body ? nil.clips[body[0]]![body[1]]! : rows);
-    if (opts.long) px = px.map((r) => [...r.slice(LUNGE_SHIFT), ...new Array<number>(LUNGE_SHIFT).fill(0)]);
-    const pose = lift(px);
+  return PICK.map((core, f) => {
+    const [bc, bf] = body ?? [src, core];
+    const shift = (q: Px): Px => (opts.long ? q.map((r) => [...r.slice(LUNGE_SHIFT), ...new Array<number>(LUNGE_SHIFT).fill(0)]) : q);
+    // The weapon goes on the bare frame; its grip and swing come from the Edge in the same frame.
+    const px = shift(decode(nilBare[bc]![bf]!));
+    const pose = lift(shift(decode(nil.clips[bc]![bf]!)));
     if (pose) {
       if (weapon === 'maul') maul(px, pose, opts.glint === true || f === 0);
       else if (weapon === 'darts') {
