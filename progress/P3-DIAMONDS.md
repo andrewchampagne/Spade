@@ -6,22 +6,22 @@ The stream's living status (brief: `docs/phases/PHASE_3_DIAMONDS.md`). **Start e
 
 | Field | Value |
 |---|---|
-| **State** | Session 4 (2026-12-07; the user: "finish diamonds, and change the knights so theyre more human. add another human character, and add a weird human character into the clubs as well. make sure all the visuals needed to be updated are updated. also, i want the feel of the diamonds to be different from the clubs, more fast paced action. reflect that in combat, also make it more open, i want to be fighting multiple enemies at once, so try to really cahnge up the feel by an open epic layout"). Worktree `.claude/worktrees/diamonds-completion-visuals-32aff3` on `p3/diamonds`. T27 and **T30 done** (all nine ♦ levels open battlefields). ♣ Tallow Pilgrim done. T28: the Squire and the Shieldbearer are human (open faces, skin, the tower man bearded). **The user OK'd merging into main** ("you can commit to main"): p3/diamonds and p3/clubs were merged into `main` (e529de6, 2a8930d; checks green there). |
-| **Last completed** | T28 (part 2): K1's Shieldbearer applied (grid on the kit, 80×44, both variants; effects `fx/shieldbearer.view.ts` (bash, thrust); the release emits its vfx; `onDeath` plays the variant's own death clip; the view's rates fit the brain, checked in `tests/diamonds/sheets.test.ts`), and the Squire's `tidy` now runs before the weapon goes in (a diagonal spear shaft is no longer erased). Sheet reviewed, both variants seen in game on 10♦, no console errors; 472 tests, 59/59 levels. |
-| **Next task** | 1) **T28** rest, a builder at a time (xhigh) working in THIS worktree: the Lancer Knight as a human rider (+ the jouster's death clip: `onDeath` must pick the variant's clip), the Knight-Errant (bare-headed or a raised visor, + effects), the Ballista's crewman, the `weald-fallen-knight` prop. 2) **T29** the Brigand (a new ♦ human crawler, M; roster row `row('D', 'crawler', 'M', 'brigand', 'Brigand')`, logged as a Request applied at the user's ask). 3) T12 rest (13 props, skins, Wildfire / nest / bearer). 4) T22 smoke, T23 gate. After each landed piece, merge p3/diamonds into `main` (`--no-ff`, in the worktree that has main checked out: `.claude/worktrees/diamond-stream-level-design-89cc89`), checks green there. |
-| **How to verify** | `npm run typecheck`, `lint`, `test`, `levels:check`; `npm run levels:preview -- <id> --seed n`; dev: the `spade-diamonds-p3` launch entry (added in the session's own worktree's `.claude/launch.json`) serves this worktree on 5193; `?card=2D&seed=1&skipShuffle`; `npm run snap -- "<url>" <out.png>`. |
-| **Gotchas** | At most ONE subagent at a time, effort **xhigh**; light playtesting. Subagents are pinned to the session's own worktree by a guard hook: a new worktree you create is not writable for them. Framework frozen except the user's asks (log Requests). Never stop 5173/5180/5186–5188/5190; never push. Merging into `main` is OK'd (the user, 2026-12-07). Backdrops show only through `:`; glyph cells get a backwall (#12). |
+| **State** | Session 5 done (2026-12-07; the user: "finish up diamonds (including the enemies) and commit to main once finished", and the chunks). ♦ is complete but for the user's play-throughs: T31 the chunks, T28 every knight and the crewman human, T29 the Brigand, T12 props and skins, T22 smoke, T23 gate. Merged into `main` (`--no-ff`, the user's OK) in `.claude/worktrees/diamond-stream-level-design-89cc89`. |
+| **Last completed** | T23: the gate (all but the play-throughs), e2e 5/5, levels:check 59/59, 489 tests; the merge into `main`. Before it: T29 the Brigand (a8e8a83), T28 part 5 the Ballista's crewman (41c20df), T12 part 4 the skins (c6c6745). |
+| **Next task** | The user plays 2♦–10♦ (`?card=<n>D&seed=<s>&skipShuffle`) and reports. Then, in Phase 4, the view reads the ♦ skins/props/petals (CLUBS #2, #10; ours #1, #13) and the Requests list. Nothing in the stream is open but those. |
+| **How to verify** | `npm run typecheck`, `lint`, `test`, `levels:check`; `npm run levels:preview -- <id> --seed n`; dev: launch entry `spade-diamonds` (5193) serves this worktree; `?card=2D&seed=1&skipShuffle&overview`; `npm run snap -- "<url>" <out.png> --size 1920x1080 --wait 4500`. |
+| **Gotchas** | ONE subagent at a time, effort **xhigh**; light playtesting. Builders work in this worktree and commit with a pathspec (`git commit -m … -- <paths>`), never `-a`. Framework frozen except the user's asks (log Requests). Walkers can't climb a step: keep shared floors flat (T31). Never stop 5173/5180/5186–5190; never push. |
 
 ## Checklist (from the brief's §5)
 
 **Biome kit**
 - [x] 47-blob tileset from your ramps (readable top edge, darker interior), backwall, the level's dark bound (deep rock or darkness, never gilt) read against it
 - [x] 3–4 parallax layers + foreground silhouettes (≈ 1.3× scroll), fogged toward your fog colour
-- [ ] Edge decor, ≥ 6 prop types (the named ones plus your own), ambient particles, background life (BIOME_KIT §3)
+- [x] Edge decor, ≥ 6 prop types (the named ones plus your own), ambient particles, background life (BIOME_KIT §3): decor top/bottom/side, 21 `weald-*` props (T12), banners sway; `particles: ['petals']` (drawn once the view renders the preset: Request #1)
 - [x] Light setup (darkness, light colours, pools) per BIBLE §12.4
-- [ ] Skins (`BiomeDef.skins`, BIOME_KIT §2) for the framework pieces and every mechanic: vines, swinging ropes, pendulum axes (a `hazard` actor), brambles (spike skin), blood bog
+- [x] Skins (`BiomeDef.skins`, BIOME_KIT §2) for the framework pieces and every mechanic: vines, swinging ropes, pendulum axes (a `hazard` actor), brambles (spike skin), blood bog (`diamonds-skins`, T12 part 4; the view reads them in Phase 4: CLUBS Request #2)
 - [x] Hazard actor: the `pendulum` axe (BIOME_KIT §4)
-- [ ] Rank-7 threat visuals: Wildfire, from below; nest pod; Pip-Bearer seal-carrier look
+- [x] Rank-7 threat visuals: Wildfire, from below; nest pod; Pip-Bearer seal-carrier look (`diamonds-threat` / `-nest` / `-bearer`, T12 part 4; read in Phase 4: CLUBS Request #2)
 
 **Enemies**
 - [x] Squire (crawler, rank 2; buckler blocks the first hit)
@@ -31,6 +31,7 @@ The stream's living status (brief: `docs/phases/PHASE_3_DIAMONDS.md`). **Start e
 - [x] Shieldbearer (warden, 6)
 - [x] Lancer Knight (brute, 8)
 - [x] Knight-Errant (elite, 10)
+- [x] Brigand (crawler M, the user's "another human character"; T29)
 - [x] Each: unit tests with `tests/helpers/actor.ts` (every attack's windup ≥ 54 ticks with a glint event, its twist, determinism); sheet reviewed
 
 **Levels**
@@ -47,7 +48,7 @@ The stream's living status (brief: `docs/phases/PHASE_3_DIAMONDS.md`). **Start e
 - [ ] Each: `levels:check` green (bucket, seals, spread, shapes, rolled threat, mob share, base-kit reach), previews opened at 3 seeds (`levels:preview <id> --seed n`), played start to finish within its target time at 2 seeds (`?card=<id>&seed=n`)
 
 - [x] Ace sanctum skin (brief §5): `sanctum-D` + `fountain-basin-D` (picked by BAZAAR's `A*` layout, not on this branch)
-- [ ] Gate (brief §7) passed
+- [ ] Gate (brief §7) passed: everything but "each level played start to finish" (light playtesting: the user plays them). levels:check 59/59, previews and snaps reviewed, 8 enemies tested and reviewed (the 7 + the Brigand), checks green, Requests 1–16 listed, final Handoff (T23)
 
 ## Plan (session 2; tasks after T10)
 
@@ -92,6 +93,18 @@ The user (verbatim in the Handoff): finish ♦; knights more human; another huma
 | T22 / T23 | Smoke checks (the user plays); gate | session |
 | P3-CL-T25 | ♣ the Tallow Pilgrim, the weird human (on `p3/clubs`, its progress file) | builder H1 |
 
+## Plan (session 5; the user, 2026-12-07)
+
+The user: "finish up diamonds (including the enemies) and commit to main once finished. also theres an issue where there are chunks in the diamond cards where there are random blocks placed around that dont go anywhere or block enemies from moving freely, try to fix this".
+
+| Task | What | Who |
+|---|---|---|
+| T31 ✓ | The chunks: floating and stray solids out (2♦ canopy crowns and the knight's helm, 3♦ parapet bits, 4♦ bough tip, 8♦ the floating wall top), floor stubs out (6♦ stumps → log rafts over the bog, 8♦ posts, well, cart), cramped lanes opened; Request #12 applied (no backwall behind a glyph in open air) | session |
+| T28 ✓ | Lancer Knight (fbc9717), Knight-Errant (6d6e9c3), the Ballista's crewman (41c20df) made human, each with effects | builders K2, L1 |
+| T12 | 13 props ✓, the fallen knight redrawn ✓; skins, Wildfire / nest / bearer sheets ✓ | session |
+| T29 ✓ | The Brigand (crawler, M; a8e8a83): `cutthroat` (the crossing dash) and `footpad` (the hop-smash); Request #16 | builder L1 |
+| T22 ✓ / T23 ✓ | Smoke: `e2e` 5/5, all nine levels loaded in game at seed 3 (`artifacts/diamonds/t22/montage.png`); gate (all but the play-throughs, which the user does); merge into `main` (the user: "commit to main once finished") | session |
+
 ## Variant table (T11a; the user's ask; one def per enemy, its variants drawn as extra clips in its sheet)
 
 The variant is fixed at spawn (`variantOf`: the prop `variant`, else a hash of the run seed, spawn cell and id). Same role, size, hitbox, HP and threat; a different look and a different twist. Starting values: the builders tune and log them.
@@ -105,19 +118,21 @@ The variant is fixed at spawn (`variantOf`: the prop `variant`, else a hash of t
 | Longbow Archer | `longbow` | maroon hood, yew longbow | draw 0.6 s → an arcing 3-arrow volley (light: a swing cuts them) |
 | | `crossbow` | steel kettle helm, crossbow | aim 0.75 s → one flat, fast heavy bolt (no arc; can't be cut: jump or crouch) |
 | | `fire` | ember-red cloak, a burning arrow | draw 0.75 s → one arcing fire arrow: an ember light where it lands; a one-way plank it hits burns 2 s |
-| Ballista | `ballista` | oak frame, one bolt | crank 1.0 s → a bolt at 20 tiles/s; it sticks in a wall 3 s as a ledge |
-| | `repeater` | iron-bound black frame, twin rack | crank 1.2 s → two bolts 0.25 s apart, the second a tile higher (a two-step stair, 2 s each) |
+| Ballista | `ballista` | oak frame, one bolt; its crewman bare-headed in a linen gambeson, a crimson hood (T28) | crank 1.0 s → a bolt at 20 tiles/s; it sticks in a wall 3 s as a ledge |
+| | `repeater` | iron-bound black frame, twin rack; its crewman in an ochre gambeson under a kettle hat (T28) | crank 1.2 s → two bolts 0.25 s apart, the second a tile higher (a two-step stair, 2 s each) |
 | Shieldbearer | `tower` | azure tower shield, gold lozenge | advances 1.2; shield bash after 0.6 s (1 heart, a shove) |
 | | `pike` | crimson kite shield, a pike | advances 1.0; a pike thrust over the shield after 0.6 s, reach ≈ 2.5 tiles |
 | Lancer Knight | `lancer` | azure caparison, white plume | lance charge after 0.8 s → 11 tiles/s ≤ 14 tiles, heavy; a wall embeds the lance 1 s |
 | | `jouster` | crimson-and-gold barding, gold plume | charge ≤ 9 tiles at 12 tiles/s, then wheels (a 0.45 s glint) and charges back once |
 | Knight-Errant | (one) | the Elite stays unique | bible row |
+| Brigand (T29, crawler M) | `cutthroat` | dark brown hood, a stolen crimson tabard torn at the hem, twin reversed knives, bare forearms | crouch 0.5 s → a low rush at 16 tiles/s that runs through Nil's mark and 2.5 tiles past (≤ 8; walls and ledge ends stop it) → a skid, his back to Nil, turning at 0.25 s (recover 0.55 s): he ends up behind you; a jump clears the knee-high slash |
+| | `footpad` | crimson hood, dark leather jerkin with a rope belt, an iron-studded oak cudgel | crouch 0.55 s → a rush at 12 tiles/s that pulls up 1.2 tiles short → a hop onto Nil's mark and a low shockwave ±1.4 tiles (6 ticks) → the cudgel wrenched from the dirt (recover 0.7 s); jump the smash |
 
 ## Theme table (P3-DI-T01; BIBLE §5.5, §6.1; each row's name, landmark and signature go in the level's `notes`)
 
 | Rank | Name | `shape` | Setup (§6.1) and new role | Landmark | Signature feature (kit, used freshly) | Plan: grid ≈, air ≈, route |
 |---|---|---|---|---|---|---|
-| 2 | **The Squires' Road** | `gallery` | Pilgrim's Path; Squire (crawler) | The toppled stone knight lying across the road, his shield a step up onto him | **Vines**: one down the hollow way's east wall (a safe climb out, seal 1 on its floor), then one over a bramble ditch (mild stakes) | 48×18, ~415; west → east; 2 seals; 4 crawler slots (4) |
+| 2 | **The Squires' Road** | `gallery` | Pilgrim's Path; Squire (crawler) | The fallen knight under the royal banner on the far bank (T31: was a stone knight lying across the road) | **Vines**: one down the hollow way's east wall (a safe climb out, seal 1 on its floor), then one over a bramble ditch (mild stakes) | 48×18, ~415; west → east; 2 seals; 4 crawler slots (4) |
 | 3 | **The Falconer's Tower** | `tower` | The Ascent; War Hawk (flitter) | The ruined falconers' tower, its mews perches and broken roof open to the dusk | **Vines up the tower's face** between window ledges while hawks circle in the open air; the hollow core is the chute down to the gate | 32×36, ~560; up the west face past 3 seals, over the battlements, down the core; 3 crawler + 2 flitter + 1 either (≈ 7.25) |
 | 4 | **The Archers' Glade** | `hollow` | The Ambush (one seal, 2 waves); Longbow Archer (ranged) | The great dead oak in the glade's middle, archery butts round its roots | **Swinging ropes** from the oak's boughs: first to a high alcove's seal (safe), then out of the locked glade | 44×30, ~600; down into the glade by its ledges; the floor seal locks it |
 | 5 | **The Headsman's Stair** | `terraces` | Trapwork; Ballista (sentinel) | The keep's broken stair down the cliff to the headsman's block | **Pendulum axes** over the stair's landings (the gauntlet's rhythm), brambles in its breaks, the blood bog at its foot | 64×40, ~800; NW → SE down the stair; 5 seals |
@@ -144,10 +159,11 @@ Shapes since T25: 7 kinds over 2–10 (`gallery` 2 and 9, `hollow` 4 and 8, neve
 | 9 | A skin for actor-made one-way tiles (a stuck bolt) | Bolt ledges draw as the biome's plain one-way planks | Low | Open |
 | 10 | An `ActorView` clip offset for wide-weapon frames | The Shieldbearer's frame is 80 px wide only to fit the pike's thrust | Low | Open |
 | 11 | A per-event offset for the `glint` star (e.g. the weapon's tip) | It always draws at the hurtbox's top-front; the Knight-Errant's 112-px frame puts it off the sword | Low | Open |
-| 12 | A glyph cell in open air takes no backwall (e.g. a cell that is not `:` gets none when more of its four neighbours are `:` than `.`): vines, one-ways, brambles, the bog, gates, ladders, 'S' | ♦ is out of doors (T24): each such cell draws a dark square of wall against the sky. ♦ lifts its entity glyphs out itself (`levels/sky.ts`); terrain glyphs can't be | Medium | Open |
+| 12 | A glyph cell in open air takes no backwall (e.g. a cell that is not `:` gets none when more of its four neighbours are `:` than `.`): vines, one-ways, brambles, the bog, gates, ladders, 'S' | ♦ is out of doors (T24): each such cell draws a dark square of wall against the sky. ♦ lifts its entity glyphs out itself (`levels/sky.ts`); terrain glyphs can't be | Medium | **Applied** (T31, at the user's ask: "random blocks placed around"): `src/sim/level/build.ts`, a glyph cell other than `.` or `!` with more `:` than `.` neighbours takes no backwall; test in `tests/unit/level.test.ts` |
 | 13 | Edge decor on `:` edges too (`biomeView.makeDecor` skips air without a backwall), or per biome | The Weald's ground tufts and roses vanish wherever the sky shows | Low–Medium | Open |
 | 14 | `ActorView` plays a per-variant `hurt` (e.g. the brain's last anim + `.hurt`), as the Squire's `onDeath` now sets its death clip | The Squire's, the Archer's and the Hawk's one shared `hurt` is drawn without their gear (builders G, G2) | Low | Open |
 | 15 | Shot trails from packs: a `registerShotTrail(sprite, trail)` in `src/phaser/enemyVfx.ts` (`SHOT_TRAILS` only collects `enemyFx/*`) | ♦'s arrows, bolts and fire arrows can't add their trails from `enemies/fx/archer.view.ts` (builder G2) | Low–Medium | Open |
+| 16 | The roster row `row('D', 'crawler', 'M', 'brigand', 'Brigand')` in `src/content/roster.ts` (♦ crawler slots now roll the Squire or the Brigand) | The user's ask: "another human character" (T29) | High | **Applied** (the user's ask: another human) |
 
 ## Known bugs
 
@@ -158,6 +174,10 @@ Shapes since T25: 7 kinds over 2–10 (`gallery` 2 and 9, `hollow` 4 and 8, neve
 
 | Date | Decision | Where |
 |---|---|---|
+| 2026-12-07 | T29 the Brigand (builder L1), ♦ crawler M (24 HP, threat 1.25, gold 1, 12×24): one def, variants `cutthroat` (the crossing dash: he ends behind you) and `footpad` (the hop-smash); his contact is the brain's (`contactDamage` 0: the standing body, the knee-high slash in the rush) so a jump clears the dash; a warband melee token for the windup and rush, drops off ledges like the Squire; a hit in the crouch spoils it (0.6 s). Windups 60 / 66 ticks, the glint frame from 57 / 63 (`glintAt`). Sheet 64×38 on the anim kit, 16 colours; `fx/brigand.view.ts`; six cues; roster row (Request #16) | `enemies/brigand.ts`, `roster.ts` |
+| 2026-12-07 | T28 Ballista crewman done (builder L1): `diamonds-ballista.grid.ts` on the anim kit, 64×44 (bottom-centre kept, hurtbox and timing unchanged), three outlined layers (the man, the engine, his near arm + the crank) so he reads apart from it; the ballista's man in undyed linen (an ochre coat vanished against the oak), the repeater's in ochre against the iron. Windup 9 frames = 7 quarter turns of the crank (the ratchet's spokes turn at half rate so each step reads), the claw catches, he sights along the stock with the glint on the tip (frame from tick 113 / 138: `BALLISTA.glintAt`); loose 3 @ 30 fps / 4 @ 12 (the repeater's lower shot on tick 30); recover 6 @ 12; death 6 @ 18 per variant via `onDeath` (thrown back / the rack collapses and he slumps). Brain: presentational vfx only (`diamonds.ballista.glint`, `diamonds.<variant>.loose[High]`); `fx/ballista.view.ts` (pawl clicks, the slap and twang, wheel dust, splinters or sparks, the stuck bolt's thud, hurt, death) | `enemies/ballista.ts`, `fx/ballista.view.ts` |
+| 2026-12-07 | T28 Ballista crewman (K2's next steps): rewrite `diamonds-ballista.grid.ts` on `assets/core/animkit.ts` (pattern: the Shieldbearer, Lancer, Knight-Errant grids); a crewman in a quilted gambeson (kettle hat or bare head, a face) at the windlass, his crank pose drives the windup (glint on the bolt tip, last frame), the release recoils him; variants oak `ballista`, iron-bound black `repeater`; keep bottom-centre, hurtbox, timing (crank 1.0 s / 1.2 s, every 2.6 s; repeater two bolts 0.25 s apart); `fx/ballista.view.ts` (twang, slap, dust, splinters) registered in `fx.view.ts`; rate checks in `tests/diamonds/sheets.test.ts` | Same human look as the other knights (T28) |
+| T31 (2026-12-07) | **No stray chunks** (the user: "random blocks placed around that dont go anywhere or block enemies from moving freely"). Walkers never climb a step (`canStep`: a solid at the foot row turns them), so a floor the warband shares is one flat run: no posts, stumps, wells, carts or 1–2 tile bumps on it; a landmark that would sit on the floor is a prop. No solid floats in the sky unless it is architecture you can read (a tower, the lodge, the wall-walk the axes hang from); vines hang from the canopy above the frame, not from crown chunks. 2♦ the far bank flat to the gate (the fallen knight a prop), 3♦ a Squire off the 4-wide window ledge onto the forest floor, 4♦ the bough tip a one-way, 6♦ both hollows a log raft (one-ways) over the bog (it bites if you drop through), so the lower road is unbroken and a bearer can flee along it, 8♦ one flat bailey floor (x 15–91) and a camp Squire moved clear of the drop-in. Glyphs in open air draw no backwall square (Request #12) | `levels/2D–4D, 6D, 8D`, `build.ts` |
 | T30 (2026-12-07) | The open re-cut's rules, learned on 2♦–7♦: sky (`:`) from the grid's top over every battlefield, small canopy or crown chunks only where a vine hangs; the base kit wall-jumps, so an arena under open sky needs walls to the grid's top (the bound holds it), gates as doorways in them; any solid that reaches a floor splits it, so landmarks (the oak, the lodge) stand at a side or on a rise with a way round; a pendulum's pivot sits 4 rows above the floor surface it sweeps (hung from a beam or wall-walk with sky above); every drop over 3 has a step or vine back; warbands of 2–4 per terrace or wave. |
 | 2026-12-06 | Levels before the biome kit and enemies (the user: layouts only, no enemies yet): mob slots are placed (they roll role placeholders until each enemy is built), pendulums are placed as `pendulum` hazard placeholders, props by `weald-*` id | `levels/*.ts` |
 | 2026-12-06 | 4♦ rope (length 6, hung beside the crown's edge so every jump height catches it on the way up): headless check with the real controller (`ropecheck.mts`, scratch): all 7 jump holds catch it; 133 of 630 plans land on the high shelf, with or without pumping, when released on the forward swing | `levels/4D.ts` |
@@ -192,3 +212,4 @@ Shapes since T25: 7 kinds over 2–10 (`gallery` 2 and 9, `hollow` 4 and 8, neve
 | 3 | 2026-12-07 | The user's ask: finish ♦, match CLUBS' upgrades, a striking background; one subagent at a time, light playtesting. T24 the background (a hand-painted crimson dusk, the rose-gold moon, the castle on its crag; the ruined curtain wall; the forest) and open skies (`:`, `levels/sky.ts`); T25 7♦–10♦ re-cut for combat per CLUBS' T24 rules; T26 builders G and G2 one at a time (Squire, pendulum effects, Longbow Archer, War Hawk), reviewed by montage and merged; T12 parts 1–2 (`propkit.ts`, 8 props). Paused builders at 91% of the 5-hour usage |
 | 4 | 2026-12-07 | The user's ask (Handoff). `main` merged into `p3/clubs` (8c6906c) and builder H1 on the ♣ Tallow Pilgrim; T27 the warband (tempo, tokens, dropping in) and all seven brains faster |
 | 4 (cont.) | 2026-12-07 | T30: all nine ♦ levels re-cut as open battlefields (bf301c6 + this commit); H1's Tallow Pilgrim reviewed (a23a058); K1 (T28): the Squire human (69cf76a, unmerged), blocked by the worktree guard before the Shieldbearer landed. |
+| 5 | 2026-12-07 | The user's ask: finish ♦ (the enemies too), fix the chunks, commit to main. T31 the chunks out of 2♦/3♦/4♦/6♦/8♦ (Request #12 applied); T12 parts 3–4 (13 props, the fallen knight bare-headed, `diamonds-skins`, the Wildfire, nest and bearer sheets); builders K2 (the Lancer Knight, the Knight-Errant) and L1 (the Ballista's crewman, the Brigand: Request #16), one at a time, reviewed in game; T22 smoke, T23 gate; merged into `main` |

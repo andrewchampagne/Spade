@@ -35,6 +35,7 @@ export const ENEMY_ROSTER: readonly RosterEntry[] = [
   row('S', 'brute', 'L', 'scythebearer', 'Scythebearer'),
   row('S', 'elite', 'L', 'hollow-reaper', 'Hollow Reaper'),
   row('D', 'crawler', 'S', 'squire', 'Squire'),
+  row('D', 'crawler', 'M', 'brigand', 'Brigand'),
   row('D', 'flitter', 'S', 'war-hawk', 'War Hawk'),
   row('D', 'ranged', 'M', 'longbow-archer', 'Longbow Archer'),
   row('D', 'sentinel', 'M', 'ballista', 'Ballista'),

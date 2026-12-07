@@ -241,6 +241,23 @@ export function buildLevel(def: LevelDef, card: CardInfo, opts: BuildOptions = {
       place(entry, x, y, 'legend');
     }
   }
+  // Open air (DIAMONDS Request #12, applied at the user's ask): a glyph cell that isn't '.' (a vine, a one-way, a
+  // ladder, 'S', 'E', a legend letter…) standing where more of its four neighbours are ':' than '.' takes no backwall,
+  // so it doesn't draw a dark square of wall against the sky. Gates keep theirs: a gate is a doorway in a wall.
+  for (let r = 0; r < Math.min(ih, def.grid.length); r++) {
+    const row = def.grid[r]!;
+    for (let c = 0; c < Math.min(iw, row.length); c++) {
+      const i = (r + FRAME) * W + c + FRAME;
+      if (row[c] === '.' || row[c] === '!' || !backwall[i]) continue;
+      let open = 0;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+        const n = def.grid[r + dy]?.[c + dx];
+        if (n === ':') open++;
+        else if (n === '.') open--;
+      }
+      if (open > 0) backwall[i] = 0;
+    }
+  }
   for (const e of def.entities ?? []) place(e.props ? { id: e.id, props: e.props } : e.id, e.x + FRAME, e.y + FRAME, 'entity');
   // Arena waves, rolled: a 'mob' spawn picks its role and enemy; any spawn with a `chance` may be skipped; a wave
   // left empty is dropped.

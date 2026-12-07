@@ -1,341 +1,460 @@
 /**
- * Knight-Errant (DESIGN_BIBLE §13.4, the ♦ elite, L 48×64): a wandering champion in full steel plate under a great helm
- * ringed with a rose-gold circlet and a torn crimson plume, a crimson surcoat with a rose-gold diamond, a tall heater
- * shield (crimson field, steel rim, a rose-gold diamond) and an arming sword. 112×68 frames, feet on the bottom row,
- * facing right, the body's centre on column 44 (the def's `origin.x` = W / 2 − CX = 12): the room in front is for the
- * slashes and the thrusts. One look (the Elite stays unique).
- * Clips: idle 2, move 4, windup 2 (the combo's draw: the sword back over the shoulder; frame 1 the #fff4c8 glint),
- * attack 2 (the cross cut and the overhead), slash1 (rising cut), slash2 (cross cut), slash3 (overhead), slashBack (the
- * wind-back between slashes), parry 2 (the blue stance: steel turned azure, the sword upright before the helm; frame 1
- * a pale-blue halo), parried 1 (the blade swept aside, still blue), thrust 1 (the lunge: riposte and Oath dashes),
- * brace 2 (the shield charge's windup; frame 1 the shield's diamond glints), charge 2, reel 2 (staggered off a wall),
- * oath 2 (the Oath's chamber: sword drawn back at the hip, point forward; frame 1 the glint on its point), recover 1,
- * kneel 1 (after the Oath), hurt 1, death 4. 16 colours: `DIAMONDS` steel, foliage, roseGold, bark, azure + ink, the
- * glint and a pale blue (the parry's flash, `TABLE` room light). Drawn new.
+ * Knight-Errant (DESIGN_BIBLE §13.4, the ♦ elite, L 28×52; P3-DI-T28 redrawn as a man and re-animated on the kit, the
+ * user: "change the knights so theyre more human"): a wandering champion, bare-headed (dark hair and a short beard, a
+ * gold circlet on his brow, rose-gold skin with a bark shade, an eye under a dark brow, a nose), in steel plate
+ * under a crimson surcoat with a gold lozenge, a torn crimson half-cape from his shoulders, a heater shield on his
+ * far arm (crimson field, steel rim, a gold lozenge) and an arming sword. 112×68 frames, the soles on the bottom
+ * row, facing right, the body's centre on column 44 (the def's `origin.x` = W / 2 − 44 = 12): the room in front is the
+ * slashes' and the thrusts'. One look (the Elite stays unique).
+ *
+ * Each frame is painted from a pose (`KePose`) with the animation kit (`assets/core/animkit.ts`), as the Squire and the
+ * Shieldbearer are: the cape behind, two-bone legs and arms (the far ones a shade darker), the shield on the far hand,
+ * the surcoat, gorget, face, hair and circlet leaning and crouching over the hips; the sword on its own layer under the
+ * near hand; then the 1-px outline (pale blue on the parry's flash frames), the eye, the slash smears and the glints.
+ * Clips, fitted to the brain's stages (120 Hz ticks; the def's fps): idle 6 (breath, the cape stirring), move 8 (a
+ * walk, guard up), windup 6 (the combo's draw: the sword taken back low behind him, the glint on its point on the last
+ * frame, from tick 55 of 60), slash1 3 (the rising cut), slashBack 3 (wound up over the shoulder), slash2 3 (the cross
+ * cut), slashBack2 3 (raised overhead), slash3 3 (the overhead, a lunge), each slash's smear on its first two frames
+ * (10 live ticks, 16 between); parry 4 (the blue stance: his steel turned azure, the blade upright before his face, a
+ * pale-blue flash on frames 1 and 3), parried 2 (the blade swept aside by the clang, still blue), thrust 3 (the lunge:
+ * the riposte and the Oath's dashes), brace 6 (the shield charge's windup: the shield up, the lozenge's glint on the
+ * last frame, from tick 67 of 72), charge 6 (a run behind the shield), reel 6 (thrown back off a wall, dazed; within
+ * 120), oath 6 (the Oath: the blade raised in salute, then chambered at the hip, the point's glint from tick 50 of 54),
+ * recover 5 (winded, the point low, the guard back up: within the shortest of its stages, 36 ticks), kneel 4 (down on
+ * one knee, the sword planted), hurt 2, death 6 (struck, to his knees, the sword falling, face down; within 40).
+ * `attack` (the required clip) is the cross cut. 16 colours: `DIAMONDS` steel ×4, crimson ×2, rose-gold (the skin),
+ * herald gold (circlet, lozenges, hilt), bark ×3 (hair and beard, the grip, the skin's and the gold's shade), azure ×2
+ * + the pale blue of the parry (`TABLE` room light), ink and the glint.
  */
 import { DIAMONDS, TABLE, UNIVERSAL } from '../../../src/content/palettes.ts';
 import type { GridSheet } from '../../../src/schema/art.ts';
-import { crumble, line, outlined, Pix, stack, swap } from '../foekit.ts';
+import { Canvas, ease, frames, ik, ramp, rad, sample, sdf, type Key, type Lit, type Sdf } from '../../core/animkit.ts';
 
 const W = 112;
 const H = 68;
-/** The body's centre column. */
-const CX = 44;
+const G = 68;
 const r = DIAMONDS.ramps;
-const c = (ramp: string, i: number): string => r[ramp]![i]!;
+const c = (k: string, i: number): string => r[k]![i]!;
 const palette = [
-  '#000000', UNIVERSAL.ramps['ink']![0]!, c('steel', 0), c('steel', 1), c('steel', 2), c('steel', 3), c('steel', 4),
-  c('foliage', 1), c('foliage', 2), c('foliage', 3), c('roseGold', 0), c('roseGold', 1), c('bark', 2),
-  UNIVERSAL.ramps['glint']![0]!, c('azure', 0), c('azure', 1), TABLE.ramps['room']![2]!,
+  '#000000', UNIVERSAL.ramps['ink']![0]!, c('steel', 1), c('steel', 2), c('steel', 3), c('steel', 4),
+  c('foliage', 1), c('foliage', 2), c('roseGold', 0), c('heraldGold', 1), c('bark', 1), c('bark', 2),
+  c('bark', 3), c('azure', 0), c('azure', 1), TABLE.ramps['room']![2]!, UNIVERSAL.ramps['glint']![0]!,
 ];
-/** o ink · a b c d e steel (dark → bright) · R r q crimson (shade, mid, lit) · Y G rose gold · L leather · g glint · B Z P blue. */
-const K = { o: 1, a: 2, b: 3, c: 4, d: 5, e: 6, R: 7, r: 8, q: 9, Y: 10, G: 11, L: 12, g: 13, B: 14, Z: 15, P: 16 } as const;
+const O = 1;
+const S1 = 2;
+const S2 = 3;
+const S3 = 4;
+const S4 = 5;
+const CD = 6;
+const CR = 7;
+const SK = 8;
+const RG = 9;
+const B1 = 10;
+const B2 = 11;
+const B3 = 12;
+const A0 = 13;
+const A1 = 14;
+const PB = 15;
+const GL = 16;
 
-/** A thick line: `w` px wide (stamped squares). */
-function thick(p: Pix, x0: number, y0: number, x1: number, y1: number, w: number, col: number): void {
-  const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
-  for (let i = 0; i <= n; i++) p.r(Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n), w, w, col);
-}
+export type KePose = {
+  /** Whole-body offset (px); the upper body's lean about the hips (degrees, + forward) and the hips' drop (px). */
+  bx: number;
+  by: number;
+  lean: number;
+  crouch: number;
+  head: readonly number[];
+  /** Near and far foot: [dx from rest, lift] (px). */
+  nf: readonly number[];
+  ff: readonly number[];
+  /** The far (shield) hand's target and the near (sword) hand's (frame px, moved with the body), the sword's angle (0 forward, 90 up). */
+  sh: readonly number[];
+  wh: readonly number[];
+  wa: number;
+  /** A slash's smear: the arc swept from this angle to `wa` (degrees); [] = none. A thrust's streak behind the point (px). */
+  arc: readonly number[];
+  streak: number;
+  /** Glints: on the sword's point, on the shield's lozenge. */
+  glint: boolean;
+  sglint: boolean;
+  /** The parry: steel turned azure; the pale-blue flash round him. */
+  blue: boolean;
+  flash: boolean;
+  /** The cape blown back (0–1) and its sway (px). */
+  flow: number;
+  sway: number;
+  /** A dropped sword [hilt x, hilt y, angle]; [] = held. */
+  loose: readonly number[];
+};
 
-type Pt = readonly [number, number];
+const BASE: KePose = {
+  bx: 0, by: 0, lean: 3, crouch: 0, head: [0, 0], nf: [0, 0], ff: [0, 0], sh: [50.6, 37.4], wh: [50.8, 41.6], wa: 62,
+  arc: [], streak: 0, glint: false, sglint: false, blue: false, flash: false, flow: 0, sway: 0, loose: [],
+};
 
-/** One armoured leg: hip → knee → foot (the foot's row is the sabaton's top), a knee cop and a pointed sabaton. */
-function leg(p: Pix, hip: Pt, knee: Pt, foot: Pt, near: boolean): void {
-  const [dk, mid, lit] = near ? [K.b, K.c, K.d] : [K.a, K.b, K.c];
-  const seg = (a: Pt, b: Pt): void => {
-    const n = Math.max(1, Math.abs(b[1] - a[1]), Math.abs(b[0] - a[0]));
-    for (let i = 0; i <= n; i++) {
-      const x = Math.round(a[0] + ((b[0] - a[0]) * i) / n);
-      const y = Math.round(a[1] + ((b[1] - a[1]) * i) / n);
-      p.r(x - 2, y, 5, 1, mid).p(x - 2, y, dk).p(x + 2, y, lit);
-    }
+// ---- The body's frame (frame px before the pose).
+const HIP = [44, 44] as const;
+const HIPS = { near: [45.4, 44.4], far: [42.6, 44.2] } as const;
+const FEET = { near: 47.5, far: 40.5 } as const;
+const LEG = [11.6, 11.6] as const;
+const ARM = [7.4, 7.2] as const;
+const SHOULDER = { near: [42.6, 28.6], far: [46.2, 28.0] } as const;
+const FACE = { cx: 46.4, cy: 20.6 };
+/** The sword: the blade's length past the guard; the hand on the grip this far behind the guard. */
+const BLADE = 22;
+const GUARD = 2.6;
+
+const steelNear = ramp([S2, S3], { rim: S4, cuts: [0.5] });
+const steelFar = ramp([S1, S2], { cuts: [0.72] });
+const cape = ramp([CD, CR], { cuts: [0.66] });
+
+function body(p: KePose) {
+  const a = rad(p.lean);
+  const ca = Math.cos(a);
+  const sa = Math.sin(a);
+  const ox = HIP[0] + p.bx;
+  const oy = HIP[1] + p.crouch + p.by;
+  const to = (x: number, y: number): [number, number] => {
+    const dx = x - HIP[0];
+    const dy = y - HIP[1];
+    return [ox + dx * ca - dy * sa, oy + dx * sa + dy * ca];
   };
-  seg(hip, knee);
-  seg(knee, foot);
-  p.r(knee[0] - 2, knee[1] - 1, 5, 3, lit).p(knee[0] - 2, knee[1] - 1, mid);
-  p.r(foot[0] - 2, foot[1], 8, 2, mid).r(foot[0] - 2, foot[1], 8, 1, lit).p(foot[0] + 6, foot[1] + 1, lit);
+  const from = (x: number, y: number): [number, number] => {
+    const dx = x - ox;
+    const dy = y - oy;
+    return [HIP[0] + dx * ca + dy * sa, HIP[1] - dx * sa + dy * ca];
+  };
+  const inBody = (s: Sdf): Sdf => (x, y) => s(...from(x, y));
+  return { to, from, inBody };
 }
 
-/** Leg poses: far and near [hip, knee, foot] relative to (CX, 0); the hip's y is the waist row (46 standing). */
-const LEGS: Record<string, readonly [Pt, Pt, Pt, Pt, Pt, Pt]> = {
-  stand: [[-3, 46], [-3, 55], [-5, 65], [3, 46], [4, 55], [3, 65]],
-  strideA: [[-3, 46], [-6, 55], [-10, 65], [3, 46], [7, 55], [7, 65]],
-  strideB: [[-3, 46], [-1, 55], [-3, 65], [3, 46], [2, 55], [0, 65]],
-  brace: [[-4, 48], [-9, 56], [-13, 65], [2, 48], [7, 56], [6, 65]],
-  lunge: [[-3, 48], [-11, 56], [-17, 65], [3, 48], [11, 55], [12, 65]],
-  kneel: [[-3, 53], [-8, 62], [-12, 64], [3, 53], [9, 54], [9, 65]],
-};
-
-/** The great helm, 13×14: flat crown with the rose-gold circlet, the eye slit, breaths on the face (right). */
-const HELM = `
-..ooooooooo..
-.oYGGGGGGGGo.
-.obccddddeeo.
-obbccddddeeeo
-obbccdooooooo
-obbccddddddeo
-obbccdddddddo
-obbcccddodode
-obbcccdddddeo
-obbcccddododo
-.obbccdddddo.
-.obbccccddo..
-..oobbbccoo..
-....oooo.....`;
-
-/** The torso, 18×22 from the gorget: pauldrons, the surcoat (shade behind, lit in front), the rose-gold diamond, the belt. */
-const TORSO = `
-......ocddo.......
-....oocdddeoo.....
-..ooccddddddeoo...
-.oabcdeerrrdeedo..
-.oabcdrrrrrrdeedo.
-.oabcRrrrrqqqddo..
-..oaRRrrrrYqqqo...
-..oRRRrrrYGYqqo...
-..oRRRrrYGGGYqo...
-..oRRRrrrYGYqqo...
-..oRRRrrrrYqqqo...
-..oRRRrrrrrqqqo...
-..oRRRrrrrrqqqo...
-..oRRRrrrrrqqqo...
-..oLLLLLLGLLLLo...
-..oRRRrrrrrqqqo...
-.oRRRRrrrrrqqqqo..
-.oRRRRrrrrrrqqqo..
-oRRRRRrrrrrrqqqqo.
-oRRRRrrrro.rrqqqo.
-oRRRRrrro...rqqqo.
-ooooooooo...ooooo.`;
-
-/** The torn plume, 20×12, streaming back (left) from the crest, its ends ragged. */
-const PLUME = `
-o.o.................
-qoqoo...............
-oRqqqoo.............
-.oRRqqqoooo.........
-o.oRRrrqqqqoo.......
-qo.ooRRrrrqqqoo.....
-oRo..ooRRrrrrqqoo...
-.oRoo..ooRRRrrrqqo..
-..oRRoooooRRRrrrqo..
-...ooRRRRRRRRRrrro..
-.....oooooooooRRro..
-..............ooo...`;
-
-/** The pauldron over the sword shoulder, 9×8: a rounded steel plate with a rose-gold rim (broadens the shoulders). */
-const PAULDRON = `
-..ooooo..
-.ocdddeo.
-ocddddeeo
-obcdddddo
-obccdddco
-obbcccbbo
-oYGGGGGYo
-.ooooooo.`;
-
-/** The heater shield, 15×25 at (x, y): steel rim, crimson field (shade left, lit right), a rose-gold diamond. */
-function shield(p: Pix, x: number, y: number, glint: boolean): void {
-  for (let i = 0; i < 25; i++) {
-    const half = i < 13 ? 7 : Math.max(0, Math.round(7 - ((i - 12) * 7) / 12));
-    const cx = x + 7;
-    p.r(cx - half, y + i, 2 * half + 1, 1, K.R).r(cx, y + i, half + 1, 1, K.r);
-    if (half > 0) p.p(cx - half, y + i, K.b).p(cx + half, y + i, K.d);
-    else p.p(cx, y + i, K.c);
-  }
-  p.r(x, y, 15, 1, K.d).r(x, y, 7, 1, K.c);
-  const cx = x + 7;
-  const cy = y + 9;
-  for (let i = 0; i <= 4; i++) {
-    p.r(cx - (4 - i), cy - i, 2 * (4 - i) + 1, 1, K.G);
-    p.r(cx - (4 - i), cy + i, 2 * (4 - i) + 1, 1, i === 0 ? K.G : K.Y);
-  }
-  p.p(cx, cy, K.e);
-  if (glint) for (const [dx, dy] of [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1], [-2, 0], [2, 0], [0, -2], [0, 2]] as const) p.p(cx + dx, cy + dy, K.g);
+/** The sword on its own layer, the hand on the grip at (hx, hy), the blade along `ang`. */
+function swordLayer(hx: number, hy: number, ang: number): { cv: Canvas; tip: [number, number]; ux: number; uy: number } {
+  const cv = new Canvas(W, H);
+  const ux = Math.cos(rad(ang));
+  const uy = -Math.sin(rad(ang));
+  const sx = -uy;
+  const sy = ux;
+  const at = (t: number): [number, number] => [hx + ux * t, hy + uy * t];
+  const g = at(GUARD);
+  const tip = at(GUARD + BLADE);
+  const near = at(GUARD + BLADE - 3);
+  cv.part(sdf.capsule(...at(-3.2), ...at(GUARD - 0.6), 0.9, 0.9), (l: Lit) => (l.light > 0.5 ? B3 : B2), { depth: 0.8 });
+  cv.part(sdf.smooth(0.5, sdf.capsule(...g, ...near, 1.25, 1.0), sdf.poly([[near[0] + sx * 1.1, near[1] + sy * 1.1], [tip[0], tip[1]], [near[0] - sx * 1.1, near[1] - sy * 1.1]])), (l: Lit) => (l.rim > 0.45 || l.light > 0.62 ? S4 : S3), { depth: 1 });
+  cv.line(g[0] + sx * 0.4, g[1] + sy * 0.4, tip[0], tip[1], S4);
+  cv.part(sdf.capsule(g[0] + sx * 3, g[1] + sy * 3, g[0] - sx * 3, g[1] - sy * 3, 0.95, 0.95), (l: Lit) => (l.light > 0.5 ? RG : B3), { depth: 1 });
+  const pm = at(-3.8);
+  cv.part(sdf.circle(pm[0], pm[1], 1.4), (l: Lit) => (l.light > 0.5 ? RG : B3), { depth: 1 });
+  return { cv, tip, ux, uy };
 }
 
-/**
- * The arming sword gripped at (hx, hy), its blade along `deg` (0 = forward, 90 = down), `len` px: a 2-px blade (lit
- * edge, shaded flat), a rose-gold crossguard and pommel, a leather grip; a glint on its point.
- */
-function sword(p: Pix, hx: number, hy: number, deg: number, len: number, glint: boolean): void {
-  const a = (deg * Math.PI) / 180;
-  const ux = Math.cos(a);
-  const uy = Math.sin(a);
-  const tx = hx + ux * len;
-  const ty = hy + uy * len;
-  // The flat's shade sits on the blade's lower (or rear) side.
-  const sx = Math.abs(uy) > 0.7 ? -Math.sign(uy || 1) : 0;
-  const sy = Math.abs(uy) > 0.7 ? 0 : 1;
-  line(p, hx + ux * 3 + sx, hy + uy * 3 + sy, tx - ux + sx, ty - uy + sy, K.c);
-  line(p, hx + ux * 3, hy + uy * 3, tx, ty, K.e);
-  line(p, hx - ux * 3, hy - uy * 3, hx, hy, K.L);
-  p.r(Math.round(hx - ux * 4) - 1, Math.round(hy - uy * 4) - 1, 2, 2, K.G);
-  // The crossguard, across the blade at the hand.
-  line(p, hx + ux * 2 - uy * 4, hy + uy * 2 + ux * 4, hx + ux * 2 + uy * 4, hy + uy * 2 - ux * 4, K.Y);
-  p.p(Math.round(hx + ux * 2), Math.round(hy + uy * 2), K.G);
-  if (glint) {
-    const gx = Math.round(tx);
-    const gy = Math.round(ty);
-    for (const [dx, dy] of [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1], [-2, 0], [2, 0], [0, -2], [0, 2]] as const) p.p(gx + dx, gy + dy, K.g);
-  }
+/** The heater shield centred at (cx, cy): its shape and its lozenge's centre. */
+function shield(cv: Canvas, cx: number, cy: number): [number, number] {
+  const s = sdf.smooth(1, sdf.box(cx, cy - 4.4, 5.2, 3.6, 0, 1.4), sdf.poly([[cx - 5.2, cy - 2], [cx + 5.2, cy - 2], [cx, cy + 9.6]]));
+  cv.part(s, (l: Lit) => {
+    if (l.d > -1.05) return l.rim > 0.5 || l.light > 0.62 ? S4 : S3;
+    const q = Math.abs(l.x + 0.5 - cx) / 2.4 + Math.abs(l.y + 0.5 - (cy - 1.4)) / 3.6;
+    if (q < 1) return l.x + 0.5 - cx - (l.y + 0.5 - cy + 1.4) * 0.4 > -0.2 ? RG : B3;
+    return l.light > 0.56 ? CR : CD;
+  }, { depth: 3.2, contour: O });
+  return [cx, cy - 1.4];
 }
 
-/** A slash's smear: an arc of bright steel around (cx, cy) at radius rad, from `a0` to `a1` degrees. */
-function smear(p: Pix, cx: number, cy: number, rad: number, a0: number, a1: number): void {
-  const n = Math.ceil((Math.abs(a1 - a0) * Math.PI * rad) / 180);
-  for (let i = 0; i <= n; i++) {
-    const a = ((a0 + ((a1 - a0) * i) / n) * Math.PI) / 180;
-    const fade = i / n;
-    const x = Math.round(cx + Math.cos(a) * rad);
-    const y = Math.round(cy + Math.sin(a) * rad);
-    p.p(x, y, K.e);
-    if (fade > 0.3) p.p(Math.round(cx + Math.cos(a) * (rad - 1)), Math.round(cy + Math.sin(a) * (rad - 1)), K.d);
-    if (fade > 0.6) p.p(Math.round(cx + Math.cos(a) * (rad - 2)), Math.round(cy + Math.sin(a) * (rad - 2)), K.c);
+function paint(p: KePose): string[] {
+  const cv = new Canvas(W, H);
+  const { to, from, inBody } = body(p);
+  const lift = (x: number, y: number): [number, number] => [x + p.bx, y + p.by + p.crouch];
+  const leg = (hip: readonly [number, number], foot: number, f: readonly number[], shade: (l: Lit) => number, contour?: number): void => {
+    const [hx, hy] = to(hip[0], hip[1]);
+    const ax = foot + (f[0] ?? 0) + p.bx * 0.5;
+    const ay = G - 2 - (f[1] ?? 0);
+    const k = ik(hx, hy, ax, ay, LEG[0], LEG[1], -1);
+    cv.part(sdf.smooth(1.2, sdf.capsule(hx, hy, k.jx, k.jy, 3.0, 2.4), sdf.capsule(k.jx, k.jy, k.ex, k.ey, 2.4, 1.8), sdf.circle(k.jx + 0.3, k.jy, 2.4)), shade, { depth: 2.4, ...(contour ? { contour } : {}) });
+    cv.part(sdf.capsule(k.ex - 1.2, k.ey + 0.6, k.ex + 3.6, k.ey + 1.1 - (f[1] ?? 0) * 0.15, 1.6, 1.0), shade, { depth: 1.4 });
+  };
+  const arm = (sh: readonly [number, number], hand: readonly number[]): ReturnType<typeof ik> & { sx: number; sy: number } => {
+    const [sx, sy] = to(sh[0], sh[1]);
+    const [hx, hy] = lift(hand[0] ?? 0, hand[1] ?? 0);
+    return { ...ik(sx, sy, hx, hy, ARM[0], ARM[1], 1), sx, sy };
+  };
+  const paintArm = (k: ReturnType<typeof arm>, shade: (l: Lit) => number, contour?: number): void => {
+    cv.part(sdf.smooth(1, sdf.capsule(k.sx, k.sy, k.jx, k.jy, 2.4, 2.0), sdf.capsule(k.jx, k.jy, k.ex, k.ey, 2.0, 1.7), sdf.circle(k.ex, k.ey, 2.0)), shade, { depth: 2, ...(contour ? { contour } : {}) });
+  };
+  // ---- Behind: the cape, the far leg, the far arm and the shield on it.
+  {
+    const f = p.flow;
+    const w = p.sway;
+    const capeShape = sdf.smooth(1.4, sdf.poly([[39.6, 26.2], [45.2, 26.4], [44.6, 31], [40.4 - 6 * f + w, 49 - 9 * f], [33.6 - 9 * f + w * 1.4, 47.6 - 8 * f]]));
+    // Torn: two notches out of its hem.
+    const torn = sdf.union(sdf.circle(37.4 - 7.6 * f + w * 1.2, 48.8 - 8.6 * f, 1.4), sdf.circle(35 - 8.6 * f + w * 1.3, 47.6 - 8 * f, 1.0));
+    cv.part(inBody(sdf.sub(capeShape, torn)), cape, { depth: 2.4 });
   }
-}
-
-interface Pose {
-  readonly legs: keyof typeof LEGS;
-  /** Body lean (x) and bob (y) above the hips. */
-  readonly dx?: number;
-  readonly dy?: number;
-  /** The shield's offset from its rest (x, y), or hidden behind the body (`back`). */
-  readonly sh?: readonly [number, number] | 'back';
-  readonly shGlint?: boolean;
-  /** The sword: hand (relative to CX and the frame top), angle, length; glint on its point. */
-  readonly sw: readonly [number, number, number];
-  readonly swGlint?: boolean;
-  readonly swLen?: number;
-  /** A slash smear: centre (relative to CX), radius, from, to (degrees). */
-  readonly smear?: readonly [number, number, number, number, number];
-  /** Whole-frame shift (the death fall). */
-  readonly fx?: number;
-  readonly fy?: number;
-}
-
-/** The sword arm's shoulder (relative to CX, the torso's top at row 24). */
-const SHOULDER: Pt = [-4, 29];
-
-function knight(pose: Pose): Pix {
-  const dx = pose.dx ?? 0;
-  const dy = pose.dy ?? 0;
-  const lg = LEGS[pose.legs]!;
-  const legs = new Pix(W, H);
-  const at = (q: Pt): Pt => [CX + q[0], q[1]];
-  leg(legs, at(lg[0]), at(lg[1]), at(lg[2]), false);
-  leg(legs, at(lg[3]), at(lg[4]), at(lg[5]), true);
-  // The torso rides the hips: standing, its belt (row 14 of the art) sits on the waist row.
-  const hipY = lg[0][1];
-  const top = hipY - 22 + dy;
-  const body = stack(
-    W, H,
-    new Pix(W, H).art(CX - 20 + dx, top - 19, PLUME, K),
-    new Pix(W, H).art(CX - 8 + dx, top + 3, TORSO, K),
-    new Pix(W, H).art(CX - 5 + dx, top - 11, HELM, K),
-    new Pix(W, H).art(CX - 10 + dx, top + 4, PAULDRON, K),
-  );
-  const fig = outlined(stack(W, H, legs, body), K.o);
-  // The sword arm: shoulder to the hand (a steel vambrace and a gauntlet), then the sword.
-  const [hx, hy, deg] = pose.sw;
-  const handX = CX + hx + dx;
-  const handY = hy + dy;
-  const arm = new Pix(W, H);
-  thick(arm, CX + SHOULDER[0] + dx, top + SHOULDER[1] - 22, handX - 1, handY - 1, 3, K.c);
-  thick(arm, CX + SHOULDER[0] + dx, top + SHOULDER[1] - 22, handX - 1, handY - 1, 1, K.d);
-  arm.r(handX - 1, handY - 1, 3, 3, K.c).p(handX, handY - 1, K.d);
-  const blade = new Pix(W, H);
-  sword(blade, handX, handY, deg, pose.swLen ?? 27, pose.swGlint === true);
-  const sh = new Pix(W, H);
-  if (pose.sh !== 'back') {
-    const [ox, oy] = pose.sh ?? [0, 0];
-    shield(sh, CX + 5 + dx + ox, top + 9 + oy, pose.shGlint === true);
+  leg(HIPS.far, FEET.far, p.ff, steelFar);
+  const fk = arm(SHOULDER.far, p.sh);
+  paintArm(fk, steelFar);
+  const lz = shield(cv, fk.ex + 1.8, fk.ey + 1.2);
+  // ---- In front: the near leg, the surcoat, the gorget, the face, hair and circlet.
+  leg(HIPS.near, FEET.near, p.nf, steelNear, O);
+  const coat = sdf.smooth(1.6, sdf.box(44.4, 33.6, 5.4, 6.8, 0, 3), sdf.poly([[38.8, 38], [50, 38], [51.8, 50], [37.2, 49.4]]));
+  cv.part(inBody(coat), (l: Lit) => {
+    const [u, w] = from(l.x + 0.5, l.y + 0.5);
+    if (w > 40.4 && w < 41.9) return u > 47.2 && u < 49 ? RG : B1;
+    const q = Math.abs(u - 44.6) / 2.6 + Math.abs(w - 33.4) / 3.4;
+    if (q < 1) return u > 44.5 ? RG : B3;
+    if (w > 47.6) return l.light > 0.4 ? CR : CD;
+    return l.light > 0.5 || (l.rim > 0.7 && l.d > -1.1) ? CR : CD;
+  }, { depth: 3.6, contour: O });
+  const hx = p.head[0] ?? 0;
+  const hy = p.head[1] ?? 0;
+  const fx = FACE.cx + hx;
+  const fy = FACE.cy + hy;
+  // The gorget and pauldron line under the jaw.
+  cv.part(inBody(sdf.smooth(1, sdf.box(44.2 + hx * 0.4, 26.4 + hy * 0.4, 3.4, 1.9, 0, 1.2), sdf.capsule(40.8, 28.4, 47.8, 27.6, 1.6, 1.4))), steelNear, { depth: 1.6, contour: S1 });
+  cv.part(inBody(sdf.smooth(0.7, sdf.ellipse(fx, fy, 3.4, 3.9), sdf.capsule(fx + 2.9, fy - 0.4, fx + 4.2, fy + 0.6, 0.8, 0.6))), (l: Lit) => {
+    const [u, w] = from(l.x + 0.5, l.y + 0.5);
+    if (w > fy + 1.5 && u < fx + 3.4 && !(w < fy + 2.6 && u > fx + 1.6)) return l.light > 0.45 ? B2 : B1;
+    return l.light > 0.3 || w < fy ? SK : B3;
+  }, { depth: 2.2 });
+  // The hair: over the crown and down the back of the head to the nape; the circlet across the brow.
+  cv.part(inBody(sdf.sub(sdf.smooth(0.8, sdf.ellipse(fx - 1.0, fy - 1.8, 4.2, 3.8), sdf.capsule(fx - 3.2, fy - 1, fx - 3.4, fy + 3.2, 1.8, 1.4)), sdf.box(fx + 3.4, fy + 1.8, 4.4, 3.6))), (l: Lit) => (l.light > 0.62 ? B3 : l.light > 0.4 ? B2 : B1), { depth: 2 });
+  {
+    const [ax, ay] = to(fx - 4.8, fy - 2.0);
+    const [bx2, by2] = to(fx + 3.0, fy - 3.0);
+    cv.line(ax, ay, bx2, by2, RG);
   }
-  const out = stack(W, H, fig, outlined(arm, K.o), outlined(blade, K.o), outlined(sh, K.o));
-  if (pose.smear) {
-    const [sx, sy, rad, a0, a1] = pose.smear;
-    smear(out, CX + sx + dx, sy + dy, rad, a0, a1);
+  // The sword arm's reach for the grip (painted after the blade, over it).
+  const nk = arm(SHOULDER.near, p.wh);
+  cv.tidy({ spurs: false });
+  // ---- The sword (behind the near arm; a dropped one lies over everything), then the near arm and its pauldron.
+  const loose = p.loose.length === 3;
+  const sw = loose ? swordLayer(p.loose[0]!, p.loose[1]!, p.loose[2]!) : swordLayer(nk.ex, nk.ey, p.wa);
+  for (let i = 0; i < W * H; i++) {
+    const v = sw.cv.px[i]!;
+    if (!v) continue;
+    cv.px[i] = v;
+    cv.own[i] = -1;
   }
-  return out.shift(pose.fx ?? 0, pose.fy ?? 0);
-}
-
-/** The parry's blue: steel turned azure and pale blue (the highlights stay white). */
-const BLUE = { [K.b]: K.B, [K.c]: K.Z, [K.d]: K.P };
-
-/** A 1-px pale-blue halo outside the outline (the stance's flash). */
-function halo(p: Pix): Pix {
-  const o = p.clone();
-  for (let y = 0; y < H; y++)
-    for (let x = 0; x < W; x++) {
-      if (p.get(x, y)) continue;
-      if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([ax, ay]) => p.get(x + ax!, y + ay!) === K.o)) o.p(x, y, K.P);
+  paintArm(nk, steelNear, S1);
+  const [psx, psy] = to(SHOULDER.near[0], SHOULDER.near[1]);
+  cv.part(sdf.circle(psx + 0.3, psy - 0.1, 3.1), steelNear, { depth: 2.2, contour: S1 });
+  // The parry: steel turned azure (the tell), the flash a pale-blue outline.
+  if (p.blue)
+    for (let i = 0; i < W * H; i++) {
+      const v = cv.px[i]!;
+      if (v === S1 || v === S2) cv.px[i] = A0;
+      else if (v === S3) cv.px[i] = A1;
+      else if (v === S4) cv.px[i] = PB;
     }
-  return o;
+  cv.outline(p.flash ? PB : O);
+  // The eye under a dark brow.
+  {
+    const [ex, ey] = to(fx + 1.9, fy - 0.4);
+    const X = Math.floor(ex);
+    const Y = Math.floor(ey);
+    if ([SK, B3].includes(cv.get(X, Y))) cv.set(X, Y, O);
+    if ([SK, B3].includes(cv.get(X - 1, Y - 1))) cv.set(X - 1, Y - 1, B1);
+    if ([SK, B3].includes(cv.get(X, Y - 1))) cv.set(X, Y - 1, B1);
+  }
+  // A slash's smear: the arc the blade swept, thinning and breaking toward where it began.
+  if (!loose && p.arc.length === 1) {
+    const a0 = p.arc[0]!;
+    const a1 = p.wa;
+    const lo = Math.min(a0, a1);
+    const hi = Math.max(a0, a1);
+    const r0 = GUARD + 5;
+    const r1 = GUARD + BLADE + 1;
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        if (cv.get(x, y) !== 0) continue;
+        const dx = x + 0.5 - nk.ex;
+        const dy = y + 0.5 - nk.ey;
+        const rr = Math.hypot(dx, dy);
+        if (rr < r0 || rr > r1) continue;
+        let ang = (Math.atan2(-dy, dx) * 180) / Math.PI;
+        while (ang < lo - 180) ang += 360;
+        while (ang > lo + 180) ang -= 360;
+        if (ang < lo || ang > hi) continue;
+        const age = Math.abs(ang - a1) / Math.max(1, hi - lo);
+        const inner = (rr - r0) / (r1 - r0);
+        if (inner < age * 0.8) continue;
+        if (age > 0.55 && (x + y) % 2) continue;
+        cv.set(x, y, inner > 0.7 && age < 0.5 ? S4 : age < 0.7 ? S3 : S2);
+      }
+  }
+  // A thrust's streak: pale lines behind the point along the blade.
+  if (!loose && p.streak > 0) {
+    const n = Math.round(p.streak);
+    for (const side of [-1, 1]) {
+      const ox = -sw.uy * side * 2;
+      const oy = sw.ux * side * 2;
+      for (let k = 3; k <= n; k++) {
+        if (k > n * 0.5 && (k + (side > 0 ? 1 : 0)) % 2) continue;
+        const x = Math.floor(sw.tip[0] - sw.ux * k + ox);
+        const y = Math.floor(sw.tip[1] - sw.uy * k + oy);
+        if (cv.get(x, y) === 0 || cv.get(x, y) === O) cv.set(x, y, k < n * 0.4 ? S4 : S3);
+      }
+    }
+  }
+  const star = (X: number, Y: number): void => {
+    for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [2, 0], [-2, 0], [0, 2], [0, -2]] as const) cv.set(X + dx, Y + dy, dx === 0 && dy === 0 ? GL : S4);
+  };
+  if (p.glint && !loose) star(Math.floor(sw.tip[0]), Math.floor(sw.tip[1]));
+  if (p.sglint) star(Math.floor(lz[0]), Math.floor(lz[1]));
+  return cv.rows();
 }
 
-const f = knight;
-const guard: Pose['sw'] = [21, 47, -86];
-const slash1 = f({ legs: 'brace', dx: 2, sw: [13, 37, -40], smear: [-2, 33, 31, 60, -40] });
-const slash2 = f({ legs: 'lunge', dx: 3, sw: [14, 40, 0], smear: [-2, 33, 33, -50, 10] });
-const slash3 = f({ legs: 'lunge', dx: 4, dy: 1, sw: [14, 38, 35], smear: [-2, 30, 34, -100, 30] });
-const thrust = f({ legs: 'lunge', dx: 5, dy: 2, sh: 'back', sw: [16, 48, 0], swLen: 33 });
-const parryA = f({ legs: 'brace', sw: [8, 44, -90], sh: [1, 0] });
-const parryB = f({ legs: 'brace', dy: 1, sw: [8, 44, -90], sh: [1, 0] });
-const kneel = f({ legs: 'kneel', dy: 2, sw: [10, 52, 90], sh: [-2, 2] });
+// ---- Clips.
+const TAU = Math.PI * 2;
+type Clip = string[][];
+const draw = (q: KePose): string[] => paint(q);
+const SH = BASE.sh;
+const WH = BASE.wh;
 
-const clips: Record<string, Pix[]> = {
-  idle: [f({ legs: 'stand', sw: guard }), f({ legs: 'stand', dy: 1, sw: [21, 48, -86] })],
-  move: [
-    f({ legs: 'strideA', sw: guard }),
-    f({ legs: 'stand', dy: -1, sw: [21, 46, -86] }),
-    f({ legs: 'strideB', sw: guard }),
-    f({ legs: 'stand', dy: -1, sw: [21, 46, -86] }),
-  ],
-  windup: [
-    f({ legs: 'brace', dx: -1, sw: [-6, 30, -150] }),
-    f({ legs: 'brace', dx: -2, sw: [-8, 28, -160], swGlint: true }),
-  ],
-  attack: [slash2, slash3],
-  slash1: [slash1],
-  slash2: [slash2],
-  slash3: [slash3],
-  slashBack: [f({ legs: 'brace', dx: 0, sw: [-4, 32, -130] })],
-  parry: [swap(parryA, BLUE), halo(swap(parryB, BLUE))],
-  parried: [swap(f({ legs: 'brace', dx: -1, sw: [10, 40, -30], sh: [0, 0] }), BLUE)],
-  thrust: [thrust],
-  brace: [
-    f({ legs: 'brace', dx: -1, sh: [2, 4], sw: [-4, 44, -120] }),
-    f({ legs: 'brace', dx: -2, sh: [2, 5], shGlint: true, sw: [-5, 45, -120] }),
-  ],
-  charge: [
-    f({ legs: 'lunge', dx: 4, sh: [6, 4], sw: [-2, 44, -130] }),
-    f({ legs: 'strideA', dx: 4, dy: -1, sh: [6, 3], sw: [-2, 43, -130] }),
-  ],
-  reel: [
-    f({ legs: 'brace', dx: -4, sh: [-1, 1], sw: [-8, 40, -110] }),
-    f({ legs: 'brace', dx: -3, dy: 1, sh: [0, 2], sw: [-7, 41, -105] }),
-  ],
-  oath: [
-    f({ legs: 'brace', dx: -1, sh: 'back', sw: [-4, 47, 0], swLen: 29 }),
-    f({ legs: 'brace', dx: -2, sh: 'back', sw: [-6, 47, 0], swLen: 29, swGlint: true }),
-  ],
-  recover: [f({ legs: 'brace', dy: 1, sw: [12, 46, 60] })],
-  kneel: [kneel],
-  hurt: [f({ legs: 'stand', dx: -2, sw: [4, 45, -70], fx: -1 })],
-  death: [
-    f({ legs: 'stand', dx: -2, sw: [4, 45, -70], fx: -1 }),
-    kneel,
-    crumble(f({ legs: 'kneel', dy: 6, sw: [12, 58, 80], sh: [-4, 6], fy: 2 }), 0.6, 1),
-    crumble(f({ legs: 'kneel', dy: 8, sw: [12, 60, 80], sh: [-4, 8], fy: 4 }), 0.3, 2),
-  ],
+/** A foot through a stride: planted and sliding back for `duty`, then lifted and swung forward. */
+function stride(u0: number, len: number, lift: number, duty = 0.5): [number, number] {
+  const u = ((u0 % 1) + 1) % 1;
+  if (u < duty) return [len - 2 * len * (u / duty), 0];
+  const s = (u - duty) / (1 - duty);
+  return [-len + 2 * len * ease.inOut(s), Math.sin(s * Math.PI) * lift];
+}
+
+const idle = frames(6).map((t) => {
+  const s = Math.sin(TAU * t);
+  const b = 0.5 - 0.5 * Math.cos(TAU * t);
+  return draw({ ...BASE, crouch: Math.round(b * 0.8), head: [0, b > 0.6 ? 0.4 : 0], wa: 62 + 1.5 * s, sh: [SH[0]!, SH[1]! + 0.4 * b], sway: 1.2 * s });
+});
+
+const move = frames(8).map((t) => {
+  const s2 = Math.cos(TAU * t * 2);
+  return draw({
+    ...BASE,
+    lean: 6,
+    by: s2 > 0.3 ? 0 : -1,
+    nf: stride(t, 4, 3),
+    ff: stride(t + 0.5, 4, 3),
+    sh: [SH[0]! + 0.6 * Math.sin(TAU * t), SH[1]!],
+    wh: [WH[0]! - 0.8 * Math.sin(TAU * t), WH[1]! + (s2 > 0.3 ? 0 : -0.5)],
+    wa: 58 - 3 * Math.sin(TAU * t),
+    flow: 0.35,
+    sway: 1.5 * Math.sin(TAU * t),
+  });
+});
+
+// The combo's draw (6 frames over 60 ticks): a step back, the sword taken back low behind him; the glint at the end.
+const windup = sample(BASE, [
+  { at: 0, pose: {} },
+  { at: 0.35, pose: { lean: -2, crouch: 1.4, ff: [-2.6, 0], wh: [44, 40], wa: 150, sh: [52, 36], sway: -1 }, ease: ease.out },
+  { at: 0.75, pose: { lean: -6, crouch: 3, ff: [-3.4, 0], nf: [1.2, 0], wh: [37.6, 45.6], wa: -152, sh: [53, 35.4], sway: -2, head: [-0.4, 0.6] }, ease: ease.inOut },
+  { at: 1, pose: { lean: -7, crouch: 3.2, wh: [37.2, 46], wa: -150, glint: true, sway: -1.5 }, ease: ease.out },
+] as Key<KePose>[], frames(6, true)).map(draw);
+
+const lunge = { bx: 2.6, nf: [4.6, 0], ff: [-1, 0], crouch: 2 };
+// The rising cut (3 frames over its 10 live ticks): low-behind up through the front to high; the smear, the follow-through.
+const slash1 = [
+  draw({ ...BASE, ...lunge, lean: 6, wh: [52, 42], wa: -40, arc: [-150], sh: [49, 37.6], flow: 0.5 }),
+  draw({ ...BASE, ...lunge, lean: 9, wh: [55, 33], wa: 64, arc: [-40], sh: [48, 38], flow: 0.6, head: [0.4, -0.2] }),
+  draw({ ...BASE, ...lunge, lean: 8, wh: [54.6, 31], wa: 80, sh: [48, 38], flow: 0.5 }),
+];
+// Wound up over the shoulder for the cross cut (16 ticks).
+const slashBack = sample(BASE, [
+  { at: 0, pose: { ...lunge, lean: 7, wh: [54.4, 31.4], wa: 84, sh: [48, 38], flow: 0.4 } },
+  { at: 0.5, pose: { bx: 1.4, nf: [2.6, 0], crouch: 1.4, lean: 1, wh: [46, 27.6], wa: 140, sh: [50, 37.4], flow: 0.2 }, ease: ease.out },
+  { at: 1, pose: { bx: 1, nf: [2, 0], crouch: 1.4, lean: -1, wh: [43.4, 27.6], wa: 158, sh: [51, 37], flow: 0.1 }, ease: ease.inOut },
+] as Key<KePose>[], frames(3, true)).map(draw);
+// The cross cut: from over the shoulder across the front, down.
+const slash2 = [
+  draw({ ...BASE, ...lunge, lean: 7, wh: [52, 31], wa: 60, arc: [158], sh: [48.4, 38], flow: 0.5 }),
+  draw({ ...BASE, ...lunge, lean: 11, wh: [56, 38.6], wa: -24, arc: [60], sh: [47.6, 38.6], flow: 0.6, head: [0.4, 0.2] }),
+  draw({ ...BASE, ...lunge, lean: 10, wh: [55.6, 40], wa: -34, sh: [47.6, 38.6], flow: 0.5 }),
+];
+// Raised overhead for the last (16 ticks).
+const slashBack2 = sample(BASE, [
+  { at: 0, pose: { ...lunge, lean: 9, wh: [55.4, 40], wa: -36, sh: [47.6, 38.6], flow: 0.4 } },
+  { at: 0.5, pose: { bx: 1.4, nf: [2.6, 0], crouch: 1, lean: 0, wh: [48, 24], wa: 80, sh: [50, 36], flow: 0.2, head: [0, -0.4] }, ease: ease.out },
+  { at: 1, pose: { bx: 1, nf: [2.2, 0], crouch: 0.4, lean: -4, wh: [44.6, 20.6], wa: 112, sh: [51, 35], flow: 0.1, head: [-0.2, -0.6] }, ease: ease.inOut },
+] as Key<KePose>[], frames(3, true)).map(draw);
+// The overhead: a long arc from over the head down in front, a deep lunge.
+const bigLunge = { bx: 4, nf: [6.4, 0], ff: [-1.6, 0], crouch: 3.4 };
+const slash3 = [
+  draw({ ...BASE, ...bigLunge, lean: 8, wh: [53, 22], wa: 50, arc: [116], sh: [48, 37], flow: 0.6 }),
+  draw({ ...BASE, ...bigLunge, lean: 16, wh: [58, 41], wa: -52, arc: [50], sh: [47, 40], flow: 0.8, head: [0.6, 0.4] }),
+  draw({ ...BASE, ...bigLunge, lean: 15, wh: [57.6, 43], wa: -62, sh: [47, 40], flow: 0.6, head: [0.5, 0.4] }),
+];
+// Recover (5 frames within 36 ticks): winded, the point low, then the guard back up.
+const recover = sample(BASE, [
+  { at: 0, pose: { ...lunge, lean: 12, wh: [55, 44], wa: -60, sh: [47, 41], head: [0.4, 0.8], flow: 0.3 } },
+  { at: 0.35, pose: { bx: 1.6, nf: [3, 0], crouch: 2.6, lean: 10, wh: [53, 46], wa: -70, sh: [47, 42], head: [0.4, 1.1], flow: 0.1 }, ease: ease.out },
+  { at: 1, pose: { bx: 0, nf: [0, 0], ff: [0, 0], crouch: 0, lean: 3, wh: [...WH], wa: 62, sh: [...SH], head: [0, 0], flow: 0 }, ease: ease.inOut },
+] as Key<KePose>[], frames(5, true)).map(draw);
+
+// The parry stance (the tell, a loop): the blade upright before his face, the shield raised, his steel azure; flashes.
+const PARRY: KePose = { ...BASE, lean: -2, crouch: 1.6, ff: [-2.4, 0], nf: [1, 0], wh: [51.6, 32.4], wa: 96, sh: [52.6, 34], blue: true };
+const parry = frames(4).map((t, i) => draw({ ...PARRY, crouch: 1.6 + (i % 2 ? 0.4 : 0), flash: i % 2 === 1, sway: Math.sin(TAU * t) }));
+// Parried: the blade swept aside by the clang, then steadied for the riposte.
+const parried = [
+  draw({ ...PARRY, lean: -6, wh: [49, 31], wa: 140, sh: [51, 33.4], flash: true, head: [-0.4, 0] }),
+  draw({ ...PARRY, lean: -3, wh: [48, 36.6], wa: 166, sh: [51.6, 34.6] }),
+];
+// The thrust (the riposte and the Oath's dashes): a full lunge, the blade level at chest height, the streak.
+const thrust = [
+  draw({ ...BASE, ...bigLunge, lean: 12, wh: [60.4, 41.6], wa: 1, streak: 18, sh: [44, 41], flow: 0.9 }),
+  draw({ ...BASE, ...bigLunge, lean: 14, wh: [61.6, 42], wa: 0, streak: 8, sh: [43.4, 41.4], flow: 1 }),
+  draw({ ...BASE, ...bigLunge, lean: 14, wh: [61.8, 42.2], wa: -1, sh: [43.4, 41.6], flow: 0.9 }),
+];
+// The shield charge's brace (6 frames over 72 ticks): the shield brought up before him, the sword back, set low; the
+// lozenge's glint at the end.
+const brace = sample(BASE, [
+  { at: 0, pose: {} },
+  { at: 0.4, pose: { lean: 4, crouch: 2, ff: [-2.6, 0], sh: [54, 34.4], wh: [42, 40], wa: 170, sway: -1 }, ease: ease.out },
+  { at: 0.8, pose: { lean: 10, crouch: 3.6, ff: [-4, 0], nf: [1.6, 0], sh: [55.6, 33.6], wh: [38.6, 42], wa: -168, sway: -2, head: [0.3, 0.6] }, ease: ease.inOut },
+  { at: 1, pose: { lean: 11, crouch: 3.8, sh: [55.8, 33.6], sglint: true }, ease: ease.out },
+] as Key<KePose>[], frames(6, true)).map(draw);
+// The charge: a run behind the shield, the cape streaming.
+const charge = frames(6).map((t) => {
+  const s2 = Math.cos(TAU * t * 2);
+  return draw({ ...BASE, lean: 14, crouch: 2, by: s2 > 0.3 ? 0 : -1.4, nf: stride(t, 6, 4.6, 0.42), ff: stride(t + 0.5, 6, 4.6, 0.42), sh: [57.4, 34.6 + (s2 > 0.3 ? 0.4 : 0)], wh: [39.6, 42], wa: -166, flow: 1, sway: Math.sin(TAU * t * 2) });
+});
+// Reel (6 frames, then held, within 120 ticks): thrown back off the wall, the shield flung wide, a stumble, dazed; set again.
+const reel = sample(BASE, [
+  { at: 0, pose: { bx: -2, lean: -16, crouch: 1, head: [-1, -0.4], ff: [-3, 0], nf: [2, 2], sh: [54, 28], wh: [40, 36], wa: 128, flow: 0.6 } },
+  { at: 0.25, pose: { bx: -3, lean: -10, crouch: 2.4, head: [-0.6, 0.4], ff: [-4.6, 0], nf: [-1, 0], sh: [50, 40], wh: [42, 42], wa: -100, flow: 0.3 }, ease: ease.out },
+  { at: 0.5, pose: { bx: -3, lean: 8, crouch: 3, head: [0.6, 1.2], sh: [49, 43], wh: [48, 46], wa: -80, sway: 1.4 }, ease: ease.inOut },
+  { at: 0.75, pose: { lean: 4, crouch: 2.4, head: [-0.4, 0.8], sway: -1.2 }, ease: ease.inOut },
+  { at: 1, pose: { bx: -1.6, ff: [-2, 0], nf: [0, 0], lean: 3, crouch: 0.6, head: [0, 0], sh: [...SH], wh: [...WH], wa: 62, sway: 0 }, ease: ease.inOut },
+] as Key<KePose>[], frames(6, true)).map(draw);
+// The Oath (6 frames over 54 ticks): the blade raised before his face in salute, then chambered at the hip, the point
+// forward; the glint at the end.
+const oath = sample(BASE, [
+  { at: 0, pose: { ...lunge, lean: 6, wh: [57, 42], wa: 2, sh: [46, 40] } },
+  { at: 0.35, pose: { bx: 0.6, nf: [1, 0], crouch: 0.4, lean: 0, wh: [49.6, 27], wa: 92, sh: [50.6, 36.6], head: [0, -0.3] }, ease: ease.out },
+  { at: 0.75, pose: { bx: -0.6, nf: [2.4, 0], ff: [-3, 0], crouch: 3.4, lean: 4, wh: [41.6, 42.4], wa: 4, sh: [52.6, 35], head: [0.2, 0.4], sway: -1.4 }, ease: ease.inOut },
+  { at: 1, pose: { bx: -0.8, crouch: 3.6, lean: 5, wh: [41, 42.6], wa: 2, glint: true, sway: -1 }, ease: ease.out },
+] as Key<KePose>[], frames(6, true)).map(draw);
+// The kneel after the Oath (4 frames, then held): down on one knee, the sword's point planted before him, the head bowed.
+const KNEEL = { crouch: 11, lean: 10, nf: [4.6, 0], ff: [-6.4, 4.6], wh: [53.4, 46], wa: -88, sh: [46, 50], head: [0.6, 1.4] };
+const kneel = sample(BASE, [
+  { at: 0, pose: { ...bigLunge, lean: 14, wh: [61.6, 42], wa: 0, sh: [43.4, 41.4], flow: 0.6 } },
+  { at: 0.4, pose: { ...KNEEL, crouch: 8, lean: 14, head: [0.6, 1.6], flow: 0.3 }, ease: ease.out },
+  { at: 1, pose: { ...KNEEL, bx: 2.6, flow: 0 }, ease: ease.inOut },
+] as Key<KePose>[], frames(4, true)).map((q, i) => draw({ ...q, crouch: q.crouch + (i === 3 ? 0.4 : 0) }));
+const hurt = sample(BASE, [
+  { at: 0, pose: { lean: -12, crouch: 1, head: [-0.8, -0.2], ff: [-2, 0], sh: [52, 30], wh: [46, 34], wa: 110 } },
+  { at: 1, pose: { lean: -4, crouch: 0.6, head: [-0.2, 0], ff: [-0.8, 0], sh: [51, 35], wh: [49, 39], wa: 76 }, ease: ease.out },
+] as Key<KePose>[], frames(2, true)).map(draw);
+// Death (6 frames within 40 ticks): struck back, down to his knees, the sword falling from his hand, face down.
+const death = sample(BASE, [
+  { at: 0, pose: { lean: -14, crouch: 1, head: [-0.8, -0.4], ff: [-2.4, 0], sh: [53, 29], wh: [45, 32], wa: 124, flow: 0.4 } },
+  { at: 0.25, pose: { lean: 6, crouch: 8, nf: [3, 0], ff: [-3.6, 3.4], head: [0.4, 1], sh: [48, 46], wh: [53, 47], loose: [55, 52, 70], flow: 0.2 }, ease: ease.out },
+  { at: 0.5, pose: { lean: 20, crouch: 13, nf: [2, 1], ff: [-5, 5], head: [0.6, 1.4], sh: [50, 54], wh: [55, 55], loose: [56, 64, 20] }, ease: ease.in },
+  { at: 0.75, pose: { lean: 52, crouch: 17, nf: [-2, 2], ff: [-7, 4], sh: [56, 62], wh: [60, 62], loose: [56, 66.6, 2] }, ease: ease.in },
+  { at: 1, pose: { lean: 80, crouch: 20, nf: [-6, 2], ff: [-10, 2], sh: [62, 64], wh: [66, 65], loose: [56, 66.6, 0], sway: 2 }, ease: ease.out },
+] as Key<KePose>[], frames(6, true)).map(draw);
+
+const clips: Record<string, Clip> = {
+  idle, move, windup, attack: slash2, slash1, slashBack, slash2, slashBack2, slash3, parry, parried, thrust, brace, charge,
+  reel, oath, recover, kneel, hurt, death,
 };
 
-const sheet: GridSheet = {
-  id: 'diamonds-knight-errant',
-  palette,
-  frameW: W,
-  frameH: H,
-  clips: Object.fromEntries(Object.entries(clips).map(([k, v]) => [k, v.map((p) => p.rows())])),
-};
+const sheet: GridSheet = { id: 'diamonds-knight-errant', palette, frameW: W, frameH: H, clips };
 
 export default sheet;

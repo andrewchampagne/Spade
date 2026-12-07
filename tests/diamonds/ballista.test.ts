@@ -146,6 +146,26 @@ describe('ballista', () => {
       expect(BALLISTA_DEF.view.anims[k]).toBeDefined();
   });
 
+  it('the crewman (T28, presentational): the glint sparkles on the bolt tip on the glint frame tick, each rack release has its effect, each variant dies in its own clip', () => {
+    for (const variant of ['ballista', 'repeater'] as const) {
+      const r = rig();
+      r.nil.invulnerable = true;
+      const a = r.spawn('ballista', 10, 10, { variant });
+      r.step(700);
+      const start = r.of('glint').find((g) => g.actor === a.uid)!.tick;
+      const sparkle = r.of('vfx').find((v) => v.id === 'diamonds.ballista.glint')!;
+      expect(sparkle.tick - start).toBe(BALLISTA.glintAt[variant]);
+      expect(sparkle.x).toBeCloseTo(10 + BALLISTA.mouth / 16, 5);
+      expect(sparkle.y).toBeCloseTo(10 - BALLISTA.variants[variant].racks[0]!.y / 16, 5);
+      const looses = r.of('vfx').filter((v) => v.id.startsWith(`diamonds.${variant}.loose`));
+      const fires = r.of('cue').filter((c) => c.id === 'enemy.ballista.attack');
+      expect(looses.map((l) => l.tick)).toEqual(fires.map((f) => f.tick));
+      if (variant === 'repeater') expect(looses.slice(0, 2).map((l) => l.id)).toEqual(['diamonds.repeater.looseHigh', 'diamonds.repeater.loose']);
+      r.hit(a, { damage: 999 });
+      expect(a.anim).toBe(variant === 'ballista' ? 'death' : 'deathRepeater');
+    }
+  });
+
   it('is deterministic: same seed, same state (variants rolled by the seed)', () => {
     const go = (): number => {
       const r = rig(7, { x: 18, y: 10 });

@@ -1,6 +1,6 @@
 /**
  * Ballista (`ballista`, ♦ sentinel, rank 5; DESIGN_BIBLE §13.4, the variant table in progress/P3-DIAMONDS.md): a
- * siege crossbow on a wheeled carriage. It never moves; with Nil in sight within 13 tiles it swivels to face him and,
+ * siege crossbow on a wheeled carriage, worked by a crewman at its windlass (a man in a quilted gambeson, P3-DI-T28). It never moves; with Nil in sight within 13 tiles it swivels to face him and,
  * every 2.6 s (the Weald's tempo, T27; the bible's 3.5), **cranks** (the windlass turns, the string comes back, a bolt drops into the groove: a glint on its
  * head and the ratchet's clatter) → looses a **flat, heavy bolt** at 20 tiles/s (the sword can't cut it: jump it).
  * **Twist: a bolt that reaches a wall sticks in it as a one-way ledge** (`ctx.setTile(…, '=', ticks)`): the shaft
@@ -61,6 +61,11 @@ export const BALLISTA = {
   notice: secs(0.3),
   /** It swivels to Nil during the first part of the crank, then holds its aim. */
   lockAt: 0.6,
+  /**
+   * Presentational: the windup tick on which the view's glint frame shows (its last; the def's fps), when the brain
+   * emits the glint's sparkle on the first rack's bolt tip.
+   */
+  glintAt: { ballista: 113, repeater: 138 } satisfies Record<BallistaVariant, number>,
   variants: {
     ballista: { windup: secs(1.0), spacing: 0, racks: [{ y: 12, ledge: 2 }], stick: secs(3), sprite: 'diamonds-ballista-bolt' },
     // The upper rack first (28 px: over a standing Nil's 21-px hurtbox), the lower one 0.25 s later (12 px: jump it).
@@ -153,6 +158,8 @@ function loose(self: Actor<BallistaState>, ctx: ActorContext, i: number): void {
   });
   s.bolts.push({ x, y, vx, t0: ctx.tick, age: 0, ledge: rack.ledge, stick: k.stick });
   ctx.emit({ kind: 'cue', id: `${CUE}.attack`, x, y });
+  // Presentational: the release (twang, slap, dust, splinters) at the engine, per variant and rack (`fx/ballista.view.ts`).
+  ctx.emit({ kind: 'vfx', id: `diamonds.${s.variant}.loose${i > 0 || k.racks.length === 1 ? '' : 'High'}`, x: self.x, y: self.y, dir: self.facing });
 }
 
 export const BALLISTA_BRAIN: EnemyBrain<BallistaState> = {
@@ -176,6 +183,7 @@ export const BALLISTA_BRAIN: EnemyBrain<BallistaState> = {
     if (st === 'windup') {
       if (s.cyc.t < k.windup * BALLISTA.lockAt) faceNil(self, ctx);
       self.anim = clip(s, 'windup');
+      if (s.cyc.t === BALLISTA.glintAt[s.variant]) ctx.emit({ kind: 'vfx', id: 'diamonds.ballista.glint', x: self.x + (self.facing * BALLISTA.mouth) / 16, y: self.y - k.racks[0]!.y / 16, dir: self.facing });
       return;
     }
     if (st === 'active' || st === 'recover') {
@@ -189,6 +197,9 @@ export const BALLISTA_BRAIN: EnemyBrain<BallistaState> = {
       startWindup(s.cyc, self, ctx, CUE);
       self.anim = clip(s, 'windup');
     }
+  },
+  onDeath(self) {
+    self.anim = clip(self.state, 'death');
   },
 };
 
@@ -208,23 +219,26 @@ export const BALLISTA_DEF: EnemyDef<BallistaState> = {
   threat: 2.5,
   brain: BALLISTA_BRAIN,
   view: {
-    // `assets/diamonds/grids/diamonds-ballista.grid.ts`: 48×36 frames, feet on the bottom row, the body centred.
-    // `…Repeater` clips are the twin-rack variant. Shots: `proj-diamonds-{ballista,repeater}-bolt-{r,l}`.
+    // `assets/diamonds/grids/diamonds-ballista.grid.ts` (P3-DI-T28, on the animation kit, with its crewman): 64×44
+    // frames, the wheels on the bottom row, the body centred. `…Repeater` clips are the twin-rack variant (`onDeath`
+    // picks the death clip). The rates fit the brain (120 Hz): the windup's 9 frames span the crank (the glint frame
+    // from tick 113 of 120 / 138 of 144, `glintAt`); the ballista's loose 3 frames in its 10 live ticks, the repeater's
+    // 4 in its 40 (its last, the lower rack's shot, at tick 30 = `spacing`); the recovery's 6 its 60, the death's 6 the 40.
+    // Shots: `proj-diamonds-{ballista,repeater}-bolt-{r,l}`.
     sheet: 'diamonds-ballista',
     anims: variantAnims(
       'ballista',
       BALLISTA_VARIANTS,
       {
-        idle: { frames: 2, fps: 1.5 },
-        move: { frames: 2, fps: 1.5 },
-        windup: { frames: 2, fps: 2, loop: false },
-        attack: { frames: 2, fps: 12, loop: false },
-        recover: { frames: 1, fps: 1 },
+        idle: { frames: 6, fps: 5 },
+        move: { frames: 6, fps: 5 },
+        windup: { frames: 9, fps: 8.5, loop: false },
+        attack: { frames: 3, fps: 30, loop: false },
+        recover: { frames: 6, fps: 12, loop: false },
         hurt: { frames: 1, fps: 1 },
-        death: { frames: 4, fps: 8, loop: false },
+        death: { frames: 6, fps: 18, loop: false },
       },
-      // The repeater: a longer crank; the second frame of its loosing is the lower rack's shot, 0.25 s in.
-      { repeater: { windup: { frames: 2, fps: 1.7, loop: false }, attack: { frames: 2, fps: 4, loop: false } } },
+      { repeater: { windup: { frames: 9, fps: 7, loop: false }, attack: { frames: 4, fps: 12, loop: false } } },
     ),
     // The bolt's steel head catches the torchlight (§12.7 accent).
     glow: { color: DIAMONDS.ramps['steel']![4]!, radius: 1 },

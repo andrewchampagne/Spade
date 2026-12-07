@@ -9,6 +9,7 @@ import type { ContentPack, EnemyDef } from '../../schema/index.ts';
 import { DIAMONDS_BIOME, DIAMONDS_SANCTUM_BIOME } from './biome.ts';
 import { DIAMONDS_CUES } from './cues.ts';
 import { BALLISTA_DEF } from './enemies/ballista.ts';
+import { BRIGAND_DEF } from './enemies/brigand.ts';
 import { KNIGHT_ERRANT_DEF } from './enemies/knightErrant.ts';
 import { LANCER_KNIGHT_DEF } from './enemies/lancerKnight.ts';
 import { LONGBOW_ARCHER_DEF } from './enemies/longbowArcher.ts';
@@ -34,7 +35,7 @@ const enemy = <S>(d: EnemyDef<S>): EnemyDef<never> => d as unknown as EnemyDef<n
 const diamonds: ContentPack = {
   id: 'diamonds',
   biomes: [DIAMONDS_BIOME, DIAMONDS_SANCTUM_BIOME],
-  enemies: [enemy(SQUIRE_DEF), enemy(WAR_HAWK_DEF), enemy(LONGBOW_ARCHER_DEF), enemy(BALLISTA_DEF), enemy(SHIELDBEARER_DEF), enemy(LANCER_KNIGHT_DEF), enemy(PENDULUM_DEF), enemy(KNIGHT_ERRANT_DEF)],
+  enemies: [enemy(SQUIRE_DEF), enemy(WAR_HAWK_DEF), enemy(LONGBOW_ARCHER_DEF), enemy(BALLISTA_DEF), enemy(SHIELDBEARER_DEF), enemy(LANCER_KNIGHT_DEF), enemy(PENDULUM_DEF), enemy(KNIGHT_ERRANT_DEF), enemy(BRIGAND_DEF)],
   props: DIAMONDS_PROPS,
   cues: DIAMONDS_CUES,
   // The Weald is out of doors: glyphs standing in open air (':') lose their backwall square (`levels/sky.ts`).
