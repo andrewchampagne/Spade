@@ -6,11 +6,11 @@ The stream's living status (brief: `docs/phases/PHASE_3_DIAMONDS.md`). **Start e
 
 | Field | Value |
 |---|---|
-| **State** | Session 2 wrapped on the user's "wrap up" (2026-12-07); everything committed on `p3/diamonds` (worktree `.claude/worktrees/diamond-stream-level-design-89cc89`), checks green, no builder running. In: levels 2♦–10♦ (session 1), the variant kit, biome kit `D`, the `pendulum`, all seven enemies with their variants (builders F1–F3, merged), the sanctum skin, previews at 3 seeds. |
-| **Last completed** | T20 Knight-Errant: the roster is complete. Before it T17–T19, T21, T14–T16, T13, T11, T11a. |
-| **Next task** | **T22 play-throughs**: play 2♦–10♦ start to finish at seeds 1 and 2 (`?card=<id>&seed=n&skipShuffle`) with scripted bots on real inputs (`__SPADE__.input`, no teleports; `killAll` only on elite waves), CLUBS' pattern `D:/ProductionLevelProducts/Spade_v2/.claude/worktrees/clubs-bazaar-shop-complete-1c0020/artifacts/clubs/bot21.mts`. Log each time against its target, fix what blocks, measure the Knight-Errant fight (10♦), check the War Hawk's contrast (the lowest on the weald). Then T12: props (22 `weald-*` ids) and skins (one-way, brambles, blood bog, vine, rope; Wildfire, nest, bearer). Then T23 gate. |
+| **State** | Session 3 (2026-12-07; the user: "finish diamonds … look at clubs to see how visuals/maps were upgraded … choose a nice cool looking background"). `p3/diamonds` fast-forwarded to `main` (`11af5f5`: the combined build, CLUBS' T23/T24 re-cuts, ladders, BAZAAR, PARTICLES, ANIMATION) and now checked out in `.claude/worktrees/diamonds-completion-visuals-32aff3` (the old `89cc89` worktree is detached at the same commit). Plan: session-3 table below. |
+| **Last completed** | T26a: the view pack skeleton (`index.view.ts` → `enemies/fx.view.ts`, `weald.view.ts`). Before it (session 2) T20, T17–T19, T21, T14–T16, T13, T11, T11a. |
+| **Next task** | T24 background (the session) while builder G runs T26 (enemies re-animated on `assets/core/animkit.ts` + attack effects) in `D:/ProductionLevelProducts/Spade_v2-diamonds-foes-a`. Then T25 maps, T12, T22 smoke, T23. |
 | **How to verify** | `npm run typecheck`, `lint`, `test`, `levels:check`; `npm run levels:preview <id> -- --seed n`; dev on 5193, `?card=2D&seed=1&skipShuffle`; `npm run snap -- "<url>" <out.png>`. |
-| **Gotchas** | At most ONE subagent at a time (the user). A builder works in `D:/ProductionLevelProducts/Spade_v2-diamonds-foes-a` (branch `claude/diamonds-foes-a`, at `9162cbb`: fast-forward it to `p3/diamonds` first) and is merged back here. Framework frozen: changes go in Requests. Never stop 5173/5180/5186–5188/5190. Never push or merge into `main`. The desktop preview launches from the session's start folder: if that isn't this worktree, start Vite with `npm --prefix <this worktree> run dev -- --port 5193 --strictPort` (a local launch entry, never committed). `art:build` clip names are camelCase (`idleSpear`), ≤ 16 colours per sheet (variants share their def's sheet). Projectiles draw unrotated and unflipped: left and right shots need their own sprite ids. Packs can't register VFX or draw `PropDef`s (CLUBS Requests #10, #7). Backdrop `import` drops semi-transparent pixels (the forest's light shafts). |
+| **Gotchas** | At most ONE subagent at a time, effort **xhigh** (the user, 2026-12-07); keep playtesting light (the user plays the levels). A builder works in `D:/ProductionLevelProducts/Spade_v2-diamonds-foes-a` (branch `claude/diamonds-foes-a`: fast-forward it to `p3/diamonds` first) and is merged back here. Framework frozen: changes go in Requests. Never stop 5173/5180/5186–5188/5190. Never push or merge into `main`. `art:build` clip names are camelCase, ≤ 16 colours per sheet. Projectiles draw unrotated and unflipped: left and right shots need their own sprite ids. A pack registers VFX from its `*.view.ts` (`registerVfx`, the scene via `fx.gfx.scene`, as BAZAAR). Backdrops show only through `:` cells (no backwall). |
 
 ## Checklist (from the brief's §5)
 
@@ -62,6 +62,20 @@ The stream's living status (brief: `docs/phases/PHASE_3_DIAMONDS.md`). **Start e
 | T20 ✓ | Knight-Errant (elite, one look) | builder F3 (merged) |
 | T21 ✓ | Ace sanctum skin `sanctum-D` + `fountain-basin-D` | session |
 | T22 | Previews (3 seeds: done 2026-12-06, contact sheets `artifacts/diamonds/previews/contact-*.png`) and play-throughs (2 seeds) of 2♦–10♦; polish | session + builder |
+| T23 | Gate | session |
+
+## Plan (session 3; the user, 2026-12-07)
+
+The user: "can you finish diamonds? make sure to look at clubs to see how visuals/maps were upgraded, since some things may need to be changed. also choose a nice cool looking background"; "try to use no more than one subagent (subagents run on extra high) and dont focus too much on playtesting, i can do that".
+
+| Task | What | Who |
+|---|---|---|
+| T26a ✓ | View pack skeleton: `index.view.ts` imports `enemies/fx.view.ts` (builder G) and `weald.view.ts` (the session) | session |
+| T24 | Background: a new hand-painted dusk (a blood moon, a castle on its crag with banners, forest planes, mist) and open skies (`:`) wherever a level is out of doors | session |
+| T25 | Maps, CLUBS' T24 rules: 7♦–10♦ re-cut for combat (flat-floored rooms the camera holds, ladders `H` for any climb over one jump, locked mini-rooms with waves, passages ≥ 5 high, the gate outside every lock); 2♦–6♦ checked against them | session |
+| T26 | The seven enemies (and the pendulum) re-animated on `assets/core/animkit.ts` (more frames, anticipation, follow-through, same sim timing) with attack effects in `enemies/fx.view.ts` | builder G, one at a time |
+| T12 | Props drawn (`weald.view.ts`) and skins | session |
+| T22 | Smoke checks only; the user plays | session |
 | T23 | Gate | session |
 
 ## Variant table (T11a; the user's ask; one def per enemy, its variants drawn as extra clips in its sheet)
