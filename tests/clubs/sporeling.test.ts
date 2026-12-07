@@ -168,11 +168,11 @@ describe('sporeling', () => {
     expect(clubs.enemies?.find((e) => e.id === 'sporeling')?.pogo).toBe(true);
   });
 
-  it('rolls in ♣ crawler slots beside the Glowmite', () => {
+  it('rolls in ♣ crawler slots beside the Glowmite (and the Tallow Pilgrim)', () => {
     const rng = new Rng(5);
     const ids = new Set<string>();
     for (let i = 0; i < 200; i++) ids.add(rollEnemy(rng, ['crawler'], 'C').id);
-    expect([...ids].sort()).toEqual(['glowmite', 'sporeling']);
+    expect([...ids].sort()).toEqual(['glowmite', 'sporeling', 'tallow-pilgrim']);
   });
 
   it('is deterministic: same seed, same state', () => {

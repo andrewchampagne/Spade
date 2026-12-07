@@ -62,6 +62,24 @@ export const CLUBS_CUES: readonly CueDef[] = [
     tone('triangle', 2093, 0.45, 0.025, { at: 0.05, freqEnd: 1568 }),
     tone('triangle', 2637, 0.4, 0.018, { at: 0.12, freqEnd: 1976 }),
   ]),
+  // Tallow Pilgrim (P3-CL-T25): a soft waxy thud and a flame's hiss when struck; the tell a crackle of wicks flaring
+  // over a low, wavering moan (two tones a hair apart); he slumps with a wet sag; the slide a slick rushing smear; it
+  // slaps to rest; the reform a sucking slurp, rising; he dies in a long falling sigh as his wicks hiss out.
+  sfx('enemy.tallow-pilgrim.hurt', [noise(700, 0.07, 0.12, { q: 1.2, freqEnd: 380 }), tone('sine', 300, 0.1, 0.04, { freqEnd: 210 }), noise(5200, 0.12, 0.03, { q: 0.8 })]),
+  sfx('enemy.tallow-pilgrim.tell', [
+    noise(5200, 0.45, 0.05, { q: 0.7, freqEnd: 2600 }),
+    tone('triangle', 165, 0.6, 0.045, { freqEnd: 139 }),
+    tone('sine', 175, 0.55, 0.03, { at: 0.04, freqEnd: 147 }),
+  ], 0.04),
+  sfx('enemy.tallow-pilgrim.melt', [noise(520, 0.2, 0.12, { q: 0.9, freqEnd: 200 }), tone('sine', 140, 0.22, 0.06, { freqEnd: 70 })]),
+  sfx('enemy.tallow-pilgrim.attack', [noise(1800, 0.42, 0.1, { q: 0.8, freqEnd: 650 }), tone('sine', 92, 0.35, 0.04, { freqEnd: 78 })]),
+  sfx('enemy.tallow-pilgrim.impact', [noise(900, 0.08, 0.14, { q: 1.2 }), tone('sine', 110, 0.12, 0.07, { freqEnd: 60 })], 0.08),
+  sfx('enemy.tallow-pilgrim.reform', [noise(420, 0.42, 0.07, { q: 1.4, freqEnd: 1400 }), tone('sine', 118, 0.4, 0.05, { freqEnd: 262 })]),
+  sfx('enemy.tallow-pilgrim.die', [
+    noise(4200, 0.55, 0.07, { q: 0.8, freqEnd: 1100 }),
+    tone('triangle', 196, 0.8, 0.05, { freqEnd: 98 }),
+    noise(600, 0.3, 0.06, { at: 0.1, q: 1, freqEnd: 240 }),
+  ]),
   // Mossback (P3-AN-T05): a stony thunk when struck; the tell is a deep groan of grinding stone under a crystal hum
   // rising into the bore; the shot a mortar's thoomp with a chime in the blast; the shell lands in a heavy crash of
   // stone and glass (retriggers are throttled); a wasted shot coughs; it dies in a crumbling collapse, crystal tinkling.
