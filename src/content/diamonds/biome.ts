@@ -45,6 +45,20 @@ export const DIAMONDS_BIOME: BiomeDef = {
     decorTop: 'diamonds-decor',
     decorBottom: 'diamonds-decor',
     decorSide: 'diamonds-decor',
+    // Drawn for the framework's slots the view doesn't read yet (CLUBS Request #2, Phase 4); until then the mech tiles
+    // come from the generated `diamonds-mech`. `diamonds-skins`, one clip per slot: oak planks, brambles (frames follow
+    // `TileMap.spikeDir`), a leaf-litter ledge, the blood bog (+ `liquidGlow`, its lit surface), a climbing rose, hemp.
+    oneway: 'diamonds-skins',
+    spikes: 'diamonds-skins',
+    crumble: 'diamonds-skins',
+    liquid: 'diamonds-skins',
+    vine: 'diamonds-skins',
+    rope: 'diamonds-skins',
+    // The rank-7 Wildfire (a
+    // seamless 160-px lip over a tiling body), the 9♦ war-hawk nest, and the 6♦ Pip-Bearer's gilt reliquary.
+    threat: 'diamonds-threat',
+    nest: 'diamonds-nest',
+    bearer: 'diamonds-bearer',
   },
   songs: { explore: 'diamonds.explore', combat: 'diamonds.combat' },
 };
