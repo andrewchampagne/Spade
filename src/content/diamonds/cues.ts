@@ -83,4 +83,27 @@ export const DIAMONDS_CUES: readonly CueDef[] = [
     tone('square', 147, 0.14, 0.012, { freqEnd: 123, cutoff: 700 }),
   ], 0.08),
   sfx('enemy.pendulum.attack', [noise(700, 0.24, 0.07, { q: 1.2, freqEnd: 2600 })], 0.08),
+  // Ballista: a dry timber knock when struck; the tell is the windlass's ratchet (a run of hard clicks over a rising
+  // creak of rope); the loose a deep thrum and a slap of the arms; the repeater's iron rack a harder clack; a bolt
+  // hits with a heavy thock; one sticking in a wall quivers (a low, wobbling buzz); it dies in falling timbers.
+  sfx('enemy.ballista.hurt', [noise(600, 0.07, 0.14, { q: 1.6 }), tone('triangle', 196, 0.07, 0.03, { freqEnd: 150 })]),
+  sfx('enemy.ballista.tell', [
+    noise(2400, 0.02, 0.1, { q: 3, repeat: { times: 7, every: 0.11 } }),
+    tone('saw', 90, 0.8, 0.025, { freqEnd: 140, cutoff: 600, vibrato: [9, 12] }),
+  ], 0.03),
+  sfx('enemy.ballista.attack', [
+    tone('triangle', 82, 0.3, 0.08, { freqEnd: 55, vibrato: [26, 20] }),
+    noise(800, 0.08, 0.15, { q: 1.1 }),
+    noise(3600, 0.2, 0.05, { q: 1.2, freqEnd: 1800, at: 0.02 }),
+  ]),
+  sfx('enemy.ballista.impact', [noise(500, 0.07, 0.16, { q: 2 }), tone('sine', 110, 0.08, 0.05, { freqEnd: 70 })], 0.08),
+  sfx('enemy.ballista.stick', [
+    noise(700, 0.05, 0.14, { q: 2.5 }),
+    tone('square', 98, 0.45, 0.03, { cutoff: 500, vibrato: [22, 16] }),
+  ], 0.06),
+  sfx('enemy.ballista.die', [
+    noise(500, 0.25, 0.15, { q: 0.9 }),
+    tone('triangle', 147, 0.12, 0.04, { at: 0.05, freqEnd: 110 }),
+    noise(900, 0.06, 0.1, { q: 1.5, at: 0.14, repeat: { times: 3, every: 0.09 } }),
+  ]),
 ];
