@@ -6,11 +6,12 @@
  *
  * The ring: the upper road runs from the hunt camp over the west fallen trunk, through the lodge's hall on its rise,
  * over the east trunk to the kennel hill; the lower road runs down the steps into the west hollow, through the root
- * cellar under the rise and the east hollow, back up the kennel steps. Both hollows hold the blood bog, crossed by a
- * log on stumps, and vines hang from the trunks above them: drop anywhere, climb back at the vines. A bearer that
+ * cellar under the rise and the east hollow, back up the kennel steps, one unbroken floor (the user: no "random
+ * blocks" that "block enemies from moving freely"): both hollows hold the blood bog under a raft of logs (drop
+ * through one and it bites), and vines hang from the trunks down to the rafts: drop anywhere, climb back at the vines. A bearer that
  * flees round one road is cut off by the other. The whole meadow is open: archers on the lodge roof and the kennel
  * hill see across both hollows, hawks work the open air, Squires drop off the trunks.
- * Seals: the hall (under the banner), the west log, the cellar, and the three bearers (the camp's trunk, the east
+ * Seals: the hall (under the banner), the west raft, the cellar, and the three bearers (the camp's trunk, the east
  * bank, the kennel hill). The index gate stands on the west bank, under the camp: the chase ends near its start.
  * Secret: the cellar floor is cracked ('%'): the huntsman's cache (an urn).
  *
@@ -52,11 +53,11 @@ const LEVEL: LevelDef = {
     '########::::::|::::::|::::####################::::|::::::|::::::########', // 12
     '########::::::|::::::|::::####################::::|::::::|::::::########', // 13
     '########::::::|::::::|::::....................::::|::::::|::::::########', // 14 the root cellar
-    '##########::::|::P:::|::::....................::::|::c:::|::::##########', // 15 seal 2 on the west log | a Squire slot on the east log
-    '##########::::|======|::::....................::::|======|::::##########', // 16 the logs on their stumps
-    '##########:E:::#::::#:::cl..c.l..P.......l....:l:::#::::#:::b:##########', // 17 E the index gate on the west bank | Squire slots | seal 3 in the cellar | a bearer on the east bank
-    '#############~~#~~~~#~~#############%############~~#~~~~#~~#############', // 18 the blood bog | the cracked cellar floor
-    '###################################...##################################', // 19
+    '##########::::|::::::|::::....................::::|::::::|::::##########', // 15
+    '##########::::|::::::|::::....................::::|::::::|::::##########', // 16
+    '##########:E::|:::P::|::cl..c.l..P.......l....:l::|:::c::|::b:##########', // 17 E the index gate on the west bank | seal 2 on the west raft | Squire slots | seal 3 in the cellar | a Squire slot on the east raft | a bearer on the east bank
+    '#############==========#############%############==========#############', // 18 the log rafts (one-ways) over the bog | the cracked cellar floor
+    '#############~~~~~~~~~~############...###########~~~~~~~~~~#############', // 19 the blood bog under the rafts
     '###################################..u##################################', // 20 the cache (urn)
     '########################################################################', // 21
   ],
@@ -73,9 +74,9 @@ const LEVEL: LevelDef = {
   entities: [...PROPS],
   notes:
     "Shape: loop round the king's hunting meadow, open to the dusk. Landmark: the royal hunting lodge on its rise " +
-    "under the king's banner. Signature feature: the blood bog in both hollows splits the chase: logs on stumps and " +
-    'vines from the fallen trunks cross it, the trunks make the upper road, the root cellar the lower, so a fleeing ' +
-    'bearer can be cut off. Seals: the hall, the west log, the cellar and three bearers. Gate on the west bank. ' +
+    "under the king's banner. Signature feature: two roads round the meadow, the fallen trunks above and the lower " +
+    'road over the log rafts on the blood bog and through the root cellar, joined by vines, so a fleeing bearer can ' +
+    'be cut off by the other road. Seals: the hall, the west raft, the cellar and three bearers. Gate on the west bank. ' +
     'Secret: % in the cellar floor (an urn). Target 50–80 s.',
 };
 

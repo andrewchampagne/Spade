@@ -34,7 +34,7 @@ const LEVEL: LevelDef = {
     '::::::::::::::::::::::::::::::::', //  1
     '::::::::::::::::::::::::r:::::::', //  2 a crawler|flitter slot over the broken roof
     '::::::::::::::::::::::::::::::::', //  3
-    '::::::::::########:::##::#::::::', //  4 the roof beam out over the gulf | the parapet, broken open
+    '::::::::::########:::::::#::::::', //  4 the roof beam out over the gulf | the mews' roof, fallen in
     ':::::::::::|::::.........#::::::', //  5 the vine (x 11) | the west window into the mews
     ':::::::::::|::::.........#######', //  6
     '::::::f::::|::::l.P.c....#######', //  7 a War Hawk circling | the mews: seal 3, a Squire slot
@@ -56,10 +56,10 @@ const LEVEL: LevelDef = {
     '###::::::::::::######...########', // 23
     '########:::::::######...########', // 24 the low cliff ledge
     '###::::::::::::######...########', // 25
-    '###:S:::::::c::#...............#', // 26 'S' | a Squire slot on window ledge 1 | the gate hall
+    '###:S::::::::::#...............#', // 26 'S' | window ledge 1 | the gate hall
     '###::::::::####................#', // 27
     '..%::::::::::::................#', // 28
-    'u.%::l::::c::::....l.........E.#', // 29 the cache (urn) | the forest floor (a Squire slot) | E the index gate
+    'u.%::l::::c::c:....l.........E.#', // 29 the cache (urn) | the forest floor (two Squire slots) | E the index gate
     '################################', // 30
     '################################', // 31
     '################################', // 32

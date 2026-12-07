@@ -132,6 +132,28 @@ describe('builder (ARCHITECTURE §5.3)', () => {
     expect(b.seals.map((s) => s.kind)).toEqual(['seal', 'seal']);
   });
 
+  it("gives a glyph standing in open air (more ':' than '.' round it) no backwall (DIAMONDS Request #12)", () => {
+    const rows = twoC().map((r) => r.replace(/\./g, ':'));
+    set(rows, 8, 6, '|'); // a vine hanging in the sky
+    set(rows, 8, 7, '|');
+    set(rows, 3, 9, '.'); // an indoor pocket: its lantern keeps the wall behind it
+    set(rows, 3, 8, '.');
+    set(rows, 2, 9, '.');
+    set(rows, 3, 10, 'm');
+    set(rows, 3, 11, '.');
+    set(rows, 2, 10, '.');
+    set(rows, 4, 10, '.');
+    const b = buildLevel(def(rows), parseCard('2C'));
+    const bw = (x: number, y: number): number => b.backwall[(y + FRAME) * b.w + x + FRAME]!;
+    expect(bw(1, 1)).toBe(0); // 'S'
+    expect(bw(8, 6)).toBe(0); // the vine
+    expect(bw(8, 7)).toBe(0);
+    expect(bw(20, 12)).toBe(0); // 'E'
+    expect(bw(3, 10)).toBe(1); // the lantern-monk indoors
+    expect(bw(3, 9)).toBe(1); // '.' keeps its wall
+    expect(bw(6, 6)).toBe(0); // ':' never had one
+  });
+
   it('has the 47 blob masks', () => {
     expect(BLOB_MASKS).toHaveLength(47);
     expect(blobIndex(0)).toBe(0);

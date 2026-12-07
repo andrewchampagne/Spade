@@ -60,7 +60,7 @@ const LEVEL: LevelDef = {
     '#########::::::::::::::::::#############', //  3
     '#########::::::::::::::::::#############', //  4
     '#########:::::::::::::::::l#############', //  5 open dusk over the glade | a torch on the upper bough
-    '#########:P::::::#=========#############', //  6 seal 2 on the high shelf | the bough tip (the rope's anchor), the upper bough
+    '#########:P::::::==========#############', //  6 seal 2 on the high shelf | the bough tip (the rope's anchor), the upper bough
     '############:::::::::::::::#############', //  7 the rope hangs from the tip (entities)
     '#########::::::::::::::::::#############', //  8 the knot
     '::::::::!::::::::::::::::==#############', //  9 the forest trail | the west gate
