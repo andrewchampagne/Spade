@@ -1,0 +1,86 @@
+/**
+ * DIAMONDS sound effects (cue ids `enemy.<id>.*`, DESIGN_BIBLE §16.3): steel, wings and bowstrings. Synth recipes in
+ * the `CueDef` format; audio files may override them by id later. The framework plays `enemy.<id>.hurt` and `.die`
+ * itself; projectiles play their owner's `.impact`. Pure data.
+ */
+import type { CueDef, CueLayer } from '../../schema/index.ts';
+
+type Wave = CueLayer['wave'];
+const tone = (wave: Wave, freq: number, decay: number, gain: number, o: Partial<CueLayer> = {}): CueLayer => ({ wave, freq, attack: 0.004, decay, gain, ...o });
+const noise = (freq: number, decay: number, gain: number, o: Partial<CueLayer> = {}): CueLayer => ({ wave: 'noise', freq, attack: 0.002, decay, gain, ...o });
+const sfx = (id: string, layers: readonly CueLayer[], jitter = 0.06): CueDef => ({ id, bus: 'sfx', layers, jitter });
+
+export const DIAMONDS_CUES: readonly CueDef[] = [
+  // Squire: mail and plate when struck; the tell is a blade drawn back against its scabbard (a bright scrape with a
+  // ring), the jab a quick swish and stamp; the buckler breaking is a wooden crack under a dull steel clang; it dies
+  // in a clatter of plates.
+  sfx('enemy.squire.hurt', [noise(900, 0.06, 0.13, { q: 1.4 }), tone('square', 330, 0.07, 0.025, { freqEnd: 260, cutoff: 1400 })]),
+  sfx('enemy.squire.tell', [
+    noise(3800, 0.32, 0.07, { q: 3, freqEnd: 6200 }),
+    tone('triangle', 2093, 0.3, 0.03, { at: 0.06 }),
+  ], 0.03),
+  sfx('enemy.squire.attack', [noise(2200, 0.12, 0.13, { q: 0.9, freqEnd: 900 }), tone('sine', 140, 0.08, 0.05, { freqEnd: 90 })]),
+  sfx('enemy.squire.break', [
+    noise(700, 0.12, 0.16, { q: 1.1 }),
+    noise(2600, 0.05, 0.1, { q: 2, at: 0.01 }),
+    tone('square', 523, 0.25, 0.03, { cutoff: 2200, detune: 18 }),
+    tone('triangle', 1567, 0.2, 0.02, { at: 0.02 }),
+  ], 0.04),
+  sfx('enemy.squire.die', [
+    noise(1200, 0.18, 0.14, { q: 1 }),
+    tone('square', 392, 0.12, 0.03, { at: 0.03, cutoff: 1800 }),
+    tone('square', 311, 0.12, 0.025, { at: 0.11, cutoff: 1500 }),
+    noise(500, 0.2, 0.1, { q: 0.8, at: 0.16 }),
+  ]),
+  // War Hawk: a ruffle and a chirp when struck; the tell is the raptor's screech (a falling, rasping scream over wing
+  // beats), the stoop a rising rush of air, a thump of feathers on stone, and a last cry under scattering feathers.
+  sfx('enemy.war-hawk.hurt', [noise(3000, 0.07, 0.1, { q: 1 }), tone('square', 1760, 0.06, 0.02, { freqEnd: 1320, cutoff: 3200 })]),
+  sfx('enemy.war-hawk.tell', [
+    tone('saw', 2640, 0.42, 0.035, { freqEnd: 1480, cutoff: 4200, vibrato: [38, 60] }),
+    noise(4800, 0.4, 0.045, { q: 2.5, freqEnd: 2600 }),
+    noise(600, 0.06, 0.06, { q: 1, at: 0.1, repeat: { times: 3, every: 0.12 } }),
+  ], 0.04),
+  sfx('enemy.war-hawk.attack', [noise(900, 0.45, 0.12, { q: 0.8, freqEnd: 4200 }), tone('sine', 330, 0.3, 0.025, { freqEnd: 880 })]),
+  sfx('enemy.war-hawk.impact', [noise(450, 0.09, 0.13, { q: 1.1 }), noise(2600, 0.12, 0.05, { q: 1, at: 0.02 })]),
+  sfx('enemy.war-hawk.die', [
+    tone('saw', 1980, 0.35, 0.03, { freqEnd: 990, cutoff: 3600, vibrato: [30, 40] }),
+    noise(3400, 0.35, 0.07, { q: 0.8, freqEnd: 900 }),
+  ]),
+  // Longbow Archer: a leather thump when struck; the tell is the bow's creak as it bends (a low wooden groan, rising)
+  // with a soft click of the nock; the longbow's loose a taut twang and a hiss; the crossbow's a hard iron clack and a
+  // heavy thrum; the fire arrow's a twang under a whoosh of flame; arrows strike with a dry thock; it dies with a
+  // cry and the bow clattering down.
+  sfx('enemy.longbow-archer.hurt', [noise(800, 0.07, 0.12, { q: 1 }), tone('triangle', 392, 0.08, 0.03, { freqEnd: 330 })]),
+  sfx('enemy.longbow-archer.tell', [
+    tone('saw', 110, 0.5, 0.03, { freqEnd: 165, cutoff: 700, vibrato: [14, 30] }),
+    noise(1400, 0.45, 0.04, { q: 4, freqEnd: 2000 }),
+    tone('square', 1760, 0.03, 0.02, { cutoff: 3000 }),
+  ], 0.03),
+  sfx('enemy.longbow-archer.attack', [
+    tone('triangle', 196, 0.22, 0.06, { freqEnd: 150, vibrato: [22, 25] }),
+    noise(5200, 0.18, 0.05, { q: 1.5, freqEnd: 3000 }),
+  ]),
+  sfx('enemy.longbow-archer.crossbow', [
+    noise(1800, 0.05, 0.16, { q: 2 }),
+    tone('square', 98, 0.2, 0.05, { freqEnd: 82, cutoff: 600 }),
+    noise(3600, 0.14, 0.05, { q: 1.2, at: 0.02 }),
+  ], 0.04),
+  sfx('enemy.longbow-archer.fire', [
+    tone('triangle', 196, 0.2, 0.05, { freqEnd: 150 }),
+    noise(900, 0.4, 0.09, { q: 0.7, freqEnd: 2200 }),
+  ]),
+  sfx('enemy.longbow-archer.impact', [noise(1100, 0.05, 0.12, { q: 2.5 }), tone('sine', 220, 0.05, 0.03, { freqEnd: 160 })], 0.1),
+  sfx('enemy.longbow-archer.die', [
+    tone('triangle', 330, 0.3, 0.04, { freqEnd: 196 }),
+    noise(900, 0.12, 0.1, { q: 1, at: 0.12 }),
+    tone('square', 262, 0.08, 0.02, { at: 0.18, cutoff: 1200 }),
+  ]),
+  // Pendulum Axe (a hazard: no hurt or die): the chain creaks as it turns at each end of its swing (a low rasp, an iron
+  // groan sliding down); the blade whooshes through the bottom (a band of air sweeping up). Kept quiet: several axes
+  // can swing at once.
+  sfx('enemy.pendulum.tell', [
+    noise(500, 0.16, 0.05, { q: 4, freqEnd: 380 }),
+    tone('square', 147, 0.14, 0.012, { freqEnd: 123, cutoff: 700 }),
+  ], 0.08),
+  sfx('enemy.pendulum.attack', [noise(700, 0.24, 0.07, { q: 1.2, freqEnd: 2600 })], 0.08),
+];

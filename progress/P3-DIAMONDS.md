@@ -6,9 +6,9 @@ The stream's living status (brief: `docs/phases/PHASE_3_DIAMONDS.md`). **Start e
 
 | Field | Value |
 |---|---|
-| **State** | Session 2 (the user, 2026-12-06: "complete diamonds, and make sure the enemies have slight differences in both appearance and functionality (like changing the projectiles)"; then "no more than 1 subagent", work on this branch). Branch `p3/diamonds` in worktree `.claude/worktrees/diamond-stream-level-design-89cc89`. Levels (session 1), the variant kit and the biome kit `D` are in. Builder F1 (T14–T16) works in `D:/ProductionLevelProducts/Spade_v2-diamonds-foes-a` on `claude/diamonds-foes-a` (from c24ac90), to be merged here. |
-| **Last completed** | T13: the `pendulum` axe (29 painted angles, the hurtbox on the drawn angle, creak/whoosh cues), seen swinging on 5♦. Before it, T11 (biome kit `D`). |
-| **Next task** | Merge F1's branch (Squire, War Hawk, Longbow Archer with variants) and review its sheets; meanwhile T12 props/skins and T13 pendulum in the session. Then one builder at a time: T17–T19, T20; then T21 sanctum, T22 previews and play-throughs, T23 gate. |
+| **State** | Session 2 (the user, 2026-12-06: "complete diamonds, and make sure the enemies have slight differences in both appearance and functionality (like changing the projectiles)"; then "no more than 1 subagent", work on this branch). Branch `p3/diamonds` in worktree `.claude/worktrees/diamond-stream-level-design-89cc89`. Levels (session 1), the variant kit and the biome kit `D` are in. Builder F1's branch `claude/diamonds-foes-a` (T14–T16) is merged. |
+| **Last completed** | T14–T16 merged from builder F1 (Squire, War Hawk, Longbow Archer, each with variants). Before them T13 (`pendulum` axe) and T11 (biome kit `D`). |
+| **Next task** | T17–T19 (Ballista, Shieldbearer, Lancer Knight, with variants) by one builder off `p3/diamonds`, merged here; meanwhile T12 props/skins in the session. Then T20 Knight-Errant, T21 sanctum, T22 previews and play-throughs, T23 gate. |
 | **How to verify** | `npm run typecheck`, `lint`, `test`, `levels:check`; `npm run levels:preview <id> -- --seed n`; dev on 5193, `?card=2D&seed=1&skipShuffle`; `npm run snap -- "<url>" <out.png>`. |
 | **Gotchas** | At most ONE subagent at a time (the user). Framework frozen: changes go in Requests. Never stop 5173/5180/5186–5188/5190. Never push or merge into `main`. The desktop preview launches from the session's start folder: if that isn't this worktree, start Vite with `npm --prefix <this worktree> run dev -- --port 5193 --strictPort` (a local launch entry, never committed). `art:build` clip names are camelCase (`idleSpear`), ≤ 16 colours per sheet (variants share their def's sheet). Projectiles draw unrotated and unflipped: left and right shots need their own sprite ids. Packs can't register VFX or draw `PropDef`s (CLUBS Requests #10, #7). Backdrop `import` drops semi-transparent pixels (the forest's light shafts). |
 
@@ -24,9 +24,9 @@ The stream's living status (brief: `docs/phases/PHASE_3_DIAMONDS.md`). **Start e
 - [ ] Rank-7 threat visuals: Wildfire, from below; nest pod; Pip-Bearer seal-carrier look
 
 **Enemies**
-- [ ] Squire (crawler, rank 2; buckler blocks the first hit)
-- [ ] War Hawk (flitter, 3)
-- [ ] Longbow Archer (ranged, 4)
+- [x] Squire (crawler, rank 2; buckler blocks the first hit)
+- [x] War Hawk (flitter, 3)
+- [x] Longbow Archer (ranged, 4)
 - [ ] Ballista (sentinel, 5; bolts become ledges via `ctx.setTile`)
 - [ ] Shieldbearer (warden, 6)
 - [ ] Lancer Knight (brute, 8)
@@ -57,7 +57,7 @@ The stream's living status (brief: `docs/phases/PHASE_3_DIAMONDS.md`). **Start e
 | T11 ✓ | Biome kit `D`: tileset + mech (vines, brambles, bog, logs), backwall, 3 parallax layers + fg thorns, light, decor, torches (the `lantern` skin), snapped on 2♦ | session |
 | T12 | Props for every `weald-*` id the levels place, skins for the Phase-4 slots, bearer / Wildfire / nest sheets | session |
 | T13 ✓ | `pendulum` hazard actor (brain, art, tests) | session |
-| T14–T16 | Squire, War Hawk, Longbow Archer, each with its variants | builder F1 |
+| T14–T16 ✓ | Squire, War Hawk, Longbow Archer, each with its variants | builder F1 (merged) |
 | T17–T19 | Ballista, Shieldbearer, Lancer Knight, each with its variants | builder F2 (after F1) |
 | T20 | Knight-Errant (elite, one look) | builder F3 (after F2) |
 | T21 | Ace sanctum skin `sanctum-D` + `fountain-basin-D` | session |
@@ -108,6 +108,10 @@ Shapes: 8 kinds over 2–10 (`gallery` 2 and 8, never consecutive); rank 3 is a 
 | 1 | The view renders the `petals` particle preset (crimson petals falling, `foliage`/`roseGold` tints); today `biomeView` draws only `spores` | BIBLE §12.4 ("falling crimson petals"); `D` lists `particles: ['petals']` | Medium | Open |
 | 2 | Backdrop `import` keeps semi-transparent source pixels (or a `shafts` overlay kind), so the Forest pack's light layers (`Layer_0004_Lights`, `Layer_0007_Lights`) can be the rose-gold shafts | §12.4's "rose-gold shafts of light"; the 1-bit composite drops them | Low | Open |
 | 3 | The credits name Eder Muniz, *Free Pixel Art Forest* (the ♦ far, mid and near layers) | Its licence requires credit (`assets/source/README.md`) | High | Open |
+| 4 | Packs register VFX (as CLUBS #10) | A real ground shadow for the War Hawk's tell (now `nil.dust` puffs), buckler splinters (now `urn.break` + `hit.clang`), `enemy.<id>.death` bursts | Medium | Open |
+| 5 | Shots face their velocity (a frame by octant from vx/vy, or a `ProjectileSpec` flag) | Arcing arrows and an aimed-down bolt stay horizontal in flight | Low–Medium | Open |
+| 6 | Per-variant glow and light in `ActorView` (e.g. keyed by an anim suffix) | The fire archer's torch light is brain-emitted `light` events today | Low | Open |
+| 7 | The view draws `ActorView.rim` | Rim light is painted into the sprites instead | Low | Open |
 
 ## Known bugs
 
@@ -126,6 +130,11 @@ Shapes: 8 kinds over 2–10 (`gallery` 2 and 8, never consecutive); rank 3 is a 
 | 2026-12-06 | **Enemy variants** (the user: "slight differences in both appearance and functionality (like changing the projectiles)"): each ♦ enemy def carries 2–3 per-spawn variants (variant table), fixed at spawn by prop or a seed hash, drawn as extra camelCase clips in the def's one sheet; the roster stays one row per role (no framework change) | `enemies/variant.ts` |
 | 2026-12-06 | ♦ backdrops from the Forest pack's layers (far: sky bands + distant trees; mid: two trunk ranks, which read as the ruined arcades; near: the front trees), each a luminance-bucket lookup onto `DIAMONDS` (the layers hold a few flat colours); §12.4's castle walls with banners have no source layer, so the mid arcades stand in for them. Torches are the `lantern` skin (a chained cresset when hung, a pitch torch on a stake when standing) | `assets/diamonds/kit.ts` |
 | 2026-12-06 | Pendulum: the actor sits at the pivot (the ceiling's underside) and never moves; the sheet paints the axe at 29 angles (5° steps) and the blade's hurtbox (14 px square, 1 heart) follows the drawn angle, so what you see is what hurts. The swing runs on the level clock (`ctx.tick + phase`). The blade glint is drawn on the two end frames (a `glint` event would star at the pivot); the chain creaks at each end and whooshes through the bottom. The sheet draws `length` 4 (every placement) | `enemies/pendulum.ts` |
+| 2026-12-06 | Variant roll: `mixSeed(hashString(def, cell), seed)` before the modulo (the raw hash's low bit barely changed between nearby cells, so a level rolled one variant) | `enemies/variant.ts` |
+| 2026-12-06 | Cooldowns: BIOME_KIT's 2.5 s for all but the crossbow (3.2 s, its slow reload) | `enemies/*.ts` |
+| 2026-12-06 | Squire: hit boxes sword `{3,-13,20,8}` / spear `{3,-13,32,8}`; jabs with Nil within 1.35 / 2.05 tiles; the buckler blocks every source but the Maul (which breaks it and lands); nest hatchlings carry none (keeps 9♦ waves quick) | `enemies/squire.ts` |
+| 2026-12-06 | War Hawk: circles 7.5 tiles up (radius 3, 3.6 s, 5 tiles/s; the aware range of 10 caps the height); swoops only from ≥ 3 tiles above with a clear line; its "shadow" is `nil.dust` under it every 10 ticks | `enemies/warHawk.ts` |
+| 2026-12-06 | Longbow Archer: keeps 6–9 tiles, draws only with a clear line; arcs peak 2.5 tiles over the higher point and flatten under ceilings; the crossbow bolt flies flat at chest height when Nil is level (a crouch passes under); the duck after a shot is a pose only | `enemies/longbowArcher.ts` |
 | 2026-12-06 | 10♦ The Crucible as a hub: the three lists in any order, each closing on its shield seal; the Champion's List (the elite) is meant last by layout (high, up the ropes; the low lists sit by the drop-in) and is last in `arenas`, as `levels:check` requires. The index gate stands at the royal stand's foot, not beneath it (a passage under a supported stand can't reach the floor in side view) | `levels/10D.ts` |
 
 ## Session log

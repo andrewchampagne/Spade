@@ -8,7 +8,7 @@
  * a hash of the run seed, the spawn cell and the def id, so the same seed gives the same level (mob slots, waves and
  * variants alike) whatever the player does. Pure.
  */
-import { hashString } from '../../../core/rng.ts';
+import { hashString, mixSeed } from '../../../core/rng.ts';
 import type { Actor, ActorContext, AnimSpec } from '../../../schema/index.ts';
 
 /** A spawned actor carries its entity props (`ActorRecord.props`); brains see them through this narrow view. */
@@ -22,8 +22,10 @@ export const propsOf = (self: object): Readonly<Record<string, unknown>> =>
 export function variantOf<V extends string>(self: Actor<unknown>, ctx: ActorContext, list: readonly V[]): V {
   const forced = propsOf(self)['variant'];
   if (typeof forced === 'string' && (list as readonly string[]).includes(forced)) return forced as V;
-  const h = hashString(`${self.defId}|${Math.round(self.x * 16)}|${Math.round(self.y * 16)}`, ctx.run.seed >>> 0);
-  return list[h % list.length]!;
+  // FNV-1a's low bits barely move between nearby cells (its multiplier is odd), so a short list would repeat one
+  // variant across a whole level: mix the hash before taking the index.
+  const h = mixSeed(hashString(`${self.defId}|${Math.round(self.x * 16)}|${Math.round(self.y * 16)}`, ctx.run.seed >>> 0), ctx.run.seed >>> 0);
+  return list[(h >>> 0) % list.length]!;
 }
 
 /**
