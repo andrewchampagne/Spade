@@ -148,4 +148,29 @@ export const DIAMONDS_CUES: readonly CueDef[] = [
     noise(600, 0.3, 0.15, { q: 0.9, at: 0.25 }),
     tone('square', 196, 0.15, 0.03, { at: 0.3, cutoff: 1200 }),
   ]),
+  // Knight-Errant: heavy plate when struck; the tell is a blade drawn against the shield's rim (a long bright scrape
+  // over a low horn-like drone: the champion's challenge); the attack a broad swish; the parry a high, ringing bell of
+  // steel on steel; the shield meeting a wall a deep clang and a grunt; he dies with a slow ringing fall of plate.
+  sfx('enemy.knight-errant.hurt', [noise(800, 0.08, 0.14, { q: 1.2 }), tone('square', 196, 0.1, 0.025, { freqEnd: 147, cutoff: 1100 })]),
+  sfx('enemy.knight-errant.tell', [
+    noise(3400, 0.36, 0.07, { q: 3.2, freqEnd: 6000 }),
+    tone('saw', 147, 0.4, 0.03, { cutoff: 700, vibrato: [5, 6] }),
+    tone('triangle', 1760, 0.28, 0.02, { at: 0.08 }),
+  ], 0.03),
+  sfx('enemy.knight-errant.attack', [noise(1900, 0.14, 0.13, { q: 0.8, freqEnd: 700 }), tone('sine', 120, 0.1, 0.05, { freqEnd: 80 })]),
+  sfx('enemy.knight-errant.parry', [
+    noise(4200, 0.05, 0.12, { q: 2.5 }),
+    tone('triangle', 2349, 0.5, 0.04, { detune: 8 }),
+    tone('square', 1175, 0.3, 0.02, { cutoff: 3000, at: 0.005 }),
+  ], 0.03),
+  sfx('enemy.knight-errant.impact', [
+    noise(500, 0.14, 0.18, { q: 1 }),
+    tone('square', 110, 0.3, 0.05, { freqEnd: 82, cutoff: 800, detune: 18 }),
+    tone('saw', 165, 0.12, 0.02, { at: 0.05, freqEnd: 120, cutoff: 600 }),
+  ], 0.04),
+  sfx('enemy.knight-errant.die', [
+    noise(900, 0.3, 0.14, { q: 0.9 }),
+    tone('triangle', 880, 0.8, 0.025, { at: 0.05, freqEnd: 660 }),
+    noise(400, 0.35, 0.14, { q: 0.8, at: 0.35 }),
+  ]),
 ];
