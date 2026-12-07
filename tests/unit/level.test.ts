@@ -327,7 +327,7 @@ describe('rolled spawns (P2-T16.3, DESIGN_BIBLE §13.1)', () => {
     });
     const b = buildLevel(withArena, parseCard('2C'));
     expect(b.arenas[0]!.waves).toHaveLength(2);
-    expect(['glowmite', 'sporeling', 'wisp']).toContain(b.arenas[0]!.waves[0]![0]!.enemy);
+    expect(['glowmite', 'sporeling', 'tallow-pilgrim', 'wisp']).toContain(b.arenas[0]!.waves[0]![0]!.enemy);
     expect(b.arenas[0]!.waves[1]![0]!.enemy).toBe('lantern-monk');
     expect(b.entities.filter((e) => e.from === 'wave').map((e) => e.wave)).toEqual([0, 1]);
   });

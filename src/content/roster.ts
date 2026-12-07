@@ -20,6 +20,7 @@ const row = (suit: Suit | 'void', role: EnemyRole, size: SizeClass, id: string, 
 export const ENEMY_ROSTER: readonly RosterEntry[] = [
   row('C', 'crawler', 'S', 'glowmite', 'Glowmite'),
   row('C', 'crawler', 'S', 'sporeling', 'Sporeling'),
+  row('C', 'crawler', 'M', 'tallow-pilgrim', 'Tallow Pilgrim'),
   row('C', 'flitter', 'S', 'wisp', 'Wisp'),
   row('C', 'ranged', 'M', 'lantern-monk', 'Lantern Monk'),
   row('C', 'sentinel', 'L', 'mossback', 'Mossback'),
