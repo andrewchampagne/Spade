@@ -2,18 +2,21 @@
  * ♦ Crimson Weald kit (DESIGN_BIBLE §12.4; docs/BIOME_KIT.md), read by `npm run art:build` (`tools/art/kit.ts`).
  * Colours: `DIAMONDS` only.
  *
- * The look (P3-DI-T11): a blood-maroon forest at dusk. The backwall is the quietest plane (near-black maroon, no lit
- * lips); terrain is dark earth (bark browns) under a crimson leaf-litter lip flecked with rose-gold (fallen petals);
- * the far plane is a dark treeline against a crimson dusk, the mid plane a colonnade of trunks (it reads as the ruined
- * castle arcades of §12.4), the near plane the darkest trees, fogged toward `#3a0e18`; in front, near-black thorns
- * (scroll ≈ 1.3) with a dark-maroon rim.
+ * The look (P3-DI-T11, T24): a blood-maroon forest at dusk under a castle. The backwall is the quietest plane
+ * (near-black maroon, no lit lips); terrain is dark earth (bark browns) under a crimson leaf-litter lip flecked with
+ * rose-gold (fallen petals). The three parallax planes are painted new by `backdrops.ts` (T24; the user, 2026-12-07:
+ * "choose a nice cool looking background"): far, a crimson dusk with a great rose-gold moon and the castle on its crag;
+ * mid, the ruined curtain wall with its heraldic banners (§12.4's "ruined castle walls with banners"); near, the dark
+ * trunks, crimson canopy and shafts of light. In front, near-black thorns (scroll ≈ 1.3) with a dark-maroon rim.
  *
- * Provenance (assets/source/README.md): the tileset and backwall are painted from the ramps; the far, mid and near
- * layers are "Free Pixel Art Forest" (Eder Muniz) background layers recoloured by luminance and mirrored. §12.4's
- * "ruined castle walls with banners" has no source layer; the mid plane's trunk arcades stand in for them.
+ * Provenance (assets/source/README.md): the tileset, backwall and the three Weald planes are painted from the ramps;
+ * only the Ace sanctum's planes are "Free Pixel Art Forest" (Eder Muniz) background layers recoloured by luminance and
+ * mirrored.
  */
+import { fileURLToPath } from 'node:url';
 import { DIAMONDS } from '../../src/content/palettes.ts';
 import type { BiomeArtSpec } from '../../src/schema/art.ts';
+import { paintWealdBackdrops } from './backdrops.ts';
 
 const r = DIAMONDS.ramps;
 const sh = r['shadow']!;
@@ -49,19 +52,10 @@ const kit: BiomeArtSpec = {
       water: [sh[1]!, leaf[0]!, leaf[3]!],
     },
   },
-  // Each forest layer has only a few flat source colours, so `colors` is a lookup by luminance bucket (lo → hi in
-  // `colors.length` equal steps): the comments name the bucket each source colour lands in; the others are never hit.
-  // Aerial perspective: the farther the plane, the nearer its colours sit to the fog (`#3a0e18`) and the dusk.
+  // The far, mid and near planes are painted by `backdrops.ts` (below); the sanctum's planes import the forest pack:
+  // each of its layers has only a few flat source colours, so `colors` is a lookup by luminance bucket (lo → hi in
+  // `colors.length` equal steps).
   backdrops: [
-    // Far: the dusk and the distant treeline. Buckets: 0 the far forest floor · 2 the treeline (the fog colour) ·
-    // 3 the sky above the trees · 4 the dusk glow between the trunks.
-    { id: 'diamonds-far', kind: 'import', from: [L('0011_0'), L('0009_2')], colors: [sh[1]!, sh[1]!, sh[2]!, leaf[0]!, leaf[1]!], mirror: true, height: 360, seed: 41, pinpricks: { colors: [rose[0]!, leaf[2]!, rose[2]!], count: 36 } },
-    // Mid: two ranks of trunks (they read as the ruined arcades of §12.4), crimson leaf flecks, a few torch sparks
-    // where the castle would be. Buckets: 0 the nearer trunks · 1 the farther ones · 2 and 5 leaves · 7 highlights.
-    { id: 'diamonds-mid', kind: 'import', from: [L('0008_3'), L('0006_4')], colors: [sh[1]!, sh[2]!, leaf[0]!, leaf[0]!, leaf[0]!, leaf[0]!, leaf[1]!, leaf[1]!], mirror: true, height: 360, seed: 42, pinpricks: { colors: [torch[0]!, rose[0]!], count: 10 } },
-    // Near: the darkest trees and the canopy before gameplay. Buckets: 0 the front trees · 1 the second rank ·
-    // 2 leaves · 4 and 5 bark · 8 the lit leaf tips.
-    { id: 'diamonds-near', kind: 'import', from: [L('0005_5'), L('0003_6')], colors: [sh[0]!, sh[1]!, leaf[0]!, leaf[0]!, bark[1]!, bark[1]!, bark[1]!, leaf[1]!, leaf[1]!], mirror: true, height: 360, seed: 43 },
     // Foreground: near-black thorns, a dark-maroon rim; short so they never hide a threat.
     { id: 'diamonds-fg', kind: 'roots', colors: [sh[0]!, leaf[0]!], height: 52, roughness: 0.9, seed: 44 },
     // The Ace sanctum (`sanctum-D`, BIOME_KIT §7): a crimson shrine under rose-gold leaves. The same three planes, each a
@@ -72,5 +66,9 @@ const kit: BiomeArtSpec = {
     { id: 'diamonds-sanctum-near', kind: 'import', from: [L('0005_5'), L('0003_6')], colors: [sh[1]!, sh[2]!, rose[0]!, rose[0]!, bark[1]!, bark[1]!, bark[1]!, rose[2]!, rose[2]!], mirror: true, height: 360, seed: 47 },
   ],
 };
+
+// `art:build` imports this kit: paint the Weald's own planes into the atlas beside the kit's sheets (only then, so a
+// test importing the kit writes nothing).
+if (process.argv.some((a) => /art-build/.test(a))) for (const f of paintWealdBackdrops(fileURLToPath(new URL('./atlas', import.meta.url)))) console.log(`art:build: ${f}`);
 
 export default kit;

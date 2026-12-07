@@ -26,6 +26,7 @@ import LEVEL_7D from './levels/7D.ts';
 import LEVEL_8D from './levels/8D.ts';
 import LEVEL_9D from './levels/9D.ts';
 import LEVEL_10D from './levels/10D.ts';
+import { openSky } from './levels/sky.ts';
 
 /** Brains are typed per state; the pack holds them erased (`EnemyDef<never>`). */
 const enemy = <S>(d: EnemyDef<S>): EnemyDef<never> => d as unknown as EnemyDef<never>;
@@ -36,7 +37,8 @@ const diamonds: ContentPack = {
   enemies: [enemy(SQUIRE_DEF), enemy(WAR_HAWK_DEF), enemy(LONGBOW_ARCHER_DEF), enemy(BALLISTA_DEF), enemy(SHIELDBEARER_DEF), enemy(LANCER_KNIGHT_DEF), enemy(PENDULUM_DEF), enemy(KNIGHT_ERRANT_DEF)],
   props: DIAMONDS_PROPS,
   cues: DIAMONDS_CUES,
-  levels: [LEVEL_2D, LEVEL_3D, LEVEL_4D, LEVEL_5D, LEVEL_6D, LEVEL_7D, LEVEL_8D, LEVEL_9D, LEVEL_10D],
+  // The Weald is out of doors: glyphs standing in open air (':') lose their backwall square (`levels/sky.ts`).
+  levels: [LEVEL_2D, LEVEL_3D, LEVEL_4D, LEVEL_5D, LEVEL_6D, LEVEL_7D, LEVEL_8D, LEVEL_9D, LEVEL_10D].map(openSky),
 };
 
 export default diamonds;
