@@ -221,7 +221,7 @@ export const SQUIRE_DEF: EnemyDef<SquireState> = {
     // bottom row, the body's centre on x 18, so the sprite sits 10 px forward of the frame's centre. `…Spear` clips are
     // the spear variant, `bare…` the broken buckler (`onDeath` picks the death clip; `hurt` is gear-free). The rates
     // fit the brain (120 Hz): the windup's 9 frames span the sword's 54 ticks (the glint frame from tick 48), the
-    // spear's 10 its 66 (from 60); the thrust's 6 its 14 / 16 active ticks; the recovery's 6 its 48; the block's 6 the
+    // spear's 10 its 66 (from 60); the thrust's 6 its 14 / 16 active ticks; the recovery's 6 its 36 (T27); the block's 6 the
     // 36-tick reel; the death's 6 the 40 ticks.
     sheet: 'diamonds-squire',
     origin: { x: 10, y: 0 },
@@ -231,13 +231,13 @@ export const SQUIRE_DEF: EnemyDef<SquireState> = {
         move: { frames: 8, fps: 20 },
         windup: { frames: 9, fps: 20, loop: false },
         attack: { frames: 6, fps: 50, loop: false },
-        recover: { frames: 6, fps: 15, loop: false },
+        recover: { frames: 6, fps: 20, loop: false },
         block: { frames: 6, fps: 20, loop: false },
         bareIdle: { frames: 6, fps: 6 },
         bareMove: { frames: 8, fps: 20 },
         bareWindup: { frames: 9, fps: 20, loop: false },
         bareAttack: { frames: 6, fps: 50, loop: false },
-        bareRecover: { frames: 6, fps: 15, loop: false },
+        bareRecover: { frames: 6, fps: 20, loop: false },
         death: { frames: 6, fps: 18, loop: false },
         bareDeath: { frames: 6, fps: 18, loop: false },
       }, {
@@ -252,7 +252,7 @@ export const SQUIRE_DEF: EnemyDef<SquireState> = {
       }),
       hurt: { frames: 3, fps: 24, loop: false },
     },
-    // The bascinet's polished crown catches the torchlight (the steel-on-maroon accent, §12.7).
+    // The kettle hat's polished crown catches the torchlight (the steel-on-maroon accent, §12.7).
     glow: { color: steel[4]!, radius: 1 },
   },
 };

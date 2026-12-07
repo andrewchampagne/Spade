@@ -36,6 +36,10 @@ describe('♦ sheets', () => {
       const release = Math.max(ACTORS.minWindup, SQUIRE.variants[v].windup);
       expect(lastFrameAt(spec.frames as number, spec.fps)).toBeLessThan(release);
     }
+    for (const clip of ['recover', 'bareRecover', 'recoverSpear', 'bareRecoverSpear']) {
+      const r = a[clip]!;
+      expect(lastFrameAt(r.frames as number, r.fps), clip).toBeLessThan(SQUIRE.recover);
+    }
     const d = a['death']!;
     expect(lastFrameAt(d.frames as number, d.fps)).toBeLessThan(ACTORS.deathTicks);
   });
