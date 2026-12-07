@@ -5,6 +5,7 @@
  * presentational `diamonds.<enemy>.<what>` ids. One module per enemy in `fx/`, over `fx/kit.view.ts`. Imported for
  * its side effects by `../index.view.ts`.
  */
+import './fx/pendulum.view.ts';
 import './fx/squire.view.ts';
 
 export {};
