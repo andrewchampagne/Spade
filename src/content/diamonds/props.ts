@@ -9,6 +9,13 @@ import { DIAMONDS } from '../palettes.ts';
 const rose = DIAMONDS.ramps['roseGold']!;
 
 export const DIAMONDS_PROPS: readonly PropDef[] = [
+  // The Weald's scenery (P3-DI-T12; BIBLE §12.4 "campfires, weapon racks, banners, fallen knights" plus the stream's
+  // own), placed by id in 2D–10D. Drawn with `assets/diamonds/propkit.ts`; the banners sway (`idle` 4, background life).
+  { id: 'weald-fallen-knight', sheet: 'diamonds-prop-weald-fallen-knight', w: 32, h: 16, layer: 'back' },
+  { id: 'weald-weapon-rack', sheet: 'diamonds-prop-weald-weapon-rack', w: 32, h: 24, layer: 'back' },
+  { id: 'weald-rosebush', sheet: 'diamonds-prop-weald-rosebush', w: 24, h: 16, layer: 'back' },
+  { id: 'weald-banner', sheet: 'diamonds-prop-weald-banner', w: 16, h: 40, layer: 'back' },
+  { id: 'weald-royal-banner', sheet: 'diamonds-prop-weald-royal-banner', w: 24, h: 56, layer: 'back' },
   // The Ace sanctum's fountain (BIOME_KIT §7, P3-DI-T21): a basin shaped like the ♦ pip, `idle` 4 (the rose-gold pool
   // shimmers) while full, `drained` after the gulp; bottom-centred on the fountain cell.
   { id: 'fountain-basin-D', sheet: 'diamonds-prop-fountain-basin-D', w: 48, h: 32, layer: 'actor', glow: { color: rose[1]!, radius: 4 } },
