@@ -1,9 +1,10 @@
 /**
  * The DIAMONDS content pack (Phase 3 stream DIAMONDS; brief: docs/phases/PHASE_3_DIAMONDS.md). Registered by
- * `src/content/packs.ts`. Pure except *.view.ts(x). The nine number levels (theme table: progress/P3-DIAMONDS.md);
- * the biome kit, enemies and sanctum skin come next.
+ * `src/content/packs.ts`. Pure except *.view.ts(x). The ♦ Crimson Weald biome `D` (P3-DI-T11) and the nine number
+ * levels (theme table: progress/P3-DIAMONDS.md); enemies, props and the sanctum skin come next.
  */
 import type { ContentPack } from '../../schema/index.ts';
+import { DIAMONDS_BIOME } from './biome.ts';
 import LEVEL_2D from './levels/2D.ts';
 import LEVEL_3D from './levels/3D.ts';
 import LEVEL_4D from './levels/4D.ts';
@@ -16,6 +17,7 @@ import LEVEL_10D from './levels/10D.ts';
 
 const diamonds: ContentPack = {
   id: 'diamonds',
+  biomes: [DIAMONDS_BIOME],
   levels: [LEVEL_2D, LEVEL_3D, LEVEL_4D, LEVEL_5D, LEVEL_6D, LEVEL_7D, LEVEL_8D, LEVEL_9D, LEVEL_10D],
 };
 

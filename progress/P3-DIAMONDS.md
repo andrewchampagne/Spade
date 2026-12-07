@@ -6,19 +6,19 @@ The stream's living status (brief: `docs/phases/PHASE_3_DIAMONDS.md`). **Start e
 
 | Field | Value |
 |---|---|
-| **State** | Session 2 (the user, 2026-12-06: "complete diamonds, and make sure the enemies have slight differences in both appearance and functionality (like changing the projectiles)"). Branch `claude/enemy-variety-diamonds-f17bc4` (its own worktree), fast-forwarded from `p3/diamonds` @ 3af5598. Levels as session 1; the variant kit (`enemies/variant.ts`, tested) is in. Kit, enemies, sanctum: building (plan below). |
-| **Last completed** | T11a: the per-spawn variant kit and the variant table (below). |
-| **Next task** | The plan's open rows in order: T11 biome kit and T14–T16 (Squire, War Hawk, Longbow Archer) run as two builders in their own worktrees, merged here; then T12/T13 (props, skins, pendulum) with T17–T19; then T20 Knight-Errant, T21 sanctum, T22 play-throughs, T23 gate. |
-| **How to verify** | `npm run typecheck`, `lint`, `test`, `levels:check`; `npm run levels:preview <id> -- --seed n`; `npm run dev -- --port 5193 --strictPort`, `?card=2D&seed=1`. |
-| **Gotchas** | Framework frozen: changes go in Requests. Never stop 5173/5180/5186–5188/5190. Never push or merge into `main`. `art:build` clip names are camelCase (`idleSpear`), ≤ 16 colours per sheet (every variant shares its def's sheet). Projectiles draw unrotated and unflipped (`proj-<sprite>` one-frame atlas): give left and right shots their own sprite ids. Packs can't register VFX or draw `PropDef`s here (CLUBS Requests #10, #7). A rope crossing must work both ways (session 1). |
+| **State** | Session 2 (the user, 2026-12-06: "complete diamonds, and make sure the enemies have slight differences in both appearance and functionality (like changing the projectiles)"; then "no more than 1 subagent", work on this branch). Branch `p3/diamonds` in worktree `.claude/worktrees/diamond-stream-level-design-89cc89`. Levels (session 1), the variant kit and the biome kit `D` are in. Builder F1 (T14–T16) works in `D:/ProductionLevelProducts/Spade_v2-diamonds-foes-a` on `claude/diamonds-foes-a` (from c24ac90), to be merged here. |
+| **Last completed** | T11: biome kit `D` (tiles, mech, forest backdrops, thorn fg, decor, torches, light), snapped on 2♦ and 8♦. |
+| **Next task** | Merge F1's branch (Squire, War Hawk, Longbow Archer with variants) and review its sheets; meanwhile T12 props/skins and T13 pendulum in the session. Then one builder at a time: T17–T19, T20; then T21 sanctum, T22 previews and play-throughs, T23 gate. |
+| **How to verify** | `npm run typecheck`, `lint`, `test`, `levels:check`; `npm run levels:preview <id> -- --seed n`; dev on 5193, `?card=2D&seed=1&skipShuffle`; `npm run snap -- "<url>" <out.png>`. |
+| **Gotchas** | At most ONE subagent at a time (the user). Framework frozen: changes go in Requests. Never stop 5173/5180/5186–5188/5190. Never push or merge into `main`. The desktop preview launches from the session's start folder: if that isn't this worktree, start Vite with `npm --prefix <this worktree> run dev -- --port 5193 --strictPort` (a local launch entry, never committed). `art:build` clip names are camelCase (`idleSpear`), ≤ 16 colours per sheet (variants share their def's sheet). Projectiles draw unrotated and unflipped: left and right shots need their own sprite ids. Packs can't register VFX or draw `PropDef`s (CLUBS Requests #10, #7). Backdrop `import` drops semi-transparent pixels (the forest's light shafts). |
 
 ## Checklist (from the brief's §5)
 
 **Biome kit**
-- [ ] 47-blob tileset from your ramps (readable top edge, darker interior), backwall, the level's dark bound (deep rock or darkness, never gilt) read against it
-- [ ] 3–4 parallax layers + foreground silhouettes (≈ 1.3× scroll), fogged toward your fog colour
+- [x] 47-blob tileset from your ramps (readable top edge, darker interior), backwall, the level's dark bound (deep rock or darkness, never gilt) read against it
+- [x] 3–4 parallax layers + foreground silhouettes (≈ 1.3× scroll), fogged toward your fog colour
 - [ ] Edge decor, ≥ 6 prop types (the named ones plus your own), ambient particles, background life (BIOME_KIT §3)
-- [ ] Light setup (darkness, light colours, pools) per BIBLE §12.4
+- [x] Light setup (darkness, light colours, pools) per BIBLE §12.4
 - [ ] Skins (`BiomeDef.skins`, BIOME_KIT §2) for the framework pieces and every mechanic: vines, swinging ropes, pendulum axes (a `hazard` actor), brambles (spike skin), blood bog
 - [ ] Hazard actor: the `pendulum` axe (BIOME_KIT §4)
 - [ ] Rank-7 threat visuals: Wildfire, from below; nest pod; Pip-Bearer seal-carrier look
@@ -54,13 +54,13 @@ The stream's living status (brief: `docs/phases/PHASE_3_DIAMONDS.md`). **Start e
 | Task | What | Who |
 |---|---|---|
 | T11a | Per-spawn variant kit (`enemies/variant.ts`) + test | session |
-| T11 | Biome kit `D`: tileset + mech (vines, brambles, bog, logs), backwall, 3 parallax layers + fg thorns, light, decor, torches (the `lantern` skin), snapped on 2♦ | builder K1 |
-| T12 | Props for every `weald-*` id the levels place, skins for the Phase-4 slots, bearer / Wildfire / nest sheets | builder K2 |
-| T13 | `pendulum` hazard actor (brain, art, tests) | builder K2 |
+| T11 ✓ | Biome kit `D`: tileset + mech (vines, brambles, bog, logs), backwall, 3 parallax layers + fg thorns, light, decor, torches (the `lantern` skin), snapped on 2♦ | session |
+| T12 | Props for every `weald-*` id the levels place, skins for the Phase-4 slots, bearer / Wildfire / nest sheets | session |
+| T13 | `pendulum` hazard actor (brain, art, tests) | session |
 | T14–T16 | Squire, War Hawk, Longbow Archer, each with its variants | builder F1 |
-| T17–T19 | Ballista, Shieldbearer, Lancer Knight, each with its variants | builder F2 |
-| T20 | Knight-Errant (elite, one look) | builder F3 |
-| T21 | Ace sanctum skin `sanctum-D` + `fountain-basin-D` | builder K2/K3 |
+| T17–T19 | Ballista, Shieldbearer, Lancer Knight, each with its variants | builder F2 (after F1) |
+| T20 | Knight-Errant (elite, one look) | builder F3 (after F2) |
+| T21 | Ace sanctum skin `sanctum-D` + `fountain-basin-D` | session |
 | T22 | Previews (3 seeds) and play-throughs (2 seeds) of 2♦–10♦; polish | session + builder |
 | T23 | Gate | session |
 
@@ -105,6 +105,9 @@ Shapes: 8 kinds over 2–10 (`gallery` 2 and 8, never consecutive); rank 3 is a 
 
 | # | What | Why | Priority | State |
 |---|---|---|---|---|
+| 1 | The view renders the `petals` particle preset (crimson petals falling, `foliage`/`roseGold` tints); today `biomeView` draws only `spores` | BIBLE §12.4 ("falling crimson petals"); `D` lists `particles: ['petals']` | Medium | Open |
+| 2 | Backdrop `import` keeps semi-transparent source pixels (or a `shafts` overlay kind), so the Forest pack's light layers (`Layer_0004_Lights`, `Layer_0007_Lights`) can be the rose-gold shafts | §12.4's "rose-gold shafts of light"; the 1-bit composite drops them | Low | Open |
+| 3 | The credits name Eder Muniz, *Free Pixel Art Forest* (the ♦ far, mid and near layers) | Its licence requires credit (`assets/source/README.md`) | High | Open |
 
 ## Known bugs
 
@@ -121,6 +124,7 @@ Shapes: 8 kinds over 2–10 (`gallery` 2 and 8, never consecutive); rank 3 is a 
 | 2026-12-06 | Vines are the main ♦ climb; ropes only cross gaps (the validator treats a rope as a climbable vine, the game hangs Nil on its end only), each with a landing reachable from the rope's end | `levels/*.ts` |
 | 2026-12-06 | Every rope crossing is two-way, so no softlock hides from the validator (it treats a rope as a vine and ignores which way a swing can go): the rope hangs mid-gap in a 7-wide gap, 4.0 tiles from each takeoff edge's centre, wide landings both sides. 8♦ with the real controller: every hold ≥ 14 catches; 180 of 630 plans land going east, about 165 going west (on the towers' inner galleries) | `levels/8D.ts`+ |
 | 2026-12-06 | **Enemy variants** (the user: "slight differences in both appearance and functionality (like changing the projectiles)"): each ♦ enemy def carries 2–3 per-spawn variants (variant table), fixed at spawn by prop or a seed hash, drawn as extra camelCase clips in the def's one sheet; the roster stays one row per role (no framework change) | `enemies/variant.ts` |
+| 2026-12-06 | ♦ backdrops from the Forest pack's layers (far: sky bands + distant trees; mid: two trunk ranks, which read as the ruined arcades; near: the front trees), each a luminance-bucket lookup onto `DIAMONDS` (the layers hold a few flat colours); §12.4's castle walls with banners have no source layer, so the mid arcades stand in for them. Torches are the `lantern` skin (a chained cresset when hung, a pitch torch on a stake when standing) | `assets/diamonds/kit.ts` |
 | 2026-12-06 | 10♦ The Crucible as a hub: the three lists in any order, each closing on its shield seal; the Champion's List (the elite) is meant last by layout (high, up the ropes; the low lists sit by the drop-in) and is last in `arenas`, as `levels:check` requires. The index gate stands at the royal stand's foot, not beneath it (a passage under a supported stand can't reach the floor in side view) | `levels/10D.ts` |
 
 ## Session log
