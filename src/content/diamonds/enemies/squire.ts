@@ -11,7 +11,7 @@
  *   - `spear`: gold tabard, a spear with a crimson pennant; thrust after 0.55 s, reach ≈ 1.75 tiles; patrols 1.7.
  * Answer: bait the jab and step in during the recovery; a first swing only strips the buckler. Pure.
  */
-import type { EnemyBrain, EnemyDef, PxBox } from '../../../schema/index.ts';
+import type { Actor, ActorContext, EnemyBrain, EnemyDef, PxBox } from '../../../schema/index.ts';
 import {
   canStep, dxToNil, faceNil, interrupt, newAwareness, newCycle, patrol, sense, startWindup, stepCycle,
   type AttackCycle, type Awareness, type CycleTiming,
@@ -65,6 +65,11 @@ export const SQUIRE = {
 
 const HALF_W = 7 / 16;
 const CUE = 'enemy.squire';
+/**
+ * Presentational effects (P3-DI-T26, `fx.view.ts`): the point's glint on the windup's last frame (this many ticks
+ * before the release), the thrust on the release, the point scraping the ground as it drops in the recovery (tick).
+ */
+const FX = { glintBefore: 6, scrapeAt: 14 } as const;
 
 export interface SquireState {
   variant: SquireVariant;
@@ -83,6 +88,11 @@ const timing = (k: Kit): CycleTiming => ({ windup: k.windup, active: k.active, r
 /** Clip name: the variant's suffix, and the `bare` set once the buckler is gone. */
 const clip = (s: SquireState, name: string): string =>
   clipOf(s.variant, 'sword', s.buckler || name === 'hurt' || name === 'block' ? name : `bare${name[0]!.toUpperCase()}${name.slice(1)}`);
+
+/** A presentational effect at the feet (`dir` = facing): `diamonds.squire.<what>`, `.spear` for the spear. */
+function fx(self: Actor<SquireState>, ctx: ActorContext, what: string): void {
+  ctx.emit({ kind: 'vfx', id: `diamonds.squire.${what}${self.state.variant === 'spear' ? '.spear' : ''}`, x: self.x, y: self.y, dir: self.facing });
+}
 
 export const SQUIRE_BRAIN: EnemyBrain<SquireState> = {
   init(self, ctx) {
@@ -109,11 +119,15 @@ export const SQUIRE_BRAIN: EnemyBrain<SquireState> = {
       self.anim = clip(s, 'block');
       return;
     }
-    if (stepCycle(s.cyc, timing(k)) === 'fire') ctx.emit({ kind: 'cue', id: `${CUE}.attack`, x: self.x + self.facing, y: self.y - 0.6 });
+    if (stepCycle(s.cyc, timing(k)) === 'fire') {
+      ctx.emit({ kind: 'cue', id: `${CUE}.attack`, x: self.x + self.facing, y: self.y - 0.6 });
+      fx(self, ctx, 'thrust');
+    }
     const st = s.cyc.stage;
     if (st === 'windup') {
       self.vx = 0;
       if (s.cyc.t < k.windup / 2) faceNil(self, ctx);
+      if (s.cyc.t === Math.max(k.windup, ACTORS.minWindup) - FX.glintBefore) fx(self, ctx, 'glint');
       self.anim = clip(s, 'windup');
       return;
     }
@@ -125,6 +139,7 @@ export const SQUIRE_BRAIN: EnemyBrain<SquireState> = {
     }
     if (st === 'recover') {
       self.vx = 0;
+      if (s.cyc.t === FX.scrapeAt) fx(self, ctx, 'scrape');
       self.anim = clip(s, 'recover');
       return;
     }
@@ -144,6 +159,10 @@ export const SQUIRE_BRAIN: EnemyBrain<SquireState> = {
       startWindup(s.cyc, self, ctx, CUE);
       self.anim = clip(s, 'windup');
     }
+  },
+  onDeath(self) {
+    // The framework sets `death`; the variant's own clip (its weapon, its buckler or none) is presentational only.
+    self.anim = clip(self.state, 'death');
   },
   onHit(self, hit, ctx) {
     const s = self.state;
@@ -183,25 +202,41 @@ export const SQUIRE_DEF: EnemyDef<SquireState> = {
   threat: 1,
   brain: SQUIRE_BRAIN,
   view: {
-    // `assets/diamonds/grids/diamonds-squire.grid.ts`: 48×26 frames, the body's centre on column 13, so the sprite
-    // sits 11 px forward of the frame's centre. `…Spear` clips are the spear variant; `bare…` the broken buckler.
+    // `assets/diamonds/grids/diamonds-squire.grid.ts` (P3-DI-T26, on the animation kit): 56×32 frames, the soles on the
+    // bottom row, the body's centre on x 18, so the sprite sits 10 px forward of the frame's centre. `…Spear` clips are
+    // the spear variant, `bare…` the broken buckler (`onDeath` picks the death clip; `hurt` is gear-free). The rates
+    // fit the brain (120 Hz): the windup's 9 frames span the sword's 54 ticks (the glint frame from tick 48), the
+    // spear's 10 its 66 (from 60); the thrust's 6 its 14 / 16 active ticks; the recovery's 6 its 48; the block's 6 the
+    // 36-tick reel; the death's 6 the 40 ticks.
     sheet: 'diamonds-squire',
-    origin: { x: 11, y: 0 },
-    anims: variantAnims('sword', SQUIRE_VARIANTS, {
-      idle: { frames: 2, fps: 3 },
-      move: { frames: 4, fps: 8 },
-      windup: { frames: 2, fps: 4, loop: false },
-      attack: { frames: 3, fps: 14, loop: false },
-      recover: { frames: 1, fps: 1 },
-      block: { frames: 2, fps: 8, loop: false },
-      bareIdle: { frames: 2, fps: 3 },
-      bareMove: { frames: 4, fps: 8 },
-      bareWindup: { frames: 2, fps: 4, loop: false },
-      bareAttack: { frames: 3, fps: 14, loop: false },
-      bareRecover: { frames: 1, fps: 1 },
-      hurt: { frames: 1, fps: 1 },
-      death: { frames: 4, fps: 9, loop: false },
-    }),
+    origin: { x: 10, y: 0 },
+    anims: {
+      ...variantAnims('sword', SQUIRE_VARIANTS, {
+        idle: { frames: 6, fps: 6 },
+        move: { frames: 8, fps: 20 },
+        windup: { frames: 9, fps: 20, loop: false },
+        attack: { frames: 6, fps: 50, loop: false },
+        recover: { frames: 6, fps: 15, loop: false },
+        block: { frames: 6, fps: 20, loop: false },
+        bareIdle: { frames: 6, fps: 6 },
+        bareMove: { frames: 8, fps: 20 },
+        bareWindup: { frames: 9, fps: 20, loop: false },
+        bareAttack: { frames: 6, fps: 50, loop: false },
+        bareRecover: { frames: 6, fps: 15, loop: false },
+        death: { frames: 6, fps: 18, loop: false },
+        bareDeath: { frames: 6, fps: 18, loop: false },
+      }, {
+        spear: {
+          move: { frames: 8, fps: 18 },
+          windup: { frames: 10, fps: 18, loop: false },
+          attack: { frames: 6, fps: 45, loop: false },
+          bareMove: { frames: 8, fps: 18 },
+          bareWindup: { frames: 10, fps: 18, loop: false },
+          bareAttack: { frames: 6, fps: 45, loop: false },
+        },
+      }),
+      hurt: { frames: 3, fps: 24, loop: false },
+    },
     // The bascinet's polished crown catches the torchlight (the steel-on-maroon accent, §12.7).
     glow: { color: steel[4]!, radius: 1 },
   },
