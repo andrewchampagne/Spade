@@ -64,6 +64,12 @@ const kit: BiomeArtSpec = {
     { id: 'diamonds-near', kind: 'import', from: [L('0005_5'), L('0003_6')], colors: [sh[0]!, sh[1]!, leaf[0]!, leaf[0]!, bark[1]!, bark[1]!, bark[1]!, leaf[1]!, leaf[1]!], mirror: true, height: 360, seed: 43 },
     // Foreground: near-black thorns, a dark-maroon rim; short so they never hide a threat.
     { id: 'diamonds-fg', kind: 'roots', colors: [sh[0]!, leaf[0]!], height: 52, roughness: 0.9, seed: 44 },
+    // The Ace sanctum (`sanctum-D`, BIOME_KIT §7): a crimson shrine under rose-gold leaves. The same three planes, each a
+    // step lighter and calmer: a rose-gold glow between the far trunks (the shrine's light), rose-gold leaf flecks on
+    // the mid and near trees, no foreground thorns.
+    { id: 'diamonds-sanctum-far', kind: 'import', from: [L('0011_0'), L('0009_2')], colors: [sh[2]!, sh[2]!, leaf[0]!, leaf[1]!, rose[0]!], mirror: true, height: 360, seed: 45, pinpricks: { colors: [rose[1]!, rose[2]!], count: 40 } },
+    { id: 'diamonds-sanctum-mid', kind: 'import', from: [L('0008_3'), L('0006_4')], colors: [sh[2]!, leaf[0]!, rose[0]!, rose[0]!, rose[0]!, rose[2]!, rose[1]!, rose[1]!], mirror: true, height: 360, seed: 46, pinpricks: { colors: [rose[1]!, torch[0]!], count: 24 } },
+    { id: 'diamonds-sanctum-near', kind: 'import', from: [L('0005_5'), L('0003_6')], colors: [sh[1]!, sh[2]!, rose[0]!, rose[0]!, bark[1]!, bark[1]!, bark[1]!, rose[2]!, rose[2]!], mirror: true, height: 360, seed: 47 },
   ],
 };
 

@@ -40,11 +40,40 @@ export const DIAMONDS_BIOME: BiomeDef = {
   light: { ambient: sh[0]!, darkness: DIAMONDS.darkness ?? 0.45, colors: DIAMONDS.lights ?? ['#ffd2a8', '#ffb070'] },
   skins: {
     // Read by the view today (`src/phaser/biomeView.ts`): decor (one sheet: top/bottom/side clips) and the lantern
-    // (the ♦ torch: a bracket torch on a wall or ceiling, a standing brazier on a floor).
+    // (the ♦ torch: a chained iron cresset under a ceiling, a pitch torch on a stake on a floor).
     lantern: 'diamonds-props',
     decorTop: 'diamonds-decor',
     decorBottom: 'diamonds-decor',
     decorSide: 'diamonds-decor',
   },
   songs: { explore: 'diamonds.explore', combat: 'diamonds.combat' },
+};
+
+const rose = r['roseGold']!;
+const d = DIAMONDS_BIOME.skins!;
+
+/**
+ * ♦ Ace sanctum skin (DESIGN_BIBLE §10, docs/BIOME_KIT.md §7): a crimson shrine under rose-gold leaves. BAZAAR's `A*`
+ * layout picks it by id (falling back to biome `D`). The Weald's tileset under calmer, lighter planes
+ * (`diamonds-sanctum-*`: three layers, no foreground thorns), under half the darkness, pulled toward a warm bark-brown
+ * instead of the forest's black, and rose-gold lights. Its fountain is the prop `fountain-basin-D`.
+ */
+export const DIAMONDS_SANCTUM_BIOME: BiomeDef = {
+  id: 'sanctum-D',
+  name: 'The Rose Shrine',
+  ramps,
+  fog: r['foliage']![0]!,
+  tileset: 'diamonds-tiles',
+  backdrops: [
+    { id: 'diamonds-sanctum-far', scroll: 0.1 },
+    { id: 'diamonds-sanctum-mid', scroll: 0.3 },
+    { id: 'diamonds-sanctum-near', scroll: 0.6 },
+  ],
+  // Rose petals drifting down once the framework renders the preset (Request #1).
+  particles: ['petals'],
+  // Darkness 0.2 (≤ half of ♦'s 0.45): [0] pale rose-gold, [1] the torches.
+  light: { ambient: bark[0]!, darkness: 0.2, colors: [rose[1]!, r['torch']![0]!, rose[0]!] },
+  skins: { lantern: d.lantern!, decorTop: d.decorTop!, decorBottom: d.decorBottom!, decorSide: d.decorSide! },
+  // The sanctum's own song (BIBLE §16.2: `fountain`), as `songFor` picks for an Ace.
+  songs: { explore: 'fountain' },
 };

@@ -7,8 +7,8 @@ The stream's living status (brief: `docs/phases/PHASE_3_DIAMONDS.md`). **Start e
 | Field | Value |
 |---|---|
 | **State** | Session 2 (the user, 2026-12-06: "complete diamonds, and make sure the enemies have slight differences in both appearance and functionality (like changing the projectiles)"; then "no more than 1 subagent", work on this branch). Branch `p3/diamonds` in worktree `.claude/worktrees/diamond-stream-level-design-89cc89`. Levels (session 1), the variant kit and the biome kit `D` are in. Builder F1's branch `claude/diamonds-foes-a` (T14–T16) is merged. |
-| **Last completed** | T14–T16 merged from builder F1 (Squire, War Hawk, Longbow Archer, each with variants). Before them T13 (`pendulum` axe) and T11 (biome kit `D`). |
-| **Next task** | T17–T19 (Ballista, Shieldbearer, Lancer Knight, with variants) by one builder off `p3/diamonds`, merged here; meanwhile T12 props/skins in the session. Then T20 Knight-Errant, T21 sanctum, T22 previews and play-throughs, T23 gate. |
+| **Last completed** | T21: the Ace sanctum skin (`sanctum-D`: calmer rose-gold planes, darkness 0.2; `fountain-basin-D`, a ♦-pip chalice). Before it T14–T16 (F1's foes, merged and reviewed on the real kit), T13 (pendulum), T11 (kit). |
+| **Next task** | Builder F2 is building T17–T19 (Ballista, Shieldbearer, Lancer Knight) in `D:/ProductionLevelProducts/Spade_v2-diamonds-foes-a` on `claude/diamonds-foes-a` (from 22311ed): merge it here when it reports. Then one builder at a time: T20 Knight-Errant, T12 props/skins, T22 play-throughs; T23 gate. |
 | **How to verify** | `npm run typecheck`, `lint`, `test`, `levels:check`; `npm run levels:preview <id> -- --seed n`; dev on 5193, `?card=2D&seed=1&skipShuffle`; `npm run snap -- "<url>" <out.png>`. |
 | **Gotchas** | At most ONE subagent at a time (the user). Framework frozen: changes go in Requests. Never stop 5173/5180/5186–5188/5190. Never push or merge into `main`. The desktop preview launches from the session's start folder: if that isn't this worktree, start Vite with `npm --prefix <this worktree> run dev -- --port 5193 --strictPort` (a local launch entry, never committed). `art:build` clip names are camelCase (`idleSpear`), ≤ 16 colours per sheet (variants share their def's sheet). Projectiles draw unrotated and unflipped: left and right shots need their own sprite ids. Packs can't register VFX or draw `PropDef`s (CLUBS Requests #10, #7). Backdrop `import` drops semi-transparent pixels (the forest's light shafts). |
 
@@ -46,7 +46,7 @@ The stream's living status (brief: `docs/phases/PHASE_3_DIAMONDS.md`). **Start e
 - [x] 10D (layout; play-through pending)
 - [ ] Each: `levels:check` green (bucket, seals, spread, shapes, rolled threat, mob share, base-kit reach), previews opened at 3 seeds (`levels:preview <id> --seed n`), played start to finish within its target time at 2 seeds (`?card=<id>&seed=n`)
 
-- [ ] Ace sanctum skin (brief §5)
+- [x] Ace sanctum skin (brief §5): `sanctum-D` + `fountain-basin-D` (picked by BAZAAR's `A*` layout, not on this branch)
 - [ ] Gate (brief §7) passed
 
 ## Plan (session 2; tasks after T10)
@@ -60,7 +60,7 @@ The stream's living status (brief: `docs/phases/PHASE_3_DIAMONDS.md`). **Start e
 | T14–T16 ✓ | Squire, War Hawk, Longbow Archer, each with its variants | builder F1 (merged) |
 | T17–T19 | Ballista, Shieldbearer, Lancer Knight, each with its variants | builder F2 (after F1) |
 | T20 | Knight-Errant (elite, one look) | builder F3 (after F2) |
-| T21 | Ace sanctum skin `sanctum-D` + `fountain-basin-D` | session |
+| T21 ✓ | Ace sanctum skin `sanctum-D` + `fountain-basin-D` | session |
 | T22 | Previews (3 seeds) and play-throughs (2 seeds) of 2♦–10♦; polish | session + builder |
 | T23 | Gate | session |
 
@@ -135,6 +135,7 @@ Shapes: 8 kinds over 2–10 (`gallery` 2 and 8, never consecutive); rank 3 is a 
 | 2026-12-06 | Squire: hit boxes sword `{3,-13,20,8}` / spear `{3,-13,32,8}`; jabs with Nil within 1.35 / 2.05 tiles; the buckler blocks every source but the Maul (which breaks it and lands); nest hatchlings carry none (keeps 9♦ waves quick) | `enemies/squire.ts` |
 | 2026-12-06 | War Hawk: circles 7.5 tiles up (radius 3, 3.6 s, 5 tiles/s; the aware range of 10 caps the height); swoops only from ≥ 3 tiles above with a clear line; its "shadow" is `nil.dust` under it every 10 ticks | `enemies/warHawk.ts` |
 | 2026-12-06 | Longbow Archer: keeps 6–9 tiles, draws only with a clear line; arcs peak 2.5 tiles over the higher point and flatten under ceilings; the crossbow bolt flies flat at chest height when Nil is level (a crouch passes under); the duck after a shot is a pose only | `enemies/longbowArcher.ts` |
+| 2026-12-06 | Sanctum `sanctum-D` "The Rose Shrine": the Weald's tiles and decor under the forest planes recoloured warm (a rose-gold glow between the far trunks, rose-gold leaf flecks), no thorn fg, darkness 0.2, ambient bark-brown, lights rose-gold and torch; `fountain-basin-D` is a crimson-stone lozenge chalice with a herald-gold rim and a rose-gold pool | `biome.ts`, `props.ts` |
 | 2026-12-06 | 10♦ The Crucible as a hub: the three lists in any order, each closing on its shield seal; the Champion's List (the elite) is meant last by layout (high, up the ropes; the low lists sit by the drop-in) and is last in `arenas`, as `levels:check` requires. The index gate stands at the royal stand's foot, not beneath it (a passage under a supported stand can't reach the floor in side view) | `levels/10D.ts` |
 
 ## Session log
