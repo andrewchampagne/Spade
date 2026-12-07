@@ -12,5 +12,6 @@ import './fx/squire.view.ts';
 import './fx/shieldbearer.view.ts';
 import './fx/lancer.view.ts';
 import './fx/knightErrant.view.ts';
+import './fx/ballista.view.ts';
 
 export {};
