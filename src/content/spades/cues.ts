@@ -172,6 +172,36 @@ export const SPADES_CUES: readonly CueDef[] = [
     noise(320, 0.3, 0.1, { q: 0.8, at: 0.3, freqEnd: 120 }),
     tone('triangle', 392, 0.9, 0.018, { at: 0.32 }),
   ]),
+  // Scythebearer: weight and iron. The tell a deep grunt as he sets his feet and a long rasp of iron drawn round (the
+  // headsman's: a grunt and a creak of the haft lifted high); the sweep a vast low whoosh (the chop a shorter, heavier
+  // one); the impact a heavy thud into the cloud and an iron ring (the chop's a harder bite); the cut a soft tearing hush
+  // of cloud; the wave a low rumble running along the floor; the turn a heavy shuffle; struck a dull thump in the
+  // cassock; he dies on a long groan, the iron ringing as it falls.
+  sfx('enemy.scythebearer.tell', [tone('saw', 70, 0.34, 0.05, { freqEnd: 58, cutoff: 460 }), noise(2600, 0.5, 0.035, { attack: 0.12, q: 4, freqEnd: 1500, at: 0.08 })], 0.04),
+  sfx('enemy.scythebearer.tell.chop', [tone('saw', 74, 0.3, 0.05, { freqEnd: 60, cutoff: 480 }), noise(900, 0.18, 0.03, { q: 3, at: 0.1, repeat: { times: 2, every: 0.12 } })], 0.04),
+  sfx('enemy.scythebearer.attack', [noise(420, 0.34, 0.13, { attack: 0.03, q: 0.6, freqEnd: 1500 }), tone('sine', 110, 0.24, 0.04, { freqEnd: 70 })]),
+  sfx('enemy.scythebearer.attack.chop', [noise(600, 0.2, 0.13, { q: 0.7, freqEnd: 1800 }), tone('sine', 120, 0.16, 0.04, { freqEnd: 80 })]),
+  sfx('enemy.scythebearer.impact', [
+    tone('sine', 66, 0.34, 0.12, { freqEnd: 40 }),
+    noise(380, 0.26, 0.12, { q: 0.8, freqEnd: 150 }),
+    tone('triangle', 622, 0.5, 0.025, { at: 0.004, vibrato: [5, 4] }),
+  ], 0.03),
+  sfx('enemy.scythebearer.impact.chop', [
+    tone('sine', 58, 0.4, 0.13, { freqEnd: 36 }),
+    noise(300, 0.3, 0.13, { q: 0.8, freqEnd: 110 }),
+    noise(2400, 0.05, 0.06, { q: 2 }),
+    tone('triangle', 554, 0.4, 0.025, { at: 0.004 }),
+  ], 0.03),
+  sfx('enemy.scythebearer.cut', [noise(3400, 0.35, 0.05, { attack: 0.01, q: 1.2, freqEnd: 1200 }), tone('sine', 880, 0.3, 0.01, { vibrato: [6, 8] })], 0.05),
+  sfx('enemy.scythebearer.wave', [tone('sine', 52, 0.45, 0.09, { freqEnd: 40 }), noise(200, 0.4, 0.09, { q: 0.7, freqEnd: 90 })], 0.03),
+  sfx('enemy.scythebearer.turn', [noise(500, 0.16, 0.05, { q: 0.9, freqEnd: 300 }), tone('saw', 82, 0.14, 0.02, { cutoff: 400 })]),
+  sfx('enemy.scythebearer.hurt', [noise(380, 0.09, 0.12, { q: 1 }), tone('triangle', 104, 0.1, 0.04, { freqEnd: 80 })]),
+  sfx('enemy.scythebearer.die', [
+    tone('saw', 92, 0.7, 0.05, { freqEnd: 46, cutoff: 520 }),
+    noise(280, 0.4, 0.1, { q: 0.8, at: 0.35, freqEnd: 100 }),
+    tone('triangle', 622, 0.8, 0.02, { at: 0.38, vibrato: [5, 5] }),
+    tone('sine', 311, 0.9, 0.025, { at: 0.38 }),
+  ]),
   // Wraith: a hollow whisper. The tell a breath drawn in through a mask (a rising filtered hush over a low hollow
   // tone with a slow vibrato), the lunge a sharp whispered hiss, the fade a cold airy shimmer, struck a dry rasp, it
   // dies on a long falling sigh and a thin bell-like shimmer (the soul).

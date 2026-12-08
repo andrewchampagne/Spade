@@ -10,6 +10,7 @@ import inkletSheet from '../../assets/spades/grids/spades-inklet.grid.ts';
 import inklingSheet from '../../assets/spades/grids/spades-inkling.grid.ts';
 import mourningAngelSheet from '../../assets/spades/grids/spades-mourning-angel.grid.ts';
 import scytheSheet from '../../assets/spades/grids/spades-scythe.grid.ts';
+import scythebearerSheet from '../../assets/spades/grids/spades-scythebearer.grid.ts';
 import wraithSheet from '../../assets/spades/grids/spades-wraith.grid.ts';
 import { ACOLYTE, ACOLYTE_SCYTHE_DEF, ACOLYTE_VARIANTS, SCYTHE_ACOLYTE_DEF } from '../../src/content/spades/enemies/acolyte.ts';
 import { ARCHANGEL, ARCHANGEL_DEF } from '../../src/content/spades/enemies/archangel.ts';
@@ -20,6 +21,7 @@ import { GRAVEDIGGER, GRAVEDIGGER_DEF, GRAVEDIGGER_VARIANTS } from '../../src/co
 import { INKLET, INKLET_DEF } from '../../src/content/spades/enemies/inklet.ts';
 import { INKLING, INKLING_DEF, type HopKit } from '../../src/content/spades/enemies/inkling.ts';
 import { MOURNING_ANGEL, MOURNING_ANGEL_DEF } from '../../src/content/spades/enemies/mourningAngel.ts';
+import { SCYTHEBEARER, SCYTHEBEARER_DEF, SCYTHEBEARER_VARIANTS } from '../../src/content/spades/enemies/scythebearer.ts';
 import { WRAITH, WRAITH_DEF } from '../../src/content/spades/enemies/wraith.ts';
 import type { GridSheet } from '../../src/schema/art.ts';
 import type { EnemyDef } from '../../src/schema/index.ts';
@@ -36,6 +38,7 @@ const PAIRS: readonly (readonly [EnemyDef<never>, GridSheet])[] = [
   [MOURNING_ANGEL_DEF as EnemyDef<never>, mourningAngelSheet],
   [GLOOM_TOTEM_DEF as EnemyDef<never>, gloomTotemSheet],
   [BELL_WARDEN_DEF as EnemyDef<never>, bellWardenSheet],
+  [SCYTHEBEARER_DEF as EnemyDef<never>, scythebearerSheet],
 ];
 
 /** Ticks before a clip shows its last frame. */
@@ -126,6 +129,23 @@ describe('♠ sheets', () => {
     }
     expect(bellWardenSheet.clips['idle']).not.toEqual(bellWardenSheet.clips['idleCenser']);
     expect(bellWardenSheet.palette.length - 1).toBeLessThanOrEqual(16);
+  });
+
+  it('the scythebearer: the wind and the raise show their glint frames on the brain glint ticks; the sweep, the chop, the haul and the death fit', () => {
+    const d = SCYTHEBEARER_DEF as EnemyDef<never>;
+    for (const v of SCYTHEBEARER_VARIANTS) {
+      const W = v === 'reaper' ? SCYTHEBEARER.sweep : SCYTHEBEARER.chop;
+      const at = (name: string): string => (v === 'reaper' ? name : `${name}Headsman`);
+      expect(Math.round(last(d, at('windup')))).toBe(W.glintAt);
+      expect(last(d, at('windup'))).toBeLessThan(W.windup);
+      // The blade is in front (the attack's second frame) by the tick its arc or box goes live; the clip ends inside the swing.
+      expect(TICK_HZ / d.view.anims[at('attack')]!.fps).toBeLessThanOrEqual(W.hitFrom);
+      expect(last(d, at('attack'))).toBeLessThan(W.strike);
+      expect(last(d, at('recover'))).toBeLessThan(W.recover);
+      expect(last(d, at('death'))).toBeLessThan(ACTORS.deathTicks);
+    }
+    expect(scythebearerSheet.clips['idle']).not.toEqual(scythebearerSheet.clips['idleHeadsman']);
+    expect(scythebearerSheet.palette.length - 1).toBeLessThanOrEqual(16);
   });
 
   it('the archangel: the windup and the pillar show their glint frames on the brain glint ticks; the recovery, the cast and the death fit', () => {
