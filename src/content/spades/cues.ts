@@ -202,6 +202,45 @@ export const SPADES_CUES: readonly CueDef[] = [
     tone('triangle', 622, 0.8, 0.02, { at: 0.38, vibrato: [5, 5] }),
     tone('sine', 311, 0.9, 0.025, { at: 0.38 }),
   ]),
+  // Hollow Reaper: a fallen choir. The intro and the rise a deep hollow chord swelling out of a wet gurgle of ink; the
+  // pool's tell a bubbling ink and a low choir note; the combo's tell a breath drawn through the mask and steel drawn
+  // back, each slash a long airy whoosh; the reap's tell a rising choir over beating wings, the reap a heavy whoosh, its
+  // impact a deep thud into the cloud and a cracked bell; the Reaping Line's tell a long swelling choir chord with a thin
+  // ringing edge, the sweep a vast low hiss along the floor; struck a hollow knock on porcelain; it dies on a falling
+  // choir and the porcelain's shatter.
+  sfx('enemy.hollow-reaper.intro', [
+    noise(500, 0.6, 0.06, { attack: 0.05, q: 1.2, freqEnd: 180 }),
+    tone('triangle', 110, 1.1, 0.04, { attack: 0.35, vibrato: [4, 6] }),
+    tone('sine', 165, 1.0, 0.025, { attack: 0.4, detune: 6 }),
+  ], 0.02),
+  sfx('enemy.hollow-reaper.pool.tell', [noise(700, 0.5, 0.05, { q: 1.5, freqEnd: 260, repeat: { times: 3, every: 0.14 } }), tone('triangle', 98, 0.6, 0.03, { attack: 0.2, vibrato: [5, 8] })], 0.04),
+  sfx('enemy.hollow-reaper.pool', [noise(420, 0.35, 0.08, { attack: 0.02, q: 1, freqEnd: 160 }), tone('sine', 147, 0.6, 0.03, { attack: 0.15, freqEnd: 196 })], 0.04),
+  sfx('enemy.hollow-reaper.combo.tell', [noise(1800, 0.45, 0.04, { attack: 0.25, q: 3, freqEnd: 2800 }), noise(4200, 0.3, 0.025, { attack: 0.1, q: 6, at: 0.15, freqEnd: 6000 })], 0.04),
+  sfx('enemy.hollow-reaper.combo', [noise(2200, 0.22, 0.1, { q: 1.2, freqEnd: 800 }), tone('sine', 220, 0.14, 0.02, { freqEnd: 140 })]),
+  sfx('enemy.hollow-reaper.reap.tell', [
+    tone('triangle', 131, 0.7, 0.035, { attack: 0.3, freqEnd: 175, vibrato: [5, 8] }),
+    noise(300, 0.12, 0.05, { q: 0.8, repeat: { times: 3, every: 0.2 } }),
+  ], 0.03),
+  sfx('enemy.hollow-reaper.reap', [noise(380, 0.32, 0.13, { attack: 0.02, q: 0.6, freqEnd: 1600 }), tone('sine', 98, 0.24, 0.04, { freqEnd: 60 })]),
+  sfx('enemy.hollow-reaper.reap.impact', [
+    tone('sine', 55, 0.45, 0.14, { freqEnd: 34 }),
+    noise(320, 0.3, 0.13, { q: 0.8, freqEnd: 110 }),
+    tone('triangle', 466, 0.7, 0.025, { at: 0.004, vibrato: [5, 5], detune: 14 }),
+  ], 0.03),
+  sfx('enemy.hollow-reaper.line.tell', [
+    tone('triangle', 110, 0.9, 0.035, { attack: 0.5, vibrato: [4, 6] }),
+    tone('sine', 165, 0.9, 0.025, { attack: 0.55, detune: 7 }),
+    tone('sine', 1760, 0.6, 0.008, { attack: 0.6, vibrato: [7, 10] }),
+  ], 0.02),
+  sfx('enemy.hollow-reaper.line', [noise(900, 0.4, 0.12, { attack: 0.01, q: 0.5, freqEnd: 3000 }), tone('sine', 82, 0.3, 0.05, { freqEnd: 55 })]),
+  sfx('enemy.hollow-reaper.line.impact', [noise(260, 0.5, 0.1, { q: 0.7, freqEnd: 90 }), tone('sine', 49, 0.5, 0.1, { freqEnd: 36 })], 0.03),
+  sfx('enemy.hollow-reaper.hurt', [noise(900, 0.08, 0.1, { q: 1.4, freqEnd: 500 }), tone('triangle', 330, 0.12, 0.03, { freqEnd: 260 })]),
+  sfx('enemy.hollow-reaper.die', [
+    tone('triangle', 220, 1.2, 0.04, { freqEnd: 82, vibrato: [4, 10] }),
+    tone('sine', 330, 1.1, 0.025, { freqEnd: 123, detune: 8 }),
+    noise(4800, 0.3, 0.06, { q: 2, at: 0.3, freqEnd: 2000 }),
+    tone('sine', 1568, 0.6, 0.012, { at: 0.5, vibrato: [6, 6] }),
+  ]),
   // Wraith: a hollow whisper. The tell a breath drawn in through a mask (a rising filtered hush over a low hollow
   // tone with a slow vibrato), the lunge a sharp whispered hiss, the fade a cold airy shimmer, struck a dry rasp, it
   // dies on a long falling sigh and a thin bell-like shimmer (the soul).

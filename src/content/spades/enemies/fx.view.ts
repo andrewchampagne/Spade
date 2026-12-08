@@ -14,5 +14,6 @@ import './fx/mourningAngel.view.ts';
 import './fx/gloomTotem.view.ts';
 import './fx/bellWarden.view.ts';
 import './fx/scythebearer.view.ts';
+import './fx/hollowReaper.view.ts';
 
 export {};

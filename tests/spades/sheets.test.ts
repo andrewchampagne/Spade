@@ -6,6 +6,7 @@ import bellSheet from '../../assets/spades/grids/spades-bell.grid.ts';
 import bellWardenSheet from '../../assets/spades/grids/spades-bell-warden.grid.ts';
 import gloomTotemSheet from '../../assets/spades/grids/spades-gloom-totem.grid.ts';
 import gravediggerSheet from '../../assets/spades/grids/spades-gravedigger.grid.ts';
+import hollowReaperSheet from '../../assets/spades/grids/spades-hollow-reaper.grid.ts';
 import inkletSheet from '../../assets/spades/grids/spades-inklet.grid.ts';
 import inklingSheet from '../../assets/spades/grids/spades-inkling.grid.ts';
 import mourningAngelSheet from '../../assets/spades/grids/spades-mourning-angel.grid.ts';
@@ -18,6 +19,7 @@ import { BELL_DEF } from '../../src/content/spades/enemies/bell.ts';
 import { BELL_WARDEN, BELL_WARDEN_DEF, BELL_WARDEN_VARIANTS } from '../../src/content/spades/enemies/bellWarden.ts';
 import { GLOOM_TOTEM, GLOOM_TOTEM_DEF } from '../../src/content/spades/enemies/gloomTotem.ts';
 import { GRAVEDIGGER, GRAVEDIGGER_DEF, GRAVEDIGGER_VARIANTS } from '../../src/content/spades/enemies/gravedigger.ts';
+import { HOLLOW_REAPER, HOLLOW_REAPER_DEF } from '../../src/content/spades/enemies/hollowReaper.ts';
 import { INKLET, INKLET_DEF } from '../../src/content/spades/enemies/inklet.ts';
 import { INKLING, INKLING_DEF, type HopKit } from '../../src/content/spades/enemies/inkling.ts';
 import { MOURNING_ANGEL, MOURNING_ANGEL_DEF } from '../../src/content/spades/enemies/mourningAngel.ts';
@@ -39,6 +41,7 @@ const PAIRS: readonly (readonly [EnemyDef<never>, GridSheet])[] = [
   [GLOOM_TOTEM_DEF as EnemyDef<never>, gloomTotemSheet],
   [BELL_WARDEN_DEF as EnemyDef<never>, bellWardenSheet],
   [SCYTHEBEARER_DEF as EnemyDef<never>, scythebearerSheet],
+  [HOLLOW_REAPER_DEF as EnemyDef<never>, hollowReaperSheet],
 ];
 
 /** Ticks before a clip shows its last frame. */
@@ -146,6 +149,27 @@ describe('♠ sheets', () => {
     }
     expect(scythebearerSheet.clips['idle']).not.toEqual(scythebearerSheet.clips['idleHeadsman']);
     expect(scythebearerSheet.palette.length - 1).toBeLessThanOrEqual(16);
+  });
+
+  it('the hollow reaper: each windup shows its glint frame on the brain glint tick; the strikes, the sink, the rise, the recoveries and the death fit', () => {
+    const d = HOLLOW_REAPER_DEF as EnemyDef<never>;
+    const R = HOLLOW_REAPER;
+    for (const [clip, at] of [['windup', R.combo.glintAt], ['reapWindup', R.reap.glintAt], ['lineWindup', R.line.glintAt]] as const) expect(Math.round(last(d, clip)), clip).toBe(at);
+    // Each strike shows the blade in front (its second frame) by the tick it goes live, and ends inside its active ticks.
+    expect(last(d, 'attack')).toBeLessThan(R.combo.active);
+    expect(TICK_HZ / d.view.anims['attack']!.fps).toBeLessThanOrEqual(R.combo.hits[0]! + R.combo.hitTicks);
+    expect(TICK_HZ / d.view.anims['reap']!.fps).toBeLessThanOrEqual(R.reap.hitFrom);
+    expect(last(d, 'reap')).toBeLessThan(R.reap.active);
+    expect(TICK_HZ / d.view.anims['line']!.fps).toBeLessThanOrEqual(R.line.hitFrom);
+    expect(last(d, 'line')).toBeLessThan(R.line.active);
+    expect(last(d, 'stuck')).toBeLessThan(R.reap.recover);
+    expect(last(d, 'sink')).toBeLessThan(R.pool.windup);
+    expect(last(d, 'rise')).toBeLessThan(R.pool.rise);
+    expect(last(d, 'death')).toBeLessThan(ACTORS.deathTicks);
+    // The pools' flipbook: 8 frames at 8 fps fill the brain's redraw period.
+    expect(hollowReaperSheet.clips['pool']?.length).toBe(8);
+    expect((8 / 8) * TICK_HZ).toBe(R.pool.every);
+    expect(hollowReaperSheet.palette.length - 1).toBeLessThanOrEqual(16);
   });
 
   it('the archangel: the windup and the pillar show their glint frames on the brain glint ticks; the recovery, the cast and the death fit', () => {
