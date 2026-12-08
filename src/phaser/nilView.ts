@@ -5,7 +5,11 @@
  * afterimages, steel fading to ink; a hazard respawn fades the screen.
  * P3-AN-T03 (the user, 2026-12-06: "give a visual upgrade to nil as well"): the scarf's two tails are live, verlet
  * chains pinned at the knot in each frame's anchors (`nilAnchors`), drawn in whole pixels with an ink outline over the
- * cloak (the scarf is his outermost layer), trailing his motion and frozen in hit-stop. The ember eye glows in the dark of the hood, brighter on a swing.
+ * cloak (the scarf is his outermost layer), trailing his motion and frozen in hit-stop. The ember eye glows in the dark of his face, brighter on a swing.
+ * 2026-12-08 (the user: "change her hair so its more flowing like mikasa from aot"): the hair's three locks are painted in the
+ * frame and carry on as live strands (`nilHair.ts`) from their tips: the same chain-and-pin scheme as the scarf, with its
+ * own light (the cloak's ramp), streaming opposite his motion, lifting in a fall, frozen in hit-stop, mirrored with facing
+ * and the God's Flip.
  * Reads the sim only.
  */
 import Phaser from 'phaser';
@@ -14,6 +18,7 @@ import { NIL as NIL_PALETTE } from '../content/palettes.ts';
 import type { NilState } from '../sim/level/nil.ts';
 import type { PlayerState } from '../sim/platformer/controller.ts';
 import { NIL, NIL_CLIPS } from '../sim/tuning.ts';
+import { HairTone, hairKeyX, hairKeyY, NilHair } from './nilHair.ts';
 
 const SHEET = 'nil';
 const GHOSTS = 3;
@@ -30,9 +35,13 @@ const hex = (c: string): number => parseInt(c.slice(1), 16);
 const INK = hex(NIL_PALETTE.ramps['outline']![0]!);
 const [SCARF_DARK, SCARF_MID] = NIL_PALETTE.ramps['scarf']!.map(hex) as [number, number, number];
 const EMBER = NIL_PALETTE.ramps['ember']!;
+/** The hair's three tones (shadow, body, light): the cloak's ramp, as the painted locks use. */
+const HAIR_TONES = NIL_PALETTE.ramps['cloak']!.map(hex) as [number, number, number];
 
-/** The hood's radius² (px): the scarf passes behind the head. */
+/** The head's radius² (px): the scarf passes behind the head. */
 const HOOD_R2 = 5.6 * 5.6;
+/** The skull's radius² (px): the hair's strands pass behind it (the frame paints the head). */
+const SKULL_R2 = 4.5 * 4.5;
 /** The scarf's physics step (s) and the most steps one render frame may take. */
 const STEP = 1 / 120;
 const MAX_STEPS = 8;
@@ -164,6 +173,8 @@ export class NilView {
   private readonly split: Phaser.GameObjects.Sprite[] = [];
   private readonly fade: Phaser.GameObjects.Rectangle;
   private readonly scarf: Phaser.GameObjects.Graphics;
+  private readonly hairGfx: Phaser.GameObjects.Graphics;
+  private readonly hair = new NilHair();
   private readonly glow: Phaser.GameObjects.Image;
   private readonly tails = [new Tail(6, 2.2, 0, 3), new Tail(4, 2.1, 2.4, 0)];
   private trail: { x: number; y: number; frame: string; flip: boolean; inv: boolean }[] = [];
@@ -183,6 +194,7 @@ export class NilView {
     for (let i = 0; i < GHOSTS; i++) this.ghosts.push(make(59).setTintFill(GHOST_TINT[i]!));
     for (let i = 0; i < 4; i++) this.aura.push(make(59).setTintFill(0xf0d38a));
     this.split.push(make(61).setTintFill(0xff3a3a).setBlendMode(Phaser.BlendModes.ADD), make(61).setTintFill(0x3affff).setBlendMode(Phaser.BlendModes.ADD));
+    this.hairGfx = scene.add.graphics().setDepth(60.25);
     this.scarf = scene.add.graphics().setDepth(60.5);
     this.glow = scene.add.image(0, 0, glowTexture(scene)).setDepth(61).setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
     this.sprite = make(60).setVisible(true);
@@ -249,6 +261,7 @@ export class NilView {
     const fx = flip ? -1 : 1;
     const fy = inv ? -1 : 1;
     this.scarf.clear();
+    this.hairGfx.clear();
     if (a && whole) {
       const kx = x + fx * a.knot[0];
       const ky = y + fy * a.knot[1];
@@ -257,6 +270,7 @@ export class NilView {
       if (jump) {
         for (const tl of this.tails) tl.reset(kx, ky, back, fy);
         this.stepped = { x: kx, y: ky };
+        this.hair.clear();
       }
       const speed = this.knot ? Math.hypot(kx - this.knot.x, ky - this.knot.y) / Math.max(dt, 1e-3) / 100 : 0;
       this.knot = { x: kx, y: ky };
@@ -274,7 +288,14 @@ export class NilView {
       }
       for (const tl of this.tails) tl.pin(kx, ky);
       this.drawScarf(fy, x + fx * a.head[0], y + fy * a.head[1]);
-    } else this.knot = this.stepped = null;
+      // The hair: the locks painted in this frame hold the strands' roots; they carry on from the tips.
+      const roots = a.hair.map(([b, t]) => [[x + fx * b[0], y + fy * b[1]], [x + fx * t[0], y + fy * t[1]]] as const);
+      this.hair.update(roots, back, fy, this.t, dt, speed, hitstop > 0);
+      this.drawHair(roots, fx, fy, x + fx * a.skull[0], y + fy * a.skull[1]);
+    } else {
+      this.knot = this.stepped = null;
+      this.hair.clear();
+    }
 
     const eyeOn = a && whole ? a.eyeOn : 0;
     const target = n.flash > 0 ? 0 : eyeOn >= 1.5 ? 0.75 : eyeOn >= 0.75 ? 0.38 + 0.1 * Math.sin(this.t * 2.6) : 0;
@@ -289,9 +310,22 @@ export class NilView {
     } else this.fade.setAlpha(0);
   }
 
+  /** The hair's strands in whole pixels (`nilHair.ts`): ink around, behind the skull (hidden inside its circle at (hx, hy)). */
+  private drawHair(roots: readonly (readonly [readonly [number, number], readonly [number, number]])[], fx: number, fy: number, hx: number, hy: number): void {
+    const hidden = (px: number, py: number): boolean => (px + 0.5 - hx) ** 2 + (py + 0.5 - hy) ** 2 < SKULL_R2;
+    const r = this.hair.raster(roots, fy, fx, hidden);
+    const g = this.hairGfx;
+    g.fillStyle(INK, 1);
+    for (const [px, py] of r.ink) g.fillRect(px, py, 1, 1);
+    for (const [k, tone] of r.hair) {
+      g.fillStyle(HAIR_TONES[tone === HairTone.Light ? 2 : tone === HairTone.Body ? 1 : 0], 1);
+      g.fillRect(hairKeyX(k), hairKeyY(k), 1, 1);
+    }
+  }
+
   /**
    * The tails in whole pixels: the long one lit with a shadow row near the knot, the short one in shadow; ink around.
-   * Over the cloak but behind the head: nothing is drawn inside the hood's circle at (hx, hy).
+   * Over the cloak but behind the head: nothing is drawn inside the head's circle at (hx, hy).
    */
   private drawScarf(down: number, hx: number, hy: number): void {
     const px = new Map<number, number>();

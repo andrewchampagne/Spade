@@ -160,7 +160,7 @@ export const NIL: Palette = {
   name: 'Nil',
   ramps: {
     outline: ['#0d0a10'],
-    cloak: ['#1b1922', '#2b2834', '#3e3a48'],
+    cloak: ['#171822', '#282d44', '#48557c'],
     lining: ['#8a6a2a', '#c9a352', '#f0d38a'],
     scarf: ['#5a1e27', '#8e3039', '#b9524f'],
     mask: ['#b9b1a8', '#ece6dc'],
