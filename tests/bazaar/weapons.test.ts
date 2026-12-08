@@ -52,11 +52,11 @@ const inBand = (v: number, edge: number, what: string): void => {
 };
 
 describe('damage per second within ±15% of the Edge (sustained, single target)', () => {
-  it('from the data: Edge 35.3, Hammer 40.0, Staff 32.7, Cards 32.7', () => {
+  it('from the data: Edge 35.3, Hammer 40.0, Staff 32.7, Cards 34.3 at full spin', () => {
     expect(EDGE_DPS).toBeCloseTo(35.29, 1);
     expect(chainDps(HAMMER)).toBeCloseTo(40, 1);
     expect(chainDps(STAFF)).toBeCloseTo(32.73, 1);
-    expect(chainDps(CARDS)).toBeCloseTo(32.73, 1);
+    expect(chainDps(CARDS)).toBeCloseTo(34.29, 1);
     for (const w of ALL) inBand(chainDps(w), EDGE_DPS, w.id);
   });
 
@@ -183,8 +183,9 @@ describe('the Heartwood Staff: a semi-homing missile', () => {
   it('looses one missile when its startup ends, on a quick cycle, with no melee box', () => {
     const sw = STAFF.chain[0]!;
     expect(sw.box.w).toBe(0);
-    expect(sw.shot).toMatchObject({ kind: 'bolt', count: 1, damage: 6 });
-    expect(swingTicks(sw)).toBeLessThan(swingTicks(EDGE.chain[0]!));
+    expect(sw.shot).toMatchObject({ kind: 'bolt', count: 1, damage: 18 });
+    // The user, 2026-12-08: 3x slower (a 66-tick cycle, was 22) and 3x the damage (18, was 6).
+    expect(swingTicks(sw)).toBe(66);
     const r = rig(STAFF);
     r.step({ attackPressed: true });
     expect(r.w.state.shots).toHaveLength(0);
@@ -199,7 +200,7 @@ describe('the Heartwood Staff: a semi-homing missile', () => {
     expect(Math.hypot(r.w.state.shots[0]?.vx ?? 0, r.w.state.shots[0]?.vy ?? 0)).toBeGreaterThan(v0 * 1.5);
   });
 
-  it('bends toward an enemy inside its cone and hits it for 6; one that is behind it is ignored', () => {
+  it('bends toward an enemy inside its cone and hits it for 18; one that is behind it is ignored', () => {
     const r = rig(STAFF);
     // An enemy ahead and up to the right, about 25° off the line of flight.
     const t = r.target({ x0: 17, x1: 18, y0: 16.2, y1: 17.6 });
@@ -207,7 +208,7 @@ describe('the Heartwood Staff: a semi-homing missile', () => {
     r.step({ attackPressed: true });
     for (let i = 0; i < 160 && t.hits.length === 0; i++) r.step({});
     expect(t.hits).toHaveLength(1);
-    expect(t.hits[0]).toMatchObject({ damage: 6, source: 'projectile' });
+    expect(t.hits[0]).toMatchObject({ damage: 18, source: 'projectile' });
     expect(behind.hits).toHaveLength(0);
     expect(r.w.state.shots).toHaveLength(0);
     expect(vfx(r, 'staff.hit')).toHaveLength(1);
@@ -233,6 +234,30 @@ describe('the Heartwood Staff: a semi-homing missile', () => {
     expect(Math.abs(m.vx)).toBeLessThan(Math.abs(m.vy) * 0.2);
   });
 
+  it('homes on the cursor: cast with the cursor up and ahead, the missile sweeps round to it (and Nil turns to face it)', () => {
+    expect(STAFF.chain[0]!.shot!.homing).toMatchObject({ cursor: true });
+    const r = rig(STAFF);
+    // The cursor, in full-grid tiles: 8 ahead and 5 up from the floor.
+    const aim = { aimX: FRAME + 18.5, aimY: FRAME + 15 };
+    r.step({ attackPressed: true, ...aim });
+    let near = 99;
+    for (let i = 0; i < 200; i++) {
+      r.step({ ...aim });
+      for (const m of r.w.state.shots) near = Math.min(near, Math.hypot(m.x - aim.aimX, m.y - aim.aimY));
+    }
+    expect(near).toBeLessThan(1.1);
+    // A cursor behind him: he faces it, and the missile still finds it.
+    const b = rig(STAFF);
+    b.step({ attackPressed: true, aimX: FRAME + 4, aimY: FRAME + 16 });
+    expect(b.p.facing).toBe(-1);
+    let nb = 99;
+    for (let i = 0; i < 200; i++) {
+      b.step({ aimX: FRAME + 4, aimY: FRAME + 16 });
+      for (const m of b.w.state.shots) nb = Math.min(nb, Math.hypot(m.x - (FRAME + 4), m.y - (FRAME + 16)));
+    }
+    expect(nb).toBeLessThan(1.3);
+  });
+
   it('Heartwood: every 40 hits heal 1 heart, at most 2 a level, carrying over', () => {
     expect(STAFF.hooks?.onHit).toBe(ardorOnHit);
     const r = rig(STAFF);
@@ -251,10 +276,10 @@ describe('the Heartwood Staff: a semi-homing missile', () => {
 });
 
 describe('the Razor Deck: quick cards, held to keep throwing, no special', () => {
-  it('flicks one card when its startup ends; 3 damage, 30 tiles/s, a cycle under a tenth of a second and a bit', () => {
+  it('flicks one card when its startup ends; 2 damage, 26 tiles/s, a 7-tick cycle at full spin', () => {
     const sw = CARDS.chain[0]!;
-    expect(swingTicks(sw)).toBeLessThanOrEqual(12);
-    expect(sw.shot).toMatchObject({ kind: 'card', count: 1, damage: 3, speed: 30 });
+    expect(swingTicks(sw)).toBe(7);
+    expect(sw.shot).toMatchObject({ kind: 'card', count: 1, damage: 2, speed: 26 });
     const r = rig(CARDS);
     const t = r.target({ x0: 15, x1: 16, y0: 18, y1: 20 });
     r.step({ attackPressed: true });
@@ -263,32 +288,66 @@ describe('the Razor Deck: quick cards, held to keep throwing, no special', () =>
     expect(r.cues('weapon.cards.throw')).toHaveLength(1);
     for (let i = 0; i < 60 && t.hits.length === 0; i++) r.step({});
     expect(t.hits).toHaveLength(1);
-    expect(t.hits[0]).toMatchObject({ damage: 3, source: 'projectile' });
+    expect(t.hits[0]).toMatchObject({ damage: 2, source: 'projectile' });
     expect(vfx(r, 'cards.hit')).toHaveLength(1);
   });
 
-  it('holding the attack throws again and again; a card sticks in a wall; the range is 10 tiles', () => {
+  it('is a gatling: holding the attack winds up from a slow cycle to a fast one', () => {
     expect(CARDS.autoFire).toBe(true);
-    const r = rig(CARDS, { wallAt: 30 });
-    let thrown = 0;
+    expect(CARDS.spinUp).toMatchObject({ from: 16, to: 7 });
+    const r = rig(CARDS);
+    const stamps: number[] = [];
     let last = 0;
-    for (let i = 0; i < TICK_HZ; i++) {
+    for (let i = 0; i < TICK_HZ * 4; i++) {
       r.step({ attackPressed: i === 0, attackHeld: true });
       const sw = r.w.state.swing;
       if (sw && sw.id !== last) {
         last = sw.id;
-        thrown++;
+        stamps.push(i);
       }
     }
-    expect(thrown).toBeGreaterThanOrEqual(9);
-    // Out of reach of a wall 19 tiles off: they fizzle at 10 tiles, never reaching it.
-    for (let i = 0; i < 90; i++) r.step({});
-    expect(vfx(r, 'cards.fizzle').length).toBeGreaterThan(0);
-    expect(vfx(r, 'cards.stick')).toHaveLength(0);
+    const gaps = stamps.slice(1).map((v, i) => v - stamps[i]!);
+    expect(gaps[0]).toBe(16);
+    expect(gaps[gaps.length - 1]).toBe(7);
+    expect(gaps.every((g, i) => i === 0 || g <= gaps[i - 1]!)).toBe(true);
+    // Let go and the next press starts slow again.
+    for (let i = 0; i < 80; i++) r.step({});
+    const before = stamps.length;
+    r.step({ attackPressed: true, attackHeld: true });
+    const first = r.w.state.swing!;
+    expect(first.total).toBe(16);
+    expect(before).toBeGreaterThan(10);
+  });
+
+  it('the stream scatters a few degrees and the cards curve, either way, the same every run', () => {
+    const run = (): { a: number; turn: number }[] => {
+      const r = rig(CARDS);
+      const out: { a: number; turn: number }[] = [];
+      for (let i = 0; i < 200; i++) {
+        r.step({ attackPressed: i === 0, attackHeld: true });
+        for (const sh of r.w.state.shots) if (sh.t === 1 && !out.some((o) => o.turn === sh.turn)) out.push({ a: sh.a, turn: sh.turn });
+      }
+      return out;
+    };
+    const a = run();
+    expect(a.length).toBeGreaterThan(8);
+    expect(Math.max(...a.map((o) => o.a)) - Math.min(...a.map((o) => o.a))).toBeGreaterThan(0.03);
+    expect(Math.max(...a.map((o) => o.a))).toBeLessThan(0.1);
+    expect(a.some((o) => o.turn > 0.3) && a.some((o) => o.turn < -0.3)).toBe(true);
+    expect(Math.max(...a.map((o) => Math.abs(o.turn)))).toBeLessThanOrEqual(1.3);
+    expect(run()).toEqual(a);
+  });
+
+  it('a card sticks in stone, and one that curves into the floor sticks there; the range is about 11 tiles', () => {
     const near = rig(CARDS, { wallAt: 14 });
     near.step({ attackPressed: true });
     for (let i = 0; i < 40; i++) near.step({});
     expect(vfx(near, 'cards.stick')).toHaveLength(1);
+    const far = rig(CARDS, { wallAt: 38 });
+    far.step({ attackPressed: true });
+    for (let i = 0; i < 90; i++) far.step({});
+    expect(vfx(far, 'cards.fizzle').length + vfx(far, 'cards.stick').length).toBe(1);
+    expect(CARDS.chain[0]!.shot!.speed * (CARDS.chain[0]!.shot!.life / TICK_HZ)).toBeGreaterThan(10);
   });
 
   it('without autoFire a held key does not throw again', () => {

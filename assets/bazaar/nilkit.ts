@@ -17,7 +17,11 @@
  * Colours: `NIL` only except the Staff's two greens (the blade's slots); a 1-px ink outline. Pure.
  */
 import type { GridSheet } from '../../src/schema/art.ts';
-import nil, { nilBare } from '../core/grids/nil.grid.ts';
+import { buildNil } from '../core/grids/nil.grid.ts';
+import type { NilLook } from '../../src/content/core/nilRig.ts';
+
+const LOOKS = { hood: buildNil('hood'), hair: buildNil('hair') } as const;
+const nil = LOOKS.hood.sheet;
 
 export type BazaarWeapon = 'hammer' | 'cards' | 'staff';
 
@@ -216,7 +220,7 @@ function staff(frame: Px, p: Pose, deg: number, len: number, flare: number): voi
   // The crown: two gilt prongs curling round the orb.
   const nx = -uy;
   const ny = ux;
-  const r = 2.5 + flare * 0.9;
+  const r = 2.1 + flare * 0.6;
   for (const s of [-1, 1]) {
     L.line(tx - ux * 3.2, ty - uy * 3.2, tx + nx * s * (r + 0.6) - ux * 1.2, ty + ny * s * (r + 0.6) - uy * 1.2, IDX.wrap);
     L.set(tx + nx * s * (r + 0.7) + ux * 0.4, ty + ny * s * (r + 0.7) + uy * 0.4, IDX.woodL);
@@ -225,12 +229,12 @@ function staff(frame: Px, p: Pose, deg: number, len: number, flare: number): voi
   const ox = tx + ux * 1.6;
   const oy = ty + uy * 1.6;
   L.disc(ox, oy, r, (d) => (d < r * 0.38 ? IDX.ivory : d < r * 0.78 ? IDX.glow : IDX.leaf));
-  const halo = r + 2.4 + flare;
+  const halo = r + 0.9 + flare * 0.5;
   for (let y = Math.floor(oy - halo); y <= Math.ceil(oy + halo); y++)
     for (let x = Math.floor(ox - halo); x <= Math.ceil(ox + halo); x++) {
       const d = Math.hypot(x + 0.5 - ox, y + 0.5 - oy);
       if (d <= r + 0.4 || d > halo || L.get(x, y) !== 0) continue;
-      if ((x + y) % 2 === 0 && (d < r + 1.6 || (x * 7 + y * 3) % 4 === 0)) L.set(x, y, IDX.leaf);
+      if ((x + y) % 2 === 0 && (x * 7 + y * 3) % 4 === 0) L.set(x, y, IDX.leaf);
     }
   L.over(frame);
 }
@@ -308,7 +312,10 @@ function draw(weapon: BazaarWeapon, clip: string, f: number, kind: 'swing' | 'ca
   else cards(frame, pose, deg, 3);
 }
 
-export function nilWeaponSheet(weapon: BazaarWeapon): GridSheet {
+/** Nil's clips with a weapon, for a look (the hood, or the hair of the Settings row; the hair's sheets end in `-hair`). */
+export function nilWeaponSheet(weapon: BazaarWeapon, look: NilLook = 'hood'): GridSheet {
+  const nilBare = LOOKS[look].bare;
+  const full = LOOKS[look].sheet;
   const palette = [...nil.palette];
   if (weapon === 'staff') {
     palette[BLADE[0]!] = STAFF_GREENS[0];
@@ -321,10 +328,10 @@ export function nilWeaponSheet(weapon: BazaarWeapon): GridSheet {
     const picks = swing ? [...PICK] : bare.map((_, i) => i);
     clips[clip] = picks.map((core, f) => {
       const px = decode(bare[core]!);
-      const pose = lift(decode(nil.clips[clip]![core]!));
+      const pose = lift(decode(full.clips[clip]![core]!));
       if (pose) draw(weapon, clip, f, swing ? 'swing' : 'carry', px, pose);
       return encode(px);
     });
   }
-  return { id: `bazaar-nil-${weapon}`, palette, frameW: W, frameH: H, clips };
+  return { id: `bazaar-nil-${weapon}${look === 'hair' ? '-hair' : ''}`, palette, frameW: W, frameH: H, clips };
 }

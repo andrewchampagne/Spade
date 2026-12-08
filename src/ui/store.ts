@@ -154,7 +154,7 @@ export function blankHud(): HudState {
 }
 
 /** DESIGN_BIBLE §17.3 defaults. */
-export const DEFAULT_SETTINGS: Settings = { master: 0.8, music: 0.7, sfx: 0.8, shake: 1, reducedMotion: false, fullscreen: false };
+export const DEFAULT_SETTINGS: Settings = { master: 0.8, music: 0.7, sfx: 0.8, shake: 1, reducedMotion: false, fullscreen: false, hair: false };
 
 export const store = {
   flow: signal<FlowState>('BOOT'),

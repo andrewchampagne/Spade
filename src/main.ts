@@ -7,6 +7,7 @@
 import '@fontsource/jacquarda-bastarda-9/400.css';
 import '@fontsource/pixelify-sans/400.css';
 import '@fontsource/silkscreen/400.css';
+import { effect } from '@preact/signals';
 import { audio } from './audio/api.ts';
 import { installAudioEngine } from './audio/engine.ts';
 import { GamepadBridge } from './core/gamepad.ts';
@@ -65,7 +66,16 @@ async function boot(): Promise<void> {
   const flow = new Flow((m) => console.info(m));
   const saves = flags.save === 'local' ? new LocalSaveStore() : new MemorySaveStore();
   const profile = (flags.fresh ? null : await saves.load()) ?? newProfile();
+  if (flags.hair) profile.settings = { ...profile.settings, hair: true };
   const saveProfile = (): void => void saves.save(profile).catch((e: unknown) => console.warn('[save] failed', e));
+  // The saved settings (volumes, shake, reduced motion, fullscreen, Nil's hair) load at boot and are saved as they change.
+  store.settings.value = { ...store.settings.value, ...profile.settings };
+  let settingsReady = false;
+  effect(() => {
+    profile.settings = { ...store.settings.value };
+    if (settingsReady) saveProfile();
+  });
+  settingsReady = true;
 
   /** The run, built around the shuffled deck at the first draw; the debug flags apply to every run. */
   const startRun = (): void => {

@@ -42,8 +42,11 @@ export interface ShotDef {
   readonly damage: number;
   readonly knockback: number;
   readonly hitstop: number;
-  /** A semi-homing shot bends toward the nearest enemy inside a cone ahead of it: turn rate rad/s, reach in tiles, cone half-angle in degrees. */
-  readonly homing?: { readonly turn: number; readonly range: number; readonly cone: number };
+  /** A little scatter (±degrees, a fixed pattern, never random) and a gentle curve (rad/s, either way) on every shot: the gatling's stream. */
+  readonly jitterDeg?: number;
+  readonly curve?: number;
+  /** A semi-homing shot bends toward the nearest enemy inside a cone ahead of it: turn rate rad/s, reach in tiles, cone half-angle in degrees; with `cursor` it bends toward the cursor instead (the nearest enemy only when there is no cursor). */
+  readonly homing?: { readonly turn: number; readonly range: number; readonly cone: number; readonly cursor?: boolean };
 }
 
 /** One swing (or throw) of a weapon. */
@@ -119,6 +122,8 @@ export interface WeaponDef {
   readonly pogo?: number;
   /** Holding the attack key throws again as soon as the weapon is ready (the Cards). */
   readonly autoFire?: boolean;
+  /** A gatling's spin-up: a side swing's whole cycle runs from `from` ticks to `to` over `swings` swings in a row (the Cards). */
+  readonly spinUp?: { readonly from: number; readonly to: number; readonly swings: number };
   /** Behaviour hooks. */
   readonly hooks?: WeaponHooks;
   /** The weapon's special on its own key (L): the Edge's Whirling Blade (`sim/level/whirl.ts`), the Staff's Stun Grenade (`grenade.ts`), the Hammer's Red Laser (`laser.ts`). */

@@ -1,10 +1,9 @@
 /**
  * Nil, the Blank (DESIGN_BIBLE §2.1), v2 (P3-AN-T03; the user, 2026-12-06: "give a visual upgrade to nil ... more
- * fluid animations ... smooth attacks"; 2026-12-08: "change her hair so its more flowing like mikasa from aot"). Every
- * frame is painted from his rig (`src/content/core/nilRig.ts`) with the animation kit: sleek black hair with a blue
- * sheen (a fringe swept over the brow, a lock down each side of the face, and three tapering locks streaming from the
- * nape: the view's live strands, `src/phaser/nilHair.ts`, carry on from their tips), a cracked porcelain half-mask with
- * one ember eye in the dark between the locks, a charcoal cloak with a gilt card-edge lining on its front and hem that
+ * fluid animations ... smooth attacks"; 2026-12-08: hair was tried, then "make the character hooded instead of having hair, but the hood can flow a bit"). Every
+ * frame is painted from his rig (`src/content/core/nilRig.ts`) with the animation kit: a hood with a swept tail (the
+ * view's live ribbon, `src/phaser/nilHair.ts`, carries the tail's tip on a little, so it flows a bit), a cracked
+ * porcelain half-mask with one ember eye in the dark of the hood, a charcoal cloak with a gilt card-edge lining on its front and hem that
  * flares and trails with his motion, the knot of an ash-crimson scarf (its long tails are live, drawn by the view),
  * dark legs and boots, and the notched black blade with a cool edge. Light from above-front; three cloak steps and a
  * lit rim; a 1-px ink outline; the blade drawn over it unoutlined.
@@ -15,7 +14,7 @@
  */
 import { NIL } from '../../../src/content/palettes.ts';
 import type { GridSheet } from '../../../src/schema/art.ts';
-import { NIL_FRAME, nilHairRoots, nilHeadPx, nilJoints, nilMask, nilPoses, type NilPose } from '../../../src/content/core/nilRig.ts';
+import { NIL_FRAME, nilHairRoots, nilHeadPx, nilJoints, nilMask, nilPoses, type NilLook, type NilPose } from '../../../src/content/core/nilRig.ts';
 import { Canvas, ik, linePoints, sdf, type Lit, type Sdf } from '../animkit.ts';
 import { h } from '../gridkit.ts';
 
@@ -146,7 +145,7 @@ function scarf(cv: Canvas, p: NilPose): void {
   cv.part(sdf.circle(k[0], k[1], 1.45), (l) => (l.ny < -0.3 ? R1 : R0), { contour: O, depth: 1.5 });
 }
 
-/** The back locks under the light: a dark body, a lit crest on the upper edges, a shadowed underside. */
+/** The hair's back lock under the light: a dark body, a lit crest on the upper edges, a shadowed underside. */
 const hairShade = (l: Lit): number => {
   if (l.ny < -0.4 && l.d > -1.3) return C2;
   if (l.ny > 0.45 && l.d > -1.3) return C0;
@@ -154,10 +153,10 @@ const hairShade = (l: Lit): number => {
 };
 
 /**
- * The head, hand-pixelled (it only ever moves, never turns, so one drawing serves every frame): a sleek black crown
- * with its sheen, a fringe swept forward over the brow to a point, a lock down the cheek behind the eye and one at the
- * face's front edge; the face is the dark between them, with the half-mask in it. `b` hair, `c` its sheen, `a` its
- * shadow, `x` the dark of the face. Origin: 5 px left of the head's pixel, 4 above it.
+ * The hair look's head, hand-pixelled (it only ever moves, never turns, so one drawing serves every frame): a sleek
+ * black crown with its sheen, a fringe swept forward over the brow to a point, a lock down the cheek behind the eye and
+ * one at the face's front edge; the face is the dark between them, with the half-mask in it. `b` hair, `c` its sheen,
+ * `a` its shadow, `x` the dark of the face. Origin: 5 px left of the head's pixel, 4 above it.
  */
 const SKULL = `
   ...bcccb....
@@ -172,17 +171,21 @@ const SKULL = `
   .....b......
 `;
 
-function head(cv: Canvas, p: NilPose): void {
+function head(cv: Canvas, p: NilPose, look: NilLook): void {
   const j = nilJoints(p);
   const [hx, hy] = nilHeadPx(j);
-  // The back mass: one wide lock off the back of the head (the view's live ribbon carries on from its tip).
-  const roots = nilHairRoots(p);
-  for (const r of [...roots].reverse()) {
+  const r = nilHairRoots(p, look)[0]!;
+  if (look === 'hood') {
+    // The hood: a round hood with a swept tail (the live ribbon in the view carries the tail's tip on a little further).
+    const hood = sdf.smooth(1.2, sdf.circle(hx, hy, 4.75), sdf.capsule(r.a[0], r.a[1], r.b[0], r.b[1], r.ra, r.rb));
+    cv.part(hood, shade3(C0, C1, C2, [0.24, 0.54], 0.4), { contour: O, depth: 3.5 });
+    // The dark of the hood, and the half-mask in it.
+    cv.part(sdf.ellipse(hx + 2.3, hy + 0.6, 2.4, 3), () => O, { onPaint: true });
+  } else {
+    // The hair: one wide lock off the back of the head (the view's live ribbon carries on from its tip), the crown over it.
     cv.part(sdf.capsule(r.a[0], r.a[1], r.b[0], r.b[1], r.ra, r.rb), hairShade, { depth: 2.4 });
+    cv.stamp(Math.floor(hx) - 5, Math.floor(hy) - 4, SKULL, { a: C0, b: C1, c: C2, x: O });
   }
-  const x0 = Math.floor(hx);
-  const y0 = Math.floor(hy);
-  cv.stamp(x0 - 5, y0 - 4, SKULL, { a: C0, b: C1, c: C2, x: O });
   const m = nilMask(j);
   const eye = p.form < 1 ? M0 : p.eye >= 1.5 ? E1 : p.eye >= 0.75 ? E0 : R0;
   cv.stamp(m[0], m[1], `
@@ -265,7 +268,7 @@ function dissolve(cv: Canvas, form: number, seed: number): void {
     }
 }
 
-function paint(p: NilPose, seed: number, bare = false): Canvas {
+function paint(p: NilPose, seed: number, look: NilLook, bare = false): Canvas {
   const cv = new Canvas(W, H);
   const j = nilJoints(p);
   if (p.off) arm(cv, j.shoulderB, p.oh, -1, false);
@@ -274,7 +277,7 @@ function paint(p: NilPose, seed: number, bare = false): Canvas {
   if (!p.front) arm(cv, j.shoulderF, p.hand, p.eb, true);
   cloak(cv, p);
   scarf(cv, p);
-  head(cv, p);
+  head(cv, p, look);
   if (p.front) arm(cv, j.shoulderF, p.hand, p.eb, true);
   if (p.vial) vial(cv, p.oh);
   cv.tidy({ spurs: false });
@@ -285,18 +288,24 @@ function paint(p: NilPose, seed: number, bare = false): Canvas {
 }
 
 const poses = nilPoses();
-const clips: Record<string, string[][]> = {};
-let seed = 0;
-for (const [clip, list] of Object.entries(poses)) clips[clip] = list.map((p) => paint(p, ++seed).rows());
-
-const sheet: GridSheet = { id: 'nil', palette, frameW: W, frameH: H, clips };
 
 /**
- * Every clip but the dissolving ones (death, drop-in) without the Edge (its blade, guard and pommel): BAZAAR's
- * `nilkit.ts` draws its weapons on these, so a weapon is in his hand when he idles, runs and jumps too.
+ * Nil's sheet for a look (`nil` the hood, `nil-hair` the hair; the Settings row picks), and every clip but the
+ * dissolving ones (death, drop-in) without the Edge (its blade, guard and pommel): BAZAAR's `nilkit.ts` draws its
+ * weapons on these, so a weapon is in his hand when he idles, runs and jumps too.
  */
-export const nilBare: Readonly<Record<string, string[][]>> = Object.fromEntries(
-  (Object.keys(poses) as (keyof typeof poses)[]).filter((c) => c !== 'death' && c !== 'dropin').map((c) => [c, poses[c].map((p) => paint(p, 0, true).rows())]),
-);
+export function buildNil(look: NilLook): { sheet: GridSheet; bare: Readonly<Record<string, string[][]>> } {
+  const clips: Record<string, string[][]> = {};
+  let seed = 0;
+  for (const [clip, list] of Object.entries(poses)) clips[clip] = list.map((p) => paint(p, ++seed, look).rows());
+  const bare = Object.fromEntries(
+    (Object.keys(poses) as (keyof typeof poses)[]).filter((c) => c !== 'death' && c !== 'dropin').map((c) => [c, poses[c].map((p) => paint(p, 0, look, true).rows())]),
+  );
+  return { sheet: { id: look === 'hood' ? 'nil' : 'nil-hair', palette, frameW: W, frameH: H, clips }, bare };
+}
 
-export default sheet;
+const hood = buildNil('hood');
+/** The hood look's attack and locomotion frames without the Edge (kept for the older importers). */
+export const nilBare: Readonly<Record<string, string[][]>> = hood.bare;
+
+export default hood.sheet;

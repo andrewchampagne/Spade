@@ -134,8 +134,11 @@ export function createWeapon(host: WeaponHost): WeaponRuntime {
 
   const cx = (): number => (p.x + p.w / 2) / SUB;
   const feet = (): number => (p.y + p.h) / SUB;
+  /** The cursor as the last press told us (full-grid tiles). */
+  let aim: { x: number; y: number } | null = null;
   const shots = createShots({
     run, hits, rng: host.rng, tick: host.tick, event: host.event,
+    aim: () => aim,
     solid: (tx, ty) => map.solid(tx, ty),
     scale: () => weaponScale(run),
     landed: (taken) => {
@@ -156,6 +159,9 @@ export function createWeapon(host: WeaponHost): WeaponRuntime {
     return false;
   };
 
+  /** Side swings in a row (the gatling's spin-up). */
+  let streak = 0;
+
   const end = (): void => {
     if (s.swing?.kind === 'side') s.lastSideEnd = host.tick();
     s.swing = null;
@@ -169,6 +175,12 @@ export function createWeapon(host: WeaponHost): WeaponRuntime {
       index = host.tick() - s.lastSideEnd <= def.chainWindow ? (s.chain + 1) % def.chain.length : 0;
       s.chain = index;
       base = def.chain[index]!;
+      if (def.spinUp) {
+        streak = host.tick() - s.lastSideEnd <= def.chainWindow ? streak + 1 : 0;
+        const k = Math.min(1, streak / def.spinUp.swings);
+        const total = Math.round(def.spinUp.from + (def.spinUp.to - def.spinUp.from) * k);
+        base = { ...base, recovery: Math.max(0, total - base.startup - base.active) };
+      }
       // Forgiving: a side swing faces the held direction, even on the tick the direction changed.
       const mx = (input.right ? 1 : 0) - (input.left ? 1 : 0);
       if (mx !== 0) p.facing = mx > 0 ? 1 : -1;
@@ -178,6 +190,8 @@ export function createWeapon(host: WeaponHost): WeaponRuntime {
       s.lastSideEnd = -1e9;
       base = kind === 'up' ? def.up : def.down;
     }
+    // A cursor-homing shot is cast toward the cursor: he turns to face it.
+    if (kind === 'side' && base.shot?.homing?.cursor && aim) p.facing = aim.x >= cx() ? 1 : -1;
     const sw = scaleSwing(base, host.mods.attackSpeed);
     const total = swingTicks(sw);
     s.swing = { kind, index, def: sw, total, tick: 0, id: ++s.swings, hit: [] };
@@ -292,6 +306,7 @@ export function createWeapon(host: WeaponHost): WeaponRuntime {
     def,
     state: s,
     pre(input, canAct) {
+      aim = Number.isFinite(input.aimX) && Number.isFinite(input.aimY) ? { x: input.aimX!, y: input.aimY! } : null;
       const sw = s.swing;
       if (sw && ++sw.tick >= sw.total) end();
       // A held attack throws again the moment the weapon is ready (the Cards), as a fresh press would.

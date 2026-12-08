@@ -76,6 +76,7 @@ const SETTING_ROWS: readonly { key: keyof Settings | 'back'; label: string }[] =
   { key: 'shake', label: 'Screen shake' },
   { key: 'reducedMotion', label: 'Reduced motion' },
   { key: 'fullscreen', label: 'Fullscreen' },
+  { key: 'hair', label: 'Hair instead of hood' },
   { key: 'back', label: 'Back' },
 ];
 
@@ -85,12 +86,12 @@ function SettingsScreen(props: OverlayProps) {
   const adjust = (i: number, dir: -1 | 1): void => {
     const k = SETTING_ROWS[i]!.key;
     if (isSlider(k)) actions.setSettings({ [k]: Math.round(Math.max(0, Math.min(1, s[k] + dir * 0.1)) * 10) / 10 });
-    else if (k === 'reducedMotion' || k === 'fullscreen') actions.setSettings({ [k]: dir > 0 });
+    else if (k === 'reducedMotion' || k === 'fullscreen' || k === 'hair') actions.setSettings({ [k]: dir > 0 });
   };
   const activate = (i: number): void => {
     const k = SETTING_ROWS[i]!.key;
     if (k === 'back') props.close();
-    else if (k === 'reducedMotion' || k === 'fullscreen') actions.setSettings({ [k]: !s[k] });
+    else if (k === 'reducedMotion' || k === 'fullscreen' || k === 'hair') actions.setSettings({ [k]: !s[k] });
   };
   const [sel, setSel] = useMenuNav(SETTING_ROWS.length, activate, adjust);
   return (
@@ -118,7 +119,7 @@ function SettingsScreen(props: OverlayProps) {
                     <span class="f-caps settings-value">{Math.round(s[k] * 100)}%</span>
                   </>
                 ) : (
-                  <Toggle on={!!s[k as 'reducedMotion' | 'fullscreen']} hot={hot} onChange={(on) => actions.setSettings({ [k]: on })} />
+                  <Toggle on={!!s[k as 'reducedMotion' | 'fullscreen' | 'hair']} hot={hot} onChange={(on) => actions.setSettings({ [k]: on })} />
                 )}
               </div>
             );

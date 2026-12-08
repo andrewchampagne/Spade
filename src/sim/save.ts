@@ -12,7 +12,7 @@ export function newProfile(): Profile {
     seenRules: false,
     runs: 0,
     wins: 0,
-    settings: { master: 0.8, music: 0.7, sfx: 0.8, shake: 1, reducedMotion: false, fullscreen: false },
+    settings: { master: 0.8, music: 0.7, sfx: 0.8, shake: 1, reducedMotion: false, fullscreen: false, hair: false },
   };
 }
 

@@ -19,8 +19,8 @@ import type { NilState } from '../sim/level/nil.ts';
 import type { PlayerState } from '../sim/platformer/controller.ts';
 import { NIL, NIL_CLIPS } from '../sim/tuning.ts';
 import { HairTone, hairKeyX, hairKeyY, NilHair } from './nilHair.ts';
+import { nilLook, nilSheetKey, type NilLook } from './nilLook.ts';
 
-const SHEET = 'nil';
 const GHOSTS = 3;
 /** Render frames between afterimages. */
 const GHOST_GAP = 3;
@@ -41,7 +41,7 @@ const HAIR_TONES = NIL_PALETTE.ramps['cloak']!.map(hex) as [number, number, numb
 /** The head's radius² (px): the scarf passes behind the head. */
 const HOOD_R2 = 5.6 * 5.6;
 /** The skull's radius² (px): the hair's strands pass behind it (the frame paints the head). */
-const SKULL_R2 = 4.5 * 4.5;
+const SKULL_R2 = 4.9 * 4.9;
 /** The scarf's physics step (s) and the most steps one render frame may take. */
 const STEP = 1 / 120;
 const MAX_STEPS = 8;
@@ -174,7 +174,9 @@ export class NilView {
   private readonly fade: Phaser.GameObjects.Rectangle;
   private readonly scarf: Phaser.GameObjects.Graphics;
   private readonly hairGfx: Phaser.GameObjects.Graphics;
-  private readonly hair = new NilHair();
+  /** The head he wears now (the Settings row): its sheet, its anchors and its live ribbon. */
+  private look: NilLook = nilLook();
+  private hair = new NilHair(this.look);
   private readonly glow: Phaser.GameObjects.Image;
   private readonly tails = [new Tail(6, 2.2, 0, 3), new Tail(4, 2.1, 2.4, 0)];
   private trail: { x: number; y: number; frame: string; flip: boolean; inv: boolean }[] = [];
@@ -187,8 +189,8 @@ export class NilView {
   private glowA = 0;
 
   constructor(scene: Phaser.Scene, placeholder: string) {
-    this.real = scene.textures.exists(SHEET);
-    const key = this.real ? SHEET : placeholder;
+    this.real = scene.textures.exists(nilSheetKey(this.look));
+    const key = this.real ? nilSheetKey(this.look) : placeholder;
     const first = this.real ? 'idle/0' : undefined;
     const make = (depth: number): Phaser.GameObjects.Sprite => scene.add.sprite(0, 0, key, first).setOrigin(0.5, this.real ? OY : 1).setDepth(depth).setVisible(false);
     for (let i = 0; i < GHOSTS; i++) this.ghosts.push(make(59).setTintFill(GHOST_TINT[i]!));
@@ -204,6 +206,7 @@ export class NilView {
 
   /** x = Nil's centre, feet = his feet (px, already snapped); `hitstop` freezes the scarf with the world. */
   update(n: NilState, p: PlayerState, x: number, feet: number, dt: number, hitstop = 0): void {
+    this.applyLook(nilLook());
     this.t += dt;
     const index = Math.min(n.frame, NIL_CLIPS[n.clip].frames - 1);
     const frame = `${n.clip}/${index}`;
@@ -257,7 +260,7 @@ export class NilView {
     });
 
     // The live scarf and the ember eye, from this frame's anchors (y mirrored under the God's Flip).
-    const a = this.real ? nilAnchors()[n.clip]?.[index] : undefined;
+    const a = this.real ? nilAnchors(this.look)[n.clip]?.[index] : undefined;
     const whole = !!a && visible && a.form >= 1 && n.phase !== 'dead';
     const fx = flip ? -1 : 1;
     const fy = inv ? -1 : 1;
@@ -309,6 +312,17 @@ export class NilView {
       const k = 1 - Math.abs(n.phaseTick - half) / half;
       this.fade.setAlpha(Math.min(1, Math.round(k * 4) / 4));
     } else this.fade.setAlpha(0);
+  }
+
+  /** The Settings row changed: every sprite takes the other sheet, and the live ribbon starts over for its head. */
+  private applyLook(look: NilLook): void {
+    if (look === this.look) return;
+    const key = nilSheetKey(look);
+    if (!this.real || !this.sprite.scene.textures.exists(key)) return;
+    this.look = look;
+    for (const o of [this.sprite, ...this.ghosts, ...this.aura, ...this.split]) o.setTexture(key, 'idle/0');
+    this.hair = new NilHair(look);
+    this.trail = [];
   }
 
   /** The hair's strands in whole pixels (`nilHair.ts`): ink around, behind the skull (hidden inside its circle at (hx, hy)). */

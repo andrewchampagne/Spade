@@ -475,14 +475,32 @@ export interface NilHairSpec {
   readonly air: number;
   /** How much gravity takes it (the top lock floats, the low one hangs: they fan apart). */
   readonly grav: number;
+  /** The live ribbon's look: its wave's reach (px) and length (cycles), the swell of its middle (0–1), and whether a sheen runs down it (hair, not cloth). */
+  readonly wave: number;
+  readonly cycles: number;
+  readonly bulge: number;
+  readonly sheen: boolean;
 }
+/** Nil's head: a hood with a flowing tail (the default), or hair (the Settings row "Hair instead of hood"). */
+export type NilLook = 'hood' | 'hair';
+
 /**
- * One mass, not strands (the user, 2026-12-08: "flowing in the wind as one entity, and not in multiple strings"): a single
- * wide lock off the back of the head that the view carries on as one tapering ribbon of hair, with a sheen running down it.
+ * The tail on his head that flows (the user, 2026-12-08: first "change her hair so its more flowing like mikasa from aot"
+ * and "as one entity, and not in multiple strings", then "make the character hooded instead of having hair, but the hood
+ * can flow a bit", then "make the hair and hood an adjustable change in the settings").
+ * - `hood`: the frame paints a round hood with a swept tail pointing where the pose's `hood` angle says (`bx`, `by` its
+ *   base from the head centre, `len` its length, `ra` and `rb` its radii at the base and the tip); the view carries the
+ *   tip on as a short live ribbon of the same cloth (`links` of `seg` px), swaying a little with his motion.
+ * - `hair`: the frame paints one wide lock off the back of the head under a hand-pixelled crown, fringe and face locks;
+ *   the view carries it on as one tapering ribbon of hair with a sheen.
+ * (The names are the hair's: the machinery was built for it.)
  */
-export const NIL_HAIR: readonly NilHairSpec[] = [
-  { bx: -2.3, by: 0.4, da: 0, len: 4.6, ra: 2.9, rb: 2.5, links: 6, seg: 2.3, sway: 0, air: 1.1, grav: 0.75 },
-];
+export const NIL_HAIR_SPECS: Readonly<Record<NilLook, readonly NilHairSpec[]>> = {
+  hood: [{ bx: -2.2, by: -1.2, da: 0, len: 6.6, ra: 2.5, rb: 1.5, links: 4, seg: 2.1, sway: 0, air: 1, grav: 0.7, wave: 2.2, cycles: 1.1, bulge: 0.08, sheen: false }],
+  hair: [{ bx: -2.3, by: 0.4, da: 0, len: 4.6, ra: 2.9, rb: 2.5, links: 6, seg: 2.3, sway: 0, air: 1.1, grav: 0.75, wave: 5.2, cycles: 1.45, bulge: 0.32, sheen: true }],
+};
+/** The default look's spec (the hood). */
+export const NIL_HAIR: readonly NilHairSpec[] = NIL_HAIR_SPECS.hood;
 
 /** One root in frame px (y down): from `a` (inside the head) to its tip `b`. */
 export interface NilHairRoot {
@@ -492,15 +510,17 @@ export interface NilHairRoot {
   readonly rb: number;
 }
 
-/** The roots of a pose (one): the streaming angle (`hood`) with a slow sway per lock (the cloak's phase). */
-export function nilHairRoots(p: P): NilHairRoot[] {
+/** The roots of a pose for a look: the hood's tail is swept by the pose's `hood` angle (as the hood always was), the hair streams back from it; each sways slowly (the cloak's phase). */
+export function nilHairRoots(p: P, look: NilLook = 'hood'): NilHairRoot[] {
   const [hx, hy] = nilHeadPx(nilJoints(p));
-  return NIL_HAIR.map((s) => {
+  return NIL_HAIR_SPECS[look].map((s) => {
+    if (look === 'hood') {
+      const a = rad(p.hood + 2 * Math.sin(2 * Math.PI * (p.ph + s.sway)));
+      return { a: [hx + s.bx, hy + s.by] as Pt, b: [hx - 1.6 - Math.cos(a) * s.len, hy + s.by + Math.sin(a) * s.len] as Pt, ra: s.ra, rb: s.rb };
+    }
     const a = rad(p.hood * 0.3 + s.da * 0.8 + 3.5 * Math.sin(2 * Math.PI * (p.ph + s.sway)));
-    const dx = -Math.cos(a);
-    const dy = -Math.sin(a);
     const base: Pt = [hx + s.bx, hy + s.by];
-    return { a: base, b: [base[0] + dx * s.len, base[1] + dy * s.len], ra: s.ra, rb: s.rb };
+    return { a: base, b: [base[0] - Math.cos(a) * s.len, base[1] - Math.sin(a) * s.len] as Pt, ra: s.ra, rb: s.rb };
   });
 }
 
@@ -520,11 +540,12 @@ export interface NilAnchors {
   readonly form: number;
 }
 
-let cache: Record<string, NilAnchors[]> | null = null;
+const cache: Partial<Record<NilLook, Record<string, NilAnchors[]>>> = {};
 
-/** The anchors of every frame by clip (computed once). */
-export function nilAnchors(): Readonly<Record<string, readonly NilAnchors[]>> {
-  if (cache) return cache;
+/** The anchors of every frame by clip, for a look (computed once each). */
+export function nilAnchors(look: NilLook = 'hood'): Readonly<Record<string, readonly NilAnchors[]>> {
+  const hit = cache[look];
+  if (hit) return hit;
   const poses = nilPoses();
   const o: Record<string, NilAnchors[]> = {};
   for (const [clip, list] of Object.entries(poses))
@@ -534,9 +555,9 @@ export function nilAnchors(): Readonly<Record<string, readonly NilAnchors[]>> {
       const m = nilMask(j);
       const eye: Pt = [m[0] + 0.5 - NIL_FRAME.w / 2, m[1] + 1.5 - NIL_FRAME.feet];
       const frameOff = (pt: Pt): Pt => [pt[0] - NIL_FRAME.w / 2, pt[1] - NIL_FRAME.feet];
-      const hair = nilHairRoots(p).map((r) => [frameOff(r.a), frameOff(r.b)] as const);
+      const hair = nilHairRoots(p, look).map((r) => [frameOff(r.a), frameOff(r.b)] as const);
       const hd = nilHeadPx(j);
       return { knot: off(j.knot), head: off(j.head), skull: frameOff(hd), eye, tip: j.tip ? off(j.tip) : null, hair, eyeOn: p.form < 1 ? 0 : p.eye, form: p.form };
     });
-  return (cache = o);
+  return (cache[look] = o);
 }
