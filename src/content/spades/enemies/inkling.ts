@@ -1,6 +1,6 @@
 /**
- * Inkling (`inkling`, ♠ crawler S; progress/P3-SPADES.md's roster table): a glossy ink blot on stubby legs, a crimson
- * eye, two little ink horns. Light support for the heavy hitters (it never takes a reaping token). It gets about by
+ * Inkling (`inkling`, ♠ crawler S; progress/P3-SPADES.md's roster table): a fallen cherub (redrawn P3-SP-T10), a plump
+ * grey-porcelain infant crouched on its hands, crimson eye points, stubby ink wings, a tilted tarnished halo. Light support for the heavy hitters (it never takes a reaping token). It gets about by
  * hops, and every hop is an attack (BIOME_KIT §5): a squash (≥ 54 ticks; its eye flares with the glint on the last
  * frame) → the hop, aimed at Nil's mark at the end of the squash (1.5 tiles toward him, every ≈ 0.8 s while aware;
  * short patrol hops with a rest between while not) → a splat on landing. Never off a ledge end or into a wall: a hop
@@ -8,7 +8,7 @@
  * **The twist:** it bursts into two `inklet`s when it dies (`inklet.ts`), unless it is a nest's hatchling
  * (`props.hatchling`), which just splats. Answer: hit it between hops, then mop up the two little ones. Pure.
  *
- * `hopper()` is the shared brain (the inklet is the same blot, smaller).
+ * `hopper()` is the shared brain (the inklet, the winged cherub head, hops the same way).
  */
 import type { Actor, ActorContext, EnemyBrain, EnemyDef } from '../../../schema/index.ts';
 import { dxToNil, faceNil, newAwareness, sense, type Awareness } from '../../../sim/level/actorsKit.ts';

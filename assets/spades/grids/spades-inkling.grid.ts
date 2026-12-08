@@ -1,227 +1,247 @@
 /**
- * Inkling (P3-SP-T03, ♠ crawler S, 14×12 hurtbox; progress/P3-SPADES.md's roster table): a glossy ink blot on stubby
- * legs, a crimson eye, two little ink horns, a pale violet sheen on its crown. 24×24 frames, facing right, the feet on
- * the bottom row, the blot on the centre column. Drawn new on the animation kit (`assets/core/animkit.ts`): the body is
- * one soft ellipse (squashed and stretched per frame, a lump at the back of the crown and a drip off its rump), the legs
- * and horns tapered capsules, shaded by the kit's light in three inks, then the 1-px outline in the darkest ink, the eye
- * and the sheen on top.
+ * Inkling, the fallen cherub (P3-SP-T03; redrawn P3-SP-T10, the user: "a little more human, or monstrous archangel
+ * type"; ♠ crawler S, 14×12 hurtbox; progress/P3-SPADES.md's roster table): a plump grey-porcelain infant crouched
+ * low on its hands, a cracked porcelain face (crimson eye points, an ink tear, ink dripping from its mouth), two stubby
+ * ink-black wings with pearl-tipped feathers on its back and a tilted, tarnished-gold halo over its head. 24×24
+ * frames, facing right, the feet on the bottom row, the body on the centre column. Painted per pose on the animation
+ * kit (`assets/core/animkit.ts`): far wing, far arm and foot, the belly, the near thigh and arm, the near wing, the big
+ * head, the halo; the whole figure squashed and stretched about its feet; then the 1-px ink outline, the face on top.
  *
- * Squash and stretch on every hop: idle 6 (a wobble), move 4 (a waddle), windup 8 (a slow squash, low and wide, a
- * quiver, the eye flaring `#fff4c8` on the last frame), attack 4 (the hop: stretched tall off the floor, round at the
- * top, tucked, then reaching down), land 4 (the splat, the rebound, the settle), hurt 2, death 6 (it swells and bursts:
- * blobs flung out, a puddle).
- * The mystic pass (T05 part 5; the user: "i would also like the creatures to be mystical"): a little violet rune on its
- * flank, a forked glyph (ᛉ) that glows and fades through the idle (out, a spark, the glyph, alight, and back), flares
- * through the squash (pearl at its heart with the eye's glint), burns as it swells to burst; and a pearl glint on the
- * drip off its rump. 10 colours: `SPADES` ink ×4 (the outline the darkest), violet ×2, crimson ×2, pearl + the glint.
+ * Clips (the hop kit's; rates in `inkling.ts`): idle 6 (a breath, the wings stirring, the drip lengthening), move 4 (a
+ * crawl on its hands), windup 8 (a slow squash, low and wide, the wings lifting, a quiver, the eyes flaring `#fff4c8`
+ * on the last frame), attack 4 (the hop: stretched up off the floor, the wings beating down, up, down, reaching for the
+ * floor), land 4 (the splat, the rebound, the settle), hurt 2, death 6 (violet soul-light in its cracks, then it
+ * cracks apart: the head and the two halves of the body fall away; shards and a puddle of ink).
+ * 12 colours: `SPADES` ink ×2 (the outline the darkest), shadow ×3 + cloud (the porcelain), crimson ×2, the glint,
+ * pearl ×2 (the tarnished halo and the feather tips), violet (the soul-light).
  *
- * `blotSheet()` paints both blots: the inklet (`spades-inklet.grid.ts`) is the same painter at a smaller scale.
+ * The inklet (`spades-inklet.grid.ts`) is the winged cherub head it splits into; it shares this palette.
  */
 import { SPADES, UNIVERSAL } from '../../../src/content/palettes.ts';
 import type { GridSheet } from '../../../src/schema/art.ts';
-import { Canvas, ease, frames, ramp, sample, sdf, type Key } from '../../core/animkit.ts';
+import { Canvas, ease, frames, polar, rad, ramp, sample, sdf, type Key, type Sdf } from '../../core/animkit.ts';
 
-const ink = SPADES.ramps['ink']!;
-const palette = [
-  '#000000', ink[0]!, ink[1]!, ink[2]!, ink[3]!, SPADES.ramps['violet']![1]!, SPADES.ramps['crimson']![0]!, SPADES.ramps['crimson']![1]!, UNIVERSAL.ramps['glint']![0]!,
-  SPADES.ramps['violet']![0]!, SPADES.ramps['pearl']![2]!,
+const R = SPADES.ramps;
+export const CHERUB_PALETTE = [
+  '#000000', R['ink']![0]!, R['ink']![1]!, R['shadow']![0]!, R['shadow']![1]!, R['shadow']![2]!, R['cloud']![1]!,
+  R['crimson']![0]!, R['crimson']![1]!, UNIVERSAL.ramps['glint']![0]!, R['pearl']![0]!, R['pearl']![1]!, R['violet']![1]!,
 ];
-const O = 1;
-const I1 = 2;
-const I2 = 3;
-const I3 = 4;
-const VI = 5;
-const C0 = 6;
-const C1 = 7;
-const GL = 8;
-const V0 = 9;
-const PL = 10;
+/** The palette's indices (shared with the inklet). */
+export const C = { O: 1, K1: 2, S0: 3, S1: 4, S2: 5, P3: 6, C0: 7, C1: 8, GL: 9, G0: 10, G1: 11, VI: 12 } as const;
+const { O, K1, S0, S1, S2, P3, C0, C1, GL, G0, G1, VI } = C;
 
-export type BlotPose = {
-  /** Body radii (px at scale 1), the lift of the body off the floor (px), the lean (px of the top forward). */
-  rx: number;
-  ry: number;
+const W = 24;
+const H = 24;
+
+type Pose = {
+  /** Squash and stretch about the feet, the lift off the floor (px) and the lean (px of the crown forward). */
+  sx: number;
+  sy: number;
   lift: number;
   lean: number;
-  /** Leg length (px) and splay (px apart at the feet); `tuck` draws them up under the body. */
-  leg: number;
-  splay: number;
-  /** Horn sway (px of the tips back). */
-  horn: number;
-  /** Eye: 1 open, 0 squeezed shut (a line); `glint` flares it. */
+  /** The near wing's leading feather (degrees: 90 up, 180 straight back). */
+  wing: number;
+  /** The hands' reach forward (px) and the head's dip (px, down). */
+  arm: number;
+  head: number;
+  /** Eyes: 1 open, 0 squeezed shut; `glint` flares them. */
   eye: number;
   glint: boolean;
-  /** Death: burst blobs flung out to this distance (px; 0: whole), and the puddle's half width. */
-  burst: number;
-  puddle: number;
-  /** The flank rune: under 0.2 out, then a spark … the glyph … 1 alight … 1.6 flaring. */
-  rune: number;
+  /** The halo's tilt (radians) and its drop toward the head (px). */
+  halo: number;
+  haloDrop: number;
+  /** Ink from the mouth (px). */
+  drip: number;
+  /** 0 whole (a hairline crack on the brow); 1 the cracks lit violet; 2 wide and bright. */
+  crack: number;
 };
 
-const REST: BlotPose = { rx: 7, ry: 5.2, lift: 0, lean: 0, leg: 3.6, splay: 6, horn: 0, eye: 1, glint: false, burst: 0, puddle: 0, rune: 0.5 };
+const REST: Pose = { sx: 1, sy: 1, lift: 0, lean: 0, wing: 116, arm: 0, head: 0, eye: 1, glint: false, halo: -0.22, haloDrop: 0, drip: 1, crack: 0 };
 
-/** The flank rune's glyph (pixel offsets; the heart first, then the stem, then the tines): a forked mark, ᛉ. */
-const GLYPH: readonly (readonly [number, number])[] = [[0, 0], [0, 1], [-1, -1], [1, -1]];
-/** The inklet's: a spark, two pixels alight. */
-const GLYPH_SMALL: readonly (readonly [number, number])[] = [[0, 0], [0, -1]];
+/** The rest skeleton (px from the feet's centre, y up negative). */
+const HEAD = { x: 3.2, y: -9.3, rx: 4.5, ry: 4.0 };
 
-function paint(q: BlotPose, W: number, H: number, k: number, big: boolean): string[] {
+/**
+ * A wing: a leaf of ink raised from the root along `deg` (90 up, 180 back), its trailing edge scalloped into three
+ * feather ends whose tips are returned (to be marked pearl).
+ */
+function wing(rx: number, ry: number, deg: number, len: number, wid: number): { shape: Sdf; tips: [number, number][] } {
+  const [mx, my] = polar(rx, ry, deg, len * 0.5);
+  const parts: Sdf[] = [sdf.ellipse(mx, my, len * 0.5, wid, -rad(deg))];
+  const tips: [number, number][] = [];
+  for (const t of [0.42, 0.68, 0.92]) {
+    const [ax, ay] = polar(...polar(rx, ry, deg, len * t), deg + 90, wid * 0.7);
+    parts.push(sdf.circle(ax, ay, 1.25));
+    tips.push(polar(ax, ay, deg + 120, 0.9));
+  }
+  return { shape: sdf.smooth(0.5, ...parts), tips };
+}
+
+/** A thin tilted ring of tarnished gold (the halo): the near half bright, the far half dark; no outline. */
+export function halo(cv: Canvas, hx: number, hy: number, rx: number, ry: number, tilt: number): void {
+  const e = sdf.ellipse(hx, hy, rx, ry, tilt);
+  for (let y = 0; y < cv.h; y++)
+    for (let x = 0; x < cv.w; x++) if (Math.abs(e(x + 0.5, y + 0.5)) < 0.5) cv.set(x, y, y + 0.5 > hy + 0.3 ? G1 : G0);
+}
+
+function paint(q: Pose): Canvas {
   const cv = new Canvas(W, H);
   const cx = W / 2;
   const floor = H;
-  const rx = q.rx * k;
-  const ry = q.ry * k;
-  const leg = q.leg * k;
-  const cy = floor - leg - ry - q.lift * k + 0.6 * k;
-  const bodyShade = ramp([I1, I2, I3], { cuts: [0.42, 0.74] });
-  if (q.burst > 0 || q.puddle > 0) {
-    // The puddle on the floor and the blobs flung out of the burst.
-    if (q.puddle > 0) cv.part(sdf.ellipse(cx, floor - 0.6, q.puddle * k, 1.3 * k), ramp([I1, I2], { cuts: [0.7] }), { depth: 1 });
-    if (q.burst > 0) {
-      const b = q.burst * k;
-      const blobs: [number, number, number][] = [[-1, -0.5, 2.4], [1, -0.7, 2.6], [-0.35, -1.25, 1.8], [0.55, -1.15, 1.6], [0, -0.2, 3.2]];
-      for (const [dx, dy, r] of blobs) {
-        const gy = Math.min(floor - r * k * 0.8, cy + dy * b + (q.burst / 10) ** 2 * 6 * k);
-        cv.part(sdf.circle(cx + dx * b, gy, r * k * (1 - q.burst / 22)), bodyShade, { depth: 1.5 });
-      }
-    }
-    cv.tidy({ spurs: false });
-    cv.outline(O);
-    return cv.rows();
-  }
-  // Legs first (behind the body): stubby tapered capsules from the belly to the floor (or tucked up).
-  const footY = floor - 1 - q.lift * k;
-  for (const [side, shade] of [[-1, I1], [1, I2]] as const) {
-    const hx = cx + side * rx * 0.42;
-    const fx = cx + side * (q.splay * k) * 0.5 + q.lean * k * 0.15;
-    cv.part(sdf.capsule(hx, cy + ry * 0.5, fx, footY - 0.4, 1.4 * k, 1.0 * k), ramp([I1, shade], { cuts: [0.6] }), { depth: 1 });
-    cv.part(sdf.ellipse(fx + 0.9 * k, footY - 0.1, 1.8 * k, 1.0 * k), ramp([I1, side > 0 ? I3 : I2], { cuts: [0.5] }), { depth: 1 });
-  }
-  // Horns, the far one darker, swaying back with the motion.
-  const top = cy - ry;
-  const lx = q.lean * k;
-  for (const [dx, shade] of [[-1.6, ramp([I1, I2], { cuts: [0.7] })], [2.2, ramp([I2, I3], { cuts: [0.6] })]] as const) {
-    // A little curved horn: up from the crown, then swept back to a point.
-    const bx = cx + dx * k + lx * 0.6;
-    const by = top + 1.8 * k;
-    const mx = bx + 0.2 * k;
-    const my = by - 2.4 * k;
-    const tx = bx - (1.6 + q.horn) * k;
-    const ty = by - 4.2 * k;
-    cv.part(sdf.smooth(0.6 * k, sdf.capsule(bx, by, mx, my, 1.35 * k, 0.9 * k), sdf.capsule(mx, my, tx, ty, 0.9 * k, 0.35 * k)), shade, { depth: 1 });
-  }
-  // The body: a soft ellipse leaning with the motion, a lump at the back of the crown and a drip off the rump.
-  const body = sdf.smooth(
-    1.6 * k,
-    (x, y) => sdf.ellipse(cx + lx * ((cy - y) / Math.max(1, ry)) * 0.5, cy, rx, ry)(x, y),
-    sdf.circle(cx - rx * 0.45 + lx * 0.4, cy - ry * 0.55, Math.min(rx, ry) * 0.5),
-    sdf.capsule(cx - rx * 0.7, cy + ry * 0.2, cx - rx * 0.85, cy + ry * 0.75 + 0.8 * k, 1.1 * k, 0.6 * k),
-  );
-  cv.part(body, bodyShade, { depth: 3 * k, contour: I1 });
+  // Rest → screen, and the inverse for the shapes (the squash, the stretch, the lean).
+  const at = (x: number, y: number): [number, number] => [cx + x * q.sx + (q.lean * -y) / 12, floor + y * q.sy - q.lift];
+  const warp = (s: Sdf): Sdf => (X, Y) => {
+    const ry = (Y - floor + q.lift) / q.sy;
+    const rx = (X - cx - (q.lean * -ry) / 12) / q.sx;
+    return s(rx, ry) * Math.min(q.sx, q.sy);
+  };
+  const dot = (x: number, y: number, c: number): void => {
+    const [X, Y] = at(x, y);
+    cv.set(Math.floor(X), Math.floor(Y), c);
+  };
+  const hy = HEAD.y + q.head;
+  const flesh = ramp([S0, S1, S2], { cuts: [0.36, 0.7] });
+  const farFlesh = ramp([S0, S1], { cuts: [0.62] });
+  // The far wing (behind everything, flat ink), the far arm and foot.
+  const far = wing(-2.0, -8.6 + q.head, q.wing - 24, 7, 1.7);
+  cv.part(warp(far.shape), ramp([K1, S0], { cuts: [0.9] }), { depth: 1 });
+  cv.part(warp(sdf.capsule(2.8, -6.6, 6.4 + q.arm, -1.2, 1.3, 1.05)), farFlesh, { depth: 1.5 });
+  cv.part(warp(sdf.ellipse(6.9 + q.arm, -0.95, 1.5, 0.95)), farFlesh, { depth: 1 });
+  cv.part(warp(sdf.ellipse(-5.4, -0.95, 1.6, 0.95)), farFlesh, { depth: 1 });
+  // The belly and haunch (one soft mass), the near foot and arm.
+  cv.part(warp(sdf.smooth(1.5, sdf.ellipse(-1.2, -5.0, 5, 4.2, 0.12), sdf.ellipse(-3.4, -3.0, 3.1, 2.6, -0.3))), flesh, { depth: 3 });
+  cv.part(warp(sdf.ellipse(-1.3, -0.95, 2.1, 0.95)), flesh, { depth: 1, contour: S0 });
+  const na = q.arm * 0.8;
+  cv.part(warp(sdf.capsule(1.2, -7.2, 4.4 + na, -1.4, 1.6, 1.3)), flesh, { depth: 2, contour: S0 });
+  cv.part(warp(sdf.ellipse(5 + na, -0.95, 1.7, 0.95)), flesh, { depth: 1, contour: S0 });
+  // The near wing raised off the back, then the big head (the brightest thing: porcelain).
+  const near = wing(-3.4, -7.4 + q.head, q.wing, 9, 2.1);
+  cv.part(warp(near.shape), ramp([K1, S0], { cuts: [0.58] }), { depth: 2, contour: O });
+  cv.part(warp(sdf.ellipse(HEAD.x, hy, HEAD.rx, HEAD.ry)), ramp([S1, S2, P3], { cuts: [0.2, 0.46] }), { depth: 3.5, contour: S0 });
   cv.tidy({ spurs: false });
   cv.outline(O);
-  // The sheen: a pale violet glint on the crown, front of centre (glossy ink).
-  const sx = Math.floor(cx + rx * 0.18 + lx * 0.35);
-  const sy = Math.floor(cy - ry * 0.62);
-  if (cv.get(sx, sy) >= I1) {
-    cv.set(sx, sy, VI);
-    if (big) {
-      if (cv.get(sx + 1, sy) >= I1) cv.set(sx + 1, sy, VI);
-      if (cv.get(sx - 1, sy + 1) >= I1) cv.set(sx - 1, sy + 1, I3);
-    }
-  }
-  // The rune on the flank, behind the eye (on the body's inks only): a spark, the glyph in dark violet, its heart
-  // alight, all of it alight, then a pearl heart as it flares.
-  if (q.rune >= 0.2) {
-    const X = Math.floor(cx - rx * (big ? 0.22 : 0.42) + lx * 0.2);
-    const Y = Math.floor(cy + ry * (big ? 0.18 : 0.28));
-    const glyph = big ? GLYPH : GLYPH_SMALL;
-    const r = q.rune;
-    glyph.forEach(([dx, dy], i) => {
-      if (i > 0 && r < (big ? 0.45 : 1.1)) return;
-      const v = cv.get(X + dx, Y + dy);
-      if (v < I1 || v > I3) return;
-      const col = r >= 1.6 && i === 0 ? PL : r >= 1.1 || (r >= 0.75 && i === 0) ? VI : V0;
-      cv.set(X + dx, Y + dy, col);
-    });
-  }
-  // A pearl glint on the drip off the rump: its lowest inked pixel inside the outline, at the drip's line.
+  // The halo: a thin tilted ring floating over the crown (not squashed), the near half bright, the far tarnished.
   {
-    const dx = Math.floor(cx - rx * 0.85);
-    for (let y = Math.min(H - 1, Math.floor(cy + ry * 0.75 + 0.8 * k)); y > cy; y--) {
-      const v = cv.get(dx, y);
-      if (v >= I1 && v <= I3) {
-        cv.set(dx, y, PL);
-        break;
-      }
+    const [hx, hy2] = at(HEAD.x + 0.4, hy - HEAD.ry - 3.3);
+    halo(cv, hx, hy2 + q.haloDrop, 3.1, 1.4, q.halo);
+  }
+  // Feather tips: pearl, on the wing's own ink.
+  for (const [x, y] of [...far.tips, ...near.tips]) {
+    const [X, Y] = at(x, y);
+    const v = cv.get(Math.floor(X), Math.floor(Y));
+    if (v === K1 || v === S0) cv.set(Math.floor(X), Math.floor(Y), G1);
+  }
+  // The face: the hairline crack on the brow, the eyes, the ink tear, the mouth and its drip.
+  const crack = q.crack >= 1 ? VI : K1;
+  for (const [x, y] of [[2.4, -12.8], [2.9, -11.9], [2.4, -11.0]] as const) dot(x, y + q.head, crack);
+  if (q.crack >= 1)
+    for (const [x, y] of [[3.4, -10.2], [-2.6, -7.6], [-1.8, -6.6], [-2.3, -5.6], [-1.4, -4.4], [-4.4, -3.6]] as const) dot(x, y + (y < -9 ? q.head : 0), q.crack >= 2 ? VI : K1);
+  if (q.crack >= 2) for (const [x, y] of [[2.0, -10.1], [0.4, -9.0], [-3.5, -2.6]] as const) dot(x, y, VI);
+  const ey = hy - 0.4;
+  if (q.eye <= 0) {
+    dot(4.5, ey, C0);
+    dot(6.6, ey, C0);
+  } else {
+    dot(4.5, ey, q.glint ? GL : C1);
+    dot(6.6, ey, q.glint ? GL : C1);
+    if (q.glint) {
+      dot(4.5, ey - 1, C1);
+      dot(3.5, ey, C1);
+      dot(7.6, ey, C1);
     }
   }
-  // The eye: crimson on the front of the face (2×2 on the Inkling, one pixel and a lid on the inklet).
-  const ex = Math.floor(cx + rx * 0.55 + lx * 0.3);
-  const ey = Math.floor(cy - ry * 0.3);
-  if (q.eye <= 0) {
-    cv.set(ex - 1, ey + 1, C0).set(ex, ey + 1, C0);
-  } else if (big) {
-    cv.set(ex, ey, C1).set(ex - 1, ey, C1).set(ex - 1, ey + 1, C0).set(ex, ey + 1, C0);
-    if (q.glint) cv.set(ex, ey, GL).set(ex - 1, ey, GL).set(ex + 1, ey, C1).set(ex, ey - 1, C1);
-  } else {
-    cv.set(ex, ey, C1).set(ex, ey + 1, C0);
-    if (q.glint) cv.set(ex, ey, GL).set(ex + 1, ey, C1).set(ex - 1, ey, C1);
-  }
-  return cv.rows();
+  dot(4.5, ey + 1, K1);
+  if (q.eye > 0) dot(4.5, ey + 2, K1);
+  dot(6.2, hy + 2.1, K1);
+  for (let i = 1; i <= q.drip; i++) dot(6.2, hy + 2.1 + i, K1);
+  return cv;
+}
+
+/**
+ * The death's break: the figure cut into its head and two halves of the body along a jagged seam, each piece moved
+ * (dx, dy), violet soul-light left in the gaps on the first break.
+ */
+function breakApart(src: Canvas, s: number, drop: number, glow: boolean): Canvas {
+  const out = new Canvas(W, H);
+  const seam = (y: number): number => 11 + ((y * 7) % 3) - 1;
+  const neck = 13;
+  const move: Record<'head' | 'left' | 'right', [number, number]> = {
+    head: [Math.round(s * 0.7), Math.round(-s * 0.4 + drop * 1.3)],
+    left: [-Math.round(s), Math.round(drop * 0.6)],
+    right: [Math.round(s * 0.6), Math.round(drop * 0.4)],
+  };
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const v = src.get(x, y);
+      if (!v) continue;
+      const piece = y < neck && x > 11 ? 'head' : x < seam(y) ? 'left' : 'right';
+      const [dx, dy] = move[piece];
+      const ny = Math.min(H - 1, y + dy);
+      out.set(x + dx, ny, v);
+    }
+  if (glow)
+    for (let y = 9; y < H - 2; y += 2) {
+      const x = seam(y);
+      if (!out.get(x, y)) out.set(x, y, VI);
+    }
+  return out;
+}
+
+/** The last of it: porcelain shards and the halo on the floor round a shrinking puddle of ink. */
+function shards(w: number): Canvas {
+  const cv = new Canvas(W, H);
+  const cx = W / 2;
+  cv.part(sdf.ellipse(cx, H - 0.6, w, 1.3), ramp([K1, S0], { cuts: [0.75] }), { depth: 1 });
+  for (const [x, y, r] of [[-6, -1.6, 1.6], [5.5, -1.4, 1.4], [-2, -2.2, 1.9], [8.5, -1.1, 1]] as const)
+    if (Math.abs(x) < w + 4) cv.part(sdf.ellipse(cx + x, H + y, r * 1.3, r * 0.8), ramp([S1, S2, P3], { cuts: [0.4, 0.7] }), { depth: 1 });
+  cv.tidy({ spurs: false });
+  cv.outline(O);
+  // The fallen halo, flat on the floor.
+  for (let x = -2; x <= 2; x++) cv.set(cx + 3 + x, H - 3, x > -2 && x < 2 ? G1 : G0);
+  return cv;
 }
 
 const TAU = Math.PI * 2;
+const rows = (c: Canvas): string[] => c.rows();
 
-/** Both blots' clips at scale `k` (1: the Inkling; ≈ 0.58: the inklet). */
-export function blotSheet(id: string, W: number, H: number, k: number): GridSheet {
-  const big = k > 0.8;
-  const draw = (q: BlotPose): string[] => paint(q, W, H, k, big);
-  // The rune glows and fades over the loop: out, a spark, the glyph, alight, the glyph, a spark.
-  const idle = frames(6).map((t) => {
-    const s = Math.sin(TAU * t);
-    return draw({ ...REST, rx: REST.rx + 0.45 * s, ry: REST.ry - 0.4 * s, horn: 0.6 * Math.sin(TAU * t + 1), lean: 0.4 * Math.sin(TAU * t + 0.6), rune: 1.15 * (0.5 - 0.5 * Math.cos(TAU * t)) });
-  });
-  const move = frames(4).map((t) => {
-    const s = Math.sin(TAU * t);
-    return draw({ ...REST, lean: 0.8, splay: REST.splay + 1.6 * s, ry: REST.ry - 0.3 * Math.abs(s), rx: REST.rx + 0.3 * Math.abs(s), horn: 0.4 });
-  });
-  // The squash: down low and wide, leaning back (anticipation), a quiver, the eye flaring on the last frame.
-  const SQUASH: Key<BlotPose>[] = [
-    { at: 0, pose: {} },
-    { at: 0.45, pose: { rx: 8.2, ry: 4.3, lean: -0.8, leg: 2.6, splay: 7, horn: 0.6, rune: 0.9 }, ease: ease.out },
-    { at: 0.85, pose: { rx: 9.1, ry: 3.6, lean: -1.4, leg: 1.8, splay: 8, horn: 1, rune: 1.3 }, ease: ease.inOut },
-    { at: 1, pose: { rx: 9.3, ry: 3.6, lean: -1.2, glint: true, rune: 1.7 }, ease: ease.out },
-  ];
-  const windup = sample(REST, SQUASH, frames(8, true)).map((q, i) => draw({ ...q, rx: q.rx + (i >= 5 && i < 7 ? (i % 2 ? 0.35 : -0.35) : 0) }));
-  // The hop: stretched tall off the floor, round at the top, tucked, reaching down for the floor.
-  const attack = [
-    draw({ ...REST, rx: 5.2, ry: 7.4, lift: 1.5, lean: 1.6, leg: 3.4, splay: 2.6, horn: 1.4 }),
-    draw({ ...REST, rx: 6.1, ry: 6.4, lift: 3.2, lean: 1, leg: 2.4, splay: 3.4, horn: 1 }),
-    draw({ ...REST, rx: 7, ry: 5.5, lift: 3.6, lean: 0.2, leg: 1.4, splay: 5, horn: 0.2 }),
-    draw({ ...REST, rx: 6.2, ry: 6.3, lift: 2, lean: -0.4, leg: 3.2, splay: 4.4, horn: -0.6 }),
-  ];
-  // The splat, the rebound, the settle.
-  const land = [
-    draw({ ...REST, rx: 9.8, ry: 3.3, lean: 0.4, leg: 1.2, splay: 7.4, horn: -1.2 }),
-    draw({ ...REST, rx: 6.3, ry: 6.2, lean: -0.3, leg: 2.8, splay: 4.4, horn: 0.8 }),
-    draw({ ...REST, rx: 7.5, ry: 5.0, leg: 2.4, splay: 5.2, horn: -0.3 }),
-    draw({ ...REST }),
-  ];
-  const hurt = [
-    draw({ ...REST, rx: 6.2, ry: 6.1, lean: -1.8, eye: 0, horn: 1.6, splay: 4, rune: 0 }),
-    draw({ ...REST, rx: 7.4, ry: 5.1, lean: -0.6, eye: 0, horn: 0.6, rune: 0 }),
-  ];
-  // Death: it swells, bulges and bursts; blobs flung out and falling; a puddle that shrinks away.
-  const death = [
-    draw({ ...REST, rx: 8, ry: 6.4, eye: 1, horn: 1.4, splay: 6, rune: 1.2 }),
-    draw({ ...REST, rx: 9, ry: 6.8, eye: 0, horn: 2, splay: 7, leg: 1.6, rune: 1.7 }),
-    draw({ ...REST, burst: 4, puddle: 4 }),
-    draw({ ...REST, burst: 8, puddle: 6 }),
-    draw({ ...REST, burst: 11, puddle: 7 }),
-    draw({ ...REST, puddle: 5.5 }),
-  ];
-  return { id, palette, frameW: W, frameH: H, clips: { idle, move, windup, attack, land, hurt, death } };
-}
+const draw = (q: Pose): string[] => rows(paint(q));
+const idle = frames(6).map((t) => {
+  const s = Math.sin(TAU * t);
+  return draw({ ...REST, sy: 1 - 0.035 * s, sx: 1 + 0.03 * s, wing: REST.wing + 7 * Math.sin(TAU * t + 0.8), haloDrop: s > 0.5 ? 1 : 0, drip: [1, 1, 2, 2, 3, 0][Math.round(t * 6)]! });
+});
+const move = frames(4).map((t) => {
+  const s = Math.sin(TAU * t);
+  return draw({ ...REST, lean: 0.6, arm: 1.2 * s, sy: 1 - 0.04 * Math.abs(s), wing: REST.wing + 6 * Math.cos(TAU * t), head: Math.abs(s) > 0.5 ? 0.5 : 0 });
+});
+// The squash: low and wide, leaning back (anticipation), the wings lifting, a quiver, the eyes flaring last.
+const SQUASH: Key<Pose>[] = [
+  { at: 0, pose: {} },
+  { at: 0.45, pose: { sx: 1.12, sy: 0.86, lean: -0.8, wing: 104, arm: 0.4, drip: 2 }, ease: ease.out },
+  { at: 0.85, pose: { sx: 1.22, sy: 0.76, lean: -1.4, wing: 96, arm: 0.6, haloDrop: 1 }, ease: ease.inOut },
+  { at: 1, pose: { sx: 1.24, sy: 0.75, lean: -1.2, wing: 94, glint: true }, ease: ease.out },
+];
+const windup = sample(REST, SQUASH, frames(8, true)).map((q, i) => draw({ ...q, sx: q.sx + (i >= 5 && i < 7 ? (i % 2 ? 0.04 : -0.04) : 0) }));
+// The hop: stretched up off the floor, the wings beating down, up, down, the hands reaching for the floor.
+const attack = [
+  draw({ ...REST, sx: 0.86, sy: 1.14, lift: 1.5, lean: 1.6, wing: 168, arm: 1.2, haloDrop: -1, drip: 0 }),
+  draw({ ...REST, sx: 0.92, sy: 1.08, lift: 3, lean: 1, wing: 96, arm: 1.6, drip: 0 }),
+  draw({ ...REST, lift: 3.4, lean: 0.2, wing: 160, arm: 1, drip: 1 }),
+  draw({ ...REST, sx: 0.94, sy: 1.06, lift: 1.8, lean: -0.4, wing: 108, arm: 2, haloDrop: 1, drip: 2 }),
+];
+const land = [
+  draw({ ...REST, sx: 1.28, sy: 0.72, lean: 0.4, wing: 150, arm: 0.6, haloDrop: 2, drip: 2 }),
+  draw({ ...REST, sx: 0.9, sy: 1.1, lean: -0.3, wing: 102, haloDrop: -1, drip: 0 }),
+  draw({ ...REST, sx: 1.06, sy: 0.94, wing: 124, drip: 1 }),
+  draw({ ...REST }),
+];
+const hurt = [
+  draw({ ...REST, sx: 0.9, sy: 1.06, lean: -1.8, eye: 0, wing: 150, halo: -0.6, haloDrop: -1 }),
+  draw({ ...REST, sx: 1.04, sy: 0.96, lean: -0.6, eye: 0, wing: 124, halo: -0.45 }),
+];
+// Death: the cracks light violet and widen, then it breaks apart (head and two halves), shards and a puddle.
+const struck = paint({ ...REST, sx: 1.04, sy: 0.98, eye: 1, glint: false, wing: 140, crack: 1, halo: -0.6, haloDrop: 1 });
+const wide = paint({ ...REST, sx: 1.06, sy: 0.96, eye: 0, wing: 156, crack: 2, halo: -0.9, haloDrop: 2 });
+const death = [rows(struck), rows(wide), rows(breakApart(wide, 2, 0, true)), rows(breakApart(wide, 4, 3, false)), rows(shards(6)), rows(shards(4))];
 
-export default blotSheet('spades-inkling', 24, 24, 1);
+const sheet: GridSheet = { id: 'spades-inkling', palette: CHERUB_PALETTE, frameW: W, frameH: H, clips: { idle, move, windup, attack, land, hurt, death } };
+export default sheet;
