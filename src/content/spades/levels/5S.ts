@@ -6,8 +6,9 @@
  * (a ladder back up at every step), no jump in the route.
  *
  * Beats: drop into the bell gate (A) → a sentinel slot stands between Nil and seal 1 (the role taught alone) → drop
- * into the great belfry (B): the Mourning Angel under the great bell, a strip of dissolving cloud over shallow ink
- * mire before it (bait its cleave, then punish it while the floor gives way), seal 2 past it → the ladder up to the
+ * into the great belfry (B): the Mourning Angel by the great bell, a strip of dissolving cloud over a shallow dip
+ * before it (no hazard below: its 2.5-tile shove can land you there, a hop out; T12 review), bait its cleave and punish
+ * the stuck sword, seal 2 past it → the ladder up to the
  * ringers' gallery (seal 3, an acolyte slot) → drop into the ringers' hall (C): seal 4 slams both gates, two waves →
  * the gate yard under the open sky (D): seal 5, a crawler slot, the index gate.
  *
@@ -54,9 +55,9 @@ const LEVEL: LevelDef = {
     '################H....................H!................###::::::::::::', // 11
     '############...%H....................H!................###::::::::::::', // 12 the reliquary niche behind the cracked wall (%)
     '############...%H....................H!................###::::::::::::', // 13
-    '############lu.%H.l.......m......P...H!................###::::::::::::', // 14 the niche: candles, an urn | B: candles, the Mourning Angel, seal 2
+    '############lu.%H.l.........m....P...H!................###::::::::::::', // 14 the niche: candles, an urn | B: candles, the Mourning Angel, seal 2
     '###################----################H...............!::::::::::::::', // 15 dissolving cloud before the angel | the ladder back up to B (x 39) | C's east gate (x 55)
-    '###################~~~~################H...............!::::::::::::::', // 16 shallow ink mire under the cloud
+    '###################....################H...............!::::::::::::::', // 16 a shallow dip under the cloud (no mire: the angel's shove can land you here)
     '#######################################H...............!::::::::::::::', // 17
     '#######################################H...............!::::::::::::::', // 18
     '#######################################H..l....P....l..!::::::::::::::', // 19 C, the ringers' hall: seal 4 between candles locks it
@@ -81,8 +82,8 @@ const LEVEL: LevelDef = {
   arenas: [RINGERS],
   notes:
     'Shape: terraces, a ruined bell stair stepping down the cloud cliff. Landmark: the great belfry, its great bell ' +
-    'hung over the Mourning Angel. Signature feature: the Mourning Angel guards the belfry floor behind a strip of ' +
-    'dissolving cloud over shallow ink mire: bait the cleave from the strip, punish while it gives way. Route: S → the ' +
+    'hung by the Mourning Angel. Signature feature: the Mourning Angel guards the belfry floor behind a strip of ' +
+    'dissolving cloud over a shallow dip: bait its cleave, punish the stuck sword. Route: S → the ' +
     'bell gate (a sentinel slot, seal 1) → drop → the great belfry (the Mourning Angel, seal 2) → the gallery ladder ' +
     '(seal 3, an acolyte slot) → drop → the ringers\' hall (seal 4 locks it: 2 waves) → drop → the gate yard (seal 5) → ' +
     'the index gate. Four flat landings, plain drops, a ladder back up at every step; no jump in the route. Secret: % ' +
