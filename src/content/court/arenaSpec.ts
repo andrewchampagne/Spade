@@ -10,7 +10,8 @@
  * (what `Actor.x/y`, `ctx.solid` and `ctx.player` use) add the 2-tile bedrock bound (`FRAME`). The `ARENA` numbers
  * below are FULL-GRID.
  *
- *   interior 48 × 24 · walls at interior x 0 and 47 · floor = interior rows 21–23 (solid), so air is rows 0–20
+ *   interior 48 × 24 · walls at interior x 0 and 47 · a solid ceiling cap at row 0 (rooms may hang teeth or beams below
+ *   it, never lower than row 4) · floor = interior rows 21–23 (solid), so the guaranteed air is rows 1–20
  *   `S` (Nil's drop-in) at interior (4, 20) · the boss stands at interior x 33 · the index gate `E` at (43, 20),
  *   a 3×4 doorway (x 42–44, rows 17–20) at the room's right end, sealed until the court falls.
  *   ~44 × 21 open tiles (the camera shows 40 × 22.5), ≈ 900 air cells (court bucket 700–1400).
@@ -48,14 +49,14 @@ export const INTERIOR = {
 export const ARENA = {
   minX: FRAME + 1,
   maxX: FRAME + INTERIOR.w - 1,
-  ceilY: FRAME,
+  ceilY: FRAME + 1,
   floorY: FRAME + INTERIOR.floorRow,
   centerX: FRAME + INTERIOR.w / 2,
   bossX: FRAME + INTERIOR.boss.x,
   startX: FRAME + INTERIOR.start.x,
   exitX: FRAME + INTERIOR.exit.x,
   /** Air height above the floor, in tiles. */
-  height: INTERIOR.floorRow,
+  height: INTERIOR.floorRow - 1,
   /** Open width, in tiles. */
   width: INTERIOR.w - 2,
 } as const;
