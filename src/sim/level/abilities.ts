@@ -84,7 +84,7 @@ export interface ChaosState {
   phase: 'channel' | 'erupt';
   /** Ticks in this phase. */
   tick: number;
-  /** The column's centre (full-grid tiles): Nil's x when the channel ended (the eruption fixes it). */
+  /** The column's centre (full-grid tiles): the cursor's x when it was cast. */
   x: number;
   /** The targets already hit (each is hit once). */
   readonly hit: number[];
@@ -511,7 +511,8 @@ export function createBoons(host: BoonHost): BoonRuntime {
 
   // ---- Q/E · Chaos: Nil is rooted for the channel, then the geyser erupts under him and climbs the whole map.
   const castChaos = (): void => {
-    s.chaos = { phase: 'channel', tick: 0, x: nilX(), hit: [] };
+    // The column's centre is where the cursor was at the press (no cursor: under Nil).
+    s.chaos = { phase: 'channel', tick: 0, x: aim?.x ?? nilX(), hit: [] };
     host.cancelSwing();
     host.pose('castR', X.channel);
     ev({ kind: 'cue', id: 'ability.chaos.charge', x: nilX(), y: feet() });
@@ -535,7 +536,6 @@ export function createBoons(host: BoonHost): BoonRuntime {
         breakChaos();
         return false;
       }
-      c.x = nilX();
       if (c.tick % 30 === 0 && c.tick < X.channel) ev({ kind: 'vfx', id: 'boon.chaos.pulse', x: c.x, y: feet(), dir: c.tick / X.channel });
       if (c.tick < X.channel) return true;
       c.phase = 'erupt';
@@ -626,7 +626,7 @@ export function createBoons(host: BoonHost): BoonRuntime {
   return {
     state: s,
     step(input) {
-      if (input.aimX !== undefined && input.aimY !== undefined) aim = { x: input.aimX, y: input.aimY };
+      if (Number.isFinite(input.aimX) && Number.isFinite(input.aimY)) aim = { x: input.aimX!, y: input.aimY! };
       // Seals and cooldowns.
       let unsealed = false;
       for (const id of Object.keys(s.sealed) as BoonId[]) {

@@ -162,11 +162,12 @@ function drawSigil(L: GodLayers, c: ChaosState, nilX: number, feet: number, vp: 
   }
   // The telegraph: dotted edges of the coming geyser, up to the top of the view, brighter as the channel fills.
   const hw = Math.round(X.halfWidth * TS);
+  const tx = Math.round(c.x * TS);
   g.fillStyle(P.v5, 0.12 + 0.28 * p);
   const top = Math.max(0, vp.top - 8);
   for (let y = Math.round(cy) - 4; y > top; y -= 8) {
-    g.fillRect(cx - hw, y, 1, 4);
-    g.fillRect(cx + hw - 1, y, 1, 4);
+    g.fillRect(tx - hw, y, 1, 4);
+    g.fillRect(tx + hw - 1, y, 1, 4);
   }
 }
 
