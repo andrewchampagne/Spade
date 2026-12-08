@@ -4,12 +4,14 @@
  * (`enemies/index.ts`; progress/P3-SPADES.md's roster table), the cues and the number levels (`levels/index.ts`).
  */
 import type { ContentPack } from '../../schema/index.ts';
+import { SPADES_BIOME } from './biome.ts';
 import { SPADES_CUES } from './cues.ts';
 import { SPADES_ENEMIES } from './enemies/index.ts';
 import { SPADES_LEVELS } from './levels/index.ts';
 
 const spades: ContentPack = {
   id: 'spades',
+  biomes: [SPADES_BIOME],
   enemies: SPADES_ENEMIES,
   cues: SPADES_CUES,
   levels: SPADES_LEVELS,

@@ -1,0 +1,34 @@
+{
+ "frames": {
+  "layer": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 1280,
+    "h": 768
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 1280,
+    "h": 768
+   },
+   "sourceSize": {
+    "w": 1280,
+    "h": 768
+   }
+  }
+ },
+ "meta": {
+  "app": "spade art:build (spades backdrops)",
+  "image": "spades-near.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 1280,
+   "h": 768
+  },
+  "scale": "1"
+ }
+}

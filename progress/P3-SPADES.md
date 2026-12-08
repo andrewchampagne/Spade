@@ -6,32 +6,32 @@ The stream's living status (brief: `docs/phases/PHASE_3_SPADES.md`). **Start eve
 
 | Field | Value |
 |---|---|
-| **State** | Session 1 (2026-12-07). The user: "i want these levels to be mostly heavy hitters, and i want nice visuals and a background. the same workflow as the other two cards: lots of smooth characters, and fair course design"; then "you dont have to implement all the levels just yet, but design what textures will be used, and implement levels 2-4 so we can see the enemies". T00 setup done; T01 the design tables (below) written. |
-| **Last completed** | T00: branch, `npm ci`. T01: theme table (all nine, on paper), the heavy-hitter roster and variant table, the texture plan. |
-| **Next task** | T02 the pack skeleton and roster rows, then builder B1 on T03 (the reaping kit, Inkling + inklet, Gravedigger, bell) while the session does T04 (biome kit textures). |
+| **State** | Session 1 (2026-12-07). The user: "i want these levels to be mostly heavy hitters, and i want nice visuals and a background. the same workflow as the other two cards: lots of smooth characters, and fair course design"; then "you dont have to implement all the levels just yet, but design what textures will be used, and implement levels 2-4 so we can see the enemies". T00–T04 done: design tables, skeleton, the reaping kit + Inkling/inklet + Gravedigger (B1), biome `S` registered with its textures. |
+| **Last completed** | T04: biome `S` (`src/content/spades/biome.ts`): cloud terrain `spades-cloud-tiles` + `-mech` (`assets/spades/tiles.ts`), four painted planes (`backdrops.ts`: sky, sun and cloud sea; floating pearl ruins; cumulus with gibbets; dark-violet inverted spires), decor (20 frames) and the mourning-candle lantern; crumble 96/360 ticks; snapped on graybox 2♠ (`artifacts/spades/biome-2S.png`). |
+| **Next task** | Builder B2 on T05 (the pogo **bell** first, B1's notes in the plan row; then **Wraith**, **Scythe Acolyte**) while the session authors T06 **2♠** (`src/content/spades/levels/2S.ts`, the theme row). |
 | **How to verify** | `npm run typecheck`, `lint`, `test`, `levels:check`; `npm run levels:preview -- <id> --seed n`; dev: `npm run dev -- --port 5192 --strictPort`, `?card=2S&seed=1&skipShuffle`. |
 | **Gotchas** | ONE subagent at a time, effort **xhigh**; light playtesting (the user plays). Builders work in this worktree and commit with a pathspec (`git commit -m … -- <paths>`), never `-a`. Never import another stream's files (copy ♦'s helpers). Framework frozen except the user's asks (log Requests). Never stop 5173/5180/5190–5191/5193; never push. |
 
 ## Checklist (from the brief's §5)
 
 **Biome kit**
-- [ ] 47-blob tileset from your ramps (readable top edge, darker interior), backwall, the level's dark bound (deep rock or darkness, never gilt) read against it
-- [ ] 3–4 parallax layers + foreground silhouettes (≈ 1.3× scroll), fogged toward your fog colour
-- [ ] Edge decor, ≥ 6 prop types (the named ones plus your own), ambient particles, background life (BIOME_KIT §3)
-- [ ] Light setup (darkness, light colours, pools) per BIBLE §12.3
+- [x] 47-blob tileset from your ramps (readable top edge, darker interior), backwall, the level's dark bound (deep rock or darkness, never gilt) read against it (T04: `spades-cloud-tiles`, violet ashlar backwall in `spades-cloud-mech`, a storm-violet bound)
+- [x] 3–4 parallax layers + foreground silhouettes (≈ 1.3× scroll), fogged toward your fog colour (T04: `spades-far/-mid/-near/-fg`)
+- [ ] Edge decor, ≥ 6 prop types (the named ones plus your own), ambient particles, background life (BIOME_KIT §3) (T04: decor 9 top / 7 bottom / 4 side, the lantern; props wait for Phase 4's prop renderer, ♦ Request #10)
+- [x] Light setup (darkness, light colours, pools) per BIBLE §12.3 (T04: darkness 0.15, pearl candlelight, shadow-violet ambient)
 - [ ] Skins (`BiomeDef.skins`, BIOME_KIT §2) for the framework pieces and every mechanic: dissolving clouds, updrafts, pogo bells (a `hazard` actor with `pogo`, never dies), ink mire
 - [ ] Hazard actor: the pogo `bell` (BIOME_KIT §4)
 - [ ] Rank-7 threat visuals: Collapsing Cloudbank, from above; nest pod; Pip-Bearer seal-carrier look
 
 **Enemies**
-- [ ] Inkling (crawler, rank 2; splits into 2 `inklet` minions)
+- [x] Inkling (crawler, rank 2; splits into 2 `inklet` minions) (T03, B1)
 - [ ] Wraith (flitter, 3; passes through walls)
 - [ ] Scythe Acolyte (ranged, 4; boomerang scythe, pogo-able on return)
 - [ ] Gloom Totem (sentinel, 5)
 - [ ] Bell Warden (warden, 6)
 - [ ] Scythebearer (brute, 8)
 - [ ] Hollow Reaper (elite, 10)
-- [ ] Gravedigger (crawler M, the user's "mostly heavy hitters"; Request #1)
+- [x] Gravedigger (crawler M, the user's "mostly heavy hitters"; Request #1) (T03, B1)
 - [ ] Mourning Angel (sentinel L, the same ask; Request #2)
 - [ ] Each: unit tests with `tests/helpers/actor.ts` (every attack's windup ≥ 54 ticks with a glint event, its twist, determinism); sheet reviewed
 
@@ -57,10 +57,10 @@ The stream's living status (brief: `docs/phases/PHASE_3_SPADES.md`). **Start eve
 |---|---|---|
 | T00 ✓ | Branch `p3/spades` from `main`, `npm ci` | session |
 | T01 ✓ | Theme table (nine, on paper), roster and variant table (heavy hitters), texture plan | session |
-| T02 | Pack skeleton (`index.ts`, `enemies/index.ts`, `levels/index.ts`, `cues.ts`, `index.view.ts`); roster rows (Requests #1, #2) | session |
-| T03 | The reaping kit (`enemies/reaping.ts`: tempo, one heavy at a time; `enemies/variant.ts`), the view pack's fx kit; **Inkling** + `inklet`, **Gravedigger**, the **bell** | builder B1 |
-| T04 | Biome kit `S` textures (texture plan rows 1–8): tiles, mech, backwall, painted far/mid/near, fg spires, light, decor, candles; snapped on graybox 2♠ | session |
-| T05 | **Wraith**, **Scythe Acolyte** | builder B2 |
+| T02 ✓ | Pack skeleton (`index.ts`, `enemies/index.ts`, `levels/index.ts`, `cues.ts`, `index.view.ts`); roster rows (Requests #1, #2) | session |
+| T03 ✓ | The reaping kit (`enemies/reaping.ts`: tempo, one heavy at a time; `enemies/variant.ts`), the view pack's fx kit (`fx/kit.view.ts`); **Inkling** + `inklet` (`hopper()`), **Gravedigger** (digger, sexton); the bell moved to T05 | builder B1 (dc171bc, 999ff33, f19dc3b) |
+| T04 ✓ | Biome kit `S` textures (texture plan rows 1–9): tiles, mech, backwall, painted far/mid/near, fg spires, light, decor, candles; snapped on graybox 2♠ | session |
+| T05 | The pogo **bell** (`enemies/bell.ts`: hazard S, `pogo`, contact 0, `onHit` 0, seated under the ceiling as ♣'s stalactite; `ring`/`ringB` swing clips alternate, `spades.bell.ring` vfx, cues `enemy.bell.ring…ring.4` cycling; sheet `spades-bell` ≈ 24×18), then **Wraith**, **Scythe Acolyte** | builder B2 |
 | T06–T08 | Levels **2♠, 3♠, 4♠** (previews at 3 seeds, an in-game snap each) | session |
 | T09 | Smoke: the three levels load, lock and clear; the enemies reviewed in game; Handoff | session |
 | Later | Gloom Totem, Mourning Angel, Bell Warden, Scythebearer, Hollow Reaper; 5♠–10♠; skins, props, threat/nest/bearer, sanctum; gate | next sessions |
@@ -117,13 +117,13 @@ Shapes: 8 kinds (`gallery`, `tower`, `hollow` 4 and 8, `terraces`, `islands`, `s
 
 | # | Sheet | What | Ramps | Read by the view | Used in |
 |---|---|---|---|---|---|
-| 1 | `spades-tiles` (47-blob) | Cloud terrain: a soft white puff lip (`edge: cloud`) over a grey-violet cloud body with rounded billows and violet crevices; lit lip, darker interior | top cloud 2–4; body shadow 0–2 + cloud 0–1 | yes | every level |
-| 2 | `spades-tiles` backwall | Interiors only (ruin halls, the spire's core): pale violet-grey pearl masonry, low contrast | shadow 1–2, cloud 0 | yes | 3, 7, 8, 10 interiors |
+| 1 | `spades-cloud-tiles` (47-blob, `tiles.ts`) | Cloud terrain: shaded white puff domes on every open edge over a flat lavender body with sparse flecks and folds; lit lip, darker interior (`spades-tiles`, the shared painter's pearl masonry, is kept for `sanctum-S`) | cloud 0–4, shadow 1–2 | yes | every level |
+| 2 | `spades-cloud-mech` backwall | Interiors only (ruin halls, the spire's core): violet ashlar, low contrast | shadow 1–2, violet | yes | 3, 4, 7, 8, 10 interiors |
 | 3 | `spades-mech` | One-way: pearl-stone slabs with bronze brackets; spikes: ink thorns with crimson-white tips; `-` dissolving cloud: a lighter, wispier puff; `&` updraft: pale streaks; `~` ink mire: ink with a violet sheen line; `|` bronze bell-chain; `H` pearl ladder; `!` pearl portcullis | pearl, ink, cloud, bronze | yes | every level |
 | 4 | `spades-far` (painted, 0.1) | The overcast sky in dithered bands, a pale sun's halo behind veils, layered cloud banks below, distant floating ruins and a far bell tower | sky, cloud, pearl | yes | out of doors |
 | 5 | `spades-mid` (painted, 0.3) | Floating pearl ruins on cloud islands: broken arcades, bell towers with bronze bells, a statue, fogged toward `fog` | cloud, shadow, pearl, bronze | yes | out of doors |
 | 6 | `spades-near` (painted, 0.6) | Near cloud banks, grey-violet with lit white crowns; gallows and a ruined spire in soft silhouette | cloud, shadow | yes | out of doors |
-| 7 | `spades-fg` (1.3) | Dark cathedral spires and gallows rising from below, ink with a violet rim, short so they never cover a threat | ink, shadow | yes | every level |
+| 7 | `spades-fg` (1.3) | A storm hem with four inverted cathedral spires and a bell (rising from below once flipped), dark grey-violet with a lit edge, never ink (the foes stay darkest), short so they never cover a threat | shadow | yes | every level |
 | 8 | `spades-decor` | Top: cloud tufts, pale feathers, a mourning candle stub; bottom: cloud drips and wisps; side: cloud curls | cloud, pearl | yes | every level |
 | 9 | `spades-props` (the `lantern` skin) | Mourning candles: a cluster on the floor, a hanging censer under a ceiling; warm pearl light | pearl, bronze, ink | yes | every level |
 | 10 | `spades-skins` | Phase-4 slots (CLUBS Request #2): oneway, spikes, crumble, liquid, updraft, vine | as row 3 | Phase 4 | — |
@@ -151,6 +151,8 @@ Shapes: 8 kinds (`gallery`, `tower`, `hollow` 4 and 8, `terraces`, `islands`, `s
 | 2026-12-07 | `p3/spades` branches from `main` (abf9ee9), not the `slice` tag: `main` holds the animation kit, ladders `H`, the threat hold during locks and the open-air backwall rule the ♣/♦ upgrades rest on (the user: "the same workflow as the other two cards") | branch |
 | 2026-12-07 | **Heavy hitters** (the user): ♠'s identity is few, big, deliberate foes (the reaping, above); two new heavy roster rows (Gravedigger crawler M, Mourning Angel sentinel L) so even ranks 2–5 roll heavy hitters; the small bible foes are support | roster, theme table |
 | 2026-12-07 | Scope of session 1 (the user): all nine levels designed, only 2♠–4♠ built, with the enemies they roll (Inkling, Gravedigger, Wraith, Scythe Acolyte) and the bell | plan |
+| 2026-12-07 | The Firmament paints its own terrain and planes (`assets/spades/tiles.ts`, `backdrops.ts`, run from `kit.ts` during `art:build`): the shared painter draws rock. Clouds are flat pixel tones cut by crescents (front-most puff per pixel; a lit crescent and rim up-left, shade on the right flank, a one-step fold over the puff behind), not sphere shading (read as balls) or metaballs (craters, streaks) | T04 |
+| 2026-12-07 | Crumble timing `{ delay: 96, gone: 360 }` ticks (§12.3: fades 0.8 s after the first step, gone 3 s); the foreground and decor never use ink (§12.3: the enemies are the darkest things on screen) | biome.ts |
 
 ## Session log
 
