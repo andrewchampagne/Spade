@@ -6,5 +6,6 @@
  */
 import './fx/inkling.view.ts';
 import './fx/gravedigger.view.ts';
+import './fx/bell.view.ts';
 
 export {};

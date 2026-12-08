@@ -1,8 +1,10 @@
 /** ♠ sheets vs defs (P3-SP-T03): every view anim names a clip in its sheet with that many frames; the clips fit the brains' ticks. */
 import { describe, expect, it } from 'vitest';
+import bellSheet from '../../assets/spades/grids/spades-bell.grid.ts';
 import gravediggerSheet from '../../assets/spades/grids/spades-gravedigger.grid.ts';
 import inkletSheet from '../../assets/spades/grids/spades-inklet.grid.ts';
 import inklingSheet from '../../assets/spades/grids/spades-inkling.grid.ts';
+import { BELL_DEF } from '../../src/content/spades/enemies/bell.ts';
 import { GRAVEDIGGER, GRAVEDIGGER_DEF, GRAVEDIGGER_VARIANTS } from '../../src/content/spades/enemies/gravedigger.ts';
 import { INKLET, INKLET_DEF } from '../../src/content/spades/enemies/inklet.ts';
 import { INKLING, INKLING_DEF, type HopKit } from '../../src/content/spades/enemies/inkling.ts';
@@ -14,6 +16,7 @@ const PAIRS: readonly (readonly [EnemyDef<never>, GridSheet])[] = [
   [INKLING_DEF as EnemyDef<never>, inklingSheet],
   [INKLET_DEF as EnemyDef<never>, inkletSheet],
   [GRAVEDIGGER_DEF as EnemyDef<never>, gravediggerSheet],
+  [BELL_DEF as EnemyDef<never>, bellSheet],
 ];
 
 /** Ticks before a clip shows its last frame. */

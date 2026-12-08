@@ -51,4 +51,14 @@ export const SPADES_CUES: readonly CueDef[] = [
     noise(300, 0.3, 0.12, { q: 0.8, at: 0.25, freqEnd: 120 }),
     tone('triangle', 740, 0.4, 0.025, { at: 0.3, freqEnd: 700 }),
   ]),
+  // The pogo bell: a deep bronze toll (the hum an octave down, the strike, the prime, the minor-third tierce and the
+  // nominal ringing on), each hit a step down a descending chime: A, G, F, E.
+  ...[220, 196, 174.6, 164.8].map((f, i) =>
+    sfx(i === 0 ? 'enemy.bell.ring' : `enemy.bell.ring.${i + 1}`, [
+      noise(3200, 0.03, 0.05, { q: 2 }),
+      tone('sine', f / 2, 1.6, 0.05),
+      tone('sine', f, 1.3, 0.07),
+      tone('triangle', f * 1.2, 0.7, 0.022),
+      tone('sine', f * 2, 0.9, 0.035, { vibrato: [5, 4] }),
+    ], 0.02)),
 ];
