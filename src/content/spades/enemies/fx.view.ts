@@ -8,5 +8,6 @@ import './fx/inkling.view.ts';
 import './fx/gravedigger.view.ts';
 import './fx/bell.view.ts';
 import './fx/archangel.view.ts';
+import './fx/wraith.view.ts';
 
 export {};

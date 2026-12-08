@@ -5,11 +5,13 @@ import bellSheet from '../../assets/spades/grids/spades-bell.grid.ts';
 import gravediggerSheet from '../../assets/spades/grids/spades-gravedigger.grid.ts';
 import inkletSheet from '../../assets/spades/grids/spades-inklet.grid.ts';
 import inklingSheet from '../../assets/spades/grids/spades-inkling.grid.ts';
+import wraithSheet from '../../assets/spades/grids/spades-wraith.grid.ts';
 import { ARCHANGEL, ARCHANGEL_DEF } from '../../src/content/spades/enemies/archangel.ts';
 import { BELL_DEF } from '../../src/content/spades/enemies/bell.ts';
 import { GRAVEDIGGER, GRAVEDIGGER_DEF, GRAVEDIGGER_VARIANTS } from '../../src/content/spades/enemies/gravedigger.ts';
 import { INKLET, INKLET_DEF } from '../../src/content/spades/enemies/inklet.ts';
 import { INKLING, INKLING_DEF, type HopKit } from '../../src/content/spades/enemies/inkling.ts';
+import { WRAITH, WRAITH_DEF } from '../../src/content/spades/enemies/wraith.ts';
 import type { GridSheet } from '../../src/schema/art.ts';
 import type { EnemyDef } from '../../src/schema/index.ts';
 import { ACTORS, TICK_HZ } from '../../src/sim/tuning.ts';
@@ -20,6 +22,7 @@ const PAIRS: readonly (readonly [EnemyDef<never>, GridSheet])[] = [
   [GRAVEDIGGER_DEF as EnemyDef<never>, gravediggerSheet],
   [BELL_DEF as EnemyDef<never>, bellSheet],
   [ARCHANGEL_DEF as EnemyDef<never>, archangelSheet],
+  [WRAITH_DEF as EnemyDef<never>, wraithSheet],
 ];
 
 /** Ticks before a clip shows its last frame. */
@@ -78,5 +81,16 @@ describe('♠ sheets', () => {
     expect(last(d, 'death')).toBeLessThan(ACTORS.deathTicks);
     // The column flipbook: 6 frames, the same frame size (the view plays it centred 32 px over the floor).
     expect(archangelSheet.clips['column']?.length).toBe(6);
+  });
+
+  it('the wraith: the windup shows the claws’ glint frame on the brain glint tick; the lunge, the recovery, the fade edges and the death fit', () => {
+    const d = WRAITH_DEF as EnemyDef<never>;
+    const S = WRAITH.swipe;
+    expect(Math.round(last(d, 'windup'))).toBe(S.glintAt);
+    expect(last(d, 'attack')).toBeLessThan((S.lunge / S.speed) * TICK_HZ);
+    expect(last(d, 'recover')).toBeLessThan(S.recover);
+    expect(last(d, 'vanish')).toBeLessThan(WRAITH.phase.edge);
+    expect(last(d, 'reform')).toBeLessThan(WRAITH.phase.edge);
+    expect(last(d, 'death')).toBeLessThan(ACTORS.deathTicks);
   });
 });

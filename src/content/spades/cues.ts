@@ -99,4 +99,20 @@ export const SPADES_CUES: readonly CueDef[] = [
     noise(6000, 0.6, 0.04, { q: 3, freqEnd: 3000, at: 0.05 }),
     tone('sine', 1976, 0.3, 0.015, { at: 0.1, repeat: { times: 4, every: 0.07 } }),
   ]),
+  // Wraith: a hollow whisper. The tell a breath drawn in through a mask (a rising filtered hush over a low hollow
+  // tone with a slow vibrato), the lunge a sharp whispered hiss, the fade a cold airy shimmer, struck a dry rasp, it
+  // dies on a long falling sigh and a thin bell-like shimmer (the soul).
+  sfx('enemy.wraith.tell', [
+    noise(1600, 0.5, 0.05, { attack: 0.3, q: 3, freqEnd: 2600 }),
+    tone('sine', 174, 0.5, 0.03, { attack: 0.25, vibrato: [4, 10], freqEnd: 196 }),
+    tone('triangle', 349, 0.4, 0.012, { attack: 0.3, vibrato: [5, 8], detune: 9 }),
+  ], 0.04),
+  sfx('enemy.wraith.attack', [noise(3200, 0.22, 0.09, { q: 1.4, freqEnd: 1200 }), tone('sine', 520, 0.14, 0.02, { freqEnd: 260 })]),
+  sfx('enemy.wraith.fade', [noise(5200, 0.4, 0.03, { attack: 0.08, q: 4, freqEnd: 7600 }), tone('sine', 1245, 0.35, 0.012, { vibrato: [7, 12] })], 0.05),
+  sfx('enemy.wraith.hurt', [noise(2000, 0.08, 0.09, { q: 1.6, freqEnd: 900 }), tone('triangle', 260, 0.08, 0.025, { freqEnd: 180 })]),
+  sfx('enemy.wraith.die', [
+    noise(1400, 0.8, 0.07, { attack: 0.02, q: 2.5, freqEnd: 400 }),
+    tone('sine', 220, 0.8, 0.03, { freqEnd: 110, vibrato: [4, 14] }),
+    tone('sine', 1568, 0.5, 0.012, { at: 0.2, vibrato: [6, 6] }),
+  ]),
 ];
