@@ -1,0 +1,29 @@
+{
+ "project": "SPADE Kings",
+ "assets": [
+  {
+   "asset_id": "b38e97e8-cc22-44a8-bc6c-95e491dc2e22",
+   "sha12": "209b79592610",
+   "label": "K♠ the King of the Pale Throne: nightly ghast with a crescent staff, 3×3 pose sheet",
+   "file": "king-pale-throne.poses.png",
+   "model": "gemini-nano-banana-2.1",
+   "note": "SpriteCook raw (1024², pre pixel-processing), re-encoded losslessly"
+  },
+  {
+   "asset_id": "435beaa4-dac2-4671-a80d-45ed58db98e0",
+   "sha12": "901cb877d163",
+   "label": "K♦ the Iron Oak King: rugged bearded steel king with a greatsword, 3×3 pose sheet",
+   "file": "king-iron-oak.poses.png",
+   "model": "gemini-nano-banana-2.1",
+   "note": "SpriteCook raw (1024², pre pixel-processing), re-encoded losslessly"
+  },
+  {
+   "asset_id": "342bbb1a-cd6c-41e2-bfb8-56327ad943d2",
+   "sha12": "d73ad4590a73",
+   "label": "K♣ the King Beneath: crystal-maned cave monster, 3×3 pose sheet",
+   "file": "king-beneath.poses.png",
+   "model": "gemini-nano-banana-2.1",
+   "note": "SpriteCook raw (1024², pre pixel-processing), re-encoded losslessly"
+  }
+ ]
+}

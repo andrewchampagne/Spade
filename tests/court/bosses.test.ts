@@ -1,7 +1,8 @@
 /**
  * The court Kings (BOSSES stream): the shared Sovereign rules (windups ≥ 54, no repeats, phases at their fractions,
- * determinism, the armoured front, the crown's ×1.5, the guard's punish windows, the beats) and each King's signature.
- * The room is the real footprint (`arenaSpec.ts`): a 48×24 hall with a roof, a floor at row 23 (full grid).
+ * determinism, the armoured front, the crown's ×1.5, the guard's punish windows, the beats), the three moves and their
+ * harder phase-2 variants (the user, 2026-12-08), and each King's signature. The room is the real footprint
+ * (`arenaSpec.ts`): a 48×24 hall with a roof, a floor at row 23 (full grid).
  */
 import { describe, expect, it } from 'vitest';
 import court from '../../src/content/court/index.ts';
@@ -9,7 +10,6 @@ import { ARENA } from '../../src/content/court/arenaSpec.ts';
 import { KING_BENEATH_DEF, BENEATH } from '../../src/content/court/bosses/beneath.ts';
 import { PALE } from '../../src/content/court/bosses/pale.ts';
 import { OAK } from '../../src/content/court/bosses/ironoak.ts';
-import diamonds from '../../src/content/diamonds/index.ts';
 import { CRYSTAL, type CrystalState } from '../../src/content/court/bosses/crystal.ts';
 import { KING, type KingState } from '../../src/content/court/bosses/kingKit.ts';
 import { BOSS_CONTENT } from '../../src/content/court/bosses/index.ts';
@@ -25,6 +25,8 @@ const GRID = Array.from({ length: 28 }, (_, y) => (y <= 2 || y >= ARENA.floorY ?
 const KINGS: readonly BossDef<never>[] = BOSS_CONTENT.bosses;
 const machine = (a: ActorRecord): BossRun => (a as unknown as { boss: BossRun }).boss;
 const st = (a: ActorRecord): KingState => a.state as KingState;
+/** A King's third move: the Royal Decree, or the Iron Oak King's charge. */
+const third = (id: string): string => (id === 'iron-oak-king' ? 'charge' : 'decree');
 
 function rig(id: string, opts: { seed?: number; nil?: { x: number; y: number }; tier?: 0 | 1 | 2; invulnerable?: boolean; packs?: Parameters<typeof actorRig>[0] extends infer O ? (O extends { packs?: infer P } ? P : never) : never } = {}) {
   const r = actorRig({ grid: GRID, packs: opts.packs ?? [court], seed: opts.seed ?? 5, nil: opts.nil ?? { x: 14, y: ARENA.floorY }, ...(opts.tier !== undefined ? { tier: opts.tier } : {}) });
@@ -46,6 +48,14 @@ const atStage = (boss: ActorRecord, attack: string, stage: string, t = 0) => ():
   const m = machine(boss);
   return m.attack?.id === attack && m.stage === stage && m.t >= t;
 };
+/** Knocks a King to phase 2 (two hits from behind across 50%) and waits out the roar. */
+function toPhase2(r: ActorRig, boss: ActorRecord): void {
+  r.step(BOSS.introTicks + 2);
+  boss.hp = Math.round(boss.maxHp * 0.5) + 1;
+  r.hit(boss, { fromX: 50, source: 'melee' });
+  r.hit(boss, { fromX: 50, source: 'melee' });
+  r.step(BOSS.roarTicks + 4);
+}
 
 describe.each(KINGS.map((k) => [k.id, k] as const))('%s: the Sovereign rules (BIBLE §14)', (id, def) => {
   it('is a K court boss: XL 72×96, 420 HP, modest bar, 45 gold and a heart', () => {
@@ -58,14 +68,23 @@ describe.each(KINGS.map((k) => [k.id, k] as const))('%s: the Sovereign rules (BI
     expect(def.heal).toBe(GOLD.courtHeal);
     expect(def.gap).toBe(KING.gap);
     expect(def.phases[1]!.at).toBe(0.5);
-    for (const a of ['slam', 'cleave', 'decree']) expect(def.attacks[a]).toBeDefined();
+    // Three moves, no more (the user: "a little too complicated"); phase 2 the same three, harder.
+    expect(def.phases[0]!.attacks).toEqual(['slam', 'cleave', third(id)]);
+    expect(def.phases[1]!.attacks).toEqual(['slam2', 'cleave2', `${third(id)}2`]);
+    for (const a of [...def.phases[0]!.attacks, ...def.phases[1]!.attacks]) expect(def.attacks[a]).toBeDefined();
+    expect(Object.keys(def.attacks).length).toBe(6);
   });
 
   it('every attack winds up for at least 54 ticks; the three shared ones match §14.5', () => {
     for (const a of Object.values(def.attacks)) expect(windupOf(a)).toBeGreaterThanOrEqual(54);
     expect(def.attacks['slam']).toMatchObject({ windup: 84, recover: 180 });
     expect(def.attacks['cleave']).toMatchObject({ windup: 78 });
-    expect(def.attacks['decree']).toMatchObject({ windup: 96, recover: 120 });
+    expect(def.attacks[third(id)]).toMatchObject({ windup: 96 });
+    if (third(id) === 'decree') expect(def.attacks['decree']).toMatchObject({ recover: 120 });
+    // Phase 2 keeps the tells and shortens the slam's punish.
+    expect(def.attacks['slam2']).toMatchObject({ windup: 84, active: KING.slam2.active, recover: KING.slam2.recover });
+    expect(def.attacks['cleave2']).toMatchObject({ windup: 78, active: KING.cleave2.active });
+    expect(def.attacks[`${third(id)}2`]!.windup).toBe(def.attacks[third(id)]!.windup);
   });
 
   it('never repeats an attack in 1,000 seeded choices, and uses them all', () => {
@@ -188,6 +207,50 @@ describe('the Ground Slam (all three Kings)', () => {
   });
 });
 
+describe('phase 2: the same moves, harder (all three Kings)', () => {
+  it.each(KINGS.map((k) => [k.id] as const))('%s: the Double Slam lands twice, the second turned toward Nil, its waves faster', (id) => {
+    const { r, boss } = rig(id, { nil: { x: 14, y: ARENA.floorY }, invulnerable: true });
+    toPhase2(r, boss);
+    until(r, atStage(boss, 'slam2', 'active', KING.slam.impact + 1), 30000);
+    expect(machine(boss).attack?.id).toBe('slam2');
+    const s = st(boss);
+    expect(s.waves.length).toBe(2);
+    for (const w of s.waves) expect(w.v).toBe(KING.slam2.speed);
+    expect(KING.slam2.speed).toBeGreaterThan(KING.slam.speed);
+    // Nil slips behind him before the turn: the second blow comes round to face him.
+    const face = boss.facing;
+    r.nil.x = boss.x - face * 6;
+    const t0 = r.tick;
+    until(r, atStage(boss, 'slam2', 'active', KING.slam2.again + KING.slam.impact + 1), 200);
+    expect(boss.facing).toBe(-face);
+    expect(r.of('vfx').filter((e) => e.tick >= t0 && /^court\.(beneath|pale|oak)\.slam$/.test(e.id)).length).toBe(1);
+    expect(r.of('vfx').some((e) => e.tick >= t0 && e.id.endsWith('.turn.slam'))).toBe(true);
+    expect(boss.anim).toBe('reslam2');
+  });
+
+  it.each(KINGS.map((k) => [k.id] as const))('%s: the Backhand: behind him, the first arc misses and the second (after the turn) lands', (id) => {
+    const run = (phase2: boolean) => {
+      const { r, boss } = rig(id, { nil: { x: 14, y: ARENA.floorY }, invulnerable: true });
+      if (phase2) toPhase2(r, boss);
+      const atk = phase2 ? 'cleave2' : 'cleave';
+      until(r, atStage(boss, atk, 'windup', KING.cleave.windup - 8), 40000);
+      r.nil.invulnerable = false;
+      r.nil.x = boss.x - boss.facing * 2.5;
+      r.nil.y = ARENA.floorY;
+      const t0 = r.tick;
+      until(r, () => machine(boss).stage === 'recover', 200);
+      return r.nilHits.filter((h) => h.tick >= t0 && h.hearts === 2).length;
+    };
+    expect(run(false)).toBe(0);
+    expect(run(true)).toBe(1);
+  });
+
+  it.each(KINGS.map((k) => [k.id] as const))('%s: every phase-2 clip is in the view (the damaged look)', (id) => {
+    const def = KINGS.find((k) => k.id === id)!;
+    for (const clip of ['reslam2', 'recleave2', 'spent2', 'roar', 'death']) expect(def.view.anims[clip]).toBeDefined();
+  });
+});
+
 describe('the King Beneath (K♣)', () => {
   it('registers with the court pack along with its falling crystal', () => {
     expect(court.bosses?.some((b) => b.id === 'king-beneath')).toBe(true);
@@ -231,17 +294,15 @@ describe('the King Beneath (K♣)', () => {
     expect((falling.state as CrystalState).grace).toBeGreaterThan(0);
   });
 
-  it('phase 2 shakes three crystals loose, not two', () => {
+  it("phase 2's Double Slam shakes crystals loose on both blows (two, then one more)", () => {
     const { r, boss } = rig('king-beneath', { nil: { x: 14, y: ARENA.floorY }, invulnerable: true });
-    r.step(BOSS.introTicks + 2);
-    boss.hp = Math.round(boss.maxHp * 0.5) + 1;
-    r.hit(boss, { fromX: 50, source: 'melee' });
-    r.hit(boss, { fromX: 50, source: 'melee' });
-    r.step(BOSS.roarTicks + 4);
-    until(r, atStage(boss, 'slam', 'active', 10), 20000);
-    r.step(2);
-    expect(r.sys.list.filter((a) => a.defId === 'court-falling-crystal' && !a.dead).length).toBe(BENEATH.crystals[1]);
-    expect(boss.anim.endsWith('2') || boss.anim === 'roar').toBe(true);
+    toPhase2(r, boss);
+    const live = () => r.sys.list.filter((a) => a.defId === 'court-falling-crystal' && !a.dead).length;
+    until(r, atStage(boss, 'slam2', 'active', KING.slam.impact + 2), 30000);
+    expect(live()).toBe(BENEATH.crystals[0]);
+    until(r, atStage(boss, 'slam2', 'active', KING.slam2.again + KING.slam.impact + 2), 200);
+    expect(live()).toBe(BENEATH.crystals[0] + BENEATH.crystals[1]);
+    expect(boss.anim.endsWith('2')).toBe(true);
   });
 
   it('the cave-in: the roof cracks over every column but one lit lane; standing in the lane is safe, outside it costs a heart', () => {
@@ -264,25 +325,28 @@ describe('the King Beneath (K♣)', () => {
     expect(run('column').hits.length).toBe(1);
   });
 
-  it('heartlight: a line tracks Nil and locks at tick 50 (a ≥ 54-tick tell in all); the beam hits the locked line, not a Nil who left it', () => {
-    const run = (leave: boolean) => {
-      const { r, boss } = rig('king-beneath', { nil: { x: 14, y: ARENA.floorY } });
-      until(r, atStage(boss, 'beam', 'windup', BENEATH.beam.lock + 1), 30000);
-      const s = st(boss);
-      expect(s.aim.locked).toBe(true);
-      expect(machine(boss).attack!.windup).toBeGreaterThanOrEqual(54);
-      const ang = s.aim.ang;
-      if (leave) r.nil.y = ARENA.floorY - 7;
-      const t0 = r.tick;
-      until(r, () => machine(boss).stage === 'recover' && machine(boss).attack?.id === 'beam', 300);
-      expect(s.aim.ang).toBe(ang);
-      return { hits: r.nilHits.filter((h) => h.tick >= t0 && h.hearts === 1), beams: r.of('vfx').filter((e) => e.id === 'court.beneath.beam').length, aims: r.of('vfx').filter((e) => e.id === 'court.beneath.aim').length };
-    };
-    const stay = run(false);
-    expect(stay.aims).toBeGreaterThan(8);
-    expect(stay.beams).toBeGreaterThan(5);
-    expect(stay.hits.length).toBe(1);
-    expect(run(true).hits.length).toBe(0);
+  it("phase 2's cave-in comes in two waves: the lane jumps 7–11 tiles and the roof cracks again around it; following the lane is safe", () => {
+    const { r, boss } = rig('king-beneath', { nil: { x: 14, y: ARENA.floorY } });
+    r.nil.invulnerable = true;
+    toPhase2(r, boss);
+    until(r, atStage(boss, 'decree2', 'windup', 30), 40000);
+    const s = st(boss);
+    const laneA = s.lane;
+    for (const c of s.cols) expect(Math.abs(c.x - laneA)).toBeGreaterThanOrEqual(BENEATH.cave.lane[1] + BENEATH.cave.half - 0.01);
+    r.nil.invulnerable = false;
+    r.nil.x = laneA;
+    const t0 = r.tick;
+    until(r, atStage(boss, 'decree2', 'active', BENEATH.cave.again + 1), 300);
+    const laneB = s.lane;
+    expect(Math.abs(laneB - laneA)).toBeGreaterThanOrEqual(BENEATH.cave.shift[0]);
+    expect(Math.abs(laneB - laneA)).toBeLessThanOrEqual(BENEATH.cave.shift[1]);
+    // The second wave's roof comes down over the first lane too.
+    expect(s.cols.some((c) => c.at > s.n && Math.abs(c.x - laneA) < BENEATH.cave.space / 2 + 0.01)).toBe(true);
+    expect(r.of('vfx').some((e) => e.id === 'court.beneath.shift')).toBe(true);
+    r.nil.x = laneB;
+    until(r, () => machine(boss).stage === 'idle', 400);
+    r.step(80);
+    expect(r.nilHits.filter((h) => h.tick >= t0).length).toBe(0);
   });
 
   it('a fight is 60–100 s of attacks with the base kit (analytic: the attack table\'s average cycle)', () => {
@@ -304,7 +368,7 @@ describe('the King of the Pale Throne (K♠)', () => {
     r.hit(boss, { fromX: 50, source: 'melee' });
   };
 
-  it('his scythe sweep reaches 6 tiles in front of him and no further', () => {
+  it('his crescent sweep reaches 5 tiles in front of him and no further', () => {
     const run = (dist: number) => {
       const { r, boss } = rig(id, { invulnerable: true });
       until(r, atStage(boss, 'cleave', 'windup', 70), 20000);
@@ -315,8 +379,8 @@ describe('the King of the Pale Throne (K♠)', () => {
       until(r, () => machine(boss).stage === 'recover', 200);
       return r.nilHits.filter((h) => h.tick >= t0 && h.hearts === 2).length;
     };
-    expect(run(5.5)).toBe(1);
-    expect(run(8.5)).toBe(0);
+    expect(run(4.5)).toBe(1);
+    expect(run(7)).toBe(0);
   });
 
   it('the pale toll marks a pillar where Nil stands, 60 ticks before it erupts floor to roof; standing off the marker is safe', () => {
@@ -346,13 +410,13 @@ describe('the King of the Pale Throne (K♠)', () => {
     expect(run(false).hits).toBe(0);
   });
 
-  it('the scythe throw is a heavy boomerang along the floor that returns to him', () => {
-    const { r, boss } = rig(id, { invulnerable: true });
-    until(r, atStage(boss, 'throw', 'active', 1), 30000);
-    const shots = (r.sys as unknown as { projectiles: { list: { spec: { sprite: string; heavy?: boolean; returnAfter?: number; vy: number } }[] } }).projectiles.list;
-    expect(shots.length).toBe(1);
-    expect(shots[0]!.spec).toMatchObject({ sprite: 'court-pale-scythe', heavy: true, vy: 0 });
-    expect(shots[0]!.spec.returnAfter).toBe(PALE.throw.returnAfter[0]);
+  it("phase 2's toll marks five pillars, faster", () => {
+    const { r, boss } = rig(id, { nil: { x: 14, y: ARENA.floorY }, invulnerable: true });
+    toPhase2(r, boss);
+    until(r, atStage(boss, 'decree2', 'active', 0), 40000);
+    expect(st(boss).cols.length).toBe(PALE.toll.at[1].length);
+    expect(PALE.toll.at[1].length).toBeGreaterThan(PALE.toll.at[0].length);
+    expect(PALE.toll.at[1][1] - PALE.toll.at[1][0]).toBeLessThan(PALE.toll.at[0][1] - PALE.toll.at[0][0]);
   });
 
   it('phase 2 dissolves the floor into floating clouds over a pit, he levitates, and his death restores the floor', () => {
@@ -408,40 +472,41 @@ describe('the Iron Oak King (K♦)', () => {
     expect(run(true).hits).toBe(0);
   });
 
-  it('the thornroot levy marks roots 60 ticks ahead where Nil stands, then they burst 3 tiles up; moving off each marker is safe', () => {
-    const run = (stay: boolean) => {
-      const { r, boss } = rig(id, { nil: { x: 14, y: ARENA.floorY } });
-      until(r, atStage(boss, 'decree', 'windup', 30), 20000);
-      const s = st(boss);
-      expect(s.cols.length).toBeGreaterThanOrEqual(1);
-      expect(s.cols[0]!.at - 24).toBe(OAK.roots.lead);
-      let seen = 0;
-      for (let i = 0; i < 400 && !(machine(boss).stage === 'recover' && machine(boss).attack?.id === 'decree'); i++) {
-        r.step();
-        if (!stay && s.cols.length !== seen) {
-          seen = s.cols.length;
-          for (let x = 8; x <= 30; x++) if (s.cols.every((c) => Math.abs(c.x - x) > 3)) { r.nil.x = x; break; }
-        }
-      }
-      return { hits: r.nilHits.filter((h) => h.hearts === 1).length, roots: r.of('vfx').filter((e) => e.id === 'court.oak.root').length };
-    };
-    const a = run(true);
-    expect(a.roots).toBeGreaterThanOrEqual(3);
-    expect(a.hits).toBeGreaterThanOrEqual(1);
-    const b = run(false);
-    expect(b.roots).toBeGreaterThanOrEqual(3);
-    expect(b.hits).toBe(0);
+  it('the crash stuns him with his guard open (frontal hits land), then he walks back toward Nil', () => {
+    const { r, boss } = rig(id, { nil: { x: 14, y: ARENA.floorY }, invulnerable: true });
+    until(r, atStage(boss, 'charge', 'active', 1), 40000);
+    const s = st(boss);
+    until(r, () => s.open, 400);
+    expect(s.n).toBe(1);
+    expect(r.hit(boss, { fromX: boss.x + boss.facing * 2, source: 'melee', dir: 'side' })).toMatchObject({ taken: 10 });
+    expect(boss.anim).toBe('spent');
+    r.step(OAK.charge.stun + 2);
+    expect(s.open).toBe(false);
   });
 
-  it("phase 2 calls two squires from the hall's ends (the diamonds pack's squire, by id)", () => {
-    const { r, boss } = rig(id, { invulnerable: true, packs: [court, diamonds] });
-    r.step(BOSS.introTicks + 2);
-    expect(r.sys.list.filter((a) => a.defId === 'squire').length).toBe(0);
-    boss.hp = Math.round(boss.maxHp * 0.5) + 1;
-    r.hit(boss, { fromX: 50, source: 'melee' });
-    r.hit(boss, { fromX: 50, source: 'melee' });
-    const squires = r.sys.list.filter((a) => a.defId === 'squire');
-    expect(squires.length).toBe(2);
-    expect(squires.map((a) => Math.round(a.x)).sort((a, b) => a - b)).toEqual([ARENA.minX + OAK.squires[0], ARENA.maxX - OAK.squires[1]]);
+  it("phase 2's charge: crash, turn, a lane back across the hall, a faster run back, and only the second crash stuns him", () => {
+    const { r, boss } = rig(id, { nil: { x: 14, y: ARENA.floorY }, invulnerable: true });
+    toPhase2(r, boss);
+    until(r, atStage(boss, 'charge2', 'active', 1), 40000);
+    const s = st(boss);
+    const d0 = s.dir;
+    until(r, () => s.n === 1, 400);
+    expect(s.open).toBe(false);
+    const t0 = r.tick;
+    until(r, () => s.n === 2, 200);
+    expect(r.tick - t0).toBeGreaterThanOrEqual(OAK.charge2.pause + 54);
+    expect(s.dir).toBe(-d0);
+    expect(r.of('vfx').filter((e) => e.id === 'court.oak.lane' && e.tick >= t0).length).toBeGreaterThanOrEqual(8);
+    expect(r.of('vfx').some((e) => e.id === 'court.oak.turn.charge')).toBe(true);
+    let peak = 0;
+    until(r, () => {
+      peak = Math.max(peak, Math.abs(boss.vx));
+      return s.n === 3;
+    }, 400);
+    expect(peak).toBe(OAK.charge2.speed);
+    expect(s.open).toBe(true);
+    expect(r.of('vfx').filter((e) => e.id === 'court.oak.crash').length).toBe(2);
+    // He ends at the hall's other wall.
+    expect(d0 > 0 ? boss.x < ARENA.minX + 3.2 : boss.x > ARENA.maxX - 3.2).toBe(true);
   });
 });

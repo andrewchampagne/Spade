@@ -10,9 +10,9 @@
  */
 import { registerVfx, puff, sparks, RAMP } from '../../../phaser/vfx.ts';
 import { AMBER, converge, CYAN, GLINT, rnd, SMOKE, STONE, UP, CRYSTAL as CRYSTALS } from '../../../phaser/enemyFx/kit.ts';
-import { unpackBeam, unpackTick } from './fxCodes.ts';
+import { unpackTick } from './fxCodes.ts';
 
-import { bloom, ceilingSift, debris, dustRoll, pulses, type Ramp } from './fx.kit.view.ts';
+import { bloom, ceilingSift, debris, dustRoll, pulses, rumble, type Ramp } from './fx.kit.view.ts';
 import './fx.pale.view.ts';
 import './fx.oak.view.ts';
 
@@ -21,26 +21,30 @@ const CYAN_R: Ramp = [0xffffff, CYAN, 0x5fe3d2, 0x1f8a7f, 0x0f3b3f];
 
 // ---- The King Beneath ----------------------------------------------------------------------------------------------
 
-/** Frame geometry (px from the feet, facing right), read off `court-king-beneath`: the maul head and the crown, the heart. */
-const BEN = { crown: [2, -122], heart: [1, -68], headRest: [30, -86], headUp: [-40, -118], headBack: [-66, -108] } as const;
+/**
+ * Pose geometry (px from the feet, facing right; `assets/court/gen/kings.ts`' poses): the lantern crown (standing, and
+ * thrown back in the decree's roar), the heart-light, the front fist at rest, both fists overhead (the slam) and the
+ * claw drawn back (the rake).
+ */
+const BEN = { crown: [20, -82], crownCast: [6, -92], heart: [9, -56], fistRest: [30, -20], fistUp: [32, -105], fistBack: [-47, -56] } as const;
 
-/** The maul's head through the slam's windup: from beside him to overhead. */
-const maulAt = (x: number, y: number, f: 1 | -1, k: number): [number, number] => {
-  const e = k * k * (3 - 2 * k);
-  return [x + f * (BEN.headRest[0] + (BEN.headUp[0] - BEN.headRest[0]) * e), y + BEN.headRest[1] + (BEN.headUp[1] - BEN.headRest[1]) * e];
+/** A fist through a windup: from rest to the key pose's point within the first frames (the art snaps to it). */
+const fistAt = (x: number, y: number, f: 1 | -1, to: readonly [number, number], t: number): [number, number] => {
+  const e = Math.min(1, t / 10);
+  return [x + f * (BEN.fistRest[0] + (to[0] - BEN.fistRest[0]) * e), y + BEN.fistRest[1] + (to[1] - BEN.fistRest[1]) * e];
 };
 
 registerVfx('court.beneath.charge.slam', (fx, x, y, dir) => {
   const { f, t } = unpackTick(dir);
   const k = Math.min(1, t / 84);
-  const [mx, my] = maulAt(x, y, f, k);
+  const [mx, my] = fistAt(x, y, f, BEN.fistUp, t);
   // The crystals drink light: cyan and violet motes spiral in; the cavern drops grit; the floor hums.
   converge(fx, mx, my, 2 + Math.round(2 * k), 22 - 8 * k, 0.28, CRYSTALS, { cool: 0.2 });
   if (t % 12 === 0) bloom(fx, mx, my, 4 + 5 * k, 0.16, CRYSTALS);
   if (t > 20) fx.burst(x + rnd(-40, 40), y - 1, { n: 1, ramp: CYAN_R, cool: 0.3, speed: [20, 45], angle: UP, spread: 0.3, life: [0.4, 0.8], g: -30, shape: 'mote', glow: 1, flicker: 8, sizes: [[1, 1]] });
   if (t % 18 === 0) ceilingSift(fx, x + f * 60, y - 340, 5, 60);
   if (t >= 70) bloom(fx, mx, my, 7, 0.1, [0xffffff, GLINT, 0xb48cf0]);
-  fx.juice.rumble(0.04 + 0.3 * k, 0, 70);
+  rumble(fx, 0.04 + 0.3 * k, 0, 70);
 });
 
 registerVfx('court.beneath.slam', (fx, x, y) => {
@@ -64,7 +68,7 @@ registerVfx('court.beneath.wave', (fx, x, y, dir) => {
   puff(fx, x, y - 4, dir * 24, -10, 2, 6.5, 0.5, SMOKE);
   fx.burst(x, y - 2, { n: 2, ramp: CRYSTALS, cool: 0.4, speed: [30, 90], angle: UP - dir * 0.5, spread: 0.7, life: [0.25, 0.5], g: 420, bounce: 0.4, glow: 1, flicker: 8, sizes: [[1, 1]] });
   bloom(fx, x, y - 6, 6, 0.1, [0xb48cf0, 0x7c4fc0, 0x4b2a7a]);
-  fx.juice.rumble(0.12, 0.2, 40);
+  rumble(fx, 0.12, 0.2, 40);
 });
 registerVfx('court.beneath.waveEnd', (fx, x, y, dir) => {
   fx.burst(x, y - 3, { n: 8, ramp: CRYSTALS, cool: 0.3, speed: [40, 120], angle: UP - dir * 0.3, spread: 1.2, life: [0.3, 0.6], g: 500, glow: 1, sizes: [[1, 1]] });
@@ -91,24 +95,24 @@ registerVfx('court.beneath.crystalHit', (fx, x, y) => {
   fx.shock(x, y - 2, 40, CYAN, 0.25, 160);
   puff(fx, x, y - 3, 0, -6, 2, 6, 0.5, SMOKE);
   fx.light(x, y - 6, 40, 0x5fe3d2, 0.25);
-  fx.juice.rumble(0.35, 0.3, 90);
+  rumble(fx, 0.35, 0.3, 90);
   fx.juice.kick(0, 2);
 });
 
 registerVfx('court.beneath.charge.cleave', (fx, x, y, dir) => {
   const { f, t } = unpackTick(dir);
   const k = Math.min(1, t / 78);
-  // The maul swings back over his shoulder: the crystals gather and a streak of violet follows the head.
-  const hx = x + f * (BEN.headRest[0] + (BEN.headBack[0] - BEN.headRest[0]) * k * k);
-  const hy = y + BEN.headRest[1] + (BEN.headBack[1] - BEN.headRest[1]) * k;
+  // The claw draws back: the crystals gather and a streak of violet follows it.
+  const [hx, hy] = fistAt(x, y, f, BEN.fistBack, t);
   converge(fx, hx, hy, 2, 18, 0.22, CRYSTALS, { cool: 0.2 });
   fx.burst(hx, hy, { n: 1, ramp: CRYSTALS, cool: 0.3, speed: [4, 14], life: [0.2, 0.35], shape: 'puff', radius: [2.5, 0.5], additive: true });
   if (t >= 64) bloom(fx, hx, hy, 6, 0.1, [0xffffff, GLINT, 0xb48cf0]);
-  fx.juice.rumble(0.03 + 0.2 * k, 0.05, 60);
+  rumble(fx, 0.03 + 0.2 * k, 0.05, 60);
 });
 registerVfx('court.beneath.cleave', (fx, x, y, dir) => {
-  // The arc: a ribbon of gashes from high-back to low-front, violet sparks along it, grit kicked up where it ends.
-  const pts: [number, number][] = [[-40, -112], [-10, -118], [26, -100], [52, -66], [64, -30], [66, -8]];
+  // The rake: a ribbon of claw gashes from the drawn-back arm round to low in front, violet sparks along it, grit kicked
+  // up where it ends.
+  const pts: [number, number][] = [[-46, -60], [-24, -76], [4, -78], [30, -66], [52, -46], [66, -22]];
   pts.forEach(([px, py], i) => {
     const gx = x + dir * px;
     const gy = y + py;
@@ -125,8 +129,8 @@ registerVfx('court.beneath.cleave', (fx, x, y, dir) => {
 
 registerVfx('court.beneath.charge.decree', (fx, x, y, dir) => {
   const { f, t } = unpackTick(dir);
-  const cx = x + f * BEN.crown[0];
-  const cy = y + BEN.crown[1];
+  const cx = x + f * BEN.crownCast[0];
+  const cy = y + BEN.crownCast[1];
   // The bell tolls twice (ticks 0 and 66): a ring and a shiver from the crown, the lanterns flaring.
   const toll = t === 0 || t === 66;
   if (toll) {
@@ -160,7 +164,7 @@ registerVfx('court.beneath.rubble', (fx, x, y, dir) => {
   fx.burst(x, y - 4, { n: 5, ramp: STONE, speed: [40, 130], angle: UP, spread: 1.3, life: [0.4, 0.9], g: 520, bounce: 0.3, shape: 'shard', spin: 3, sizes: [[2, 2], [3, 2]], jitter: w, lit: true });
   for (const s of [-1, 1]) puff(fx, x + s * w, y - 4, s * 36, -6, 3, 8, 0.7, SMOKE);
   fx.ring(x, y - 2, 4, w * 2.2, [0xb48cf0, 0x7c4fc0][Math.random() < 0.5 ? 0 : 1]!, 0.2);
-  fx.juice.rumble(0.45, 0.2, 70);
+  rumble(fx, 0.45, 0.2, 70);
 });
 /** The safe lane: lantern-light rising over a column of the floor (motes along the lane's width). */
 registerVfx('court.beneath.lane', (fx, x, y, dir) => {
@@ -170,53 +174,39 @@ registerVfx('court.beneath.lane', (fx, x, y, dir) => {
   fx.ring(x, y - 1, w * 0.6, w, CYAN, 0.3);
 });
 
-registerVfx('court.beneath.charge.beam', (fx, x, y, dir) => {
-  const { f, t } = unpackTick(dir);
-  const hx = x + f * BEN.heart[0];
-  const hy = y + BEN.heart[1];
-  const k = Math.min(1, t / 90);
-  // The ribs spread; the heart drinks the dark: cyan motes streaming in, brightening, a hum in the hand.
-  converge(fx, hx, hy, 2 + Math.round(3 * k), 30 - 14 * k, 0.3, CYAN_R, { cool: 0.15 });
-  if (t % 10 === 0) bloom(fx, hx, hy, 5 + 7 * k, 0.14, CYAN_R);
-  fx.light(hx, hy, 40 + 50 * k, 0x5fe3d2, 0.1);
-  fx.juice.rumble(0.02 + 0.22 * k, 0.1 + 0.3 * k, 70);
-});
-registerVfx('court.beneath.open', (fx, x, y) => {
-  fx.ring(x, y, 4, 36, CYAN, 0.35, 2);
-  debris(fx, x, y, 6, STONE, 0.5, UP, Math.PI * 2);
-});
-/** The tracking line: a dotted thread of cyan from the heart along the ray (to its wall). */
-registerVfx('court.beneath.aim', (fx, x, y, dir) => {
-  const { len, angle } = unpackBeam(dir);
-  const c = Math.cos(angle);
-  const s = Math.sin(angle);
-  const total = len * TS;
-  for (let d = 24; d < total; d += 10 + Math.random() * 4) fx.burst(x + c * d, y + s * d, { n: 1, ramp: CYAN_R, cool: 0.5, speed: [0, 0], life: [0.06, 0.1], shape: 'mote', glow: 1, sizes: [[1, 1]] });
-  fx.burst(x + c * total, y + s * total, { n: 1, ramp: CYAN_R, speed: [0, 0], life: [0.08, 0.1], shape: 'puff', radius: [3, 1], additive: true });
-});
-registerVfx('court.beneath.lock', (fx, x, y) => {
-  fx.star(x, y, 7, 0xffffff, 0.1);
-  fx.ring(x, y, 3, 26, CYAN, 0.25, 2);
-  fx.juice.rumble(0.1, 0.5, 60);
-});
-/** The beam: a bright core along the whole ray (puffs every 6 px), sparks off the heart and where it ends. */
-registerVfx('court.beneath.beam', (fx, x, y, dir) => {
-  const { len, angle } = unpackBeam(dir);
-  const c = Math.cos(angle);
-  const s = Math.sin(angle);
-  const total = len * TS;
-  for (let d = 6; d < total; d += 6) fx.burst(x + c * d, y + s * d, { n: 1, ramp: d % 12 === 0 ? CYAN_R : [0xffffff, CYAN, 0x5fe3d2], speed: [0, 0], life: [0.06, 0.09], shape: 'puff', radius: [3.4, 1.4], additive: true });
-  bloom(fx, x, y, 10, 0.1, CYAN_R);
-  fx.burst(x, y, { n: 4, ramp: CYAN_R, speed: [60, 160], angle, spread: 0.6, life: [0.1, 0.25], drag: 4, streak: 0.02, glow: 1, sizes: [[1, 1]] });
-  const ex = x + c * total;
-  const ey = y + s * total;
-  fx.burst(ex, ey, { n: 5, ramp: CYAN_R, speed: [40, 130], angle: angle + Math.PI, spread: 1.6, life: [0.15, 0.35], g: 300, bounce: 0.3, glow: 1, sizes: [[1, 1]] });
-  bloom(fx, ex, ey, 6, 0.1, CYAN_R);
-  fx.juice.rumble(0.45, 0.7, 50);
-  fx.juice.kick(-c * 1.5, -s * 1.5);
+/**
+ * Phase 2's second cave-in wave: the safe lane jumps (`x` the old lane, `dir` the jump in tiles): a streak of cyan motes
+ * races along the floor to the new lane, which flares.
+ */
+registerVfx('court.beneath.shift', (fx, x, y, dir) => {
+  const d = dir * TS;
+  const n = Math.max(4, Math.round(Math.abs(dir) * 1.5));
+  for (let i = 0; i <= n; i++) {
+    const px = x + (d * i) / n;
+    fx.burst(px, y - 3, { n: 2, ramp: CYAN_R, cool: 0.2, speed: [10, 40], angle: UP, spread: 0.5, life: [0.2 + i * 0.03, 0.4 + i * 0.03], g: -40, shape: 'mote', glow: 1, flicker: 8, sizes: [[1, 1]] });
+  }
+  bloom(fx, x + d, y - 8, 12, 0.25, CYAN_R);
+  fx.ring(x + d, y - 2, 4, 40, CYAN, 0.35, 2);
+  fx.light(x + d, y - 14, 50, 0x5fe3d2, 0.35);
+  rumble(fx, 0.15, 0.35, 90);
 });
 
-/** Phase 2: the roar (the plates burst off, the breastplate cracks open on cyan light, the lanterns flare). */
+/**
+ * Phase 2's mid-move turn (the Double Slam's, the Backhand's; `dir` = his new facing): the fists (or the drawn claw)
+ * flare where the next blow comes from, crystal motes shake off his mane.
+ */
+for (const [move, pt] of [['slam', BEN.fistUp], ['cleave', BEN.fistBack]] as const) {
+  registerVfx(`court.beneath.turn.${move}`, (fx, x, y, dir) => {
+    const bx = x + dir * pt[0];
+    const by = y + pt[1];
+    fx.star(bx, by, 8, 0xffffff, 0.12);
+    bloom(fx, bx, by, 7, 0.14, [0xffffff, GLINT, 0xb48cf0]);
+    fx.burst(x - dir * 10, y - 90, { n: 8, ramp: CRYSTALS, cool: 0.3, speed: [30, 90], angle: UP, spread: 1.8, life: [0.3, 0.6], g: 300, glow: 1, flicker: 8, sizes: [[1, 1]] });
+    rumble(fx, 0.25, 0.3, 60);
+  });
+}
+
+/** Phase 2: the roar (the crystals blaze, the heart-light bursts through his chest, the lanterns flare). */
 registerVfx('court.beneath.phase', (fx, x, y) => {
   const cx = x;
   const cy = y - 62;
@@ -224,7 +214,7 @@ registerVfx('court.beneath.phase', (fx, x, y) => {
   fx.shock(cx, cy, 130, CYAN, 0.6, 320);
   fx.ring(cx, cy, 6, 100, 0xb48cf0, 0.7, 2);
   fx.lines(cx, cy, 20, 20, 130, CYAN, 0.4);
-  // The far pauldron and plates: stone chips and crystal shards flung out, tumbling.
+  // Stone chips and crystal shards shaken off his mane, tumbling.
   debris(fx, cx - 20, cy - 10, 26, STONE, 1.8, UP, Math.PI * 2);
   debris(fx, cx, cy, 24, CRYSTALS, 1.6, UP, Math.PI * 2, false);
   sparks(fx, cx, cy, UP, 16, 1.4, [0xffffff, CYAN, 0x5fe3d2, 0x1f8a7f]);
@@ -243,7 +233,7 @@ registerVfx('court.beneath.block', (fx, x, y, dir) => {
   sparks(fx, x, y, dir > 0 ? 0 : Math.PI, 8, 1, RAMP.steel);
   fx.ring(x, y, 2, 14, 0xdfe6f8, 0.12);
   fx.star(x, y, 5, 0xfff4c8, 0.08);
-  fx.juice.rumble(0.15, 0.4, 40);
+  rumble(fx, 0.15, 0.4, 40);
 });
 /** A pogo on the crown: a bright ping, amber and cyan sparks, the crown's lanterns shedding embers. */
 registerVfx('court.beneath.crown', (fx, x, y) => {
@@ -251,7 +241,7 @@ registerVfx('court.beneath.crown', (fx, x, y) => {
   fx.ring(x, y - 10, 3, 22, 0xffd98a, 0.2, 2);
   fx.burst(x, y - 14, { n: 10, ramp: AMBER, cool: 0.3, speed: [40, 120], angle: UP, spread: 2.2, life: [0.3, 0.7], g: 300, bounce: 0.3, glow: 1, flicker: 9, sizes: [[1, 1]] });
   bloom(fx, x, y - 12, 8, 0.12, AMBER);
-  fx.juice.rumble(0.3, 0.6, 70);
+  rumble(fx, 0.3, 0.6, 70);
 });
 
 /** The King falls (`boss.king-beneath.shatter`): the heart bursts, the crown's lanterns spill, stone and crystal rain down. */
