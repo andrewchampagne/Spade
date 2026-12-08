@@ -1,19 +1,21 @@
 /**
  * Nil, the Blank (DESIGN_BIBLE §2.1), v2 (P3-AN-T03; the user, 2026-12-06: "give a visual upgrade to nil ... more
- * fluid animations ... smooth attacks"). Every frame is painted from his rig (`src/content/core/nilRig.ts`) with the
- * animation kit: a hood with a swept tail, a cracked porcelain half-mask with one ember eye in the dark of the hood, a
- * charcoal cloak with a gilt card-edge lining on its front and hem that flares and trails with his motion, the knot of
- * an ash-crimson scarf (its long tails are live, drawn by the view), dark legs and boots, and the notched black blade
- * with a cool edge. Light from above-front; three cloak steps and a lit rim; a 1-px ink outline; the blade drawn over
- * it unoutlined.
+ * fluid animations ... smooth attacks"; 2026-12-08: "change her hair so its more flowing like mikasa from aot"). Every
+ * frame is painted from his rig (`src/content/core/nilRig.ts`) with the animation kit: sleek black hair with a blue
+ * sheen (a fringe swept over the brow, a lock down each side of the face, and three tapering locks streaming from the
+ * nape: the view's live strands, `src/phaser/nilHair.ts`, carry on from their tips), a cracked porcelain half-mask with
+ * one ember eye in the dark between the locks, a charcoal cloak with a gilt card-edge lining on its front and hem that
+ * flares and trails with his motion, the knot of an ash-crimson scarf (its long tails are live, drawn by the view),
+ * dark legs and boots, and the notched black blade with a cool edge. Light from above-front; three cloak steps and a
+ * lit rim; a 1-px ink outline; the blade drawn over it unoutlined.
  *
- * 48×60 frames facing right, feet on row 52 (8 px below them hold the down swing's blade); standing, the hood's tip
- * stays ≤ 30 px above the feet (2-tile corridors). Palette `NIL` (16 colours) in its historic order: BAZAAR's
- * `nilkit.ts` lifts the blade by its two colours (indices 15, 16) and redraws other weapons in its place.
+ * 48×60 frames facing right, feet on row 52 (8 px below them hold the down swing's blade); standing, the crown stays
+ * ≤ 30 px above the feet (2-tile corridors). Palette `NIL` (16 colours) in its historic order: BAZAAR's `nilkit.ts`
+ * lifts the blade by its two colours (indices 15, 16) and redraws other weapons in its place.
  */
 import { NIL } from '../../../src/content/palettes.ts';
 import type { GridSheet } from '../../../src/schema/art.ts';
-import { NIL_FRAME, nilJoints, nilMask, nilPoses, type NilPose } from '../../../src/content/core/nilRig.ts';
+import { NIL_FRAME, nilHairRoots, nilHeadPx, nilJoints, nilMask, nilPoses, type NilPose } from '../../../src/content/core/nilRig.ts';
 import { Canvas, ik, linePoints, sdf, type Lit, type Sdf } from '../animkit.ts';
 import { h } from '../gridkit.ts';
 
@@ -144,17 +146,44 @@ function scarf(cv: Canvas, p: NilPose): void {
   cv.part(sdf.circle(k[0], k[1], 1.45), (l) => (l.ny < -0.3 ? R1 : R0), { contour: O, depth: 1.5 });
 }
 
+/** The back locks under the light: a dark body, a lit crest on the upper edges, a shadowed underside. */
+const hairShade = (l: Lit): number => {
+  if (l.ny < -0.4 && l.d > -1.3) return C2;
+  if (l.ny > 0.45 && l.d > -1.3) return C0;
+  return C1;
+};
+
+/**
+ * The head, hand-pixelled (it only ever moves, never turns, so one drawing serves every frame): a sleek black crown
+ * with its sheen, a fringe swept forward over the brow to a point, a lock down the cheek behind the eye and one at the
+ * face's front edge; the face is the dark between them, with the half-mask in it. `b` hair, `c` its sheen, `a` its
+ * shadow, `x` the dark of the face. Origin: 5 px left of the head's pixel, 4 above it.
+ */
+const SKULL = `
+  ...bcccb....
+  ..bccbbbcc..
+  .bbcbbbbbbc.
+  .bbbabxxxc..
+  .bbaabxxxb..
+  .bbaabxxxb..
+  ..baabxxxb..
+  ..baabxxxa..
+  ...aab......
+  .....b......
+`;
+
 function head(cv: Canvas, p: NilPose): void {
   const j = nilJoints(p);
-  const c = cp(j.head);
-  // Snapped to a pixel centre: the hood keeps one shape from frame to frame and only moves.
-  const hd: Pt = [Math.floor(c[0]) + 0.5, Math.floor(c[1]) + 0.5];
-  const a = (p.hood * Math.PI) / 180;
-  const tail: Pt = [hd[0] - 1.6 - Math.cos(a) * 6.6, hd[1] - 1.2 + Math.sin(a) * 6.6];
-  const hood = sdf.smooth(1.2, sdf.circle(hd[0], hd[1], 4.75), sdf.capsule(hd[0] - 2.2, hd[1] - 1.2, tail[0], tail[1], 2.5, 0.3));
-  cv.part(hood, shade3(C0, C1, C2, [0.24, 0.54], 0.4), { contour: O, depth: 3.5 });
-  // The dark of the hood, and the half-mask in it.
-  cv.part(sdf.ellipse(hd[0] + 2.3, hd[1] + 0.6, 2.4, 3), () => O, { onPaint: true });
+  const [hx, hy] = nilHeadPx(j);
+  // The back mass: three locks fanned from the nape, the lowest and shortest first (the live strands carry on from their tips).
+  const roots = nilHairRoots(p);
+  for (const i of [2, 1, 0]) {
+    const r = roots[i]!;
+    cv.part(sdf.capsule(r.a[0], r.a[1], r.b[0], r.b[1], r.ra, r.rb), hairShade, { depth: 2.4 });
+  }
+  const x0 = Math.floor(hx);
+  const y0 = Math.floor(hy);
+  cv.stamp(x0 - 5, y0 - 4, SKULL, { a: C0, b: C1, c: C2, x: O });
   const m = nilMask(j);
   const eye = p.form < 1 ? M0 : p.eye >= 1.5 ? E1 : p.eye >= 0.75 ? E0 : R0;
   cv.stamp(m[0], m[1], `
@@ -263,9 +292,12 @@ for (const [clip, list] of Object.entries(poses)) clips[clip] = list.map((p) => 
 
 const sheet: GridSheet = { id: 'nil', palette, frameW: W, frameH: H, clips };
 
-/** The attack clips without the Edge (its blade, guard and pommel): BAZAAR's `nilkit.ts` draws its weapons on these. */
+/**
+ * Every clip but the dissolving ones (death, drop-in) without the Edge (its blade, guard and pommel): BAZAAR's
+ * `nilkit.ts` draws its weapons on these, so a weapon is in his hand when he idles, runs and jumps too.
+ */
 export const nilBare: Readonly<Record<string, string[][]>> = Object.fromEntries(
-  (['side1', 'side2', 'side3', 'up', 'down'] as const).map((c) => [c, poses[c].map((p) => paint(p, 0, true).rows())]),
+  (Object.keys(poses) as (keyof typeof poses)[]).filter((c) => c !== 'death' && c !== 'dropin').map((c) => [c, poses[c].map((p) => paint(p, 0, true).rows())]),
 );
 
 export default sheet;

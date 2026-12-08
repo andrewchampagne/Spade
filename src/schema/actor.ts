@@ -60,9 +60,9 @@ export interface HitInfo {
   readonly fromX: number;
   /** Beowulf crit (kills non-bosses outright). */
   readonly crit: boolean;
-  /** The Maul's stagger. */
+  /** The Hammer's stagger. */
   readonly stagger: boolean;
-  /** Breaks bucklers and shields (Maul). */
+  /** Breaks bucklers and shields (Hammer). */
   readonly breaksShield: boolean;
   /**
    * Knockback dealt (tiles/s) before the target's size and `EnemyDef.knockback` scale it; `knockbackFor()` in

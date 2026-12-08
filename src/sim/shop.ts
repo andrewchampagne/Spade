@@ -131,7 +131,7 @@ export function pullFortune(run: RunState, streams: RngStreams): FortunePull {
   return { ok: true, boon: result, jackpot: boon(result).price >= FORTUNE_PRICE, tease, grant };
 }
 
-const WEAPONS: readonly WeaponId[] = ['edge', 'maul', 'darts', 'rapier'];
+const WEAPONS: readonly WeaponId[] = ['edge', 'hammer', 'cards', 'staff'];
 
 /** The Prism Reel (§7.3): always one of the other three weapons, 1/3 each (`reel` stream). */
 export function rollPrismReel(current: WeaponId, streams: RngStreams): WeaponId {

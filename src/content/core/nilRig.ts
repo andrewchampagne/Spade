@@ -2,7 +2,7 @@
  * Nil's rig (P3-AN-T03; the user, 2026-12-06: "more fluid animations ... smooth attacks specifically ... give a visual
  * upgrade to nil"). His poses, keyed per clip and sampled into every frame of `assets/core/grids/nil.grid.ts` (drawn
  * with the animation kit), and the anchors the view follows: the scarf's knot (the live scarf tails start there), the
- * ember eye (its glow) and the blade's tip (the swing's sparks).
+ * ember eye (its glow), the blade's tip (the swing's sparks) and the hair's three roots (the live strands start there).
  *
  * Rig units: px from the point between his feet, x forward (he faces right), y up. The frame is 48×60 with the feet
  * on row 52 (`NIL_FRAME.feet`, the origin; the soles' ink outline is row 51): 8 px under the feet leave room for the down
@@ -30,7 +30,7 @@ export interface NilPose {
   py: number;
   lean: number;
   tl: number;
-  /** Head offset from its rest on the neck; the hood's tail angle (deg: 0 straight back, + up). */
+  /** Head offset from its rest on the neck; the hair's streaming angle (deg: 0 straight back, + up; `hood` is its old name). */
   hx: number;
   hy: number;
   hood: number;
@@ -441,20 +441,78 @@ export function nilJoints(p: P): NilJoints {
 /** Rig → frame px (the pixel containing the point). */
 export const nilPx = (pt: Pt): [number, number] => [Math.floor(NIL_FRAME.w / 2 + pt[0]), Math.floor(NIL_FRAME.ground - pt[1])];
 
+/** The head's centre in frame px, snapped to a pixel's centre: the skull, the mask and the hair's roots are drawn on it. */
+export const nilHeadPx = (j: NilJoints): Pt => {
+  const [x, y] = nilPx(j.head);
+  return [x + 0.5, y + 0.5];
+};
+
 /** The half-mask's letter art origin (frame px, its top-left corner); the ember eye is the pixel below it. */
 export const nilMask = (j: NilJoints): [number, number] => {
-  // Fixed to the hood's own pixel (the painter snaps the hood there), so mask and hood never drift apart.
+  // Fixed to the head's own pixel (the painter snaps the head there), so mask and hair never drift apart.
   const [x, y] = nilPx(j.head);
   return [x + 1, y - 1];
 };
 
+/**
+ * The hair's back mass: three roots fanned from the nape (the user, 2026-12-08: "change her hair so its more flowing
+ * like mikasa from aot"). The frame paints each as a short tapered lock; the view's live strands (`nilHair.ts`) take
+ * over at its tip and carry the length, so the join is the root's own end (same direction, same width).
+ */
+export interface NilHairSpec {
+  /** The root's base from the head centre (frame px, y down), its fan angle added to the pose's streaming angle (deg), length, and radii at the base and the tip. */
+  readonly bx: number;
+  readonly by: number;
+  readonly da: number;
+  readonly len: number;
+  readonly ra: number;
+  readonly rb: number;
+  /** The live strand: links beyond the tip and each link's length (px), its sway's phase offset (turns). */
+  readonly links: number;
+  readonly seg: number;
+  readonly sway: number;
+  /** How much the air takes it (its lightness: the top lock lifts and streams most, the low one hangs). */
+  readonly air: number;
+  /** How much gravity takes it (the top lock floats, the low one hangs: they fan apart). */
+  readonly grav: number;
+}
+export const NIL_HAIR: readonly NilHairSpec[] = [
+  { bx: -2.2, by: -2.3, da: 10, len: 6.2, ra: 1.6, rb: 1.15, links: 6, seg: 2.4, sway: 0, air: 1.12, grav: 0.55 },
+  { bx: -3.1, by: 0, da: 0, len: 6.8, ra: 1.7, rb: 1.25, links: 8, seg: 2.3, sway: 0.18, air: 1, grav: 0.85 },
+  { bx: -2.5, by: 2.2, da: -10, len: 5.2, ra: 1.4, rb: 1.05, links: 5, seg: 2.3, sway: 0.36, air: 0.9, grav: 1.15 },
+];
+
+/** One root in frame px (y down): from `a` (inside the head) to its tip `b`. */
+export interface NilHairRoot {
+  readonly a: Pt;
+  readonly b: Pt;
+  readonly ra: number;
+  readonly rb: number;
+}
+
+/** The three roots of a pose: the streaming angle (`hood`) with a slow sway per lock (the cloak's phase). */
+export function nilHairRoots(p: P): NilHairRoot[] {
+  const [hx, hy] = nilHeadPx(nilJoints(p));
+  return NIL_HAIR.map((s) => {
+    const a = rad(p.hood * 0.3 + s.da * 0.8 + 3.5 * Math.sin(2 * Math.PI * (p.ph + s.sway)));
+    const dx = -Math.cos(a);
+    const dy = -Math.sin(a);
+    const base: Pt = [hx + s.bx, hy + s.by];
+    return { a: base, b: [base[0] + dx * s.len, base[1] + dy * s.len], ra: s.ra, rb: s.rb };
+  });
+}
+
 export interface NilAnchors {
   /** Offsets from the sprite's origin (its centre at the feet), px, facing right; y down. */
   readonly knot: Pt;
-  /** The hood's centre (the view hides the scarf behind the head). */
+  /** The head's centre (the view hides the scarf behind the head). */
   readonly head: Pt;
+  /** The skull's centre, snapped to its pixel (the view hides the hair's strands behind it). */
+  readonly skull: Pt;
   readonly eye: Pt;
   readonly tip: Pt | null;
+  /** The hair's roots: each lock's base and its tip (the live strand starts there; same offsets, facing right). */
+  readonly hair: readonly (readonly [Pt, Pt])[];
   readonly eyeOn: number;
   /** 1 whole; below 1 while forming from card dust or dissolving (the view hides the scarf and the glow). */
   readonly form: number;
@@ -473,7 +531,10 @@ export function nilAnchors(): Readonly<Record<string, readonly NilAnchors[]>> {
       const off = (pt: Pt): Pt => [pt[0], NIL_FRAME.ground - NIL_FRAME.feet - pt[1]];
       const m = nilMask(j);
       const eye: Pt = [m[0] + 0.5 - NIL_FRAME.w / 2, m[1] + 1.5 - NIL_FRAME.feet];
-      return { knot: off(j.knot), head: off(j.head), eye, tip: j.tip ? off(j.tip) : null, eyeOn: p.form < 1 ? 0 : p.eye, form: p.form };
+      const frameOff = (pt: Pt): Pt => [pt[0] - NIL_FRAME.w / 2, pt[1] - NIL_FRAME.feet];
+      const hair = nilHairRoots(p).map((r) => [frameOff(r.a), frameOff(r.b)] as const);
+      const hd = nilHeadPx(j);
+      return { knot: off(j.knot), head: off(j.head), skull: frameOff(hd), eye, tip: j.tip ? off(j.tip) : null, hair, eyeOn: p.form < 1 ? 0 : p.eye, form: p.form };
     });
   return (cache = o);
 }

@@ -1,20 +1,16 @@
 /**
- * The Rapier's Ardor (DESIGN_BIBLE §7.2): every 40 hits heal 1 heart, at most 2 per level; the hit counter carries
- * over between levels. Per-level heals live in the hook's `counters` (fresh each level). The carried count lives per
- * run in a WeakMap when the hook context brings the run (BAZAAR's runtime does), else in one module counter (the
- * framework's plain `createWeapon` path until Request #7 lands; Request #8 asks for a saved run counter). A full
- * Ardor at full hearts, or past the level's cap, waits full and heals on the next hit that can use it. Pure.
+ * The Staff's Heartwood, the rapier's Ardor (DESIGN_BIBLE §7.2): every 40 hits heal 1 heart, at most 2 per level; the
+ * hit counter carries over between levels. Per-level heals live in the hook's `counters` (fresh each level). The
+ * carried count lives per run in a WeakMap (the hook context brings the run; Request #8 asks for a saved run
+ * counter), else in one module counter. A full Heartwood at full hearts, or past the level's cap, waits full and heals
+ * on the next hit that can use it. Pure.
  */
 import type { RunState, WeaponHookContext } from '../../../schema/index.ts';
 
 export const ARDOR = { every: 40, perLevel: 2 } as const;
 
-/** The hook context BAZAAR's runtime passes (the plain one lacks `run` and `at`). */
-export interface BazaarHookContext extends WeaponHookContext {
-  readonly run?: RunState;
-  /** Nil's centre x and feet (tiles), for the heal burst. */
-  at?(): { x: number; y: number };
-}
+/** The hook context the weapon runtime passes (`run` and `at` come with it). */
+export type BazaarHookContext = WeaponHookContext;
 
 const carried = new WeakMap<RunState, number>();
 let loose = 0;
@@ -40,10 +36,10 @@ export function ardorOnHit(damage: number, ctx: BazaarHookContext): void {
     ctx.heal(1);
     ctx.counters['ardorHeals'] = healed + 1;
     const at = ctx.at?.();
-    ctx.emit({ kind: 'cue', id: 'weapon.rapier.ardor', ...(at ?? {}) });
-    // The view finds Nil itself when the plain path gives no position (x = y = −1).
-    ctx.emit({ kind: 'vfx', id: 'bazaar.rapier.ardor', x: at?.x ?? -1, y: at?.y ?? -1 });
-    if (at) ctx.emit({ kind: 'say', text: '+1 Ardor', x: at.x, y: at.y - 2.2, tone: 'heal' });
+    ctx.emit({ kind: 'cue', id: 'weapon.staff.ardor', ...(at ?? {}) });
+    // The view finds Nil itself when no position comes with it (x = y = −1).
+    ctx.emit({ kind: 'vfx', id: 'bazaar.staff.ardor', x: at?.x ?? -1, y: at?.y ?? -1 });
+    if (at) ctx.emit({ kind: 'say', text: '+1 Heartwood', x: at.x, y: at.y - 2.2, tone: 'heal' });
   }
   if (run) carried.set(run, n);
   else loose = n;

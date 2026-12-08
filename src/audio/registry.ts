@@ -4,7 +4,7 @@
  * A cue id resolves through its family, then to silence:
  *   1. the id itself (camelCase segments also try kebab-case: `player.airJump` → `player.air-jump`);
  *   2. the family in place of the second segment: an enemy's role (`enemy.lantern-monk.tell` → `enemy.ranged.tell`),
- *      any weapon → the Edge (`weapon.maul.hit` → `weapon.edge.hit`);
+ *      any weapon → the Edge (`weapon.hammer.hit` → `weapon.edge.hit`);
  *   3. the domain's generic: `<domain>.<last segment>` (`enemy.tell`);
  *   4. the id with its trailing segments dropped (`player.slash.up` → `player.slash`).
  * At every step an audio file `assets/<pack>/audio/<cueId>.ogg` beats a synth cue of the same id.

@@ -256,7 +256,7 @@ describe('seals and pogo (DESIGN_BIBLE §5.4, §3.4)', () => {
   });
 
   it('a weapon with a weaker pogo still bounces at least the base off surfaces, its own off enemies', () => {
-    const weak: WeaponDef = { ...EDGE, id: 'maul', name: 'Weak test', pogo: 12 };
+    const weak: WeaponDef = { ...EDGE, id: 'hammer', name: 'Weak test', pogo: 12 };
     expect(pogoOff(weak).vy).toBeLessThanOrEqual(-FEEL.pogoVy);
     expect(pogoOff(weak, true).vy).toBeCloseTo(-12, 5);
   });

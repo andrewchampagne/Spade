@@ -1,12 +1,14 @@
 /**
- * The three weapons' cues (DESIGN_BIBLE §16.3 `weapon`; P3-BZ-T04–T06, part of T12). Ids `weapon.<id>.<event>`,
- * falling back by family (`weapon.maul.swing.2` → `weapon.maul.swing`). A hit layers a click, a body thump, a ring
- * and a noise tail (Hollow Knight weight), each weapon in its own register:
- * - Maul (♣): a slow airy heave, a deep iron-and-glass thud, a rising lantern hum while charging, a bright ding when
- *   charged, a ground-shaking slam and a rolling rumble for the shockwave;
- * - Darts (♦): a quick triple flit, glassy pings on hit, a tick into stone, a springy bounce;
- * - Rapier (♥): a thin whistle per thrust, a light steel tick, the lunge's sharp rip, a warm rising chord for Ardor.
- * The runtime emits `weapon.<id>.hit` and `.clang`; BAZAAR's runtime (`runtime.ts`) the rest. Pure data.
+ * The three weapons' cues (DESIGN_BIBLE §16.3 `weapon`; the user, 2026-12-08: the Hammer, the Heartwood Staff and the
+ * Razor Deck). Ids `weapon.<id>.<event>`, falling back by family (`weapon.hammer.swing.up` → `weapon.hammer.swing`). A
+ * hit layers a click, a body thump, a ring and a noise tail (Hollow Knight weight), each weapon in its own register:
+ * - Hammer (♣): a short airy heave as the head comes over, a deep iron-and-glass thud on a hit, and the blast, a
+ *   low ground thump with a gritty tail and a small bronze ring; the blast's 1-damage tick is a light knock;
+ * - Staff (♥): a soft rising chirp per cast, the missile leaving with a glassy whoosh, a bright green pop on a hit and a
+ *   fizz in stone; the grenade: a hollow toss, a soft metal clink per bounce, a low swelling whump and airy shimmer
+ *   on the burst (no hard transients: it is a stun, not an explosion);
+ * - Razor Deck (♦): a dry flick per card, a paper-thin slice and a small steel ping on a hit, a thwip into stone.
+ * The sim emits `weapon.<id>.swing|throw|hit|clang|blast|blasthit|stick|fizzle` and the grenade's own. Pure data.
  */
 import type { CueDef, CueLayer } from '../../../schema/index.ts';
 import { hz } from '../cues.ts';
@@ -25,87 +27,112 @@ const impact = (body: number, ring: number, k: number, tail = 1600): CueLayer[] 
 ];
 
 export const WEAPON_CUES: readonly CueDef[] = [
-  // ── ♣ Lantern Maul
-  cue('weapon.maul.swing', [
-    noise(700, 0.24, 0.2, { attack: 0.05, q: 0.6, freqEnd: 260 }),
-    tone('sine', 140, 0.2, 0.1, { attack: 0.04, freqEnd: 90 }),
-  ], { jitter: 0.06 }),
-  cue('weapon.maul.swing.heavy', [
-    noise(500, 0.3, 0.24, { attack: 0.03, q: 0.6, freqEnd: 180 }),
-    tone('sine', 110, 0.25, 0.14, { attack: 0.02, freqEnd: 60 }),
-  ]),
-  cue('weapon.maul.hit', [
-    ...impact(110, hz('E5'), 1.25, 900),
+  // ── ♣ Lantern Hammer
+  cue('weapon.hammer.swing', [
+    noise(900, 0.2, 0.22, { attack: 0.03, q: 0.7, freqEnd: 240 }),
+    tone('sine', 150, 0.2, 0.1, { attack: 0.03, freqEnd: 80 }),
+    tone('triangle', hz('A4'), 0.16, 0.025, { attack: 0.02, freqEnd: hz('A3') }),
+  ], { jitter: 0.05 }),
+  cue('weapon.hammer.hit', [
+    ...impact(100, hz('E5'), 1.3, 900),
     tone('sine', hz('B6'), 0.3, 0.025, { at: 0.01 }),
   ], { jitter: 0.05, duck: [6, 0.25] }),
-  cue('weapon.maul.clang', [
+  cue('weapon.hammer.clang', [
     tone('square', 880, 0.2, 0.05),
     noise(3000, 0.24, 0.16, { q: 0.8, freqEnd: 1200 }),
     tone('sine', 1480, 0.4, 0.06),
     noise(240, 0.2, 0.25, { filter: 'lowpass' }),
   ], { jitter: 0.05 }),
-  cue('weapon.maul.charge', [
-    tone('triangle', hz('A3'), 0.5, 0.05, { attack: 0.35, freqEnd: hz('A4'), vibrato: [6, 20] }),
-    noise(900, 0.5, 0.04, { attack: 0.4, q: 3, freqEnd: 2200 }),
-  ]),
-  cue('weapon.maul.charged', [
-    tone('sine', hz('E6'), 0.5, 0.07, { vibrato: [7, 10] }),
-    tone('triangle', hz('B6'), 0.4, 0.04, { at: 0.03 }),
-    noise(8000, 0.08, 0.05, { filter: 'highpass' }),
-  ]),
-  cue('weapon.maul.plunge', [noise(1800, 0.3, 0.2, { attack: 0.02, q: 0.6, freqEnd: 600 })]),
-  cue('weapon.maul.slam', [
-    ...impact(80, hz('C5'), 1.5, 600),
-    tone('sine', 48, 0.6, 0.55, { freqEnd: 28, attack: 0.002 }),
-    noise(300, 0.5, 0.3, { filter: 'lowpass' }),
-  ], { duck: [6, 0.35] }),
-  cue('weapon.maul.shockwave', [
-    noise(180, 0.5, 0.3, { filter: 'lowpass', attack: 0.02, freqEnd: 90 }),
-    noise(900, 0.05, 0.06, { q: 1.2, at: 0.04, repeat: { times: 5, every: 0.04 } }),
-  ], { jitter: 0.04 }),
-
-  // ── ♦ Glasswing Darts
-  cue('weapon.darts.throw', [
-    noise(6800, 0.05, 0.1, { q: 1.4, freqEnd: 3800, repeat: { times: 3, every: 0.022 } }),
-    tone('sine', 2200, 0.05, 0.02, { freqEnd: 3300 }),
-  ], { jitter: 0.08 }),
-  cue('weapon.darts.flick', [
-    noise(5000, 0.07, 0.16, { q: 1, freqEnd: 2200 }),
-    tone('triangle', 1600, 0.05, 0.03, { freqEnd: 2400 }),
-  ], { jitter: 0.08 }),
-  cue('weapon.darts.hit', [
-    noise(8000, 0.01, 0.14, { q: 2 }),
-    tone('sine', 300, 0.06, 0.2, { freqEnd: 180 }),
-    tone('sine', hz('E7'), 0.16, 0.035, { vibrato: [11, 30] }),
-    tone('sine', hz('B7'), 0.1, 0.02, { at: 0.01 }),
+  // The head lands: a deep thump, a gritty fall of dust and a small bronze ring (kept soft: no hard top end).
+  cue('weapon.hammer.blast', [
+    tone('sine', 62, 0.4, 0.62, { freqEnd: 34, attack: 0.002 }),
+    noise(260, 0.38, 0.3, { filter: 'lowpass', freqEnd: 110 }),
+    noise(2400, 0.07, 0.08, { q: 1.1, at: 0.01, freqEnd: 900 }),
+    tone('triangle', hz('C5'), 0.5, 0.035, { at: 0.01, vibrato: [6, 10] }),
+    tone('sine', hz('G5'), 0.45, 0.02, { at: 0.02 }),
+  ], { jitter: 0.04, duck: [5, 0.4] }),
+  cue('weapon.hammer.blasthit', [
+    noise(1400, 0.05, 0.1, { q: 1.2, freqEnd: 600 }),
+    tone('sine', 160, 0.08, 0.18, { freqEnd: 90 }),
   ], { jitter: 0.1 }),
-  cue('weapon.darts.stick', [noise(3200, 0.03, 0.08, { q: 2 }), tone('triangle', 900, 0.04, 0.03, { freqEnd: 700 })], { jitter: 0.12 }),
-  cue('weapon.darts.bounce', [
-    tone('sine', 520, 0.14, 0.12, { freqEnd: 1300 }),
-    tone('sine', hz('E7'), 0.25, 0.04, { at: 0.03 }),
-    noise(5000, 0.05, 0.06, { q: 2 }),
-  ], { jitter: 0.04 }),
-  cue('weapon.darts.clang', [tone('square', 2400, 0.08, 0.04), noise(7000, 0.1, 0.1, { q: 1, freqEnd: 4000 })], { jitter: 0.06 }),
 
-  // ── ♥ Ardent Rapier
-  cue('weapon.rapier.swing', [
-    noise(7400, 0.06, 0.12, { attack: 0.003, q: 1.6, freqEnd: 4200 }),
-    tone('sine', 2600, 0.05, 0.015, { freqEnd: 3400 }),
-  ], { jitter: 0.1 }),
-  cue('weapon.rapier.swing.4', [
-    noise(3600, 0.16, 0.22, { attack: 0.004, q: 0.9, freqEnd: 9000 }),
-    noise(900, 0.12, 0.1, { q: 0.7 }),
-    tone('sine', 1760, 0.14, 0.03, { freqEnd: 2640 }),
-  ]),
-  cue('weapon.rapier.hit', [
-    ...impact(240, hz('A6'), 0.8, 3200),
-  ], { jitter: 0.08 }),
-  cue('weapon.rapier.clang', [tone('square', 2100, 0.1, 0.04), noise(6000, 0.14, 0.12, { q: 0.8, freqEnd: 3000 }), tone('sine', 3520, 0.2, 0.04)], { jitter: 0.05 }),
-  cue('weapon.rapier.ardor', [
+  // ── ♥ Heartwood Staff
+  cue('weapon.staff.swing', [
+    tone('sine', hz('E5'), 0.14, 0.04, { attack: 0.02, freqEnd: hz('B5'), vibrato: [8, 10] }),
+    noise(4200, 0.1, 0.05, { attack: 0.02, q: 1.2, freqEnd: 2400 }),
+  ], { jitter: 0.06 }),
+  cue('weapon.staff.throw', [
+    noise(2200, 0.22, 0.14, { attack: 0.01, q: 1, freqEnd: 5200 }),
+    tone('sine', hz('E5'), 0.2, 0.06, { freqEnd: hz('E6') }),
+    tone('triangle', hz('B6'), 0.16, 0.025, { at: 0.02, vibrato: [10, 14] }),
+    tone('sine', 110, 0.14, 0.12, { freqEnd: 70 }),
+  ], { jitter: 0.06 }),
+  cue('weapon.staff.hit', [
+    noise(5200, 0.012, 0.16, { q: 1.5 }),
+    tone('sine', 220, 0.12, 0.3, { freqEnd: 110 }),
+    tone('sine', hz('A6'), 0.24, 0.05, { vibrato: [7, 12] }),
+    tone('triangle', hz('E7'), 0.2, 0.03, { at: 0.01 }),
+    noise(2600, 0.16, 0.07, { q: 1.2, freqEnd: 7000, at: 0.01 }),
+  ], { jitter: 0.07, duck: [3, 0.15] }),
+  cue('weapon.staff.stick', [noise(3000, 0.07, 0.08, { q: 1.5, freqEnd: 1200 }), tone('sine', hz('E6'), 0.12, 0.025, { freqEnd: hz('E5') })], { jitter: 0.1 }),
+  cue('weapon.staff.fizzle', [noise(2400, 0.12, 0.05, { q: 1.2, freqEnd: 800 }), tone('sine', hz('B5'), 0.12, 0.02, { freqEnd: hz('B4') })], { jitter: 0.1 }),
+  cue('weapon.staff.clang', [tone('square', 2100, 0.1, 0.04), noise(6000, 0.14, 0.12, { q: 0.8, freqEnd: 3000 }), tone('sine', 3520, 0.2, 0.04)], { jitter: 0.05 }),
+  cue('weapon.staff.blasthit', [noise(1400, 0.05, 0.08, { q: 1.2 })], { jitter: 0.1 }),
+  cue('weapon.staff.ardor', [
     tone('triangle', hz('C5'), 0.6, 0.06, { attack: 0.03, hold: 0.1 }),
     tone('triangle', hz('E5'), 0.6, 0.05, { at: 0.07, attack: 0.03, hold: 0.1 }),
     tone('triangle', hz('G5'), 0.7, 0.05, { at: 0.14, attack: 0.03, hold: 0.1 }),
     tone('sine', hz('C6'), 0.9, 0.04, { at: 0.21, vibrato: [5, 12] }),
     noise(2400, 0.5, 0.03, { attack: 0.2, q: 2, freqEnd: 5000 }),
   ]),
+  // The Stun Grenade: tossed with a hollow pop, a soft clink per bounce, and a burst that is a swell, not a bang.
+  cue('weapon.staff.grenade.throw', [
+    noise(1400, 0.16, 0.12, { attack: 0.02, q: 0.8, freqEnd: 3400 }),
+    tone('sine', 200, 0.16, 0.2, { freqEnd: 110 }),
+    tone('triangle', hz('G5'), 0.14, 0.025, { at: 0.02, freqEnd: hz('D6') }),
+  ], { jitter: 0.05 }),
+  cue('weapon.staff.grenade.bounce', [
+    tone('triangle', 1180, 0.1, 0.06, { freqEnd: 900 }),
+    tone('sine', 300, 0.08, 0.14, { freqEnd: 160 }),
+    noise(3400, 0.04, 0.05, { q: 2 }),
+  ], { jitter: 0.1 }),
+  cue('weapon.staff.grenade.burst', [
+    tone('sine', 78, 0.5, 0.5, { freqEnd: 44, attack: 0.004 }),
+    noise(700, 0.5, 0.2, { attack: 0.03, q: 0.7, freqEnd: 220 }),
+    noise(3200, 0.55, 0.1, { attack: 0.06, q: 0.8, freqEnd: 7000, at: 0.02 }),
+    tone('sine', hz('E5'), 0.7, 0.05, { at: 0.03, attack: 0.04, vibrato: [5, 8] }),
+    tone('sine', hz('B5'), 0.7, 0.04, { at: 0.05, attack: 0.05, vibrato: [5, 8] }),
+    tone('triangle', hz('E6'), 0.6, 0.025, { at: 0.07, attack: 0.05 }),
+  ], { jitter: 0.03, duck: [4, 0.45] }),
+  cue('weapon.staff.grenade.dud', [
+    tone('sine', 120, 0.22, 0.24, { freqEnd: 60 }),
+    noise(900, 0.24, 0.08, { attack: 0.02, q: 0.8, freqEnd: 300 }),
+  ], { jitter: 0.04 }),
+  cue('weapon.staff.grenade.ready', [
+    tone('sine', hz('E6'), 0.3, 0.04),
+    tone('sine', hz('B6'), 0.28, 0.03, { at: 0.07 }),
+  ], { jitter: 0.02 }),
+  cue('weapon.staff.grenade.denied', [
+    tone('triangle', 150, 0.1, 0.22, { freqEnd: 90 }),
+    noise(1200, 0.06, 0.08, { q: 1.2 }),
+  ], { jitter: 0.03 }),
+
+  // ── ♦ Razor Deck
+  cue('weapon.cards.swing', [
+    noise(6200, 0.045, 0.07, { attack: 0.004, q: 1.4, freqEnd: 3600 }),
+  ], { jitter: 0.12 }),
+  cue('weapon.cards.throw', [
+    noise(7400, 0.07, 0.11, { attack: 0.003, q: 1.6, freqEnd: 3000 }),
+    tone('sine', 1900, 0.05, 0.015, { freqEnd: 2900 }),
+    tone('sine', 420, 0.05, 0.05, { freqEnd: 260 }),
+  ], { jitter: 0.1 }),
+  cue('weapon.cards.hit', [
+    noise(8200, 0.014, 0.14, { q: 1.6 }),
+    tone('sine', 360, 0.06, 0.18, { freqEnd: 200 }),
+    tone('sine', hz('E7'), 0.14, 0.03, { vibrato: [11, 24] }),
+    noise(4600, 0.07, 0.07, { q: 1, freqEnd: 2000, at: 0.005 }),
+  ], { jitter: 0.1 }),
+  cue('weapon.cards.stick', [noise(3400, 0.035, 0.08, { q: 2 }), tone('triangle', 900, 0.04, 0.03, { freqEnd: 600 })], { jitter: 0.14 }),
+  cue('weapon.cards.fizzle', [noise(5200, 0.05, 0.03, { q: 1.4, freqEnd: 2400 })], { jitter: 0.12 }),
+  cue('weapon.cards.clang', [tone('square', 2400, 0.08, 0.04), noise(7000, 0.1, 0.1, { q: 1, freqEnd: 4000 })], { jitter: 0.06 }),
 ];

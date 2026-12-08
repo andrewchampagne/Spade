@@ -61,7 +61,7 @@ export function reelOffset(i: number, t: number, len: number, tease: boolean): n
 /** The four suit sigils in reel order, and each weapon's (§7.2). */
 export type Sigil = 'spade' | 'club' | 'diamond' | 'heart';
 export const SIGILS: readonly Sigil[] = ['spade', 'club', 'diamond', 'heart'];
-export const WEAPON_SIGIL: Readonly<Record<WeaponId, Sigil>> = { edge: 'spade', maul: 'club', darts: 'diamond', rapier: 'heart' };
+export const WEAPON_SIGIL: Readonly<Record<WeaponId, Sigil>> = { edge: 'spade', hammer: 'club', cards: 'diamond', staff: 'heart' };
 
 export const PRISM = {
   /** Full speed until `fast`, easing to a stop just past the result by `slow`, settling back onto it by `land` (s). */

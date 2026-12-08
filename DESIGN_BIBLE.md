@@ -27,7 +27,7 @@ The game's design in one place: intent plus **starting values**. Written in Phas
 - **Cards:** number cards are levels (break N seals, N = rank; §5–§6), the suit is the biome; faces are minibosses (§14); Aces sanctums (§10); Jokers shops (§9). 54 cards + RULES on a fresh profile. HP ×1.0/×1.5/×2.0 every 18 cards.
 - **Levels** (the user, 2026-12-04): free-form, themed per card, in rank buckets; shop, Void, God, RULES card-shaped; rolled mob spawns (§5, §13.1).
 - **Void:** a **4-card hand**: Bishop, Cultist, Horror (hidden order), then the God (user-confirmed).
-- **Weapons:** the Edge ♠ (start), Lantern Maul ♣, Glasswing Darts ♦, Ardent Rapier ♥; a holo card always swaps to another (§7).
+- **Weapons:** the Edge ♠ (start), Lantern Hammer ♣, Razor Deck ♦, Heartwood Staff ♥; a holo card always swaps to another (§7).
 - **Boons:** the CSV's 13; Yasuo renamed **Fūjin** (user); prices average 200 (§8). **Save:** in memory; local behind `?save=local`.
 - **Cut** (master plan §16): Umbra, Starglass, Wardrobe, Altar, Dealer dialogue, Resonance/Overflow, 40 barks, Lesser/Ascended forms, Lurkers, Summoners, art DSL and lints, the 18-layer renderer, the Scythe weapon.
 
@@ -73,8 +73,8 @@ The game's design in one place: intent plus **starting values**. Written in Phas
 ### 2.1 Nil, the Blank
 A misprinted card with no suit and no rank, crawling back into the Dealer's deck to beat the house. An anti-hero: mysterious, quiet, not here to save anyone.
 
-- **Look:** tall, lean, hooded (reads at 1× as a hooded figure with a scarf and a blade); a cracked porcelain half-mask with a spade-shaped eye slit and one ember eye; a charcoal cloak with a gilt card-edge lining; a long ash-crimson scarf trailing in motion.
-- **Size:** frame 32×40 px, hitbox 11×21 px, hood tip ≤ 30 px above the feet (fits 2-tile corridors). A warm self-light around the mask (radius 4 tiles). **Hearts** 10, cap 14.
+- **Look:** tall, lean, long black-blue hair streaming behind (the user, 2026-12-08: "more flowing like mikasa"); a cracked porcelain half-mask with a spade-shaped eye slit and one ember eye; a charcoal cloak with a gilt card-edge lining; a long ash-crimson scarf trailing in motion.
+- **Size:** frame 32×40 px, hitbox 11×21 px, hair tip ≤ 30 px above the feet (fits 2-tile corridors). A warm self-light around the mask (radius 4 tiles). **Hearts** 10, cap 14.
 
 **Palette (16):** `NIL` in `src/content/palettes.ts`: an ink outline, a charcoal cloak, gilt lining, ash-crimson scarf, porcelain mask, ember eye, black blade with a cool edge. The cloak is dark on purpose; Nil reads through the mask, lining, scarf and a 1-px rim light.
 
@@ -126,9 +126,9 @@ Run 9 tiles/s (accel ground 90 / air 60 tiles/s², decel 110 / 60). Jump apex 4.
 | Death | Hearts reach 0; a held Death Defiance revives instead (§9.2) |
 | Interact radius | 1.5 tiles; the nearest target in front wins |
 
-**Feedback** (presentation only; hit-stop ticks / trauma / flash 10 ticks): Nil lands a hit 6 / 0.12 / target white; Nil kills 10 / 0.25 / target white; Maul stagger 18 / 0.2; Nil is hurt 10 / 0.45 (heavy 0.6) / Nil white + a 1-px chromatic split 0.15 s; boss phase roar — / 0.5 / boss white.
+**Feedback** (presentation only; hit-stop ticks / trauma / flash 10 ticks): Nil lands a hit 6 / 0.12 / target white; Nil kills 10 / 0.25 / target white; Hammer stagger 14 / 0.2; Nil is hurt 10 / 0.45 (heavy 0.6) / Nil white + a 1-px chromatic split 0.15 s; boss phase roar — / 0.5 / boss white.
 
-**Healing is scarce:** fountains (§10), Heart Tonic and Vessel (§9), court and Void clears (§11, §15), the Rapier's Ardor (§7.2), Death Defiance.
+**Healing is scarce:** fountains (§10), Heart Tonic and Vessel (§9), court and Void clears (§11, §15), the Staff's Heartwood (§7.2), Death Defiance.
 
 ### 3.4 The base-kit rule
 **Every level is beatable with the base kit:** the Edge, no dash, no double jump, no abilities. Boons only make it easier; secrets may need them. `levels:check` proves it. On pogo surfaces (spikes, bells, seals, bulbs) every weapon's down attack bounces at least the base pogo.
@@ -299,9 +299,9 @@ Round to a whole number, minimum 1 unless blocked. At most one hit per target pe
 | Weapon | Chain and timing | Boxes and reach | Special |
 |---|---|---|---|
 | **♠ The Edge** (start; a notched black blade) | 3 hits (high, low, wide), 10 each; 34-tick cycle: active ticks 0–6 (instant), 27 recovery; resets after 0.35 s idle | Side 1.6×1.0 tiles; hit 3 1.9×1.1, ×1.5 knockback; up 1.0×1.6; down 1.2×1.4 (air) | Pogo 18 tiles/s |
-| **♣ Lantern Maul** (slow, heavy) | 2 hits, 26 each; 66-tick cycle | 1.4×1.4 | Staggers non-bosses 0.4 s; breaks shields from the front. **Hold 0.5 s:** a 40-damage slam + ground shockwave 3 tiles each way at 18 tiles/s (18 dmg); in the air a 30 tiles/s plunge into the shockwave. Pogo 16 |
-| **♦ Glasswing Darts** (ranged fan) | 3 darts at −8°, 0°, +8°, 6 each; 28 tiles/s, range 9; 38-tick cycle | Flick 1.0×1.0 for 9 when an enemy is within 1.2 tiles in front | A dart hitting within 3 tiles below bounces Nil at 12 tiles/s |
-| **♥ Ardent Rapier** (fast thrusts) | 4 hits, 7 each; 24-tick cycle | Thrust 1.8×0.5 | Hit 4 lunges 2.5 tiles over 0.12 s for 14, through S enemies. **Ardor:** every 40 hits heals 1 heart, max 2 per level (counter carries over) |
+| **♣ Lantern Hammer** (slow, heavy) | 1 smash, 30 (3× the Edge); 6-tick windup, 90-tick cycle | 2.9×2.4 | Staggers; breaks shields. **Blast:** where the head lands, 1 dmg to all within 1.5 tiles the smash missed. Pogo 16 |
+| **♦ Razor Deck** (quick, ranged) | 1 card, 3 dmg; 30 tiles/s, range 10; 11-tick cycle; hold to repeat | None (cards fly) | No special. Down: a flick that pogoes (12) |
+| **♥ Heartwood Staff** (green, magic) | 1 semi-homing missile, 6 dmg; 22-tick cycle | None (the missile) | **L: Stun Grenade** (6 s): stuns all enemies within 3.6 tiles for 1 s. **Heartwood** (Ardor): every 40 hits heal 1, max 2 per level |
 
 Every weapon has up and down attacks and pogoes (on pogo surfaces at least the base 18); the next press buffers during recovery; abilities never use the weapon.
 
@@ -489,7 +489,7 @@ All in `src/content/palettes.ts`:
 | Flitter | 20 | 1.5 | S | Flies; a telegraphed dive or lunge |
 | Ranged | 30 | 2 | M | Keeps its distance; telegraphed projectiles |
 | Sentinel | 40 | 2.5 | M | Stationary; a periodic hazard (beam, bolt, zone) |
-| Warden | 60 | 3 | M | A frontal shield; pogo it, hit it from behind, or break it with the Maul |
+| Warden | 60 | 3 | M | A frontal shield; pogo it, hit it from behind, or break it with the Hammer |
 | Brute | 80 | 4 | L | A telegraphed charge or sweep, **heavy** (2 hearts) |
 | Elite | 150 | 8 | L/XL | A champion: full kit + one signature move; heavies deal 2 |
 
@@ -531,7 +531,7 @@ All in `src/content/palettes.ts`:
 | Flitter | War Hawk | S 16×12 | Circles high. Swoop: 0.6 s shadow + screech → 14 tiles/s dive → 1 s climb (punish) | Comes from off-screen; the shadow is the tell |
 | Ranged | Longbow Archer | M 20×30 | Keeps 6–9 tiles. Draw 0.6 s (arrowhead glint) → arcing 3-arrow volley | Ducks behind cover between volleys; needs sight to fire |
 | Sentinel | Ballista | M 32×24 | Every 3.5 s: 1.0 s crank + glint → piercing bolt 20 tiles/s | Bolts stick in walls 3 s as one-way ledges |
-| Warden | Shieldbearer | M 30×38 | Advances 1.2 behind a tower shield. Bash: 0.6 s | Pogo its helm, hit from behind, or Maul it |
+| Warden | Shieldbearer | M 30×38 | Advances 1.2 behind a tower shield. Bash: 0.6 s | Pogo its helm, hit from behind, or Hammer it |
 | Brute | Lancer Knight | L 56×52 | Lance charge: 0.8 s (lowers lance, glint) → 11 tiles/s ≤ 14 tiles, heavy | A wall embeds the lance: stuck 1.0 s |
 | Elite | Knight-Errant | L 48×64 | 3-hit combo (0.5 s); parry stance (0.45 s blue flash; hitting it triggers a riposte); shield charge (0.6 s) | **Oath Charge:** three dashing thrusts, each after a 0.45 s glint |
 
@@ -543,7 +543,7 @@ All in `src/content/palettes.ts`:
 | Flitter | Harpy | S 16×16 | Hovers. Dive-bomb: 0.5 s screech → 13 tiles/s dive → 1.0 s grounded (punish) | Dives faster with a gust |
 | Ranged | Ember Wyvern | M 32×24 | Hovers 5–9 tiles. Fireball: 0.6 s throat glow → 9 tiles/s straight | Fireballs set rope bridges burning 2 s |
 | Sentinel | Bellows Totem | M 24×36 | Every 3 s: 0.6 s inhale → a wind blast along a line, pushes 6 tiles, no damage | Placed where there is room to recover |
-| Warden | Griffin Guard | M 32×32 | Flies, shield-wing toward Nil. Buffet: 0.6 s → pushes 2 tiles | Hit from above or behind; the Maul breaks the wing |
+| Warden | Griffin Guard | M 32×32 | Flies, shield-wing toward Nil. Buffet: 0.6 s → pushes 2 tiles | Hit from above or behind; the Hammer breaks the wing |
 | Brute | Thunder Roc | L 64×48 | Swoop charge: 0.8 s rear + crackle → arc across the screen 12 tiles/s, heavy | Leaves a static trail 1.5 s (1 heart) |
 | Elite | Storm Roc | XL 96×64 | Wing gust (0.6 s), talon dive (0.7 s, heavy), feather volley (0.6 s) | **Eye of the Storm:** circles, then a lightning dive at a 0.8 s reticle |
 
@@ -678,7 +678,7 @@ Procedural (the demo's `sfx.ts` + a small synth); real files later override by i
 |---|---|
 | `table` | riffle tick/burst, snap, slide, flip, whoosh, wash, gather, discard, holo chime |
 | `player` | step, jump, double jump, land, dash, slash ×3, hit, kill, pogo, hurt, death, drop-in, drink |
-| `weapon`, `ability` | swing and hit per weapon, maul slam, darts, lunge, shatter; valkyrie, zeus, ra |
+| `weapon`, `ability` | swing and hit per weapon, hammer blast, cards, missiles, shatter; valkyrie, zeus, ra |
 | `level` | seal break, **last seal** (choir swell), exit open, gate, crumble, cloud, bounce, updraft, glowbloom, stalactite, gust, rope, urn, coin |
 | `enemy`, `boss` | tell, attack, impact, hurt, die; stinger, roar, defeat |
 | `shop`, `reel` | bells, buy, can't-afford kazoo, reel tick/stop, jackpot, dud, Motley voice; prism whispers, chimes |

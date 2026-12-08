@@ -107,7 +107,7 @@ export interface WhirlRuntime {
 export const hasWhirl = (def: Pick<WeaponDef, 'special'>): boolean => def.special === 'whirl';
 
 /** The slot of a run with no level (the table): ready if the weapon has the special. */
-export const idleSpecial = (weapon: string): SpecialInfo => (weapon === 'edge' ? { state: 'ready', cooldown: 0, secs: 0 } : { state: 'unclaimed', cooldown: 0, secs: 0 });
+export const idleSpecial = (weapon: string): SpecialInfo => (weapon === 'edge' || weapon === 'staff' ? { state: 'ready', cooldown: 0, secs: 0 } : { state: 'unclaimed', cooldown: 0, secs: 0 });
 
 const centre = (b: TileBox): { x: number; y: number } => ({ x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2 });
 

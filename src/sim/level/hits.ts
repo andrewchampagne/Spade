@@ -50,6 +50,11 @@ export interface Hittable {
   alive?(): boolean;
   /** Takes the hit (after Nil's multipliers): applies defense (§7.1 step 5), HP, flash, knockback, stagger. */
   onHit(hit: HitInfo): HitResult;
+  /**
+   * A stun (the Staff's grenade): frozen for `ticks`, harmless meanwhile. Returns false when it cannot be stunned
+   * (bosses, hazards, the dying, anything that is not a living enemy).
+   */
+  stun?(ticks: number): boolean;
 }
 
 export const overlaps = (a: TileBox, b: TileBox): boolean => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
