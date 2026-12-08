@@ -74,7 +74,7 @@ const LEVEL: LevelDef = {
     t: { id: 'mob', props: { role: 'sentinel' } },
     k: { id: 'mob', props: { role: 'warden', facing: -1 } },
     x: { id: 'mob', props: { role: 'brute' } },
-    B: { id: 'scythebearer', props: { role: 'brute', facing: -1 } },
+    B: { id: 'scythebearer', props: { role: 'brute', facing: -1, variant: 'reaper' } }, // the reaper's sweep cuts the crossing's cloud ledges (T16 review)
     l: 'lantern',
     u: 'urn',
   },
