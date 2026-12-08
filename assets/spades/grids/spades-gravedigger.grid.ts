@@ -18,12 +18,17 @@
  *     the floor, trailing on its chain, a smear), the lantern swinging back up to rest.
  * Clips per variant (the def's fps fit the brain's ticks): idle 6 (a heavy breath), move 8 (a lumbering walk, the body
  * dipping on each footfall), windup 12, attack 6, stuck 6 (looped), recover 8, death 8 (to his knees and over on his
- * face, the tool falling). `hurt` 3 is gear-free. 15 colours (12 a look): `SPADES` ink ×4, cloud ×3 (the face, the smear),
- * crimson, shadow ×2 (iron), bronze ×2, pearl + the glint. Drawn new.
+ * face, the tool falling). `hurt` 3 is gear-free.
+ * The mystic pass (T05 part 5; the user: "i would also like the creatures to be mystical"): three faint violet runes
+ * down the spade's blade (breathing in the idle, flaring through the heave, pearl at the heart on the glint frame,
+ * dimming after the slam, going out as he dies), a pale soul-wisp curling up off the sexton's lantern (pearl at the
+ * cap, violet above, fading out in a 1-px ordered dither; it sways through the idle and streams back in the walk), a
+ * dim pearl glint on the hat band and a faint violet glow over the crimson eye. 16 colours: `SPADES` ink ×4, cloud ×3
+ * (the face, the smear), crimson, shadow ×2 (iron), bronze ×2, pearl, violet ×2 + the glint. Drawn new.
  */
 import { SPADES, UNIVERSAL } from '../../../src/content/palettes.ts';
 import type { GridSheet } from '../../../src/schema/art.ts';
-import { Canvas, ease, frames, ik, polar, rad, ramp, sample, sdf, type Key, type Lit, type Sdf } from '../../core/animkit.ts';
+import { Canvas, ease, frames, ik, linePoints, polar, rad, ramp, sample, sdf, type Key, type Lit, type Sdf } from '../../core/animkit.ts';
 
 const W = 96;
 const H = 56;
@@ -32,7 +37,8 @@ const r = SPADES.ramps;
 const c = (k: string, i: number): string => r[k]![i]!;
 const palette = [
   '#000000', c('ink', 0), c('ink', 1), c('ink', 2), c('ink', 3), c('cloud', 0), c('cloud', 1), c('crimson', 1), c('shadow', 0),
-  c('shadow', 2), c('cloud', 3), c('bronze', 0), c('bronze', 1), c('pearl', 2), UNIVERSAL.ramps['glint']![0]!,
+  c('shadow', 2), c('cloud', 3), c('bronze', 0), c('bronze', 1), c('pearl', 2), UNIVERSAL.ramps['glint']![0]!, c('violet', 0),
+  c('violet', 1),
 ];
 const O = 1;
 const K1 = 2;
@@ -48,6 +54,8 @@ const B0 = 11;
 const B1 = 12;
 const PL = 13;
 const GL = 14;
+const V0 = 15;
+const V1 = 16;
 
 export type GdPose = {
   /** Whole-body offset (px); the lean about the hips (degrees, + forward); the hips' drop (px). */
@@ -81,6 +89,11 @@ export type GdPose = {
   behind: boolean;
   /** The pole's foreshortening (1 flat to the view; less while it swings round through his body's plane). */
   reach: number;
+  /** The blade's runes: under 0.3 out, then faint … 1 lit … 2 flaring (the digger's). */
+  rune: number;
+  /** The lantern's soul-wisp: its sway's phase (0–1 a cycle; negative: none), and how far it streams back (px). */
+  wisp: number;
+  drift: number;
 };
 
 export interface Gear {
@@ -91,7 +104,7 @@ export interface Gear {
 
 const BASE: GdPose = {
   bx: 0, by: 0, lean: 16, crouch: 0.6, head: [0, 0], hat: 0, nf: [0, 0], ff: [0, 0], nh: [56.5, 36], ta: -62, grip: 9, ca: -90,
-  flut: 0, glint: false, trail: [], clods: 0, drop: [], behind: false, reach: 1,
+  flut: 0, glint: false, trail: [], clods: 0, drop: [], behind: false, reach: 1, rune: 0.5, wisp: -1, drift: 0,
 };
 const SEX_BASE: GdPose = { ...BASE, nh: [56.4, 35], ta: 36, grip: 7 };
 
@@ -110,6 +123,11 @@ const BLADE_W = 3.6;
 /** The sexton's pole forward of the near hand, the chain, the lantern's half size. */
 const POLE = 17;
 const CHAIN = 5;
+/** The blade's runes: marks along the blade's spine (px forward of the socket's mouth); the middle one is the heart. */
+const RUNE_AT = [2.4, 4.6, 6.8] as const;
+/** The ordered dither (4×4 Bayer), for the wisp's fade. */
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5] as const;
+const keepAt = (x: number, y: number, fade: number): boolean => (BAYER[(y & 3) * 4 + (x & 3)]! + 0.5) / 16 >= fade;
 
 function body(p: GdPose) {
   const a = rad(p.lean);
@@ -229,7 +247,7 @@ function paint(p: GdPose, gear: Gear): string[] {
   // The collar turned up round the neck.
   cv.part(inBody(sdf.poly([[49.4, 22.2], [54.2, 22.8], [55.4, 25.6], [50.4, 26.2]])), ramp([K1, K2, K3], { cuts: [0.4, 0.7] }), { depth: 1.5, contour: O });
   // ---- The tool in both hands (unless it is behind him), the near arm over it, then the head and hat over all.
-  let tip: [number, number] | null = tool && !p.behind ? tool() : behindTip;
+  const tip: [number, number] | null = tool && !p.behind ? tool() : behindTip;
   arm(SHOULDER.near, nhx, nhy, sleeve);
   // ---- The head: ashen face, a long nose, a heavy jaw; the hat.
   const hx = FACE.cx + (p.head[0] ?? 0);
@@ -272,6 +290,55 @@ function paint(p: GdPose, gear: Gear): string[] {
     const [mx, my] = to(hx + 1.6, hy + 2.2);
     if ([F0, F1].includes(cv.get(Math.floor(mx), Math.floor(my)))) cv.set(Math.floor(mx), Math.floor(my), K2);
     if ([F0, F1].includes(cv.get(Math.floor(mx) - 1, Math.floor(my)))) cv.set(Math.floor(mx) - 1, Math.floor(my), K2);
+  }
+  // The mystic pass: a faint violet glow over the eye, in the brim's shadow; a dim pearl glint on the hat band's front.
+  {
+    const [ex, ey] = to(hx + 1.5, hy - 1.0);
+    const X = Math.floor(ex);
+    const Y = Math.floor(ey);
+    for (const dx of [0, -1]) if (cv.get(X + dx, Y - 1) === F0) cv.set(X + dx, Y - 1, V0);
+    const [gx, gy] = to(...rot(bx0 + 1.8, by0 - 1.6));
+    if (cv.get(Math.floor(gx), Math.floor(gy)) === K3) cv.set(Math.floor(gx), Math.floor(gy), PL);
+  }
+  // The runes down the blade's spine (iron pixels only): faint violet; the heart lit at a breath; all lit, the heart
+  // ticked across, as he heaves; the heart pearl on the glint frame.
+  if (!sex && armed && p.rune >= 0.3) {
+    const iron = (x: number, y: number): boolean => [S0, S2].includes(cv.get(Math.floor(x), Math.floor(y)));
+    const [fx, fy] = polar(nhx, nhy, p.ta, HAFT);
+    RUNE_AT.forEach((u, i) => {
+      const [x, y] = polar(fx, fy, p.ta, u);
+      const heart = i === 1;
+      const col = heart && p.rune >= 1.8 ? PL : (heart && p.rune >= 1) || p.rune >= 1.4 ? V1 : V0;
+      if (iron(x, y)) cv.set(Math.floor(x), Math.floor(y), col);
+      if (heart && p.rune >= 1.4)
+        for (const side of [90, -90]) {
+          const [ax, ay] = polar(x, y, p.ta + side, 1.3);
+          if (iron(ax, ay)) cv.set(Math.floor(ax), Math.floor(ay), V0);
+        }
+    });
+  }
+  // The soul-wisp off the sexton's lantern (on clear pixels only): it leaves the cap's front shoulder, clear of the
+  // chain, and curls up and away in a lazy S, swaying wider as it rises; pearl at the cap, violet above, dithering out.
+  if (sex && armed && p.wisp >= 0 && tip) {
+    const N = 12;
+    const pts: [number, number][] = [];
+    for (let j = 0; j < N; j++) {
+      const k = j / (N - 1);
+      const x = tip[0] + 2.5 + 2.2 * k + Math.sin(Math.PI * 2 * p.wisp + k * 5) * (0.3 + 1.2 * k) - p.drift * k;
+      pts.push([Math.round(x - 0.5), Math.floor(tip[1] + 0.5) - j]);
+    }
+    const seen = new Set<string>();
+    pts.forEach(([x, y], j) => {
+      const prev = pts[j - 1];
+      const run = prev ? linePoints(prev[0], prev[1], x, y).slice(1) : [[x, y] as [number, number]];
+      for (const [X, Y] of run) {
+        if (seen.has(`${X},${Y}`) || cv.get(X, Y) !== 0) continue;
+        seen.add(`${X},${Y}`);
+        const k = j / (N - 1);
+        if (k > 0.5 && !keepAt(X, Y, (k - 0.5) / 0.6)) continue;
+        cv.set(X, Y, k < 0.3 ? PL : k < 0.6 ? V1 : V0);
+      }
+    });
   }
   // The smear: the tool's path since the last frame, pale and broad by the tool, thinning and breaking behind it.
   if (p.trail.length >= 4) {
@@ -326,10 +393,11 @@ function clipsFor(sex: boolean): Record<string, Clip> {
   const base = sex ? SEX_BASE : BASE;
   const NH = base.nh;
 
-  // Idle: a heavy breath, the shoulders rising and falling, the tool's head settling (the lantern swaying a little).
+  // Idle: a heavy breath, the shoulders rising and falling, the tool's head settling (the lantern swaying a little);
+  // the runes breathe with him (the heart lit at the top of the breath), the soul-wisp sways up off the lantern.
   const idle = frames(6).map((t) => {
     const b = 0.5 - 0.5 * Math.cos(TAU * t);
-    return draw({ ...base, by: Math.round(b * 0.8 - 0.4), lean: base.lean + 1.4 * b, head: [0.2 * b, 0.4 * b], nh: [NH[0]!, NH[1]! + 0.5 * b], ta: base.ta + (sex ? 2 * b : -1.5 * b), ca: -90 + 6 * Math.sin(TAU * t) });
+    return draw({ ...base, by: Math.round(b * 0.8 - 0.4), lean: base.lean + 1.4 * b, head: [0.2 * b, 0.4 * b], nh: [NH[0]!, NH[1]! + 0.5 * b], ta: base.ta + (sex ? 2 * b : -1.5 * b), ca: -90 + 6 * Math.sin(TAU * t), rune: 0.4 + 0.7 * b, wisp: t, drift: 0.6 });
   });
 
   // A lumbering walk: short heavy strides, the body dipping on each footfall and rising between, the skirt swinging.
@@ -346,6 +414,7 @@ function clipsFor(sex: boolean): Record<string, Clip> {
     return draw({
       ...base, lean: base.lean + 3, by: dip > 0.5 ? 1 : dip < -0.5 ? -0.6 : 0, crouch: base.crouch + 0.4, nf: foot(t), ff: foot(t + 0.5), flut: 1.4 + 0.6 * dip,
       head: [0.3, dip > 0.5 ? 0.5 : 0], nh: [NH[0]! + 0.8 * s, NH[1]! + 0.4 * dip], ta: base.ta + (sex ? -4 * s : 3 * s), ca: -96 - 8 * s,
+      wisp: t, drift: 1.2,
     });
   });
 
@@ -362,10 +431,10 @@ function clipsFor(sex: boolean): Record<string, Clip> {
       ]
     : [
         { at: 0, pose: {} },
-        { at: 0.3, pose: { lean: 24, crouch: 2.6, head: [0.4, 0.6], ff: [-1, 0], nf: [0.6, 0], nh: [48.6, 39.6], ta: -112, flut: 0.6 }, ease: ease.inOut },
-        { at: 0.56, pose: { lean: 6, crouch: 2.4, head: [0.6, 0], hat: 2, ff: [-3, 0], nf: [1, 0], nh: [45.4, 24], ta: -188, flut: -0.6, behind: true }, ease: ease.inOut },
-        { at: 0.84, pose: { lean: -5, crouch: 3, head: [1, -0.2], hat: 5, nh: [44.6, 15.6], ta: -214 }, ease: ease.inOut },
-        { at: 1, pose: { lean: -6, crouch: 3.2, head: [1.1, -0.2], nh: [44.4, 15.2], ta: -211, glint: true }, ease: ease.out },
+        { at: 0.3, pose: { lean: 24, crouch: 2.6, head: [0.4, 0.6], ff: [-1, 0], nf: [0.6, 0], nh: [48.6, 39.6], ta: -112, flut: 0.6, rune: 0.8 }, ease: ease.inOut },
+        { at: 0.56, pose: { lean: 6, crouch: 2.4, head: [0.6, 0], hat: 2, ff: [-3, 0], nf: [1, 0], nh: [45.4, 24], ta: -188, flut: -0.6, behind: true, rune: 1.2 }, ease: ease.inOut },
+        { at: 0.84, pose: { lean: -5, crouch: 3, head: [1, -0.2], hat: 5, nh: [44.6, 15.6], ta: -214, rune: 1.6 }, ease: ease.inOut },
+        { at: 1, pose: { lean: -6, crouch: 3.2, head: [1.1, -0.2], nh: [44.4, 15.2], ta: -211, glint: true, rune: 2 }, ease: ease.out },
       ];
   const windup = sample(base, WINDUP, frames(12, true)).map(draw);
 
@@ -383,11 +452,11 @@ function clipsFor(sex: boolean): Record<string, Clip> {
         { at: 1, pose: { lean: 24, crouch: 2.8, head: [0.3, 0.3], nh: [61.3, 32.8], ta: 356, ca: 312, flut: 1.4 }, ease: ease.out },
       ]
     : [
-        { at: 0, pose: { ...last, glint: false } },
+        { at: 0, pose: { ...last, glint: false, rune: 1.6 } },
         { at: 0.1, pose: { lean: 18, crouch: 2.4, head: [0.6, 0.2], hat: 0, nh: [55.6, 22], ta: 70, flut: 0.6, behind: false }, ease: ease.in },
-        { at: 0.2, pose: { lean: 38, crouch: 4.6, head: [0.8, 0.8], hat: -2, ff: [-2.6, 0], nf: [2.6, 0], nh: [59.4, 28.3], ta: -30, flut: 2.2 }, ease: ease.in },
-        { at: 0.5, pose: { lean: 42, crouch: 5.4, nh: [58.9, 26.9], ta: -31, flut: 2.6, clods: 1 }, ease: ease.out },
-        { at: 1, pose: { lean: 36, crouch: 4.8, head: [0.6, 0.6], nh: [59.9, 28.9], ta: -31, flut: 1.4, clods: 0 }, ease: ease.inOut },
+        { at: 0.2, pose: { lean: 38, crouch: 4.6, head: [0.8, 0.8], hat: -2, ff: [-2.6, 0], nf: [2.6, 0], nh: [59.4, 28.3], ta: -30, flut: 2.2, rune: 1.5 }, ease: ease.in },
+        { at: 0.5, pose: { lean: 42, crouch: 5.4, nh: [58.9, 26.9], ta: -31, flut: 2.6, clods: 1, rune: 1.1 }, ease: ease.out },
+        { at: 1, pose: { lean: 36, crouch: 4.8, head: [0.6, 0.6], nh: [59.9, 28.9], ta: -31, flut: 1.4, clods: 0, rune: 0.6 }, ease: ease.inOut },
       ];
   const strikeTimes = [0.06, 0.2, 0.4, 0.6, 0.8, 1];
   const strikePoses = sample(base, STRIKE, strikeTimes).map((q, i) => {
@@ -405,8 +474,8 @@ function clipsFor(sex: boolean): Record<string, Clip> {
     const s = Math.sin(TAU * t);
     const pull = 0.5 - 0.5 * Math.cos(TAU * t);
     return sex
-      ? draw({ ...end, by: Math.round(pull * 0.6), ca: -90 + 10 * s })
-      : draw({ ...end, lean: 30 - 9 * pull, crouch: 4.6 + 0.6 * pull, head: [0.3 - 0.6 * pull, 0.6], nh: [60.6 - 1.3 * pull, 31.5 + 1.4 * pull], ta: -31 - 3 * pull, ff: [-2.6 - 0.8 * pull, 0], flut: 1 + pull });
+      ? draw({ ...end, by: Math.round(pull * 0.6), ca: -90 + 10 * s, wisp: t, drift: 0.6 })
+      : draw({ ...end, lean: 30 - 9 * pull, crouch: 4.6 + 0.6 * pull, head: [0.3 - 0.6 * pull, 0.6], nh: [60.6 - 1.3 * pull, 31.5 + 1.4 * pull], ta: -31 - 3 * pull, ff: [-2.6 - 0.8 * pull, 0], flut: 1 + pull, rune: 0.5 });
   });
 
   // The recovery: the digger wrenches the spade free (a jerk back, the blade up out of the cloud) and settles back to
@@ -416,7 +485,7 @@ function clipsFor(sex: boolean): Record<string, Clip> {
         { at: 0, pose: { ...end } },
         { at: 0.3, pose: { lean: 22, crouch: 2.2, nh: [59.6, 34], ta: 372, ca: 262, flut: 0.8 }, ease: ease.out },
         { at: 0.6, pose: { lean: 18, crouch: 1.2, nh: [57, 35], ta: 400, ca: 282, flut: 0.3 }, ease: ease.inOut },
-        { at: 1, pose: { ...base, ta: base.ta + 360, ca: 270 }, ease: ease.inOut },
+        { at: 1, pose: { ...base, ta: base.ta + 360, ca: 270, wisp: 0, drift: 0.6 }, ease: ease.inOut },
       ]
     : [
         { at: 0, pose: { ...end, lean: 22, crouch: 5, nh: [60.5, 33.4], ta: -32, clods: 0 } },
@@ -429,8 +498,8 @@ function clipsFor(sex: boolean): Record<string, Clip> {
   // Death: he sinks to his knees, the tool slipping from his hands, and topples forward onto his face; the hat rolls off
   // at the end (it stays on: the crown just tips).
   const DEATH: Key<GdPose>[] = [
-    { at: 0, pose: { lean: 8, crouch: 1.4, head: [-0.6, 0.2], bx: -0.8 } },
-    { at: 0.25, pose: { lean: 14, crouch: 6, head: [0.2, 0.8], nf: [1.2, 0], ff: [-2.4, 0], hat: 8, drop: sex ? [64, 47, -20] : [62, 52.6, -8] }, ease: ease.out },
+    { at: 0, pose: { lean: 8, crouch: 1.4, head: [-0.6, 0.2], bx: -0.8, rune: 1.2 } },
+    { at: 0.25, pose: { lean: 14, crouch: 6, head: [0.2, 0.8], nf: [1.2, 0], ff: [-2.4, 0], hat: 8, drop: sex ? [64, 47, -20] : [62, 52.6, -8], rune: 0 }, ease: ease.out },
     { at: 0.5, pose: { lean: 26, crouch: 10, head: [0.4, 1.2], nf: [-1, 0], ff: [-5, 0], nh: [57, 46], hat: 14 }, ease: ease.inOut },
     { at: 0.8, pose: { lean: 64, crouch: 12, bx: 1, head: [0.6, 1.2], ff: [-6.4, 0], nh: [62, 50], hat: 24 }, ease: ease.in },
     { at: 1, pose: { lean: 80, crouch: 12.6, bx: 1.6, nh: [64, 52], hat: 30 }, ease: ease.out },
