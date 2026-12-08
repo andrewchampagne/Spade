@@ -1,10 +1,31 @@
 /**
  * BOSSES stream entry: everything the court bosses register (BossDefs, their minions, cues). Owned by the BOSSES stream.
+ * The three Kings (`king-beneath`, `king-of-the-pale-throne`, `iron-oak-king`) are three `BossDef`s placed by their own
+ * rooms (`KC`, `KS`, `KD`); the framework ignores `BossDef.variants`.
  */
 import type { BossDef, CueDef, EnemyDef } from '../../../schema/index.ts';
+import { KING_BENEATH_DEF } from './beneath.ts';
+import { CRYSTAL_DEF } from './crystal.ts';
+import { kingCues } from './cues.ts';
 
 export const BOSS_CONTENT: {
   readonly bosses: readonly BossDef<never>[];
   readonly enemies: readonly EnemyDef<never>[];
   readonly cues: readonly CueDef[];
-} = { bosses: [], enemies: [], cues: [] };
+} = {
+  bosses: [KING_BENEATH_DEF as unknown as BossDef<never>],
+  enemies: [CRYSTAL_DEF as unknown as EnemyDef<never>],
+  cues: [
+    ...kingCues('king-beneath', { low: 55, bright: 1568, growl: 'triangle' }, ['beam']),
+    { id: 'enemy.court-falling-crystal.tell', bus: 'sfx', jitter: 0.04, layers: [
+      { wave: 'triangle', freq: 1760, attack: 0.3, decay: 0.3, hold: 0.2, gain: 0.04, freqEnd: 2093, vibrato: [18, 30] },
+      { wave: 'noise', freq: 1400, attack: 0.4, decay: 0.2, gain: 0.05, filter: 'highpass', q: 0.7 },
+    ] },
+    { id: 'enemy.court-falling-crystal.attack', bus: 'sfx', jitter: 0.06, layers: [{ wave: 'noise', freq: 4200, attack: 0.002, decay: 0.3, gain: 0.1, freqEnd: 1200, q: 0.8 }] },
+    { id: 'enemy.court-falling-crystal.impact', bus: 'sfx', jitter: 0.1, layers: [
+      { wave: 'noise', freq: 5200, attack: 0.002, decay: 0.2, gain: 0.16, q: 1.2 },
+      { wave: 'triangle', freq: 2093, attack: 0.002, decay: 0.5, gain: 0.07, freqEnd: 1568 },
+      { wave: 'sine', freq: 130, attack: 0.002, decay: 0.2, gain: 0.1, freqEnd: 60 },
+    ] },
+  ],
+};
