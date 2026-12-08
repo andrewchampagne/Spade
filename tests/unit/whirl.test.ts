@@ -177,3 +177,16 @@ describe('the Whirling Blade (the Edge\'s special)', () => {
     expect(sim.state.whirl.whirl).toBeTruthy();
   });
 });
+
+describe('the Whirling Blade aims at the cursor', () => {
+  it('flies toward the cursor, not the way Nil moves, and turns Nil to face it', () => {
+    const { sim } = makeSim();
+    const n = nilAt(sim);
+    // Cursor up and to the left (full-grid tiles) while Nil holds right.
+    sim.step(input({ special: true, right: true, aimX: n.x + FRAME - 4, aimY: n.feet + FRAME - 5 }));
+    const w = sim.state.whirl.whirl!;
+    expect(w.vx).toBeLessThan(0);
+    expect(w.vy).toBeLessThan(0);
+    expect(w.dir).toBe(-1);
+  });
+});

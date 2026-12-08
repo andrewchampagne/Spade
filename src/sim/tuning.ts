@@ -273,9 +273,8 @@ export const WHIRL = {
   speed: 22,
   decel: 30,
   hangSpeed: 3,
-  /** The hang before it turns (a held breath), and its launch lift (tiles/s up, the sweep's arc). */
+  /** The hang before it turns (a held breath). */
   hang: secs(0.1),
-  lift: 2.5,
   /** Back: it leaves at `backStart` heading 70° off the straight line home (it swoops under), then steers in. */
   backStart: 6,
   backSwing: 70,
