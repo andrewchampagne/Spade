@@ -18,8 +18,8 @@ const row = (suit: Suit | 'void', role: EnemyRole, size: SizeClass, id: string, 
 
 /**
  * The suit enemies (the bible's 28, plus the Sporeling, P3-AN-T08; the Tallow Pilgrim, ♣ Request #20; the Brigand, ♦ Request
- * #16; the Gravedigger and the Mourning Angel, ♠ Requests #1–#2, the user: "mostly heavy hitters") plus summons, splits
- * and hazard actors.
+ * #16; the Gravedigger and the Mourning Angel, ♠ Requests #1–#2, the user: "mostly heavy hitters"; the Archangel, ♠ Request
+ * #3, the user: "one of them should have an archangel style feel") plus summons, splits and hazard actors.
  */
 export const ENEMY_ROSTER: readonly RosterEntry[] = [
   row('C', 'crawler', 'S', 'glowmite', 'Glowmite'),
@@ -34,6 +34,7 @@ export const ENEMY_ROSTER: readonly RosterEntry[] = [
   row('S', 'crawler', 'S', 'inkling', 'Inkling'),
   row('S', 'crawler', 'M', 'gravedigger', 'Gravedigger'),
   row('S', 'flitter', 'S', 'wraith', 'Wraith'),
+  row('S', 'flitter', 'M', 'archangel', 'Archangel'),
   row('S', 'ranged', 'M', 'scythe-acolyte', 'Scythe Acolyte'),
   row('S', 'sentinel', 'S', 'gloom-totem', 'Gloom Totem'),
   row('S', 'sentinel', 'L', 'mourning-angel', 'Mourning Angel'),

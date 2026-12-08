@@ -1,7 +1,8 @@
 /**
- * The ♠ number levels (progress/P3-SPADES.md: the theme table). Pure data. Missing ranks fall back to the
- * framework's graybox in their size bucket.
+ * The ♠ number levels (free layout; DESIGN_BIBLE §5, the theme table in progress/P3-SPADES.md). Session 1 builds
+ * 2♠–4♠; the rest fall back to graybox levels until they are authored.
  */
 import type { LevelDef } from '../../../schema/index.ts';
+import L2S from './2S.ts';
 
-export const SPADES_LEVELS: readonly LevelDef[] = [];
+export const SPADES_LEVELS: readonly LevelDef[] = [L2S];

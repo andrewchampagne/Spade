@@ -8,7 +8,8 @@
  * - The spec here feeds the shared painter: `spades-tiles` (+ `spades-mech`), a pearl-stone masonry set with a
  *   cream lip, kept for the cloud temple of the Ace sanctum (`sanctum-S`, BIOME_KIT §7).
  *
- * Provenance: everything is painted from the ramps; no sample-pack source.
+ * Provenance: the terrain, decor and lantern are painted from the ramps; the backdrops remap sample-pack art
+ * (`backdrops.ts`; docs/ART_SOURCES.md §3).
  */
 import { fileURLToPath } from 'node:url';
 import { SPADES } from '../../src/content/palettes.ts';

@@ -1,22 +1,26 @@
 /**
- * ♠ Pale Firmament backdrops, painted new (P3-SP-T04; the user: "i want nice visuals and a background"; texture plan
- * rows 4–7 in progress/P3-SPADES.md). DESIGN_BIBLE §12.3's planes, back to front:
- * - far (`spades-far`, scroll 0.1): the overcast sky in dithered bands, a pale veiled sun with its halo and cloud
- *   streaks across it, distant floating ruins and a far bell tower, then the endless cloud sea in soft billows;
- * - mid (`spades-mid`, 0.3): floating islands of cloud carrying pearl ruins (a bell tower with its bronze bell,
- *   broken arcades, a mourning angel, columns), chains hanging from their roots, a cloud bank along the foot;
- * - near (`spades-near`, 0.6): great cumulus banks in lavender and grey-violet with lit crowns, gallows with hanging
- *   bells and a ruined spire half sunk in them;
- * - fg (`spades-fg`, 1.3; the view draws it along the level's top and, flipped, its bottom): dark cathedral spires
- *   with crockets, a bell hanging from one, rising from a fringe of storm cloud.
- * Puffs are shaded discs (lit up-left, a crease where a puff sits over another), dithered with a 4×4 Bayer matrix
- * (dithering is allowed on backgrounds, BIBLE §1.3). `SPADES` colours only, deterministic, seamless sideways (every
- * width a multiple of 4); each height covers the tallest level's vertical parallax without a wrap (a 64-row level:
- * far ≥ 426, mid ≥ 560, near ≥ 758 px). Written to `assets/spades/atlas/` as one `layer` frame each by `kit.ts`
- * during `npm run art:build`. No sample-pack source.
+ * ♠ Pale Firmament backdrops (P3-SP-T04, rebuilt on the sample packs in T06; the user: "i want nice visuals and a
+ * background", then "make sure you make good use of the texture packs i have provided (where applicable). i especially
+ * want the background to look really nice"; texture plan rows 4–7 in progress/P3-SPADES.md). BIBLE §12.3's planes:
+ * - far (`spades-far`, scroll 0.1): a dithered overcast sky; the veiled sun (Gothicvania Cemetery's moon in its whirl
+ *   of cloud); a towering cumulus far off (Gothicvania Day-Platformer); Glacial Mountains' lone clouds, its horizon
+ *   and its cloud-sea bands stacked a few rows apart;
+ * - mid (`spades-mid`, 0.3): floating islands of cloud carrying pearl ruins (a bell tower, a broken arcade, a mourning
+ *   angel, columns), chains and bells under them, over Gothic-Horror's lit cumulus bank and a Glacial band;
+ * - near (`spades-near`, 0.6): belfry frames, a ruined spire, a grave cross and the Cemetery's graveyard, grey-violet
+ *   silhouettes half sunk in two Glacial bands shaded down to the overcast;
+ * - fg (`spades-fg`, 1.3; the view draws it along the level's top and, flipped, its bottom): a storm hem with four
+ *   inverted cathedral spires and a bell on a chain, dark grey-violet, never ink.
+ * Pack art is stamped at 1× (never scaled or rotated; mirrored at most), each source colour remapped one-to-one to a
+ * `SPADES` colour (`stamp` throws on an unmapped one); provenance in docs/ART_SOURCES.md §3, the Glacial credit in §4.
+ * Painted parts are flat crescent-cut puffs (`bank`) and architecture; the sky is a 4×4 Bayer dither (BIBLE §1.3).
+ * Deterministic, seamless sideways (widths are multiples of the 384 / 256 px pack tiles); each height covers the
+ * tallest level's vertical parallax (a 64-row level: far ≥ 426, mid ≥ 560, near ≥ 758 px). Written to
+ * `assets/spades/atlas/` as one `layer` frame each by `kit.ts` during `npm run art:build`.
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { PNG } from 'pngjs';
 import { SPADES } from '../../src/content/palettes.ts';
 
@@ -115,8 +119,8 @@ const EX = 1.25;
 const EY = 0.85;
 
 /**
- * A cloud bank, drawn the pixel-art way: each pixel belongs to the front-most puff over it (later in `list` is nearer;
- * `bankPuffs` sorts back to front), and each puff is flat tones cut by crescents: a thin rim and a lit crescent up-left,
+ * A cloud bank, drawn the pixel-art way: each pixel belongs to the front-most puff over it (later in `list` is nearer:
+ * sort back to front), and each puff is flat tones cut by crescents: a thin rim and a lit crescent up-left,
  * a shade crescent on its right flank (tapering to nothing under it: bottoms melt into the mass), the body between. Where a nearer
  * puff's top lies over a puff behind, the pixel just above it steps one tone darker (a soft fold, never an outline).
  * Under `base` (when given) a gently rolling cloud floor lies behind the puffs and fills the bank to `bottom`, lit
@@ -187,28 +191,6 @@ function bank(L: Layer, list: readonly Puff[], ramp: readonly number[], base: nu
       if (below >= 0 && below > k) t = Math.max(0, t - 1);
       L.set(x + x0, y + top, tones[t]!);
     }
-}
-
-/**
- * A row of puffs along a baseline, in 0..w (the bank wraps them), sorted back (higher) to front (lower): big base
- * puffs, and on about half of them one or two smaller crown puffs raised on their shoulders (cumulus, cauliflower).
- */
-function bankPuffs(w: number, base: number, rMin: number, rMax: number, step: number, seed: number, rise = 0.55): Puff[] {
-  const out: Puff[] = [];
-  const n = Math.round(w / step);
-  for (let k = 0; k < n; k++) {
-    const x = (k * w) / n + (hash(seed, k) - 0.5) * step * 0.6;
-    const r = rMin + (rMax - rMin) * hash(seed, k, 1);
-    const y = base - r * rise + (hash(seed, k, 2) - 0.5) * r * 0.5;
-    out.push([x, y, r]);
-    const crowns = hash(seed, k, 3) < 0.55 ? (hash(seed, k, 4) < 0.4 ? 2 : 1) : 0;
-    for (let c = 0; c < crowns; c++) {
-      const cr = r * (0.45 + 0.2 * hash(seed, k, 5 + c));
-      const side = c === 0 ? hash(seed, k, 7) - 0.5 : 0.35 - hash(seed, k, 8) * 0.7;
-      out.push([x + side * r * 0.9, y - r * (0.55 + 0.25 * hash(seed, k, 9 + c)), cr]);
-    }
-  }
-  return out.sort((a, b) => a[1] - b[1]);
 }
 
 /** A dithered vertical gradient: each stop turns the colour to `c` across `d` px centred on `y`. */
@@ -316,99 +298,207 @@ function angel(L: Layer, x: number, base: number, s: Stone): void {
 }
 
 /** Gallows: a post, an arm, a brace and a bell on a rope. Base at (x, base), `dir` the arm's side. */
-function gallows(L: Layer, x: number, base: number, h: number, dir: 1 | -1, body: number, rim: number, bell: number): void {
-  // A gibbet: a thick post with a lit edge, a beam, a diagonal brace, a rope and a big bronze bell.
-  L.rect(x, base - h, 5, h, body);
-  L.rect(x + (dir > 0 ? 4 : 0), base - h, 1, h, rim);
-  const armEnd = x + dir * Math.round(h * 0.42);
-  L.rect(Math.min(x, armEnd), base - h, Math.abs(armEnd - x) + 5, 3, body);
-  L.rect(Math.min(x, armEnd), base - h, Math.abs(armEnd - x) + 5, 1, rim);
-  const bx = x + (dir > 0 ? 5 : 0);
-  for (let k = 0; k < 3; k++) L.line(bx, base - h + 18 + k, bx + dir * 16, base - h + 3 + k, body);
-  const rx = armEnd + (dir > 0 ? 2 : 2);
-  L.line(rx, base - h + 3, rx, base - h + 14, body);
-  L.poly([[rx - 2, base - h + 14], [rx + 3, base - h + 14], [rx + 6, base - h + 25], [rx - 5, base - h + 25]], bell);
-  L.rect(rx - 1, base - h + 15, 1, 8, BR[1]!);
-  L.rect(rx - 5, base - h + 25, 12, 1, body);
-  L.rect(rx, base - h + 26, 1, 2, body);
+function bellFrame(L: Layer, x: number, base: number, w: number, h: number, body: number, rim: number): void {
+  // A belfry frame (no ropes anywhere): two posts lit on their sun side, a gabled beam with braces, a short chain and
+  // a big bronze bell.
+  const top = base - h;
+  const cx = x + Math.floor(w / 2);
+  for (const px of [x, x + w - 4]) {
+    L.rect(px, top, 4, h, body);
+    L.rect(px + 3, top, 1, h, rim);
+  }
+  L.poly([[x - 5, top], [x + w + 5, top], [cx, top - 11]], body);
+  L.line(cx, top - 11, x + w + 5, top, rim);
+  L.rect(x - 4, top, w + 8, 3, body);
+  L.rect(x - 4, top + 2, w + 8, 1, rim);
+  for (let k = 0; k < 2; k++) {
+    L.line(x + 4, top + 9 + k, x + 9, top + 3 + k, body);
+    L.line(x + w - 5, top + 9 + k, x + w - 10, top + 3 + k, body);
+  }
+  for (let y = top + 3; y < top + 8; y++) L.set(cx, y, y & 1 ? BR[0]! : body);
+  L.rect(cx - 2, top + 8, 5, 1, body);
+  L.poly([[cx - 3, top + 9], [cx + 3, top + 9], [cx + 7, top + 21], [cx - 7, top + 21]], BR[0]!);
+  L.rect(cx - 2, top + 10, 1, 9, BR[1]!);
+  L.rect(cx - 8, top + 21, 17, 1, body);
+  L.rect(cx, top + 22, 1, 2, body);
+}
+
+// ---- sample-pack sources (docs/ART_SOURCES.md §3: credits and licences) ---------------------------------------------
+
+const SRC = fileURLToPath(new URL('../source/', import.meta.url));
+/** Vicente Nitti, Glacial Mountains (CC BY 4.0): seamless cloud bands and a lone cloud, 384 px wide. */
+const GLACIAL = 'glacial-mountains/Glacial-mountains-parallax-background_vnitti/Layers/';
+/** Gothicvania Cemetery (CC0): the moon in its whirl of cloud, the graveyard strip. */
+const CEMETERY = 'gothicvania-cemetery/gothicvania-cemetery-files/Assets/Environment/';
+const GOTHICVANIA = 'ansimuz-legacy-collection/Legacy Collection/Assets/Gothicvania/Environments/';
+/** Ansimuz Gothicvania (CC0): Gothic-Horror's lit cumulus strip (256 px wide), Day-Platformer's towering cumulus. */
+const HORROR = `${GOTHICVANIA}Gothic-Horror-Files/PNG/layers/`;
+const DAY = `${GOTHICVANIA}Day-Platformer/PNG/`;
+
+interface Img {
+  readonly w: number;
+  readonly h: number;
+  readonly d: Uint8Array;
+}
+function pack(rel: string): Img {
+  const p = PNG.sync.read(readFileSync(join(SRC, rel)));
+  return { w: p.width, h: p.height, d: p.data };
+}
+const hexAt = (img: Img, x: number, y: number): string | null => {
+  const i = (y * img.w + x) * 4;
+  if (img.d[i + 3]! < 128) return null;
+  return `#${[img.d[i]!, img.d[i + 1]!, img.d[i + 2]!].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+};
+type Remap = Readonly<Record<string, number | null>>;
+
+/**
+ * Stamps a pack image at (dx, dy): every opaque source colour maps through `map` to a `SPADES` colour (null leaves the
+ * pixel out; an unmapped colour throws, so every remap is complete). `keep` (source coordinates) masks it; `flip`
+ * mirrors it (drawn mirrored, never scaled or rotated).
+ */
+function stamp(L: Layer, img: Img, dx: number, dy: number, map: Remap, keep?: (x: number, y: number) => boolean, flip = false): void {
+  for (let y = 0; y < img.h; y++)
+    for (let x = 0; x < img.w; x++) {
+      const h = hexAt(img, x, y);
+      if (!h) continue;
+      const c = map[h];
+      if (c === undefined) throw new Error(`spades backdrops: unmapped pack colour ${h}`);
+      if (c === null || (keep && !keep(x, y))) continue;
+      L.set(dx + (flip ? img.w - 1 - x : x), dy + y, c);
+    }
+}
+
+/**
+ * Keeps each tone of a source inside its own fraction of an ellipse (source coordinates): the darker tones end nearer
+ * the centre, so a cloud mass thins out along its own billows instead of a cut or a dither.
+ */
+const toneMask =
+  (img: Img, cx: number, cy: number, rx: number, ry: number, limits: Readonly<Record<string, number>>) =>
+  (x: number, y: number): boolean =>
+    Math.hypot((x + 0.5 - cx) / rx, (y + 0.5 - cy) / ry) < (limits[hexAt(img, x, y)!] ?? Infinity);
+
+/** Both ends of a strip slope down to `cut` (the source row hidden from there on), so a cut strip ends as a hillside. */
+const slopeEnds =
+  (w: number, fade: number, cut: number) =>
+  (x: number, y: number): boolean => {
+    const t = Math.min(x, w - 1 - x) / fade;
+    return t >= 1 || y >= cut * (1 - t);
+  };
+
+/** Source pixels of colour `hex` joined to the image's top edge (a strip's sky, cut away from its clouds). */
+function skyOf(img: Img, hex: string): Set<number> {
+  const out = new Set<number>();
+  const stack: number[] = [];
+  for (let x = 0; x < img.w; x++) if (hexAt(img, x, 0) === hex) stack.push(x);
+  while (stack.length) {
+    const i = stack.pop()!;
+    if (out.has(i)) continue;
+    out.add(i);
+    const x = i % img.w;
+    const y = Math.floor(i / img.w);
+    for (const [nx, ny] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]] as const)
+      if (nx >= 0 && ny >= 0 && nx < img.w && ny < img.h && hexAt(img, nx, ny) === hex) stack.push(ny * img.w + nx);
+  }
+  return out;
+}
+
+/**
+ * A Glacial cloud band tiled across the layer (`shift` px along, mirrored if `flip`), its first row at `top`, its solid
+ * foot carried down to the bottom.
+ */
+function glacialBand(L: Layer, file: string, top: number, map: Remap, shift = 0, flip = false): void {
+  const img = pack(GLACIAL + file);
+  let first = 0;
+  while (first < img.h && ![...Array(img.w).keys()].some((x) => hexAt(img, x, first))) first++;
+  const dy = top - first;
+  for (let dx = 0; dx < L.w; dx += img.w) stamp(L, img, dx + shift, dy, map, undefined, flip);
+  const foot = map[hexAt(img, 0, img.h - 1)!];
+  if (foot) L.rect(0, dy + img.h, L.w, L.h - (dy + img.h), foot);
 }
 
 // ---- the planes ----------------------------------------------------------------------------------------------------
+//
+// The view centres each plane on the screen and slides it only by its scroll × the camera's travel, so every plane is
+// composed as a 360-tall picture around its middle row (far v 60–420, mid 108–468, near 204–564); a short level's sky
+// is the top half of that picture (far v 88–264, mid 136–312, near 232–408).
 
 function paintFar(): Layer {
-  const W = 640;
+  const W = 768;
   const H = 480;
   const L = new Layer(W, H);
-  // The overcast sky: grey-blue up high, paling to the fog and cloud-white toward the horizon.
+  // The overcast sky: grey-blue up high, paling to the fog toward the horizon.
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++)
-      L.set(x, y, bands(x, y, SKY[0]!, [{ y: 120, c: SKY[1]!, d: 70 }, { y: 205, c: SKY[2]!, d: 60 }, { y: 268, c: FOG, d: 40 }, { y: 318, c: CL[3]!, d: 30 }]));
-  // The pale sun behind the overcast: a white disc, a pearl halo dithered into the sky.
-  const sx = 452;
-  const sy = 150;
-  for (let y = sy - 60; y <= sy + 60; y++)
-    for (let x = sx - 60; x <= sx + 60; x++) {
-      const d = Math.hypot(x + 0.5 - sx, y + 0.5 - sy);
-      if (d <= 13) L.set(x, y, CL[4]!);
-      else if (d <= 17) L.set(x, y, bayer(x, y) < (17 - d) / 4 ? CL[4]! : idx(R['pearl']![2]!));
-      else if (d <= 34 && bayer(x, y) < ((34 - d) / 17) * 0.55) L.set(x, y, idx(R['pearl']![2]!));
-      else if (d <= 58 && bayer(x, y) < ((58 - d) / 24) * 0.35) L.set(x, y, FOG);
-    }
-  // Thin streaks of high cloud, one veiling the sun.
-  const streaks: readonly [number, number, number, number][] = [[60, 270, 70, 2], [148, 320, 180, 3], [166, 140, 90, 2], [210, 420, 260, 2], [232, 40, 120, 2], [96, 520, 150, 2]];
-  streaks.forEach(([y, x0, len, th], k) => {
-    for (let i = 0; i < len; i++) {
-      const t = i / len;
-      const thick = Math.round(th * Math.sin(t * Math.PI) + (pnoise(i, len, 4, 300 + k) - 0.5) * 2);
-      for (let dy = 0; dy < thick; dy++) L.set(x0 + i, y + dy, dy === 0 ? CL[4]! : CL[3]!);
-      if (thick > 0) L.set(x0 + i, y + thick, CL[2]!);
-    }
-  });
-  // Distant floating ruins: small islands fogged almost into the sky.
-  const far: Stone = { lit: CL[3]!, shade: SKY[2]!, dark: SKY[1]!, bell: CL[2]! };
-  const isles: readonly [number, number, number][] = [[90, 238, 34], [318, 214, 26], [540, 250, 40]];
-  isles.forEach(([x, y, w], k) => {
-    bank(L, [[x + w * 0.3, y + 3, w * 0.28], [x + w * 0.62, y + 4, w * 0.24], [x + w * 0.45, y + 6, w * 0.3]], [SKY[2]!, SKY[2]!, FOG, CL[3]!]);
-    L.poly([[x + w * 0.2, y + 6], [x + w * 0.8, y + 6], [x + w * 0.5, y + 22 + k * 3]], SKY[2]!);
-    if (k === 1) bellTower(L, x + w * 0.4, y, 6, 30, far);
-    else {
-      column(L, x + w * 0.25, y, 10, far, k === 0);
-      column(L, x + w * 0.6, y, 13, far, false);
-      L.rect(x + w * 0.2, y - 13, w * 0.5, 2, far.lit);
-    }
-  });
-  // The endless cloud sea: three banks, each nearer one lower, larger and a step brighter on its crown.
-  const seaBack = bankPuffs(W, 330, 9, 20, 16, 310, 0.5);
-  bank(L, seaBack, [SKY[2]!, FOG, CL[3]!], 330);
-  const seaMid = bankPuffs(W, 372, 14, 30, 24, 311, 0.5);
-  bank(L, seaMid, [CL[2]!, FOG, CL[3]!, CL[4]!], 372);
-  const seaFront = bankPuffs(W, 430, 20, 42, 34, 312, 0.45);
-  bank(L, seaFront, [CL[1]!, CL[2]!, CL[3]!, CL[4]!], 430);
+      L.set(x, y, bands(x, y, SKY[0]!, [{ y: 112, c: SKY[1]!, d: 70 }, { y: 182, c: SKY[2]!, d: 56 }, { y: 222, c: FOG, d: 36 }]));
+  // The veiled sun: the Cemetery's moon in its whirl of cloud, remapped pale (a white sun with a warm pearl rim, the
+  // whirl grey-violet), each darker tone of the whirl ending nearer the sun so it thins out along its billows.
+  const moon = pack(`${CEMETERY}background.png`);
+  stamp(
+    L,
+    moon,
+    530 - 192,
+    132 - 66,
+    {
+      '#000022': null,
+      '#2c0127': null,
+      '#250533': CL[1]!,
+      '#42033b': CL[1]!,
+      '#54004a': CL[2]!,
+      '#600855': CL[2]!,
+      '#6f0862': CL[3]!,
+      '#790963': CL[3]!,
+      '#910a6e': PE[2]!,
+      '#950c79': PE[2]!,
+      '#b80078': CL[4]!,
+      '#ca0485': CL[4]!,
+      '#e40093': CL[4]!,
+    },
+    toneMask(moon, 192, 70, 190, 100, { '#250533': 0.42, '#42033b': 0.58, '#54004a': 0.74, '#600855': 0.9 }),
+  );
+  // A towering cumulus far off on the horizon (Day-Platformer's heap), hazed into the sky, its sunlit crowns pale.
+  stamp(L, pack(`${DAY}clouds.png`), 160 - 240, 150, { '#f59f9a': SKY[1]!, '#f4c09b': SKY[2]!, '#f1fda7': CL[3]! });
+  // Lonely clouds drifting across the overcast (Glacial's lone cloud, one mirrored).
+  const lone = pack(`${GLACIAL}cloud_lonely.png`);
+  const loneMap: Remap = { '#72adee': CL[1]!, '#71c1fc': CL[2]!, '#a4d5f3': CL[4]! };
+  for (const [x, y, flip] of [[18, 104, false], [318, 96, true], [690, 112, false]] as const) stamp(L, lone, x - 215, y - 39, loneMap, undefined, flip);
+  // The horizon (Glacial's background band, hazed toward the sky), then the endless cloud sea: Glacial's bands stacked
+  // a few rows apart, each nearer one brighter on its crowns.
+  glacialBand(L, 'clouds_bg.png', 176, { '#71c1fc': SKY[2]!, '#a4d5f3': FOG });
+  glacialBand(L, 'clouds_mg_3.png', 212, { '#72addd': SKY[1]! }, 96);
+  glacialBand(L, 'clouds_mg_2.png', 222, { '#81ccf5': SKY[1]!, '#9cdaf7': SKY[2]! }, 200);
+  glacialBand(L, 'clouds_mg_1.png', 236, { '#8ecaed': CL[1]!, '#9ee1f5': CL[2]!, '#a1e1f6': CL[2]!, '#a5e3f8': CL[2]!, '#c7f0fd': CL[3]! }, 40);
   return L;
 }
 
 function paintMid(): Layer {
-  const W = 960;
+  const W = 768;
   const H = 576;
   const L = new Layer(W, H);
+  // The lit cumulus bank below the isles: Gothic-Horror's cloud strip, its sky cut away, remapped to the cloud greys
+  // with the pale sun warm on its crowns; a mirrored Glacial band in front of its dark foot.
+  const gh = pack(`${HORROR}clouds.png`);
+  const ghSky = skyOf(gh, '#4e5440');
+  const ghMap: Remap = { '#4e5440': CL[0]!, '#5f6946': CL[1]!, '#878b58': CL[2]!, '#bbac5c': CL[3]!, '#eccd85': PE[2]! };
+  for (let dx = 0; dx < W; dx += gh.w) stamp(L, gh, dx, 266, ghMap, (x, y) => !ghSky.has(y * gh.w + x));
+  L.rect(0, 266 + gh.h, W, H - 266 - gh.h, CL[0]!);
+  glacialBand(L, 'clouds_mg_1_lightened.png', 352, { '#89c2e9': CL[1]!, '#98dbf4': CL[2]!, '#a5e3f8': CL[2]!, '#beeefc': CL[3]! }, 150, true);
   const stone: Stone = { lit: PE[2]!, shade: CL[1]!, dark: CL[0]!, bell: BR[1]! };
   // Floating islands carrying ruins: (x, top y, width, what stands on it).
   const isles: readonly [number, number, number, 'tower' | 'arcade' | 'angel' | 'columns'][] = [
-    [40, 232, 120, 'tower'],
-    [250, 300, 150, 'arcade'],
-    [470, 210, 96, 'angel'],
-    [640, 268, 170, 'columns'],
-    [860, 330, 84, 'tower'],
+    [34, 232, 110, 'tower'],
+    [226, 256, 140, 'arcade'],
+    [428, 200, 92, 'angel'],
+    [590, 240, 150, 'columns'],
   ];
   isles.forEach(([x, top, w, what], k) => {
     // The underside: a hanging root of cloud and pearl rock tapering down, chains with bells from it.
-    const tail = 46 + Math.round(hash(400, k) * 40);
+    const tail = 40 + Math.round(hash(400, k) * 34);
     L.poly([[x + w * 0.12, top + 8], [x + w * 0.88, top + 8], [x + w * 0.62, top + tail * 0.6], [x + w * 0.5, top + tail]], CL[1]!);
     L.poly([[x + w * 0.5, top + 8], [x + w * 0.88, top + 8], [x + w * 0.62, top + tail * 0.6], [x + w * 0.5, top + tail]], CL[0]!);
     for (let i = 0; i < 3; i++) {
       const cx = x + w * (0.3 + 0.2 * i);
-      const len = 14 + Math.round(hash(401, k, i) * 26);
-      for (let y = top + 10; y < top + 10 + len; y += 2) L.set(cx, y, SH[2]!);
+      const len = 12 + Math.round(hash(401, k, i) * 20);
+      for (let y = top + 10; y < top + 10 + len; y++) L.set(cx, y, y & 1 ? BR[0]! : SH[2]!);
       if (hash(402, k, i) < 0.5) L.poly([[cx - 1, top + 10 + len], [cx + 1, top + 10 + len], [cx + 3, top + 16 + len], [cx - 3, top + 16 + len]], BR[0]!);
     }
     // The island's cloud body: puffs along its rim, lit crowns.
@@ -422,7 +512,7 @@ function paintMid(): Layer {
     bank(L, isle.sort((a, b) => a[1] - b[1]), [CL[0]!, CL[1]!, CL[2]!, CL[3]!, CL[4]!]);
     // What stands on it.
     const base = top + 2;
-    if (what === 'tower') bellTower(L, x + w * 0.4, base, 14, k === 0 ? 112 : 84, stone, k !== 0);
+    if (what === 'tower') bellTower(L, x + w * 0.4, base, 14, 78, stone, false);
     else if (what === 'arcade') arcade(L, x + w * 0.12, base, 5, 20, 34, stone, 410 + k);
     else if (what === 'angel') {
       angel(L, x + w * 0.5, base, stone);
@@ -438,42 +528,52 @@ function paintMid(): Layer {
     for (let i = 0; i < n + 1; i++) foot.push([x + (w * i) / n, top + 6 + hash(405, k, i) * 4, 6 + hash(406, k, i) * 5]);
     bank(L, foot.sort((a, b) => a[1] - b[1]), [CL[1]!, CL[2]!, CL[3]!, CL[4]!]);
   });
-  // The cloud bank along the foot.
-  const foot1 = bankPuffs(W, 470, 18, 40, 30, 420, 0.5);
-  bank(L, foot1, [CL[1]!, CL[2]!, CL[3]!, CL[4]!], 470);
-  const foot2 = bankPuffs(W, 520, 22, 46, 38, 421, 0.45);
-  bank(L, foot2, [CL[0]!, CL[1]!, CL[2]!, CL[3]!], 520);
   return L;
 }
 
 function paintNear(): Layer {
-  const W = 1280;
+  const W = 1536;
   const H = 768;
   const L = new Layer(W, H);
-  // Silhouettes half sunk in the near cloud: gallows with bells, a ruined spire, a leaning grave cross.
+  // Silhouettes half sunk in the near cloud: belfry frames, a ruined spire, a leaning grave cross, and two drifting
+  // graveyards (the Cemetery's graveyard strip remapped to the grey-violet silhouettes, its ends sloping into the cloud).
   const body = SH[2]!;
   const rim = CL[0]!;
-  gallows(L, 150, 500, 128, 1, body, rim, BR[0]!);
-  gallows(L, 760, 510, 150, -1, body, rim, BR[0]!);
-  gallows(L, 1130, 496, 116, 1, body, rim, BR[0]!);
-  // The ruined spire: a tall broken shaft with a lancet, its spire snapped.
-  L.rect(420, 330, 26, 230, body);
-  L.rect(440, 330, 6, 230, rim);
-  L.poly([[418, 330], [448, 330], [440, 300], [430, 316], [424, 296]], body);
-  for (let y = 360; y < 520; y += 34) L.rect(430, y, 5, 14, SH[1]!);
-  L.poly([[446, 380], [470, 392], [446, 404]], body);
+  const yard = pack(`${CEMETERY}graveyard.png`);
+  const yardMap: Remap = {
+    '#000022': body,
+    '#0e062c': body,
+    '#0a152f': body,
+    '#4c073d': SH[1]!,
+    '#970c3e': SH[1]!,
+    '#1a0e3c': rim,
+    '#0b1f3c': rim,
+    '#271b41': rim,
+    '#3a2620': rim,
+    '#1c3046': rim,
+    '#3a2453': CL[1]!,
+  };
+  stamp(L, yard, 560, 364, yardMap, slopeEnds(yard.w, 64, 40));
+  stamp(L, yard, 1110, 378, yardMap, slopeEnds(yard.w, 64, 26), true);
+  bellFrame(L, 150, 420, 34, 70, body, rim);
+  bellFrame(L, 452, 426, 40, 86, body, rim);
+  bellFrame(L, 1400, 418, 30, 62, body, rim);
+  // The ruined spire: a tall broken shaft with lancets, its spire snapped.
+  const sx = 300;
+  L.rect(sx, 272, 26, 200, body);
+  L.rect(sx + 20, 272, 6, 200, rim);
+  L.poly([[sx - 2, 272], [sx + 28, 272], [sx + 20, 242], [sx + 10, 258], [sx + 4, 238]], body);
+  for (let y = 300; y < 420; y += 34) L.rect(sx + 10, y, 5, 14, SH[1]!);
+  L.poly([[sx + 26, 318], [sx + 50, 330], [sx + 26, 342]], body);
   // A leaning grave cross.
-  L.line(980, 520, 994, 404, body);
-  L.line(981, 520, 995, 404, body);
-  L.line(982, 520, 996, 404, rim);
-  L.line(970, 432, 1010, 438, body);
-  L.line(970, 433, 1010, 439, body);
-  // The cumulus banks: big puffs, crowned white, grey-violet in their folds.
-  const back = bankPuffs(W, 560, 30, 70, 56, 500, 0.55);
-  bank(L, back, [CL[0]!, CL[2]!, CL[3]!, CL[4]!], 560);
-  const front = bankPuffs(W, 650, 40, 96, 80, 501, 0.5);
-  bank(L, front, [SH[2]!, CL[1]!, CL[2]!, CL[3]!, CL[4]!], 650);
-  bank(L, bankPuffs(W, 748, 46, 104, 92, 502, 0.42), [SH[2]!, CL[0]!, CL[1]!, CL[2]!, CL[3]!], 748);
+  L.line(1010, 440, 1022, 344, body);
+  L.line(1011, 440, 1023, 344, body);
+  L.line(1012, 440, 1024, 344, rim);
+  L.line(998, 370, 1038, 376, body);
+  L.line(998, 371, 1038, 377, body);
+  // The near cloud: two Glacial bands, mirrored and shaded down to the grey-violet of the overcast, crowned pale.
+  glacialBand(L, 'clouds_mg_2.png', 392, { '#81ccf5': CL[0]!, '#9cdaf7': CL[1]! }, 70, true);
+  glacialBand(L, 'clouds_mg_1.png', 404, { '#8ecaed': CL[0]!, '#9ee1f5': CL[1]!, '#a1e1f6': CL[1]!, '#a5e3f8': CL[1]!, '#c7f0fd': CL[2]! }, 250, true);
   return L;
 }
 
@@ -511,7 +611,7 @@ function paintFg(): Layer {
     L.rect(x, tip + 2, 1, 3, body);
   }
   // A bell on a chain between two spires.
-  L.line(312, 8, 312, 24, body);
+  for (let y = 8; y < 24; y++) L.set(312, y, y & 1 ? BR[0]! : body);
   L.poly([[309, 24], [316, 24], [320, 34], [305, 34]], body);
   L.line(310, 25, 307, 33, rim);
   L.rect(311, 35, 3, 2, body);

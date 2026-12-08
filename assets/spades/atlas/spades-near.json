@@ -4,7 +4,7 @@
    "frame": {
     "x": 0,
     "y": 0,
-    "w": 1280,
+    "w": 1536,
     "h": 768
    },
    "rotated": false,
@@ -12,11 +12,11 @@
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 1280,
+    "w": 1536,
     "h": 768
    },
    "sourceSize": {
-    "w": 1280,
+    "w": 1536,
     "h": 768
    }
   }
@@ -26,7 +26,7 @@
   "image": "spades-near.png",
   "format": "RGBA8888",
   "size": {
-   "w": 1280,
+   "w": 1536,
    "h": 768
   },
   "scale": "1"

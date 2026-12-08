@@ -4,7 +4,7 @@
    "frame": {
     "x": 0,
     "y": 0,
-    "w": 640,
+    "w": 768,
     "h": 480
    },
    "rotated": false,
@@ -12,11 +12,11 @@
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 640,
+    "w": 768,
     "h": 480
    },
    "sourceSize": {
-    "w": 640,
+    "w": 768,
     "h": 480
    }
   }
@@ -26,7 +26,7 @@
   "image": "spades-far.png",
   "format": "RGBA8888",
   "size": {
-   "w": 640,
+   "w": 768,
    "h": 480
   },
   "scale": "1"

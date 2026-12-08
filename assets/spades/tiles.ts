@@ -262,13 +262,17 @@ function paintMech(): Image {
   frame(MECH.crumble, puff(false));
   frame(MECH.crumbleShake, puff(true));
 
-  // '~' ink mire: an ink body, a violet sheen line on its surface, slow ripples below.
+  // '~' ink mire: an opaque ink body (the view draws this one frame for every mire cell, so a deep pool stacks it with no
+  // seam), a broken violet sheen along its top that reads as the surface on the top row and as ripples below.
   frame(MECH.liquid, (p, r) => {
-    r(0, 3, TS, TS - 3, ink[0]);
-    r(0, 3, TS, 1, violet[1]);
-    for (let x = 0; x < TS; x++) if (hash(210, x) < 0.35) p(x, 4, violet[0]);
-    for (let y = 7; y < TS; y += 3) for (let x = (y * 5) % 7; x < TS; x += 7) p(x, y, ink[2]);
-    p(4, 2, ink[3]); p(11, 2, ink[3]);
+    r(0, 0, TS, TS, ink[0]);
+    for (let x = 0; x < TS; x++) {
+      if (hash(209, x) < 0.55) p(x, 0, violet[1]);
+      else if (hash(211, x) < 0.5) p(x, 0, violet[0]);
+      if (hash(210, x) < 0.3) p(x, 1, violet[0]);
+    }
+    for (let y = 5; y < TS; y += 4) for (let x = (y * 5) % 7; x < TS; x += 7) p(x, y, ink[2]);
+    p(4, 3, ink[3]); p(11, 9, ink[3]);
   });
 
   // '|' a bronze bell-chain: alternating links, lit on one side.
