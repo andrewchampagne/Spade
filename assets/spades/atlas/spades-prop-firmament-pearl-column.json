@@ -1,0 +1,34 @@
+{
+ "frames": {
+  "idle/0": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 16,
+    "h": 64
+   }
+  }
+ },
+ "meta": {
+  "app": "spade art:build",
+  "image": "spades-prop-firmament-pearl-column.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 16,
+   "h": 64
+  },
+  "scale": "1"
+ }
+}
