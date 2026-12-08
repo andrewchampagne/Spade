@@ -6,8 +6,9 @@
  * four ladders and the mausoleum's roof hatch; no jump in the route.
  *
  * Beats: drop onto the west island (seal 1) → the dissolving bridge (it holds while you move, gives way if you
- * stand and fight on it: you drop to the cloud sea, never further) → the mausoleum: the Bell Warden holds its west
- * door, a sentinel slot by seal 2 in the hall → the roof hatch: a bearer and an acolyte slot on the roof → the east
+ * stand and fight on it: you drop to the cloud sea, never further) → the mausoleum: the Bell Warden holds its hall
+ * (three tiles clear of the roof-hatch ladder, so its toll never shakes Nil off it; T14 review), a sentinel slot by
+ * seal 2 → the roof hatch: a bearer and an acolyte slot on the roof → the east
  * bridge, a warden slot at its head → the east island (a bearer, the index gate); below, the cloud sea: a bearer
  * under the west island, a flitter slot, seal 3. Bearers flee along their road and cower at its ends.
  *
@@ -33,7 +34,7 @@ const LEVEL: LevelDef = {
     ':::S::::::::::::::::::::.H......................::::::::::::::::::::::::', //  8 'S': Nil drops onto the west island
     '::::::::::::::::::::::::.H......................::::::::::::::::::::::::', //  9
     '::::::::::::::::::::::::.H......................::::::::::::::::::::::::', // 10
-    '::::::l::::P::::::::::::.H..w....l..P....t...l..:::::::::k::::b::l:::E::', // 11 island W: candles, seal 1 | the hall: the Bell Warden at the west door, candles, seal 2, a sentinel slot | island E: a warden slot at the bridgehead, a bearer slot, candles, 'E' the index gate
+    '::::::l::::P::::::::::::.H.....w.l..P....t...l..:::::::::k::::b::l:::E::', // 11 island W: candles, seal 1 | the hall: the Bell Warden, candles, seal 2, a sentinel slot | island E: a warden slot at the bridgehead, a bearer slot, candles, 'E' the index gate
     '#################H-----H########################H-----H#################', // 12 dissolving cloud bridges between ladders up from the cloud sea (x 17, 23, 48, 54)
     '#################H:::::H########################H:::::H#################', // 13
     '#################H:::::H########################H:::::H#################', // 14
@@ -64,7 +65,7 @@ const LEVEL: LevelDef = {
     'the middle island, a hall with a walkable roof. Signature feature: dissolving cloud bridges join the islands: they ' +
     'hold while you move and give way under a fight, dropping you to the cloud sea, with a ladder back up at every ' +
     'bridgehead; Bell Wardens hold the bridgeheads. The Hunt: three bearers flee along their roads (the roof, the cloud ' +
-    'sea, the east island). Route: S → seal 1 → the west bridge → the Bell Warden at the hall door → seal 2 → the roof ' +
+    'sea, the east island). Route: S → seal 1 → the west bridge → the Bell Warden in the hall → seal 2 → the roof ' +
     'hatch (a bearer, an acolyte slot) → the east bridge (a warden slot) → the east island (a bearer) → the cloud sea ' +
     "(a bearer, seal 3, a flitter slot) → the index gate. Secret: % in the east island's root on the cloud sea (an " +
     'urn). Target 50–80 s.',
