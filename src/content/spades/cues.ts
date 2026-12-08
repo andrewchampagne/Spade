@@ -99,6 +99,31 @@ export const SPADES_CUES: readonly CueDef[] = [
     noise(6000, 0.6, 0.04, { q: 3, freqEnd: 3000, at: 0.05 }),
     tone('sine', 1976, 0.3, 0.015, { at: 0.1, repeat: { times: 4, every: 0.07 } }),
   ]),
+  // Mourning Angel: grinding stone and a mourning choir. The tell a low choral swell over stone grinding as the sword
+  // comes up out of the cloud; the cleave a heavy rush of air; the impact a thunderous crack of stone into cloud (a deep
+  // thump, a long noise crack, a low bell); the wrench a scrape of stone; the turn a long grind; struck a dry chip of
+  // stone; it dies in a crumbling rumble with a falling choir.
+  sfx('enemy.mourning-angel.tell', [
+    tone('triangle', 147, 0.7, 0.04, { attack: 0.35, hold: 0.25, vibrato: [4.5, 10], cutoff: 1400 }),
+    tone('triangle', 220, 0.7, 0.03, { attack: 0.4, hold: 0.2, vibrato: [5, 8], detune: 6, cutoff: 1600 }),
+    noise(380, 0.6, 0.05, { q: 1.2, freqEnd: 520 }),
+  ], 0.02),
+  sfx('enemy.mourning-angel.attack', [noise(600, 0.24, 0.13, { q: 0.6, freqEnd: 1600 }), tone('sine', 110, 0.2, 0.05, { freqEnd: 70 })]),
+  sfx('enemy.mourning-angel.impact', [
+    tone('sine', 55, 0.45, 0.14, { freqEnd: 32 }),
+    noise(300, 0.5, 0.14, { q: 0.7, freqEnd: 110 }),
+    noise(2400, 0.12, 0.06, { q: 1, freqEnd: 900 }),
+    tone('triangle', 220, 0.9, 0.03, { at: 0.02, vibrato: [4, 6] }),
+  ], 0.03),
+  sfx('enemy.mourning-angel.wrench', [noise(700, 0.3, 0.09, { q: 1.4, freqEnd: 1400 }), tone('saw', 70, 0.25, 0.03, { freqEnd: 95, cutoff: 500 })]),
+  sfx('enemy.mourning-angel.turn', [noise(320, 0.7, 0.06, { q: 1.6, freqEnd: 260 }), tone('saw', 55, 0.6, 0.025, { freqEnd: 50, cutoff: 360 })], 0.05),
+  sfx('enemy.mourning-angel.hurt', [noise(3200, 0.05, 0.1, { q: 2.5 }), tone('triangle', 260, 0.08, 0.035, { freqEnd: 180 }), noise(900, 0.1, 0.05, { q: 1 })]),
+  sfx('enemy.mourning-angel.die', [
+    noise(240, 1.1, 0.14, { q: 0.7, freqEnd: 90 }),
+    noise(1400, 0.08, 0.05, { q: 2, at: 0.1, repeat: { times: 6, every: 0.09 } }),
+    tone('triangle', 330, 1, 0.03, { attack: 0.05, freqEnd: 165, vibrato: [5, 12] }),
+    tone('triangle', 494, 1, 0.022, { attack: 0.06, freqEnd: 247, vibrato: [5.5, 10], detune: 7 }),
+  ]),
   // Wraith: a hollow whisper. The tell a breath drawn in through a mask (a rising filtered hush over a low hollow
   // tone with a slow vibrato), the lunge a sharp whispered hiss, the fade a cold airy shimmer, struck a dry rasp, it
   // dies on a long falling sigh and a thin bell-like shimmer (the soul).

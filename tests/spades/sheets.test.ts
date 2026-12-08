@@ -6,6 +6,7 @@ import bellSheet from '../../assets/spades/grids/spades-bell.grid.ts';
 import gravediggerSheet from '../../assets/spades/grids/spades-gravedigger.grid.ts';
 import inkletSheet from '../../assets/spades/grids/spades-inklet.grid.ts';
 import inklingSheet from '../../assets/spades/grids/spades-inkling.grid.ts';
+import mourningAngelSheet from '../../assets/spades/grids/spades-mourning-angel.grid.ts';
 import scytheSheet from '../../assets/spades/grids/spades-scythe.grid.ts';
 import wraithSheet from '../../assets/spades/grids/spades-wraith.grid.ts';
 import { ACOLYTE, ACOLYTE_SCYTHE_DEF, ACOLYTE_VARIANTS, SCYTHE_ACOLYTE_DEF } from '../../src/content/spades/enemies/acolyte.ts';
@@ -14,6 +15,7 @@ import { BELL_DEF } from '../../src/content/spades/enemies/bell.ts';
 import { GRAVEDIGGER, GRAVEDIGGER_DEF, GRAVEDIGGER_VARIANTS } from '../../src/content/spades/enemies/gravedigger.ts';
 import { INKLET, INKLET_DEF } from '../../src/content/spades/enemies/inklet.ts';
 import { INKLING, INKLING_DEF, type HopKit } from '../../src/content/spades/enemies/inkling.ts';
+import { MOURNING_ANGEL, MOURNING_ANGEL_DEF } from '../../src/content/spades/enemies/mourningAngel.ts';
 import { WRAITH, WRAITH_DEF } from '../../src/content/spades/enemies/wraith.ts';
 import type { GridSheet } from '../../src/schema/art.ts';
 import type { EnemyDef } from '../../src/schema/index.ts';
@@ -27,6 +29,7 @@ const PAIRS: readonly (readonly [EnemyDef<never>, GridSheet])[] = [
   [ARCHANGEL_DEF as EnemyDef<never>, archangelSheet],
   [WRAITH_DEF as EnemyDef<never>, wraithSheet],
   [SCYTHE_ACOLYTE_DEF as EnemyDef<never>, acolyteSheet],
+  [MOURNING_ANGEL_DEF as EnemyDef<never>, mourningAngelSheet],
 ];
 
 /** Ticks before a clip shows its last frame. */
@@ -74,6 +77,18 @@ describe('♠ sheets', () => {
       expect(last(d, at('death'))).toBeLessThan(ACTORS.deathTicks);
     }
     expect(gravediggerSheet.clips['death']).not.toEqual(gravediggerSheet.clips['deathSexton']);
+  });
+
+  it('the mourning angel: the raise shows its glint frame on the brain glint tick; the cleave lands on its impact tick; the recovery and the death fit', () => {
+    const d = MOURNING_ANGEL_DEF as EnemyDef<never>;
+    const M = MOURNING_ANGEL;
+    expect(Math.round(last(d, 'windup'))).toBe(M.glintAt);
+    const a = d.view.anims['attack']!;
+    expect(Math.floor((M.impactAt * a.fps) / TICK_HZ + 1e-9)).toBe(2);
+    expect(last(d, 'attack')).toBeLessThan(M.strike);
+    expect(last(d, 'recover')).toBeLessThan(M.recover);
+    expect(last(d, 'death')).toBeLessThan(ACTORS.deathTicks);
+    expect(mourningAngelSheet.palette.length - 1).toBeLessThanOrEqual(16);
   });
 
   it('the archangel: the windup and the pillar show their glint frames on the brain glint ticks; the recovery, the cast and the death fit', () => {

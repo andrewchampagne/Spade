@@ -10,5 +10,6 @@ import './fx/bell.view.ts';
 import './fx/archangel.view.ts';
 import './fx/wraith.view.ts';
 import './fx/acolyte.view.ts';
+import './fx/mourningAngel.view.ts';
 
 export {};
