@@ -257,9 +257,12 @@ export const COMBAT = {
 export const WHIRL = {
   /** Ticks before it can be thrown again, counted from the catch (the user: 3 s; a level opens with it ready). */
   cooldown: secs(3),
-  /** Damage of one grind hit (the user: 2; a crit and the bonus bucket apply), and the ticks before the same target is hit again. */
-  damage: 2,
-  rehit: secs(0.12),
+  /**
+   * Damage of one grind hit (a crit and the bonus bucket apply), and the ticks before the same target is hit again.
+   * The user, 2026-12-08: "3 times as much damage, but only tick 2/3ds of the time": 2 → 6 a hit, every 0.12 s → 0.18 s.
+   */
+  damage: 6,
+  rehit: secs(0.18),
   /** Hit radius (tiles, grown by Size Charms: 0.8 makes the blade about Nil's size, 26 px across) and the knock it deals (tiles/s, away from the blade). */
   radius: 0.8,
   knockback: 3,
@@ -268,7 +271,7 @@ export const WHIRL = {
    * included, bursts in this radius (tiles, grown by Size Charms) for `damage` to everything hittable in it, a
    * shove away from the centre, and cuts light hostile shots. The blade flies on.
    */
-  blast: { radius: 2.6, damage: 2, knockback: 7, hitstop: 5, trauma: 0.36 },
+  blast: { radius: 2.6, damage: 6, knockback: 7, hitstop: 5, trauma: 0.36 },
   /** Out: launch speed, deceleration, and the speed at which it gives up and hangs. */
   speed: 22,
   decel: 30,
@@ -328,6 +331,32 @@ export const GRENADE = {
   /** Nil's throw pose (ticks) and the burst's camera trauma. */
   pose: 20,
   trauma: 0.32,
+} as const;
+
+/**
+ * The Hammer's special, the Red Laser (the user, 2026-12-08: "shoot a laser out of it every 10 seconds thats red (the
+ * same red as the diamond world), and it deals 2 damage"): Nil raises the hammer, its head charges for a beat, and a
+ * beam of Crimson Weald red fires from it toward the cursor (no cursor: ahead), through every enemy on its line until it
+ * meets stone, hitting each once for 2 and cutting light hostile shots on its way. Distances in tiles, times in ticks.
+ */
+export const LASER = {
+  /** Ticks before it can fire again, counted from the shot (a level opens with it ready). */
+  cooldown: secs(10),
+  /** The charge before the beam leaves the head, and how long the beam stays on screen. */
+  charge: secs(0.14),
+  life: secs(0.4),
+  /** One hit per target (the user: 2; a crit and the bonus bucket apply) and its shove (tiles/s). */
+  damage: 2,
+  knockback: 2.5,
+  /** Reach, and the beam's half-width for hits (tiles, grown by Size Charms). */
+  range: 18,
+  halfWidth: 0.22,
+  /** Where the beam leaves: tiles ahead of Nil's centre and above his feet (the raised hammer's head). */
+  ahead: 0.35,
+  height: 2.45,
+  /** The pose Nil holds while he fires (ticks) and the shot's camera trauma. */
+  pose: 34,
+  trauma: 0.28,
 } as const;
 
 /** §11.1: gold. */

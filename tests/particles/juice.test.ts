@@ -26,43 +26,38 @@ describe('juice (P3-PX-T03)', () => {
     expect(b.rig.trauma).toBeCloseTo(0.2);
   });
 
-  it('caps a flash at 0.5 alpha and 3 frames, stepping down, then sleeps the pass', () => {
+  it('has no full-screen flashes (the user, 2026-12-08): a flash call does nothing and the pass sleeps', () => {
+    expect(JUICE.flashes).toBe(false);
     const { juice, pass } = make();
     juice.flash(0xff0000, 0.9, 6);
-    const seen: number[] = [];
     for (let i = 0; i < 5; i++) {
       juice.update(F);
-      seen.push(pass.flash);
+      expect(pass.flash).toBe(0);
     }
-    expect(seen[0]).toBeCloseTo(JUICE.flashMax);
-    expect(seen[1]).toBeCloseTo(JUICE.flashMax * (2 / 3));
-    expect(seen[2]).toBeCloseTo(JUICE.flashMax / 3);
-    expect(seen[3]).toBe(0);
-    expect(pass.flashColor).toBe(0xff0000);
     expect(pass.active).toBe(false);
   });
 
-  it('starts at most one flash or impact per gap; the same frame shares one start', () => {
+  it('the impact frame is short and soft: two frames at most, leaning only part way to the two-tone frame', () => {
+    expect(JUICE.impactFrames).toBeLessThanOrEqual(2);
+    expect(JUICE.impactMix).toBeLessThan(0.4);
     const { juice, pass } = make();
-    juice.impact(2);
-    juice.flash(0xffffff, 0.3, 2);
-    juice.update(F);
-    expect(pass.impact).toBeGreaterThan(0);
-    // The flash waits for the impact frames, then shows.
-    juice.update(F);
-    juice.update(F);
-    expect(pass.impact).toBe(0);
-    expect(pass.flash).toBeCloseTo(0.3);
-    // Too soon: a new flash is refused...
-    for (let i = 0; i < 10; i++) juice.update(F);
+    juice.impact(3);
+    let shown = 0;
+    for (let i = 0; i < 8; i++) {
+      juice.update(F);
+      if (pass.impact > 0) {
+        shown++;
+        expect(pass.impactMix).toBe(JUICE.impactMix);
+      }
+    }
+    expect(shown).toBe(JUICE.impactFrames);
+    // A flash asked for with it never shows; a second impact inside the gap is refused.
     juice.flash(0xffffff, 0.3, 2);
     juice.update(F);
     expect(pass.flash).toBe(0);
-    // ...until the gap has passed.
-    for (let i = 0; i < 30; i++) juice.update(F);
-    juice.flash(0xffffff, 0.3, 2);
+    juice.impact(2);
     juice.update(F);
-    expect(pass.flash).toBeCloseTo(0.3);
+    expect(pass.impact).toBe(0);
   });
 
   it('times frames in seconds, so a fast display shows the same beat', () => {

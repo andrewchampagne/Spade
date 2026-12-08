@@ -20,6 +20,7 @@ uniform vec2 uTexel;
 uniform float uSplit;
 uniform float uDesat;
 uniform float uImpact;
+uniform float uImpactMix;
 uniform vec3 uInk;
 uniform vec3 uPaper;
 uniform vec4 uFlash;
@@ -50,7 +51,8 @@ void main() {
       + dot(texture2D(uMainSampler, outTexCoord - t * 0.8).rgb, w)
       + dot(texture2D(uMainSampler, outTexCoord + vec2(t.x, -t.y) * 0.8).rgb, w)
       + dot(texture2D(uMainSampler, outTexCoord + vec2(-t.x, t.y) * 0.8).rgb, w);
-    c.rgb = l > uImpact && l > m / 8.0 + 0.08 ? uPaper : uInk;
+    // Soft: the frame only leans toward ink and paper, so the picture stays readable (no hard strobe).
+    c.rgb = mix(c.rgb, l > uImpact && l > m / 8.0 + 0.08 ? uPaper : uInk, uImpactMix);
   }
   if (uVig > 0.0) {
     vec2 q = (outTexCoord - 0.5) * vec2(2.0, 1.8);
@@ -73,6 +75,8 @@ export class JuicePipeline extends Phaser.Renderer.WebGL.Pipelines.PostFXPipelin
   desat = 0;
   /** The impact frame's luminance threshold (0 = off): brighter pixels turn paper, the rest ink. */
   impact = 0;
+  /** How far the impact frame leans toward the two-tone frame (0–1). */
+  impactMix = 1;
   ink = 0x0d0a10;
   paper = 0xfff4c8;
   /** Flash colour (0xRRGGBB) and its mix 0–1. */
@@ -91,6 +95,7 @@ export class JuicePipeline extends Phaser.Renderer.WebGL.Pipelines.PostFXPipelin
     this.set1f('uSplit', Math.round(this.split));
     this.set1f('uDesat', this.desat);
     this.set1f('uImpact', this.impact);
+    this.set1f('uImpactMix', this.impactMix);
     this.set3f('uInk', ...rgb(this.ink));
     this.set3f('uPaper', ...rgb(this.paper));
     this.set4f('uFlash', ...rgb(this.flashColor), this.flash);
