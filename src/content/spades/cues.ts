@@ -25,4 +25,30 @@ export const SPADES_CUES: readonly CueDef[] = [
   sfx('enemy.inklet.impact', [noise(1500, 0.06, 0.06, { q: 1, freqEnd: 600 })], 0.12),
   sfx('enemy.inklet.hurt', [noise(1600, 0.05, 0.07, { q: 1.2, freqEnd: 800 }), tone('triangle', 520, 0.05, 0.025, { freqEnd: 330 })]),
   sfx('enemy.inklet.die', [noise(1000, 0.12, 0.08, { q: 0.8, freqEnd: 300 }), tone('sine', 400, 0.1, 0.03, { freqEnd: 120 })]),
+  // Gravedigger: bone, iron and heavy earth. The tell a deep grunt and the spade's iron scraping up off the cloud (the
+  // sexton's: the chain's rattle and the lantern's creak), the slam's whoosh, its impact a heavy thud of iron into earth
+  // with a crunch, the sweep a long low chain-whoosh, the wrench a sucking tear; struck a dull thump in the coat; he dies
+  // with a long breath out and the iron ringing on the cloud.
+  sfx('enemy.gravedigger.tell', [
+    tone('saw', 82, 0.32, 0.05, { freqEnd: 62, cutoff: 500 }),
+    noise(2600, 0.3, 0.05, { q: 4, freqEnd: 4200, at: 0.1 }),
+  ], 0.04),
+  sfx('enemy.gravedigger.tell.sexton', [
+    tone('saw', 90, 0.26, 0.04, { freqEnd: 70, cutoff: 500 }),
+    noise(5200, 0.05, 0.04, { q: 5, at: 0.06, repeat: { times: 4, every: 0.05 } }),
+  ], 0.04),
+  sfx('enemy.gravedigger.attack', [noise(700, 0.2, 0.12, { q: 0.7, freqEnd: 1800 }), tone('sine', 140, 0.16, 0.04, { freqEnd: 90 })]),
+  sfx('enemy.gravedigger.impact', [
+    tone('sine', 70, 0.34, 0.12, { freqEnd: 38 }),
+    noise(380, 0.28, 0.16, { q: 0.7, freqEnd: 140 }),
+    tone('triangle', 620, 0.22, 0.03, { at: 0.01, freqEnd: 560 }),
+  ], 0.04),
+  sfx('enemy.gravedigger.sweep', [noise(900, 0.3, 0.11, { q: 0.8, freqEnd: 2600 }), noise(5200, 0.04, 0.035, { q: 5, at: 0.04, repeat: { times: 5, every: 0.05 } })]),
+  sfx('enemy.gravedigger.wrench', [noise(500, 0.18, 0.1, { q: 1, freqEnd: 1200 }), tone('triangle', 300, 0.12, 0.03, { freqEnd: 520 })]),
+  sfx('enemy.gravedigger.hurt', [noise(420, 0.08, 0.13, { q: 1 }), tone('triangle', 130, 0.08, 0.04, { freqEnd: 100 })]),
+  sfx('enemy.gravedigger.die', [
+    tone('saw', 110, 0.5, 0.05, { freqEnd: 55, cutoff: 600 }),
+    noise(300, 0.3, 0.12, { q: 0.8, at: 0.25, freqEnd: 120 }),
+    tone('triangle', 740, 0.4, 0.025, { at: 0.3, freqEnd: 700 }),
+  ]),
 ];

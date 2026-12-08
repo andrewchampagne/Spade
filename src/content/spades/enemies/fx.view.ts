@@ -5,5 +5,6 @@
  * its side effects by `../index.view.ts`.
  */
 import './fx/inkling.view.ts';
+import './fx/gravedigger.view.ts';
 
 export {};

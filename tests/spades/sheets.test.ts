@@ -1,7 +1,9 @@
 /** ♠ sheets vs defs (P3-SP-T03): every view anim names a clip in its sheet with that many frames; the clips fit the brains' ticks. */
 import { describe, expect, it } from 'vitest';
+import gravediggerSheet from '../../assets/spades/grids/spades-gravedigger.grid.ts';
 import inkletSheet from '../../assets/spades/grids/spades-inklet.grid.ts';
 import inklingSheet from '../../assets/spades/grids/spades-inkling.grid.ts';
+import { GRAVEDIGGER, GRAVEDIGGER_DEF, GRAVEDIGGER_VARIANTS } from '../../src/content/spades/enemies/gravedigger.ts';
 import { INKLET, INKLET_DEF } from '../../src/content/spades/enemies/inklet.ts';
 import { INKLING, INKLING_DEF, type HopKit } from '../../src/content/spades/enemies/inkling.ts';
 import type { GridSheet } from '../../src/schema/art.ts';
@@ -11,6 +13,7 @@ import { ACTORS, TICK_HZ } from '../../src/sim/tuning.ts';
 const PAIRS: readonly (readonly [EnemyDef<never>, GridSheet])[] = [
   [INKLING_DEF as EnemyDef<never>, inklingSheet],
   [INKLET_DEF as EnemyDef<never>, inkletSheet],
+  [GRAVEDIGGER_DEF as EnemyDef<never>, gravediggerSheet],
 ];
 
 /** Ticks before a clip shows its last frame. */
@@ -41,5 +44,22 @@ describe('♠ sheets', () => {
       expect(last(d, 'land')).toBeLessThanOrEqual(kit.land);
       expect(last(d, 'death')).toBeLessThan(ACTORS.deathTicks);
     }
+  });
+
+  it('the gravedigger: the windup shows its glint frame on the brain glint tick; the strike, the recovery and the death fit', () => {
+    const d = GRAVEDIGGER_DEF as EnemyDef<never>;
+    for (const v of GRAVEDIGGER_VARIANTS) {
+      const k = GRAVEDIGGER.variants[v];
+      const at = (name: string): string => (v === 'digger' ? name : `${name}Sexton`);
+      expect(Math.round(last(d, at('windup')))).toBe(k.glintAt);
+      expect(last(d, at('windup'))).toBeLessThan(Math.max(ACTORS.minWindup, k.windup));
+      // The impact frame (the strike's second) shows by the tick its box goes live; the clip ends inside the strike.
+      const a = d.view.anims[at('attack')]!;
+      expect(TICK_HZ / a.fps).toBeLessThanOrEqual(k.hitFrom + 1);
+      expect(last(d, at('attack'))).toBeLessThanOrEqual(k.strike);
+      expect(last(d, at('recover'))).toBeLessThan(k.recover);
+      expect(last(d, at('death'))).toBeLessThan(ACTORS.deathTicks);
+    }
+    expect(gravediggerSheet.clips['death']).not.toEqual(gravediggerSheet.clips['deathSexton']);
   });
 });
