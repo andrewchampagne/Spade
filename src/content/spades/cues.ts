@@ -115,4 +115,23 @@ export const SPADES_CUES: readonly CueDef[] = [
     tone('sine', 220, 0.8, 0.03, { freqEnd: 110, vibrato: [4, 14] }),
     tone('sine', 1568, 0.5, 0.012, { at: 0.2, vibrato: [6, 6] }),
   ]),
+  // Scythe Acolyte: a whispered chant and moon-steel. The tell a low murmured hum rising under a thin scrape of the
+  // blade drawn back, the throw a sharp airy whoosh, the catch a bright ringing clasp of steel, struck a dry rasp in
+  // the robe, it dies on a breathy falling chant and a thin soul-shimmer.
+  sfx('enemy.scythe-acolyte.tell', [
+    tone('triangle', 196, 0.55, 0.03, { attack: 0.2, vibrato: [5, 9], freqEnd: 233 }),
+    tone('sine', 294, 0.5, 0.015, { attack: 0.25, vibrato: [4, 7], detune: 7 }),
+    noise(4200, 0.35, 0.025, { attack: 0.15, q: 6, freqEnd: 6400 }),
+  ], 0.04),
+  sfx('enemy.scythe-acolyte.attack', [noise(2400, 0.2, 0.09, { q: 1.2, freqEnd: 900 }), tone('sine', 660, 0.12, 0.02, { freqEnd: 330 })]),
+  sfx('enemy.scythe-acolyte.catch', [tone('triangle', 1760, 0.22, 0.035), tone('sine', 2637, 0.18, 0.015, { at: 0.01 }), noise(5000, 0.05, 0.04, { q: 3 })], 0.03),
+  sfx('enemy.scythe-acolyte.hurt', [noise(1800, 0.08, 0.09, { q: 1.5, freqEnd: 800 }), tone('triangle', 294, 0.08, 0.025, { freqEnd: 196 })]),
+  sfx('enemy.scythe-acolyte.die', [
+    noise(1200, 0.7, 0.06, { attack: 0.02, q: 2.2, freqEnd: 380 }),
+    tone('triangle', 247, 0.7, 0.03, { freqEnd: 123, vibrato: [5, 12] }),
+    tone('sine', 1760, 0.45, 0.012, { at: 0.2, vibrato: [6, 6] }),
+  ]),
+  // Its scythe: a whirring spin (a soft rising whoosh each turn), a high ring as it turns back.
+  sfx('enemy.acolyte-scythe.whirr', [noise(1800, 0.18, 0.035, { attack: 0.05, q: 2.5, freqEnd: 2600 })], 0.1),
+  sfx('enemy.acolyte-scythe.turn', [tone('sine', 1319, 0.2, 0.018, { vibrato: [9, 10] }), noise(3000, 0.12, 0.02, { q: 3 })], 0.05),
 ];

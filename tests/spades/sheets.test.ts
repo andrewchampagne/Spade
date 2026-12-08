@@ -1,11 +1,14 @@
 /** ♠ sheets vs defs (P3-SP-T03): every view anim names a clip in its sheet with that many frames; the clips fit the brains' ticks. */
 import { describe, expect, it } from 'vitest';
+import acolyteSheet from '../../assets/spades/grids/spades-acolyte.grid.ts';
 import archangelSheet from '../../assets/spades/grids/spades-archangel.grid.ts';
 import bellSheet from '../../assets/spades/grids/spades-bell.grid.ts';
 import gravediggerSheet from '../../assets/spades/grids/spades-gravedigger.grid.ts';
 import inkletSheet from '../../assets/spades/grids/spades-inklet.grid.ts';
 import inklingSheet from '../../assets/spades/grids/spades-inkling.grid.ts';
+import scytheSheet from '../../assets/spades/grids/spades-scythe.grid.ts';
 import wraithSheet from '../../assets/spades/grids/spades-wraith.grid.ts';
+import { ACOLYTE, ACOLYTE_SCYTHE_DEF, ACOLYTE_VARIANTS, SCYTHE_ACOLYTE_DEF } from '../../src/content/spades/enemies/acolyte.ts';
 import { ARCHANGEL, ARCHANGEL_DEF } from '../../src/content/spades/enemies/archangel.ts';
 import { BELL_DEF } from '../../src/content/spades/enemies/bell.ts';
 import { GRAVEDIGGER, GRAVEDIGGER_DEF, GRAVEDIGGER_VARIANTS } from '../../src/content/spades/enemies/gravedigger.ts';
@@ -23,6 +26,7 @@ const PAIRS: readonly (readonly [EnemyDef<never>, GridSheet])[] = [
   [BELL_DEF as EnemyDef<never>, bellSheet],
   [ARCHANGEL_DEF as EnemyDef<never>, archangelSheet],
   [WRAITH_DEF as EnemyDef<never>, wraithSheet],
+  [SCYTHE_ACOLYTE_DEF as EnemyDef<never>, acolyteSheet],
 ];
 
 /** Ticks before a clip shows its last frame. */
@@ -92,5 +96,25 @@ describe('♠ sheets', () => {
     expect(last(d, 'vanish')).toBeLessThan(WRAITH.phase.edge);
     expect(last(d, 'reform')).toBeLessThan(WRAITH.phase.edge);
     expect(last(d, 'death')).toBeLessThan(ACTORS.deathTicks);
+  });
+
+  it('the scythe acolyte: the windup shows the blade’s glint frame on the brain glint tick; the throw, the catch, the recovery and the death fit; its scythe spins in 8 frames', () => {
+    const d = SCYTHE_ACOLYTE_DEF as EnemyDef<never>;
+    const k = ACOLYTE.throw;
+    for (const v of ACOLYTE_VARIANTS) {
+      const at = (name: string): string => (v === 'acolyte' ? name : `${name}Abbess`);
+      expect(Math.round(last(d, at('windup')))).toBe(k.glintAt);
+      expect(last(d, at('windup'))).toBeLessThan(k.windup);
+      expect(last(d, at('attack'))).toBeLessThanOrEqual(k.follow);
+      expect(last(d, at('catch'))).toBeLessThanOrEqual(k.catchTicks);
+      expect(last(d, at('recover'))).toBeLessThanOrEqual(k.recover - k.catchTicks);
+      expect(last(d, at('death'))).toBeLessThan(ACTORS.deathTicks);
+      for (const c of ['idleBare', 'moveBare']) expect(d.view.anims[at(c)], at(c)).toBeDefined();
+    }
+    expect(acolyteSheet.clips['idle']).not.toEqual(acolyteSheet.clips['idleAbbess']);
+    const s = ACOLYTE_SCYTHE_DEF as EnemyDef<never>;
+    expect(s.view.sheet).toBe(scytheSheet.id);
+    for (const [name, spec] of Object.entries(s.view.anims)) expect(scytheSheet.clips[name]?.length, name).toBe(spec.frames);
+    expect(s.view.anims['idle']?.frames).toBe(8);
   });
 });
