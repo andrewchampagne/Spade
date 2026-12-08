@@ -73,8 +73,8 @@ The game's design in one place: intent plus **starting values**. Written in Phas
 ### 2.1 Nil, the Blank
 A misprinted card with no suit and no rank, crawling back into the Dealer's deck to beat the house. An anti-hero: mysterious, quiet, not here to save anyone.
 
-- **Look:** tall, lean, hooded (reads at 1× as a hooded figure with a scarf and a blade); a cracked porcelain half-mask with a spade-shaped eye slit and one ember eye; a charcoal cloak with a gilt card-edge lining; a long ash-crimson scarf trailing in motion.
-- **Size:** frame 32×40 px, hitbox 11×21 px, hood tip ≤ 30 px above the feet (fits 2-tile corridors). A warm self-light around the mask (radius 4 tiles). **Hearts** 10, cap 14.
+- **Look:** tall, lean, long black-blue hair streaming behind (the user, 2026-12-08: "more flowing like mikasa"); a cracked porcelain half-mask with a spade-shaped eye slit and one ember eye; a charcoal cloak with a gilt card-edge lining; a long ash-crimson scarf trailing in motion.
+- **Size:** frame 32×40 px, hitbox 11×21 px, hair tip ≤ 30 px above the feet (fits 2-tile corridors). A warm self-light around the mask (radius 4 tiles). **Hearts** 10, cap 14.
 
 **Palette (16):** `NIL` in `src/content/palettes.ts`: an ink outline, a charcoal cloak, gilt lining, ash-crimson scarf, porcelain mask, ember eye, black blade with a cool edge. The cloak is dark on purpose; Nil reads through the mask, lining, scarf and a 1-px rim light.
 
