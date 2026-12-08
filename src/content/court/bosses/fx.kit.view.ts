@@ -1,6 +1,6 @@
 /**
  * The Kings' shared VFX helpers (BOSSES stream; view only, Math.random is fine): a bloom (a hot disc that shrinks out,
- * never a screen flash), tumbling debris, a rolling ground dust, rumble pulses, ceiling grit, a puff of cloud.
+ * never a screen flash), tumbling debris, a rolling ground dust, light rumble, ceiling grit, a puff of cloud.
  */
 import { puff, type Fx } from '../../../phaser/vfx.ts';
 import { SMOKE, STONE, UP, rnd } from '../../../phaser/enemyFx/kit.ts';
@@ -22,9 +22,17 @@ export function dustRoll(fx: Fx, x: number, y: number, power = 1, ramp: Ramp = S
   for (const side of [-1, 1]) for (let i = 0; i < 3; i++) puff(fx, x + side * (4 + i * 5), y - 2 - i, side * (40 + i * 22) * power, -6 - i * 2, 2 + i, 5 + i * 1.5, 0.55 + i * 0.12, ramp);
 }
 
-/** A pulse of controller rumble: a list of [delay ms, strong, weak, ms]. */
+/** The Kings' haptics are light (the user, 2026-12-08: "make sure that light haptics and particles are used"): every rumble here is scaled by this. */
+export const HAPTIC = 0.4;
+
+/** Controller rumble, scaled light (`HAPTIC`). */
+export function rumble(fx: Fx, strong: number, weak: number, ms: number, delay = 0): void {
+  fx.juice.rumble(strong * HAPTIC, weak * HAPTIC, ms, delay);
+}
+
+/** A pulse of controller rumble (scaled light): a list of [delay ms, strong, weak, ms]. */
 export function pulses(fx: Fx, list: readonly (readonly [number, number, number, number])[]): void {
-  for (const [d, s, w, ms] of list) fx.juice.rumble(s, w, ms, d);
+  for (const [d, s, w, ms] of list) rumble(fx, s, w, ms, d);
 }
 
 /** Dust and pebbles sifting down from the roof along its width around x (px), n grains. */

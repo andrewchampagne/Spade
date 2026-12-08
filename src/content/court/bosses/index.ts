@@ -18,8 +18,8 @@ export const BOSS_CONTENT: {
   bosses: [KING_BENEATH_DEF as unknown as BossDef<never>, KING_PALE_DEF as unknown as BossDef<never>, IRON_OAK_DEF as unknown as BossDef<never>],
   enemies: [CRYSTAL_DEF as unknown as EnemyDef<never>],
   cues: [
-    ...kingCues('king-beneath', { low: 55, bright: 1568, growl: 'triangle' }, ['beam']),
-    ...kingCues('king-of-the-pale-throne', { low: 82, bright: 1319, growl: 'sine' }, ['throw']),
+    ...kingCues('king-beneath', { low: 55, bright: 1568, growl: 'triangle' }, []),
+    ...kingCues('king-of-the-pale-throne', { low: 82, bright: 1319, growl: 'sine' }, []),
     ...kingCues('iron-oak-king', { low: 62, bright: 1175, growl: 'saw' }, ['charge']),
     { id: 'enemy.court-falling-crystal.tell', bus: 'sfx', jitter: 0.04, layers: [
       { wave: 'triangle', freq: 1760, attack: 0.3, decay: 0.3, hold: 0.2, gain: 0.04, freqEnd: 2093, vibrato: [18, 30] },

@@ -100,5 +100,11 @@ export function kingCues(id: string, v: KingVoice, extras: readonly string[]): C
       tone('sine', v.low, 0.5, 0.14, { freqEnd: v.low * 0.7 }),
     ], { duck: [4, 0.4] }));
   }
+  // Phase 2's variants are their own attack ids (`slam2`, …): the same tells and blows.
+  const move = new RegExp(`^${b.replace(/[.-]/g, '\\$&')}\\.(slam|cleave|decree|${extras.join('|') || '-'})\\.(tell|attack)$`);
+  for (const c of [...out]) {
+    const m = move.exec(c.id);
+    if (m) out.push({ ...c, id: `${b}.${m[1]}2.${m[2]}` });
+  }
   return out;
 }

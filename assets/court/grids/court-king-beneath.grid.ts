@@ -1,13 +1,12 @@
 /**
- * The King Beneath (K♣; BOSSES stream): see `assets/court/gen/beneath.ts` (the skin) and `clips.ts` (the poses).
- * 160×128 frames, feet on the bottom row, facing right; the body 72×96 (the hitbox), the crown, mantle spikes and
- * scepter reach past it. Painted at build time from poses: no hand-typed rows.
+ * The King Beneath (K♣) sheet (BOSSES stream): SpriteCook key poses (`assets/court/source/king-beneath.poses.png`) animated at build
+ * time by `assets/court/gen/kingArt.ts`; the spec (palette, anchors, glints, fixes) is `BENEATH_ART` in `gen/kings.ts`.
+ * Feet on the bottom row, facing right, the body on the centre column; phase 2 repeats every clip suffixed `2`.
  */
 import type { GridSheet } from '../../../src/schema/art.ts';
-import { BENEATH } from '../gen/beneath.ts';
-import { beneathExtras, BENEATH_KIND } from '../gen/beneathClips.ts';
-import { buildSheet } from '../gen/sheet.ts';
+import { buildKingSheet } from '../gen/kingArt.ts';
+import { BENEATH_ART } from '../gen/kings.ts';
 
-const sheet: GridSheet = buildSheet('court-king-beneath', BENEATH, BENEATH_KIND, beneathExtras);
+const sheet: GridSheet = buildKingSheet(BENEATH_ART);
 
 export default sheet;
