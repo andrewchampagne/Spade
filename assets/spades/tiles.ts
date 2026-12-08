@@ -12,7 +12,7 @@
  *   shaded undersides sinking into the body; sides: a lit rim; undersides: hanging lobes in grey-violet shade;
  * - the body: a mid lavender-grey cloud with soft, sparse billow arcs (a highlight up-left, a crease down-right).
  * Mechanics: pearl-stone one-way slabs on bronze pins, ink thorns with crimson tips, the dissolving cloud (a lighter,
- * wispier puff), ink mire under a violet sheen, a bronze bell-chain, pearl ladders and portcullis, pale updraft
+ * wispier puff), ink mire under a violet sheen, a bronze bell-chain, pearl ladders and portcullis, pearl-lit updraft
  * streaks, and the interiors' backwall: quiet violet ashlar. `SPADES` colours only. Deterministic.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -311,10 +311,12 @@ function paintMech(): Image {
     r(1, 10, 14, 1, pearl[0]);
   });
 
-  // '&' updraft: pale rising streaks with a stray feather.
+  // '&' updraft: a column of rising air lit by the pale sun: thin streaks of pearl light, a gold head on each, and
+  // stray motes, dense enough to read against the sky and the cloud, sparse enough that the backdrop shows through.
   frame(MECH.updraft, (p) => {
-    for (const [x, y0] of [[2, 1], [7, 9], [12, 4]] as const) for (let k = 0; k < 3; k++) p(x, (y0 + k * 5) % TS, k === 0 ? WHITE : CROWN);
-    p(9, 2, WHITE); p(10, 3, LIP);
+    for (const [x, y0, len] of [[1, 2, 4], [4, 10, 5], [7, 5, 3], [10, 13, 4], [13, 7, 5]] as const)
+      for (let k = 0; k < len; k++) p(x, (y0 + k) % TS, k === 0 ? pearl[1] : k < len - 1 ? pearl[2] : WHITE);
+    for (const [x, y] of [[3, 6], [9, 1], [12, 12], [6, 15]] as const) p(x, y, pearl[1]);
   });
 
   // '+' light-bridge: a faint dotted ghost when off, a glowing pearl plank when lit.

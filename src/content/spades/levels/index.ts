@@ -4,5 +4,6 @@
  */
 import type { LevelDef } from '../../../schema/index.ts';
 import L2S from './2S.ts';
+import L3S from './3S.ts';
 
-export const SPADES_LEVELS: readonly LevelDef[] = [L2S];
+export const SPADES_LEVELS: readonly LevelDef[] = [L2S, L3S];
