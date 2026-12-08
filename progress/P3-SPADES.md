@@ -1,16 +1,16 @@
 # P3-SPADES: progress
 
-The stream's living status (brief: `docs/phases/PHASE_3_SPADES.md`). **Start every session at the Handoff block.** Branch `p3/spades` (from `main` abf9ee9, so it carries the animation kit, ladders and the ♣/♦ upgrades), worktree `.claude/worktrees/spades-stream-impl-d24c3e`; dev port **5192**. The protocol (CLAUDE.md, the user's rule): after every task the checks pass, tick, rewrite the Handoff (≤ 3 KB, naming the exact next task), commit.
+The stream's living status (brief: `docs/phases/PHASE_3_SPADES.md`). **Start every session at the Handoff block.** Branch `p3/spades` (session 1 from `main` abf9ee9; session 2 fast-forwarded it to `main` 2e224b8 and moved it into the worktree `.claude/worktrees/spade-levels-enemies-d06e99`; the old one, `spades-stream-impl-d24c3e`, is detached); dev port **5192**. The protocol (CLAUDE.md, the user's rule): after every task the checks pass, tick, rewrite the Handoff (≤ 3 KB, naming the exact next task), commit.
 
 ## Handoff (rewrite after every completed task)
 
 | Field | Value |
 |---|---|
-| **State** | Session 1 (2026-12-07) done; merged into `main` at the user's ask ("save in progress and commit to main"). The user: "mostly heavy hitters", "nice visuals and a background", "lots of smooth characters, and fair course design"; "design what textures will be used, and implement levels 2-4 so we can see the enemies"; "make good use of the texture packs i have provided (where applicable). i especially want the background to look really nice"; "creatures to be mystical, and one of them should have an archangel style feel. make sure theres no ropes anywhere, and no super precise jumps/puzzles." Built: the biome kit and pack backdrops; the Inkling, Gravedigger, bell, Archangel, Wraith, Scythe Acolyte; the mystical pass on the Gravedigger and Inkling (B6, 0675c73); levels 2♠–4♠. All nine levels and the textures are designed (theme table, texture plan). |
-| **Last completed** | T09: smoke on 2♠–4♠ through `__SPADE__` (every seal, the exit, the clear; 4♠'s plinth lock, both waves, the gates reopening; seeds 1–2); the Acolyte reviewed (sheets; the abbess's lob in game); progress saved; merged into `main`. |
-| **Next task** | The user playtests 2♠–4♠ first: act on their notes before new work. Then the 5♠ foes, Gloom Totem and Mourning Angel (roster rows), by builders one at a time; then 5♠ "The Belfry Stair" (theme row 5). Later: Bell Warden, Scythebearer, Hollow Reaper; 6♠–10♠; skins and props (Phase 4 slots). |
-| **How to verify** | `npm run typecheck`, `lint`, `test`, `levels:check`; `npm run levels:preview -- <id> --seed n`; dev: `npm run dev -- --port 5192 --strictPort`, `?card=2S&seed=1&skipShuffle`. |
-| **Gotchas** | ONE subagent at a time, effort **xhigh**; light playtesting (the user plays). Builders work in this worktree and commit with a pathspec (`git commit -m … -- <paths>`), never `-a`. Never import another stream's files (copy ♦'s helpers). Framework frozen except the user's asks (log Requests). Never stop 5173/5180/5190–5191/5193; never push. No `rope`, no `|` vines, no gallows in ♠ (Decisions). An updraft cell needs open sky beside it, or the view draws a backwall behind it (Decisions). `tools/.pv-tmp.mts` is a preview temp file: never commit it. Bells hang only from solid tiles, and a pogo under a solid ceiling bonks (Decisions). `main` is checked out in the worktree `diamond-stream-level-design-89cc89`: merge there with `--no-ff` (never push). |
+| **State** | Session 2 (2026-12-08). The user: "make the rest of the spade levels? also clean up the enemies so they look a little more human, or monstrous archangel type. finish up what else is needed in the spade levels, write up progress and commit. make sure the levels are more focused on fighting enemies and less on navigating messy jumps." Done so far: **5♠–10♠ built combat first** (edeb9db: flat floors, ladders, plain drops, mini-room locks, no jump in any route); B7 redrew the **Inkling** as a fallen cherub and the inklet as a winged cherub head (aec4dce) and the **Wraith** as a six-winged seraph wraith (a7385af). |
+| **Last completed** | T11–T20 (levels): 5♠–10♠, levels:check 59/59, previews reviewed; unbuilt ♠ foes (Gloom Totem, Mourning Angel, Bell Warden, Scythebearer, Hollow Reaper) stand in as role placeholders. |
+| **Next task** | Builders one at a time (xhigh): **B8** the look rework part 2 (the Acolyte: a gaunt human face, the abbess a wimple; the Gravedigger: a clean human figure; the Archangel: a lighter pass, it already reads), then **B9** Mourning Angel + Gloom Totem (5♠), **B10** Bell Warden (6♠), **B11** Scythebearer (8♠), **B12** Hollow Reaper (10♠), **B13** the kit extras (`spades-threat`, `-nest`, `-bearer`, skins, `firmament-*` props, `sanctum-S` + `fountain-basin-S`). The session meanwhile: re-cut 3♠ for combat (the tower of updrafts is the jumpiest), check 2♠/4♠. |
+| **How to verify** | `npm run typecheck`, `lint`, `test`, `levels:check`; `npm run levels:preview -- <id> --seed n`; dev: `npm run dev -- --port 5192 --strictPort`, `?card=5S&seed=1&skipShuffle`. |
+| **Gotchas** | ONE subagent at a time, effort **xhigh**, each wraps at ~50% context; light playtesting (the user plays). Builders commit with a pathspec (`git commit -m … -- <paths>`), never `-a`; the session owns `levels/**` and this file. Never import another stream's files (copy). Framework frozen (log Requests). Never stop 5173/5180/5187–5191/5193–5198; never push. No `rope`, no `|` vines, no gallows in ♠. SpriteCook has 4 credits (a pose sheet costs 12): hand-drawn grids unless the user tops up. `spades-acolyte.grid.ts` exports helpers `spades-scythe.grid.ts` imports. |
 
 ## Checklist (from the brief's §5)
 
@@ -24,8 +24,8 @@ The stream's living status (brief: `docs/phases/PHASE_3_SPADES.md`). **Start eve
 - [ ] Rank-7 threat visuals: Collapsing Cloudbank, from above; nest pod; Pip-Bearer seal-carrier look
 
 **Enemies**
-- [x] Inkling (crawler, rank 2; splits into 2 `inklet` minions) (T03, B1)
-- [x] Wraith (flitter, 3; passes through walls) (T05 part 3, B4, 697a75e)
+- [x] Inkling (crawler, rank 2; splits into 2 `inklet` minions) (T03, B1; redrawn as a fallen cherub, the inklet a winged cherub head: T10, B7, aec4dce)
+- [x] Wraith (flitter, 3; passes through walls) (T05 part 3, B4, 697a75e; redrawn as the six-winged seraph wraith: T10, B7, a7385af)
 - [x] Archangel (flitter M, the user's "archangel style feel"; Request #3) (T05 part 2, B3, b7e1dd3)
 - [x] Scythe Acolyte (ranged, 4; boomerang scythe, pogo-able on return) (T05 part 4, B5, 98f0a50)
 - [ ] Gloom Totem (sentinel, 5)
@@ -41,18 +41,18 @@ The stream's living status (brief: `docs/phases/PHASE_3_SPADES.md`). **Start eve
 - [x] 2S (T06)
 - [x] 3S (T07)
 - [x] 4S (T08)
-- [ ] 5S (designed; later session)
-- [ ] 6S (designed; later session)
-- [ ] 7S (designed; later session)
-- [ ] 8S (designed; later session)
-- [ ] 9S (designed; later session)
-- [ ] 10S (designed; later session)
-- [ ] Each: `levels:check` green (bucket, seals, spread, shapes, rolled threat, mob share, base-kit reach), previews opened at 3 seeds (`levels:preview <id> --seed n`), played start to finish within its target time at 2 seeds (`?card=<id>&seed=n`)
+- [x] 5S (T11, combat first, edeb9db)
+- [x] 6S (T13, combat first, edeb9db)
+- [x] 7S (T15, combat first, edeb9db)
+- [x] 8S (T17, combat first, edeb9db)
+- [x] 9S (T18, combat first, edeb9db)
+- [x] 10S (T20, combat first, edeb9db)
+- [ ] Each: `levels:check` green (bucket, seals, spread, shapes, rolled threat, mob share, base-kit reach), previews opened at 3 seeds (`levels:preview <id> --seed n`), played start to finish within its target time at 2 seeds (`?card=<id>&seed=n`) (2S–10S: `levels:check` green, previews reviewed; the play-throughs are the user's, the light-playtesting rule)
 
 - [ ] Ace sanctum skin (brief §5)
 - [ ] Gate (brief §7) passed
 
-## Plan (session 1; the user's asks in the Handoff)
+## Plan (sessions 1–2; the user's asks in the Handoff)
 
 | Task | What | Who |
 |---|---|---|
@@ -66,7 +66,20 @@ The stream's living status (brief: `docs/phases/PHASE_3_SPADES.md`). **Start eve
 | T07 ✓ | Level **3♠** (previews at 3 seeds, in-game snaps); the updraft frame | session |
 | T08 ✓ | Level **4♠** (previews, in-game snaps) | session |
 | T09 ✓ | Smoke: the three levels load, lock and clear; the enemies reviewed in game; Handoff; merged into `main` | session |
-| Later | Gloom Totem, Mourning Angel, Bell Warden, Scythebearer, Hollow Reaper; 5♠–10♠; skins, props, threat/nest/bearer, sanctum; gate | next sessions |
+| T10 | The look rework (the user, session 2: "a little more human, or monstrous archangel type"): ✓ Inkling a fallen cherub, the inklet a winged cherub head (B7, aec4dce); ✓ Wraith the six-winged seraph wraith (B7, a7385af); Acolyte (a gaunt human face, the abbess a wimple), Gravedigger (a clean human), Archangel (a lighter pass) | builders B7, B8 |
+| T11 ✓ | Level **5♠** The Belfry Stair (terraces) | session (edeb9db) |
+| T12 | **Mourning Angel** + **Gloom Totem** (sentinels, 5♠) | builder B9 |
+| T13 ✓ | Level **6♠** The Drifting Graves (islands, the Hunt) | session (edeb9db) |
+| T14 | **Bell Warden** (warden, 6♠) | builder B10 |
+| T15 ✓ | Level **7♠** The Falling Sky (shaft, the Pursuit) | session (edeb9db) |
+| T16 | **Scythebearer** (brute, 8♠; the sweep dissolves `-` clouds) | builder B11 |
+| T17 ✓ | Level **8♠** The Reapers' Nave (hollow, the Siege) | session (edeb9db) |
+| T18 ✓ | Level **9♠** The Ink Rookery (loop, the Nest) | session (edeb9db) |
+| T19 | **Hollow Reaper** (elite, 10♠; `boss-design`) | builder B12 |
+| T20 ✓ | Level **10♠** The Hollow Choir (hub, the Crucible) | session (edeb9db) |
+| T21 | Re-cut 3♠ for combat (its updraft balconies are the jumpiest route); check 2♠ and 4♠ | session |
+| T22 | Kit extras: the Collapsing Cloudbank, the nest pod, the bearer's look, skins, `firmament-*` props, the Ace sanctum skin + `fountain-basin-S` | builder B13 |
+| T23 | Smoke (each level loads, locks, clears), Handoff, the gate (brief §7) | session |
 
 ## The reaping (♠'s combat identity; the user: "mostly heavy hitters", "fair course design")
 
@@ -85,9 +98,9 @@ Each def's variants share role, size, hitbox, HP and threat (♦'s `variantOf`: 
 
 | Enemy | Role, size, HP, threat | Look | Moves (tell → action → punish) | Variants |
 |---|---|---|---|---|
-| **Inkling** | crawler S 14×12, 20, 1 | An ink blot on stubby legs, a crimson eye, two ink horns, a pale drip sheen | Hops 1.5 tiles toward Nil every 0.8 s: a 54-tick squash (eye glint) → the hop (contact 1). On death splits into 2 `inklet` (minion S 8×7, 8 HP, no gold: 54-tick squash → 1-tile hops) | one look |
+| **Inkling** | crawler S 14×12, 20, 1 | A fallen cherub (T10): a plump grey-porcelain infant crouched on its hands, a cracked face (crimson eye points, an ink tear and drip), stubby ink wings with pearl tips, a tilted tarnished halo | Hops 1.5 tiles toward Nil every 0.8 s: a 54-tick squash (eye glint) → the hop (contact 1). On death splits into 2 `inklet` (minion S 8×7, 8 HP, no gold: 54-tick squash → 1-tile hops) | one look |
 | **Gravedigger** (new) | crawler M 14×28, 30, 1.5 | A hulking hunched gravedigger: long grey-violet mourning coat, a battered stovepipe hat, an ashen face with crimson eyes, a huge iron spade | Lumbers 1.0 (patrol) / 1.6 (aware), stops ≈ 1.6 tiles off | `digger`: **Grave Slam**, a 78-tick heave (spade high behind his head, glint on the blade) → the slam in front (reach ≈ 2.2 tiles, waist to floor), a cloud-and-earth burst, shake 0.2 → the spade stuck 0.8 s. `sexton`: a lantern on a chain-pole; **Lantern Sweep**, a 72-tick swing back (glint) → a long low sweep in front, knee-high (reach ≈ 2.6 tiles): jump it → 0.6 s |
-| **Wraith** (B4) | flitter S 16×16, 20, 1.5 (gold 1, knockback 0.8) | A peaked ink hood, a porcelain mask in a violet-ringed dark (a hairline crack, crimson eye points), a violet rune over a pearl soul-light at its heart, ragged sleeves with bone claws, three wisp strands dithering out | Floats ≤ 2 tiles/s through walls (`collides: false`) to a hover point 2.6 tiles off Nil, 0.45 over his middle. **Swipe** (melee; from the hover point, Nil within 3 tiles, in the open): a 60-tick rear-back (glint 54) → a 3-tile lunge at 12 tiles/s (≤ 40° off level), claws 14×14, 1 heart → 0.6 s drift back, 2 s cooldown; a hit in the rear-back spoils it. **Intangible** 1 s in every 3 s of drifting (never in a swipe; hits pass; it keeps ≥ 1.8 tiles off) | one look |
+| **Wraith** (B4) | flitter S 16×16, 20, 1.5 (gold 1, knockback 0.8) | The seraph wraith (T10): a cracked porcelain face in an ink cowl wreathed in six ink wings with pearl tips, a violet soul-light under the chin, three wisp strands dithering out; 56×48 frames | Floats ≤ 2 tiles/s through walls (`collides: false`) to a hover point 2.6 tiles off Nil, 0.45 over his middle. **Swipe** (melee; from the hover point, Nil within 3 tiles, in the open): a 60-tick rear-back (glint 54) → a 3-tile lunge at 12 tiles/s (≤ 40° off level), claws 14×14, 1 heart → 0.6 s drift back, 2 s cooldown; a hit in the rear-back spoils it. **Intangible** 1 s in every 3 s of drifting (never in a swipe; hits pass; it keeps ≥ 1.8 tiles off) | one look |
 | **Archangel** (new; B3) | flitter M 20×30, 40, 2.5 (gold 2, knockback 0.3) | Pearl-gold armour, a faceless helm with a crimson visor slit, a halo ring with a circling shimmer, white-violet tabard, cloud-white wings tipped in ink (violet undersides), a spear of pearl light | Holds station 3.1 tiles above Nil's floor, 4–5.5 off to its side, drifting ≤ 1.5 tiles/s. **Judgement Dive** (melee): an 84-tick rise (glint 78) → a straight dive at 14 tiles/s to Nil's mark + 0.75 (3–7 tiles, 12–70° down), 1 heart, a 2-tile shove → lodged or hanging 0.9 s (the punish) → back up 0.8 s. **Sanctus Pillar** (ranged, Nil > 6.5 off): a 72-tick marker that tracks then locks (glint 66) → a column of light 32×64, 1 heart, 12 ticks → 0.8 s. A hit never cancels a windup | one look |
 | **Scythe Acolyte** (B5) | ranged M 22×30, 30, 2 (gold 1, knockback 0.3) | A hooded ink robe with a pearl hem and seam, faint violet runes, a white porcelain mask with crimson eyes, a crescent scythe with a pearl edge; the robe hangs 7 px over the floor (the body is grounded, the art floats) | Glides 1.2 tiles/s to keep its band; throws on the ranged token with Nil's feet within 0.6 tiles of its own and a clear line: a 72-tick wind (glint 66; the blade swung low past the waist) → the scythe (minion `acolyte-scythe`, 28×28 spin of 8 drawn frames, its 12×9 blade bites) out 7 tiles at 12 tiles/s, braking over the last 1.5, then home to the hand → `catch` 22 ticks → 0.6 s recovery (the punish) → 2 s cooldown; unarmed while it flies; a hit in the wind spoils it. The scythe is a pogo surface (its bite off 18 ticks after a blow from above) | `acolyte`: keeps 5–8, throws at 2–7: a flat throw, the blade's lowest pixel 15 px over the floor (crouch under or jump it). `abbess` (tall cowl, veil, bronze reliquary): keeps 3.5–5.5, throws at 2–5.5: a lob 2.4 tiles over the line lands behind Nil and skims back 1 px over the floor (jump it) |
 | **Gloom Totem** | sentinel S 14×16, 40, 2.5 | A carved ink-stone totem, a violet eye, bronze bands | Every 4 s: a 72-tick wake (eye glow, glint) → a dark zone radius 3 for 1.5 s; slows Nil 40% (no damage; fallback: a counter-push, a Request if needed) | one look |
@@ -106,12 +119,12 @@ Combat rules from ♣ T24 and ♦ T25/T30/T31, kept from the start: flat floors 
 | 2 | **The Mourners' Causeway** | `gallery` | Pilgrim's Path; crawler (Inkling, Gravedigger) | The abandoned funeral bier under a bronze bell hung from a cloud pendant, mid-causeway | **Dissolving clouds**: a row of puffs over a shallow cloud dip (a fall costs a walk back), then a row over a short ink-mire pool (mild stakes) | 48×19, 485 (built, T06); west → east along one cloud bank under the sky; 2 seals; 3 crawler slots (≈ 3.75) |
 | 3 | **The Tolling Spire** | `tower` | The Ascent; flitter (Wraith) | The pearl bell tower rising from the cloud sea, its great bell in the open belfry | **Updrafts**: vents of rising air lift you balcony to balcony up the tower's face (each over a balcony, never a pit), ladders up the stair cores, while Wraiths and the Archangel drift through the stone; from the belfry a long drop down the far side to the gate | 30×36, ~560; up the east face past 3 seals → the belfry → down the west side; 2 flitter + 2 crawler (≈ 6.5) |
 | 4 | **The Cloister of Scythes** | `hollow` | The Ambush (one seal locks the cloister, 2 waves); ranged (Scythe Acolyte) | The roofless pearl cloister, the broken saint's plinth in its garth (candles at its corners, seal 3 on it) | **Pogo bells** hung from cumulus adrift over the acolytes' bridge, over solid planks and never required: ring them, or vault an acolyte's scythe off them | 47×25, 570 (built, T08); in by the west walk, the plinth seal locks it; 10.3 with the waves |
-| 5 | **The Belfry Stair** | `terraces` | Trapwork; sentinel (Gloom Totem, Mourning Angel) | Belfry frames down the stair, a bell in each | **Mourning Angels on the landings** as the rhythm of the gauntlet (their cleave times the crossings), dissolving bridges over ink gulfs between | 64×40, ~850; NW → SE down five landings; 5 seals |
-| 6 | **The Drifting Graves** | `islands` | The Hunt (3 of 6 seals on fleeing bearers); warden (Bell Warden) | The sky cemetery's mausoleum on the largest island | **Updrafts and dissolving bridges** join flat-topped cloud islands; a bearer flees across its island and cowers at the edge; Bell Wardens hold the bridgeheads | 66×36, ~900; five islands in a ring of crossings |
-| 7 | **The Falling Sky** | `shaft` | The Pursuit: the Collapsing Cloudbank from above | The cathedral's broken spire, descended from its crown | **Down through drop-through cloud floors** as the ceiling falls, two terraces as mini-room locks (the cloudbank holds while locked) | 36×48, ~1050; crown (seal 1 wakes it) → five terraces down → the crypt gate |
-| 8 | **The Reapers' Nave** | `hollow` | The Siege; brute (Scythebearer) | The roofless cathedral nave, the rose window's broken ring | **One huge flat nave** the camera holds: seal clusters held by Scythebearers and Bell Wardens, dissolving cloud galleries the sweeps cut away | 84×24, ~1450; 8 seals in 4 clusters, any order |
-| 9 | **The Ink Rookery** | `loop` | The Nest (every seal an ink pod) | The rookery tower at the far end, its pods in the bell-cage | **A ring**: out along the high cloud road (updrafts), back along the low mire road (one-ways over ink mire); two bays are mini-room locks | 90×30, ~1350; a ring back to the start's gate |
-| 10 | **The Hollow Choir** | `hub` | The Crucible (3 `seal` locks, the last against the Hollow Reaper) | The cathedral crossing under the shattered dome; the choir stalls where the Reaper waits | **Three trial rooms** off the crossing: the WIDE nave (Scythebearers), the TALL bell tower (pogo bells up, Wraiths), the OPEN choir (the Reaper among ink pools); the gate in its own alcove | 92×32, ~1600 |
+| 5 | **The Belfry Stair** | `terraces` | Trapwork; sentinel (Gloom Totem, Mourning Angel) | Belfry frames down the stair, the great bell over landing B | **The Mourning Angel on landing B** (its cleave times the crossing) over a short dissolving-cloud dip; the Ringers' Hall a two-wave lock; flat landings joined by plain drops, a ladder back up beside each | 70×28, 765 (built, T11); NW → SE down four landings; 5 seals; threat 14.1 (12.5–16) / 13 |
+| 6 | **The Drifting Graves** | `islands` | The Hunt (3 of 6 seals on fleeing bearers); warden (Bell Warden) | The sky cemetery's mausoleum on the middle island | **Dissolving bridges** (safe at a run) and ladders up from the cloud sea join three flat-topped islands; bearers flee across the mausoleum roof, the cloud sea and the east island; Bell Wardens hold the bridgeheads | 72×26, 995 (built, T13); W → E; 3 seals + 3 bearers; threat 16.4 (15.5–17.5) / 16 |
+| 7 | **The Falling Sky** | `shaft` | The Pursuit: the Collapsing Cloudbank from above (0.9) | The broken spire's crown under the open sky | **Four flat tiers** down the shaft, the drops alternating east and west with a ladder back up beside each; the scriptorium and the crypt are two-wave locks (the cloudbank holds while locked) | 36×47, 1084 (built, T15); crown → four tiers → the crypt gate; 7 seals; threat 20.6 (19–22.5) / 19 |
+| 8 | **The Reapers' Nave** | `hollow` | The Siege; brute (Scythebearer) | The crossing open to the sky under the vault's hanging ribs | **One wide flat nave**: the Scythebearer at the crossing, a brute in the undercroft, triforium galleries up ladders, the chancel a two-wave lock before the gate | 90×30, 1394 (built, T17); W → E; 8 seals; threat 23.1 (22–24) / 22 |
+| 9 | **The Ink Rookery** | `loop` | The Nest (every seal an ink pod) | The rookery tower at the east end | **A ring**: east along the high cloud road (pods on its banks), down the rookery ladder, west along the low cloister road through two bay locks; the watchtower ladder closes the ring at the gate | 94×26, 1460 (built, T18); 9 nests; threat 26.1 (24.5–28) / 25 |
+| 10 | **The Hollow Choir** | `hub` | The Crucible (3 `seal` locks, the last against the Hollow Reaper) | The crossing under the shattered dome; the choir stalls where the Reaper waits | **Three trial rooms** off the crossing: the WIDE nave (a brute first), the TALL bell tower (a gallery up a ladder, flitters, a bell), the OPEN choir (the Hollow Reaper as the last wave); the gate in its own alcove | 94×32, 1559 (built, T20); 10 seals; threat 28.4 (26.5–30.5) / 28 |
 
 Shapes: 8 kinds (`gallery`, `tower`, `hollow` 4 and 8, `terraces`, `islands`, `shaft`, `loop`, `hub`), never one on consecutive ranks; rank 3 is a `tower` (§6.1 asks shaft or tower), rank 7 a descent (the threat comes from above). Every level uses only roles introduced at its rank or below; heavy roles carry the slot lists from rank 4 up (ranged, sentinel, warden, brute), the small foes are support.
 
@@ -176,6 +189,11 @@ Shapes: 8 kinds (`gallery`, `tower`, `hollow` 4 and 8, `terraces`, `islands`, `s
 | 2026-12-07 | Wraith tuning (B4): the swipe starts within 3 tiles (from its 2.6-tile hover); gold 1, knockback 0.8; cues follow the framework's `enemy.<defId>` (`enemy.wraith.*`), so the Acolyte's are `enemy.scythe-acolyte.*` | `enemies/wraith.ts` |
 | 2026-12-07 | Acolyte tuning (B5): the body is grounded and only the art levitates (keeps `canStep` ledge safety exact); the abbess keeps 3.5–5.5 and throws at 2–5.5 so her lob always clears Nil's head; the flat throw flies low enough to crouch under (checked against `FEEL.crouchH`); the scythe bites through its own blade box (def contact 0) and times out after 4 s | `enemies/acolyte.ts` |
 | 2026-12-08 | The crawlers' mystical pass (B6; the user: "creatures to be mystical"), art only: violet runes on the digger's blade that light through the windup (pearl on the glint), a pearl-to-violet soul-wisp curling from the sexton's lantern, a pearl hat-band glint; a violet rune on the Inkling's flank (a spark on the inklet) that glows over the idle and flares in the squash, a pearl drip glint. The Gravedigger sheet is now at `art:build`'s 16-colour cap: a new colour there fails the build | grids |
+| 2026-12-08 | **Combat first** (the user: "make sure the levels are more focused on fighting enemies and less on navigating messy jumps"): every route walks; tiers join by plain drops with a ladder back up beside each; climbs by ladder only (no updraft or bell routes); dissolving clouds only as short bridges or dips crossed at a run (the 96-tick crumble delay is far longer than a 5-tile run); every lock a two-wave mini-room, gates outside; 3♠'s updraft tower to be re-cut (T21) | levels |
+| 2026-12-08 | **The look** (the user: "clean up the enemies so they look a little more human, or monstrous archangel type"): the small foes become fallen cherubs and seraphs (porcelain faces, ink wings, pearl tips, halos); the human foes (Gravedigger, Acolyte, Bell Warden) get clear human faces and bodies; the big ones (Mourning Angel, the Gloom Totem as a stacked totem of angel faces, the Hollow Reaper as a fallen archangel) are monstrous archangels | roster, grids |
+| 2026-12-08 | `p3/spades` lives in the worktree `spade-levels-enemies-d06e99`, fast-forwarded to `main` 2e224b8 (the Kings' rework); the session 1 worktree is detached at 5284e07 | branch |
+| 2026-12-08 | SpriteCook holds 4 credits (the cheapest useful sprite costs 12): the ♠ art stays hand-drawn grids; a top-up would allow Kings-style pose sheets | art |
+| 2026-12-08 | Unbuilt foes are placed by id with `props.role` (Mourning Angel, Bell Warden, Scythebearer, Hollow Reaper), so `levels:check` and the roll price them before their builders land (role placeholders in game until then); the Elite comes as the last wave of 10♠'s choir lock (`role: 'elite'`) | levels |
 | 2026-12-07 | Crumble timing `{ delay: 96, gone: 360 }` ticks (§12.3: fades 0.8 s after the first step, gone 3 s); the foreground and decor never use ink (§12.3: the enemies are the darkest things on screen) | biome.ts |
 
 ## Session log
@@ -183,3 +201,4 @@ Shapes: 8 kinds (`gallery`, `tower`, `hollow` 4 and 8, `terraces`, `islands`, `s
 | # | Date | Summary |
 |---|---|---|
 | 1 | 2026-12-07 | T00–T09: branch from `main`; theme table (nine levels), roster (heavy hitters, the Archangel), texture plan; the ♠ biome kit (cloud terrain, mech, decor, candles) and the backdrops rebuilt on the sample packs; foes by builders B1–B6 (Inkling + inklet, Gravedigger, the pogo bell, Archangel, Wraith, Scythe Acolyte + its scythe; the crawlers' mystical pass); levels 2♠ gallery, 3♠ tower, 4♠ hollow (the Ambush); smoke green; merged into `main` (the user's ask). Ended at ~77% context. |
+| 2 | 2026-12-08 | (in progress) T10 parts 1–2: the Inkling a fallen cherub, the Wraith a seraph (B7); T11–T20 levels 5♠–10♠ built combat first (terraces, islands, shaft, hollow, loop, hub; levels:check 59/59). Next: B8 the human pass, then the new foes, the kit extras, the 3♠ re-cut. |
