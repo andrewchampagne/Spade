@@ -14,6 +14,7 @@ import { unpackBeam, unpackTick } from './fxCodes.ts';
 
 import { bloom, ceilingSift, debris, dustRoll, pulses, type Ramp } from './fx.kit.view.ts';
 import './fx.pale.view.ts';
+import './fx.oak.view.ts';
 
 const TS = 16;
 const CYAN_R: Ramp = [0xffffff, CYAN, 0x5fe3d2, 0x1f8a7f, 0x0f3b3f];

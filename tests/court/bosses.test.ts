@@ -8,6 +8,8 @@ import court from '../../src/content/court/index.ts';
 import { ARENA } from '../../src/content/court/arenaSpec.ts';
 import { KING_BENEATH_DEF, BENEATH } from '../../src/content/court/bosses/beneath.ts';
 import { PALE } from '../../src/content/court/bosses/pale.ts';
+import { OAK } from '../../src/content/court/bosses/ironoak.ts';
+import diamonds from '../../src/content/diamonds/index.ts';
 import { CRYSTAL, type CrystalState } from '../../src/content/court/bosses/crystal.ts';
 import { KING, type KingState } from '../../src/content/court/bosses/kingKit.ts';
 import { BOSS_CONTENT } from '../../src/content/court/bosses/index.ts';
@@ -24,8 +26,8 @@ const KINGS: readonly BossDef<never>[] = BOSS_CONTENT.bosses;
 const machine = (a: ActorRecord): BossRun => (a as unknown as { boss: BossRun }).boss;
 const st = (a: ActorRecord): KingState => a.state as KingState;
 
-function rig(id: string, opts: { seed?: number; nil?: { x: number; y: number }; tier?: 0 | 1 | 2; invulnerable?: boolean } = {}) {
-  const r = actorRig({ grid: GRID, packs: [court], seed: opts.seed ?? 5, nil: opts.nil ?? { x: 14, y: ARENA.floorY }, ...(opts.tier !== undefined ? { tier: opts.tier } : {}) });
+function rig(id: string, opts: { seed?: number; nil?: { x: number; y: number }; tier?: 0 | 1 | 2; invulnerable?: boolean; packs?: Parameters<typeof actorRig>[0] extends infer O ? (O extends { packs?: infer P } ? P : never) : never } = {}) {
+  const r = actorRig({ grid: GRID, packs: opts.packs ?? [court], seed: opts.seed ?? 5, nil: opts.nil ?? { x: 14, y: ARENA.floorY }, ...(opts.tier !== undefined ? { tier: opts.tier } : {}) });
   r.nil.invulnerable = opts.invulnerable ?? false;
   const boss = r.spawn(id, ARENA.bossX + 0.5, ARENA.floorY);
   return { r, boss };
@@ -372,5 +374,74 @@ describe('the King of the Pale Throne (K♠)', () => {
     boss.hp = 5;
     r.hit(boss, { fromX: 50, source: 'melee', damage: 99 });
     for (let x = ARENA.minX; x < ARENA.maxX; x++) for (const y of [ARENA.floorY, ARENA.floorY + 1, ARENA.floorY + 2]) expect(solid(x, y)).toBe(true);
+  });
+});
+
+describe('the Iron Oak King (K♦)', () => {
+  const id = 'iron-oak-king';
+
+  it('the cavalry charge: a lane glows ≥ 54 ticks before he runs, he runs the locked lane for 2 hearts and crashes into the wall; a leaping Nil is clear', () => {
+    const run = (jump: boolean) => {
+      const { r, boss } = rig(id, { nil: { x: 14, y: ARENA.floorY } });
+      until(r, atStage(boss, 'charge', 'windup', 1), 40000);
+      const t0 = r.tick;
+      const s = st(boss);
+      expect(machine(boss).attack!.windup).toBeGreaterThanOrEqual(54);
+      until(r, atStage(boss, 'charge', 'windup', OAK.charge.lock + 1), 200);
+      expect(s.aim.locked).toBe(true);
+      const dir = s.dir;
+      expect(s.charge.x1).toBeLessThan(ARENA.minX + 2);
+      if (jump) r.nil.y = ARENA.floorY - 5.5;
+      const lanes = r.of('vfx').filter((e) => e.id === 'court.oak.lane' && e.tick >= t0).length;
+      expect(lanes).toBeGreaterThanOrEqual(4);
+      until(r, () => machine(boss).stage === 'active', 200);
+      const run0 = r.tick;
+      expect(run0 - t0).toBeGreaterThanOrEqual(54);
+      until(r, () => machine(boss).stage === 'recover', 400);
+      return { hits: r.nilHits.filter((h) => h.tick >= run0 && h.hearts === 2).length, crash: r.of('vfx').some((e) => e.id === 'court.oak.crash'), x: boss.x, dir };
+    };
+    const hit = run(false);
+    expect(hit.dir).toBe(-1);
+    expect(hit.hits).toBe(1);
+    expect(hit.crash).toBe(true);
+    expect(hit.x).toBeLessThan(ARENA.minX + 3.2);
+    expect(run(true).hits).toBe(0);
+  });
+
+  it('the thornroot levy marks roots 60 ticks ahead where Nil stands, then they burst 3 tiles up; moving off each marker is safe', () => {
+    const run = (stay: boolean) => {
+      const { r, boss } = rig(id, { nil: { x: 14, y: ARENA.floorY } });
+      until(r, atStage(boss, 'decree', 'windup', 30), 20000);
+      const s = st(boss);
+      expect(s.cols.length).toBeGreaterThanOrEqual(1);
+      expect(s.cols[0]!.at - 24).toBe(OAK.roots.lead);
+      let seen = 0;
+      for (let i = 0; i < 400 && !(machine(boss).stage === 'recover' && machine(boss).attack?.id === 'decree'); i++) {
+        r.step();
+        if (!stay && s.cols.length !== seen) {
+          seen = s.cols.length;
+          for (let x = 8; x <= 30; x++) if (s.cols.every((c) => Math.abs(c.x - x) > 3)) { r.nil.x = x; break; }
+        }
+      }
+      return { hits: r.nilHits.filter((h) => h.hearts === 1).length, roots: r.of('vfx').filter((e) => e.id === 'court.oak.root').length };
+    };
+    const a = run(true);
+    expect(a.roots).toBeGreaterThanOrEqual(3);
+    expect(a.hits).toBeGreaterThanOrEqual(1);
+    const b = run(false);
+    expect(b.roots).toBeGreaterThanOrEqual(3);
+    expect(b.hits).toBe(0);
+  });
+
+  it("phase 2 calls two squires from the hall's ends (the diamonds pack's squire, by id)", () => {
+    const { r, boss } = rig(id, { invulnerable: true, packs: [court, diamonds] });
+    r.step(BOSS.introTicks + 2);
+    expect(r.sys.list.filter((a) => a.defId === 'squire').length).toBe(0);
+    boss.hp = Math.round(boss.maxHp * 0.5) + 1;
+    r.hit(boss, { fromX: 50, source: 'melee' });
+    r.hit(boss, { fromX: 50, source: 'melee' });
+    const squires = r.sys.list.filter((a) => a.defId === 'squire');
+    expect(squires.length).toBe(2);
+    expect(squires.map((a) => Math.round(a.x)).sort((a, b) => a - b)).toEqual([ARENA.minX + OAK.squires[0], ARENA.maxX - OAK.squires[1]]);
   });
 });
