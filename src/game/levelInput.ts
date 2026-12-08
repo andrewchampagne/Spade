@@ -22,6 +22,7 @@ export function toPlayerInput(snap: InputSnapshot, cameraX: number, cameraY: num
     abilityQ: a.abilityQ.pressed,
     abilityE: a.abilityE.pressed,
     abilityR: a.abilityR.pressed,
+    special: a.special.pressed,
     potion: a.potion.pressed ? 1 : 0,
     aimX: (cameraX + snap.pointerX) / TILE,
     aimY: (cameraY + snap.pointerY) / TILE,

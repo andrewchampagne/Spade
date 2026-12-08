@@ -249,6 +249,53 @@ export const COMBAT = {
   dummySwayTicks: secs(0.3),
 } as const;
 
+/**
+ * The Edge's special, the Whirling Blade (the user, 2026-12-08: "a sweeping, whirling looking projectile"): a spinning
+ * crescent thrown ahead that slows, hangs and swoops back to Nil's hand, grinding everything it crosses. Distances in
+ * tiles, speeds tiles/s, times in ticks; damage goes through the §7.1 pipeline like every ability hit.
+ */
+export const WHIRL = {
+  /** Ticks before it can be thrown again, counted from the catch (the user: 3 s; a level opens with it ready). */
+  cooldown: secs(3),
+  /** Damage of one grind hit (the user: 2; a crit and the bonus bucket apply), and the ticks before the same target is hit again. */
+  damage: 2,
+  rehit: secs(0.12),
+  /** Hit radius (tiles, grown by Size Charms: 0.8 makes the blade about Nil's size, 26 px across) and the knock it deals (tiles/s, away from the blade). */
+  radius: 0.8,
+  knockback: 3,
+  /**
+   * The blast (the user: "an explosive area damage on impact"): the first impact of each leg, out and back, a wall
+   * included, bursts in this radius (tiles, grown by Size Charms) for `damage` to everything hittable in it, a
+   * shove away from the centre, and cuts light hostile shots. The blade flies on.
+   */
+  blast: { radius: 2.6, damage: 2, knockback: 7, hitstop: 5, trauma: 0.36 },
+  /** Out: launch speed, deceleration, and the speed at which it gives up and hangs. */
+  speed: 22,
+  decel: 30,
+  hangSpeed: 3,
+  /** The hang before it turns (a held breath), and its launch lift (tiles/s up, the sweep's arc). */
+  hang: secs(0.1),
+  lift: 2.5,
+  /** Back: it leaves at `backStart` heading 70° off the straight line home (it swoops under), then steers in. */
+  backStart: 6,
+  backSwing: 70,
+  backAccel: 70,
+  backMax: 26,
+  /** Steering (rad/s) toward Nil's hand on the way back. */
+  turn: 8,
+  /** Caught within this many tiles of Nil's hand; it is called home after this many ticks whatever happens. */
+  catchDist: 0.8,
+  maxLife: secs(3),
+  /** Where it leaves Nil's hand: tiles ahead, tiles above his feet. */
+  ahead: 0.9,
+  height: 0.95,
+  /** The hit's beat: hit-stop ticks, trauma (a kill: the combat numbers). */
+  hitstop: 2,
+  trauma: 0.14,
+  /** The pose Nil holds while he throws (ticks). */
+  pose: 22,
+} as const;
+
 /** §11.1: gold. */
 export const GOLD = {
   /** Number card clear: `base + perRank × r` (9 … 25). */

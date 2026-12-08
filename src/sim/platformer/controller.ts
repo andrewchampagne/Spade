@@ -56,6 +56,8 @@ export interface PlayerInput {
   abilityQ?: boolean;
   abilityE?: boolean;
   abilityR?: boolean;
+  /** The weapon's special (the Edge's Whirling Blade). */
+  special?: boolean;
   potion?: number;
   /** cursor in tiles (Zeus targeting) */
   aimX?: number;

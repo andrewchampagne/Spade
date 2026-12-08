@@ -9,12 +9,13 @@ export type Action =
   | 'left' | 'right' | 'up' | 'down'
   | 'jump' | 'attack' | 'dash'
   | 'abilityQ' | 'abilityE' | 'abilityR'
+  | 'special'
   | 'potion'
   | 'interact' | 'status' | 'pause' | 'skip';
 
 export const ACTIONS: readonly Action[] = [
   'left', 'right', 'up', 'down', 'jump', 'attack', 'dash', 'abilityQ', 'abilityE', 'abilityR',
-  'potion', 'interact', 'status', 'pause', 'skip',
+  'special', 'potion', 'interact', 'status', 'pause', 'skip',
 ];
 
 /** Default bindings (DESIGN_BIBLE §2.2): KeyboardEvent.code values, plus 'Mouse0' / 'Mouse2'. */
@@ -29,6 +30,7 @@ export const DEFAULT_BINDINGS: Record<Action, string[]> = {
   abilityQ: ['KeyQ'],
   abilityE: ['KeyE'],
   abilityR: ['KeyR'],
+  special: ['KeyL'],
   potion: ['Digit1'],
   interact: ['KeyF'],
   status: ['Tab'],

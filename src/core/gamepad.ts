@@ -6,8 +6,8 @@
  * Arrows auto-repeat (`repeat: true`, which Input and the table ignore and the menus scroll on). One pad drives at a
  * time: the last one touched. Rumble goes only to that pad, and only while it is the device in use.
  *
- * Level: stick/D-pad move, A jump, X attack, B or RT dash, Y interact, LB/RB/LT abilities Q/E/R, a stick click the
- * potion, Start pause, View status. Table: A draw, X riffle, Y wash, B gather, RT hold to hurry. Menus: A Enter,
+ * Level: stick/D-pad move, A jump, X attack, B or RT dash, Y interact, LB/RB/LT abilities Q/E/R, left stick click the
+ * potion, right stick click the weapon's special, Start pause, View status. Table: A draw, X riffle, Y wash, B gather, RT hold to hurry. Menus: A Enter,
  * B back (Esc).
  */
 import type { RumblePad } from './haptics.ts';
@@ -37,7 +37,7 @@ export const PAD_MAPS: Readonly<Record<PadContext, Readonly<Record<number, strin
   level: {
     ...ARROWS,
     [BTN.A]: 'Space', [BTN.X]: 'KeyJ', [BTN.B]: 'KeyK', [BTN.RT]: 'KeyK', [BTN.Y]: 'KeyF',
-    [BTN.LB]: 'KeyQ', [BTN.RB]: 'KeyE', [BTN.LT]: 'KeyR', [BTN.L3]: 'Digit1', [BTN.R3]: 'Digit1',
+    [BTN.LB]: 'KeyQ', [BTN.RB]: 'KeyE', [BTN.LT]: 'KeyR', [BTN.L3]: 'Digit1', [BTN.R3]: 'KeyL',
     [BTN.START]: 'Escape', [BTN.VIEW]: 'Tab',
   },
   table: {

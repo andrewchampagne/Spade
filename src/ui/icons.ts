@@ -569,6 +569,22 @@ const BACK_DIAMOND = ['..U..', '.UGU.', 'UGYGU', '.UGU.', '..U..'];
 /** A face-down 16×22 card (an unclaimed Q/E/R slot). */
 const CARD_BACK = cardWith(BACK_DIAMOND, 16, 22, 'g', 'g', 'u');
 
+/** The Edge's special on its HUD card (L): a spinning blade, steel rim round a violet core (10×12 emblem). */
+const WHIRL_EMBLEM = [
+  '..........',
+  '...bbbb...',
+  '..bwwwwb..',
+  '.bwb..bws.',
+  'bwb.vv.bws',
+  'bw.vvvv.sb',
+  'sb.vvvv.wb',
+  'sbw.vv.bwb',
+  '.swb..bwb.',
+  '..sbwwbs..',
+  '...ssss...',
+  '..........',
+];
+
 /** Boon ids (§8.2) in CSV order: also the order the HUD shows owned boons. */
 export const BOON_ICON_IDS = ['hermes', 'iris', 'fujin', 'fafnir', 'beowulf', 'fenrir', 'loki', 'norns', 'achilles', 'heracles', 'valkyrie', 'zeus', 'ra'] as const;
 
@@ -585,6 +601,7 @@ export const ICONS: Readonly<Record<string, IconGrid>> = (() => {
     'tier-on': TIER_ON,
     'tier-off': TIER_OFF,
     'card-back': CARD_BACK,
+    'slot-whirl': cardWith(WHIRL_EMBLEM, 16, 22),
   };
   for (const id of BOON_ICON_IDS) {
     out[`boon-${id}`] = cardWith(EMBLEMS[id]!, 12, 16);

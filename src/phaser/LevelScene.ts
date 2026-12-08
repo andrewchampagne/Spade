@@ -16,6 +16,7 @@ import { DummyView } from './dummyView.ts';
 import { MechanicsView } from './mechanicsView.ts';
 import { NilView } from './nilView.ts';
 import { SlashView } from './slashView.ts';
+import { WhirlView } from './whirlView.ts';
 import { cueVfx, Fx, playVfx } from './vfx.ts';
 import { Juice } from './juice.ts';
 import { attachJuicePass } from './post.ts';
@@ -84,6 +85,7 @@ export class LevelScene extends Phaser.Scene {
   private dummies!: DummyView;
   private actors!: ActorView;
   private boons!: BoonView;
+  private whirl!: WhirlView;
   private tileVersion = 0;
   private mechanics!: MechanicsView;
   private objectives!: ObjectiveView;
@@ -179,6 +181,7 @@ export class LevelScene extends Phaser.Scene {
     this.dummies = new DummyView(this);
     this.actors = new ActorView(this, this.fx);
     this.boons = new BoonView(this);
+    this.whirl = new WhirlView(this, this.fx);
     this.tileVersion = 0;
     this.mechanics = new MechanicsView(this, sim, pal);
 
@@ -338,6 +341,7 @@ export class LevelScene extends Phaser.Scene {
     this.dummies.update(sim.state.dummies);
     this.actors.update(sim.state.actors, sim.state.projectiles, sim.state.hitstop > 0 ? 1 : this.alpha, dt);
     this.boons.update(sim.boons.state, Math.round(pos.x), Math.round(pos.feet), dt);
+    this.whirl.update(sim.state.whirl.whirl, sim.state.hitstop, sim.state.hitstop > 0 ? 1 : this.alpha, dt);
     this.mechanics.update(this.frames);
     this.fxTarget.x = pos.x;
     this.fxTarget.y = pos.feet - 14;

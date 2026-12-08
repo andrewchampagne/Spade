@@ -177,6 +177,51 @@ const WEAPON: CueDef[] = [
     noise(6000, 0.18, 0.14, { q: 0.8, freqEnd: 2400 }),
     tone('sine', 2960, 0.3, 0.06),
   ], { jitter: 0.05 }, 1.6),
+  // The Whirling Blade (the user, 2026-12-08): thrown with a rising whirr and a low thrum, it grinds with short
+  // metallic rasps, bursts with a thump and a shimmer, hangs with a hollow whump, and is caught with a bright ring.
+  cue('weapon.edge.whirl.cast', [
+    noise(700, 0.3, 0.3, { attack: 0.02, q: 0.8, freqEnd: 4200 }),
+    tone('saw', 180, 0.28, 0.1, { attack: 0.03, freqEnd: 520, cutoff: 1800 }),
+    tone('sine', 95, 0.2, 0.45, { freqEnd: 50 }),
+    tone('triangle', 1760, 0.22, 0.05, { at: 0.04, freqEnd: 2640 }),
+    noise(6000, 0.08, 0.14, { filter: 'highpass', at: 0.02 }),
+  ], { jitter: 0.05, duck: [3, 0.3] }, 1.1),
+  cue('weapon.edge.whirl.hit', [
+    noise(6500, 0.015, 0.26, { filter: 'highpass', q: 0.7 }),
+    noise(2600, 0.09, 0.2, { q: 1.4, freqEnd: 1200 }),
+    tone('sine', 140, 0.09, 0.4, { freqEnd: 60 }),
+    tone('sine', 2217, 0.16, 0.06),
+    tone('triangle', 3322, 0.1, 0.035),
+  ], { jitter: 0.1 }, HOT),
+  cue('weapon.edge.whirl.blast', [
+    noise(5000, 0.02, 0.3, { filter: 'highpass' }),
+    tone('sine', 150, 0.42, 0.85, { freqEnd: 38 }),
+    noise(500, 0.45, 0.4, { filter: 'lowpass', q: 0.7, freqEnd: 140 }),
+    noise(2400, 0.4, 0.2, { attack: 0.01, q: 0.7, freqEnd: 7200, at: 0.03 }),
+    tone('sine', hz('A5'), 0.6, 0.06, { at: 0.04 }),
+    tone('sine', hz('E6'), 0.55, 0.05, { at: 0.06 }),
+    tone('triangle', hz('A6'), 0.45, 0.035, { at: 0.08 }),
+  ], { jitter: 0.04, duck: [5, 0.5] }, HOT),
+  cue('weapon.edge.whirl.turn', [
+    tone('sine', 120, 0.22, 0.4, { freqEnd: 60 }),
+    noise(3800, 0.2, 0.14, { attack: 0.01, q: 0.9, freqEnd: 800 }),
+    tone('triangle', 880, 0.18, 0.04, { freqEnd: 440 }),
+  ], { jitter: 0.04 }),
+  cue('weapon.edge.whirl.catch', [
+    noise(4500, 0.04, 0.2, { filter: 'highpass', q: 0.8 }),
+    tone('sine', 110, 0.12, 0.45, { freqEnd: 55 }),
+    tone('sine', hz('E6'), 0.5, 0.07, { at: 0.01 }),
+    tone('sine', hz('B6'), 0.45, 0.05, { at: 0.03 }),
+    tone('triangle', hz('E7'), 0.3, 0.03, { at: 0.05 }),
+  ], { jitter: 0.03 }),
+  cue('weapon.edge.whirl.ready', [
+    tone('sine', hz('A6'), 0.35, 0.05),
+    tone('sine', hz('E7'), 0.3, 0.035, { at: 0.07 }),
+  ], { jitter: 0.02 }),
+  cue('weapon.edge.whirl.denied', [
+    tone('triangle', 150, 0.1, 0.22, { freqEnd: 90 }),
+    noise(1200, 0.06, 0.08, { q: 1.2 }),
+  ], { jitter: 0.03 }),
 ];
 
 const ABILITY: CueDef[] = [

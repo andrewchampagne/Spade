@@ -126,6 +126,16 @@ export function Hud() {
         {(['q', 'e', 'r'] as const).map((k) => (
           <AbilityCard key={k} k={k} slot={h.cooldowns[k]} />
         ))}
+        {h.special.state !== 'unclaimed' ? (
+          <IconSlot
+            icon="slot-whirl"
+            k="L"
+            cooldown={h.special.state === 'cooling' ? h.special.cooldown : 0}
+            state={h.special.state}
+            title="Whirling Blade"
+            {...(h.special.state === 'cooling' ? { label: String(h.special.secs) } : {})}
+          />
+        ) : null}
         {h.potions > 0 ? (
           <div class="hud-frame hud-potion" title="Invincibility Potion">
             <Icon id="ware-invincibility-potion" />

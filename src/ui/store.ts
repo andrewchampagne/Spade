@@ -75,6 +75,8 @@ export interface HudState {
   boons: readonly BoonId[];
   /** The Q/E/R slots. */
   cooldowns: Readonly<Record<AbilityKey, AbilitySlot>>;
+  /** The weapon's special on L (the Edge's Whirling Blade): `unclaimed` when the weapon has none. */
+  special: AbilitySlot;
   /** The objective chip, or null when the level has none. */
   objective: ObjectiveChip | null;
   /** Screen direction to the nearest seal in radians (0 = right, y down) when 1–2 remain, else null. */
@@ -147,7 +149,7 @@ const UNCLAIMED: AbilitySlot = { state: 'unclaimed', cooldown: 0, secs: 0 };
 export function blankHud(): HudState {
   return {
     hearts: 10, maxHearts: 10, gold: 0, card: null, voidIndex: null, n: 0, tier: 1, potions: 0, deathDefiance: false,
-    weapon: 'edge', boons: [], cooldowns: { q: UNCLAIMED, e: UNCLAIMED, r: UNCLAIMED }, objective: null, sealArrow: null,
+    weapon: 'edge', boons: [], cooldowns: { q: UNCLAIMED, e: UNCLAIMED, r: UNCLAIMED }, special: UNCLAIMED, objective: null, sealArrow: null,
   };
 }
 

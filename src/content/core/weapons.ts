@@ -32,6 +32,8 @@ export const EDGE: WeaponDef = {
   // Down (air only): 2.3×2.3 tiles under the feet (widened from §7.2's 1.2×1.4: generous pogo, §1.2 rule 1).
   down: { ...SIDE, box: { x: -20, y: -6, w: 41, h: 41 }, knockback: 0 },
   pogo: 18,
+  // The special (L): a whirling blade thrown ahead that bursts on impact and swoops home (`sim/level/whirl.ts`).
+  special: 'whirl',
   view: { nilSheet: 'nil', slashSheet: 'slash-edge', icon: 'weapon-edge' },
 };
 

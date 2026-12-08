@@ -17,6 +17,7 @@ import { addDummy, tickDummies, type DummyState } from './dummy.ts';
 import { HitRegistry, overlaps, playerBox, type Hittable, type TileBox } from './hits.ts';
 import { Objectives, type ObjectiveState } from './objectives.ts';
 import { boonTargets, createBoons, type BoonRuntime } from './abilities.ts';
+import { createWhirl, type WhirlRuntime } from './whirl.ts';
 import { BOON } from '../boons.ts';
 import { COMBAT } from '../tuning.ts';
 import { ActorSystem, type ActorRecord, type BossBarState } from './actors.ts';
@@ -64,6 +65,8 @@ export interface LevelState {
   readonly tileEdits: readonly (readonly [number, number])[];
   /** Ropes, glowblooms, gusts, tile edits, gravity (P2-T08, `mechanics.ts`). */
   readonly mechanics: MechanicsState;
+  /** The weapon's special (the Edge's Whirling Blade, `whirl.ts`): the blade in flight and the cooldown. */
+  readonly whirl: WhirlRuntime['state'];
   /** Interactables on F and the focused one (P2-T08, `interact.ts`). */
   readonly interact: InteractState;
 }
@@ -113,6 +116,8 @@ export interface LevelSim {
    * `boons.seal(id, ticks)`: the Void Bishop's hook). `boons.state` is what the view draws; `boons.slot(key)` the HUD.
    */
   readonly boons: BoonRuntime;
+  /** The weapon's special (the Whirling Blade): its HUD slot and state (`whirl.state` is what the view draws). */
+  readonly whirl: WhirlRuntime;
   /** The level's mechanics (P2-T08): gusts (`windAt`), ropes, glowblooms, gravity (`flipGravity`). */
   readonly mechanics: Mechanics;
   /** Interactables (P2-T08): the focused one's prompt and shop tooltip, for the UI. */
@@ -155,6 +160,8 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
     events.push(e);
   };
 
+  // ARCHITECTURE §4.3: a weapon id nobody registered plays as the Edge (the view tints it by its suit).
+  const weaponDef = reg.weapon(run.weapon) ?? reg.weapon('edge') ?? EDGE;
   const mech = createMechanics({ level, reg, hits, player, mods, event: pushEvent });
 
   const nil = createNil({
@@ -165,8 +172,7 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
     player,
     mods,
     hits,
-    // ARCHITECTURE §4.3: a weapon id nobody registered plays as the Edge (the view tints it by its suit).
-    weapon: reg.weapon(run.weapon) ?? reg.weapon('edge') ?? EDGE,
+    weapon: weaponDef,
     rng: streams.get(`combat:${level.card.id}`),
     tick: () => tick,
     event: pushEvent,
@@ -211,6 +217,9 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
       return actors.edited;
     },
     mechanics: mech.state,
+    get whirl() {
+      return whirl.state;
+    },
     get interact() {
       return interactions.state;
     },
@@ -323,6 +332,18 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
     pushEvent({ kind: 'shake', trauma: COMBAT.hitTrauma });
   };
 
+  // The weapon's special (whirl.ts): a spinning blade thrown ahead that bursts on impact and swoops home.
+  const whirl = createWhirl({
+    run, player, hits, def: weaponDef, rng: streams.get(`combat:${level.card.id}`),
+    tick: () => tick,
+    event: pushEvent,
+    canAct: () => nil.state.phase === 'play' && player.knock === 0,
+    pose: (ticks) => nil.pose('castE', ticks),
+    cancelSwing: () => nil.weapon.cancel(true),
+    cut: (box) => actors.projectiles.cut(box),
+    solid: (tx, ty) => level.map.solid(tx, ty),
+  });
+
   // Presses that land during hit-stop are delivered on the first tick after it (forgiving inputs, BIBLE §1.2).
   const held = { jump: false, attack: false, dash: false };
 
@@ -340,6 +361,7 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
         held.attack ||= input.attackPressed;
         held.dash ||= input.dashPressed;
         boons.hold(input);
+        whirl.hold(input);
         // Frozen means frozen: no interpolation wobble between the last two ticks while stopped.
         prev.x = player.x;
         prev.y = player.y;
@@ -352,6 +374,7 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
       prev.x = player.x;
       prev.y = player.y;
       boons.step(inp); // casts first, so the cast clip shows on the press tick
+      whirl.step(inp);
       nil.step(inp);
       cutShots();
       tickDummies(dummies);
@@ -402,7 +425,7 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
         `${tick}|${player.x}|${player.y}|${player.vx.toFixed(6)}|${player.vy.toFixed(6)}|${state.objective.sealsLeft}|${result}|` +
           `${run.hearts}|${n.phase}|${n.clip}|${n.frame}|${n.safeX},${n.safeY}|${hitstop}|` +
           `${nil.weapon.state.swings},${nil.weapon.state.hitsLanded},${nil.weapon.state.chain}|${dummies.map((d) => d.total).join(',')}|` +
-          `${run.gold}|${actors.hashString()}|${objectives.hashString()}|${boons.hashString()}|` +
+          `${run.gold}|${actors.hashString()}|${objectives.hashString()}|${boons.hashString()}|${whirl.hashString()}|` +
           `${player.grav},${player.vine},${player.rope},${player.ladder},${player.windVx.toFixed(4)}|${mech.state.ropes.map((r) => r.theta.toFixed(4)).join(',')}`,
       );
     },
@@ -420,6 +443,7 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
     killAll: () => actors.killAll(),
     actors,
     boons,
+    whirl,
     mechanics: mech,
     interactions,
     push(vx, vy, ticks) {

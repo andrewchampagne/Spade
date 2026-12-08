@@ -8,6 +8,7 @@ import { cardLabel, parseCard, SUIT_BIOME } from '../sim/cards.ts';
 import { SUB } from '../sim/platformer/collide.ts';
 import { idleSlot, type AbilityKey } from '../sim/level/abilities.ts';
 import type { LevelSim } from '../sim/level/sim.ts';
+import { idleSpecial } from '../sim/level/whirl.ts';
 import { tier } from '../sim/run.ts';
 import { floater, showBanner, store, type AbilitySlot, type HudState } from '../ui/store.ts';
 
@@ -63,6 +64,7 @@ export function hudFromRun(run: RunState, sim: LevelSim | null): HudState {
     weapon: run.weapon,
     boons: run.boons,
     cooldowns: { q: slotFor(run, sim, 'q'), e: slotFor(run, sim, 'e'), r: slotFor(run, sim, 'r') },
+    special: sim ? sim.whirl.slot() : idleSpecial(run.weapon),
     objective: sim ? objectiveChip(sim.level.seals.length, sim.state.objective.sealsLeft, sim.state.objective.exitOpen, sim.state.objective.arena) : null,
     sealArrow: sim ? sealArrow(sim) : null,
   };
@@ -75,7 +77,7 @@ export function sameHud(a: HudState, b: HudState): boolean {
   return a.hearts === b.hearts && a.maxHearts === b.maxHearts && a.gold === b.gold && a.card === b.card && a.voidIndex === b.voidIndex &&
     a.n === b.n && a.tier === b.tier && a.potions === b.potions && a.deathDefiance === b.deathDefiance && a.weapon === b.weapon &&
     a.boons.length === b.boons.length && a.boons.every((x, i) => x === b.boons[i]) &&
-    sameSlot(a.cooldowns.q, b.cooldowns.q) && sameSlot(a.cooldowns.e, b.cooldowns.e) && sameSlot(a.cooldowns.r, b.cooldowns.r) &&
+    sameSlot(a.cooldowns.q, b.cooldowns.q) && sameSlot(a.cooldowns.e, b.cooldowns.e) && sameSlot(a.cooldowns.r, b.cooldowns.r) && sameSlot(a.special, b.special) &&
     a.objective?.text === b.objective?.text && a.objective?.open === b.objective?.open && a.sealArrow === b.sealArrow;
 }
 
