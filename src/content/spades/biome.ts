@@ -50,6 +50,21 @@ export const SPADES_BIOME: BiomeDef = {
     decorTop: 'spades-decor',
     decorBottom: 'spades-decor',
     decorSide: 'spades-decor',
+    // Drawn for the framework's slots the view doesn't read yet (CLUBS Request #2, Phase 4); until then the mech tiles
+    // come from the generated `spades-cloud-mech`. `spades-skins`, one clip per slot, sliced from that same painter
+    // (`assets/spades/tiles.ts`) so nothing changes look: pearl slabs on bronze brackets, ink thorns (frames follow
+    // `TileMap.spikeDir`), the dissolving cloud, the ink mire (+ `liquidGlow`, its violet sheen), the pearl-lit
+    // updraft (a 4-frame rising loop). No vine or rope in ♠ (the user: no ropes anywhere).
+    oneway: 'spades-skins',
+    spikes: 'spades-skins',
+    crumble: 'spades-skins',
+    liquid: 'spades-skins',
+    updraft: 'spades-skins',
+    // The rank-7 Collapsing Cloudbank (a seamless 160-px lip, the lobed underside with reapers' hands, under a tiling
+    // body; it falls from above), the 9♠ ink pod in its pearl cage, and the 6♠ Pip-Bearer's pearl reliquary.
+    threat: 'spades-threat',
+    nest: 'spades-nest',
+    bearer: 'spades-bearer',
   },
   songs: { explore: 'spades.explore', combat: 'spades.combat' },
 };

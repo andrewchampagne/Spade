@@ -185,7 +185,8 @@ function paintBlob(img: Image, ox: number, oy: number, m: number): void {
 type Plot = (x: number, y: number, col: RGBA | undefined) => void;
 type Rect = (x: number, y: number, w: number, h: number, col: RGBA) => void;
 
-function paintMech(): Image {
+/** The `spades-cloud-mech` sheet (the `MECH` layout); `grids/spades-skins.grid.ts` slices its slots from it too. */
+export function paintMech(): Image {
   const img = new Image(8 * TS, 3 * TS);
   const frame = (i: number, draw: (p: Plot, r: Rect) => void): void => {
     const ox = (i % 8) * TS;
