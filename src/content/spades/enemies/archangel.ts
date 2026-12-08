@@ -1,9 +1,11 @@
 /**
  * Archangel (`archangel`, ♠ flitter M; the user: "i would also like the creatures to be mystical, and one of them should
  * have an archangel style feel"; "mostly heavy hitters ... fair course design"): the ♠ showpiece, a heavy flier. A tall
- * armoured archangel of pearl and bronze: a smooth faceless pearl helm with a thin crimson visor slit, a halo of pale
- * pearl light, four great wings (cloud-white feathers, ink-black tips, violet undersides), a flowing white-violet
- * tabard and a long spear of pearl light. A solid flier (it collides with terrain; the wings are art, not hitbox).
+ * armoured archangel of pearl and bronze, monstrous (P3-SP-T10, the user: "or monstrous archangel type"): a smooth
+ * faceless pearl helm with a thin crimson visor slit, a thorned halo of pale pearl light, four great wings in front of
+ * which its armoured body stands clear (cloud-white feathers, ink-black tips, violet undersides) with watching eyes
+ * among their feathers (ink almonds, crimson irises looking ahead, opening wide as the halo flares), a flowing
+ * white-violet tabard and a long spear of pearl light. A solid flier (it collides with terrain; the wings are art, not hitbox).
  *
  * It keeps a **station** about 3 tiles over Nil's floor, 4–5.5 tiles off to its own side, drifting there at ≤ 1.5
  * tiles/s on slow wing beats; it backs off when Nil comes in (never pressing into his jump arc), aware at 10 tiles (the
