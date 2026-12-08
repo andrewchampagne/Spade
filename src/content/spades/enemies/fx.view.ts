@@ -12,5 +12,6 @@ import './fx/wraith.view.ts';
 import './fx/acolyte.view.ts';
 import './fx/mourningAngel.view.ts';
 import './fx/gloomTotem.view.ts';
+import './fx/bellWarden.view.ts';
 
 export {};

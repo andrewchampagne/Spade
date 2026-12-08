@@ -134,6 +134,44 @@ export const SPADES_CUES: readonly CueDef[] = [
   sfx('enemy.gloom-totem.attack', [noise(500, 0.9, 0.09, { q: 0.8, freqEnd: 140 }), tone('sine', 82, 1, 0.05, { freqEnd: 55, vibrato: [2, 4] })], 0.03),
   sfx('enemy.gloom-totem.hurt', [noise(3600, 0.04, 0.08, { q: 2.5 }), tone('triangle', 330, 0.06, 0.025, { freqEnd: 240 })]),
   sfx('enemy.gloom-totem.die', [noise(300, 0.7, 0.11, { q: 0.8, freqEnd: 100 }), noise(1600, 0.06, 0.04, { q: 2, at: 0.08, repeat: { times: 4, every: 0.08 } }), tone('sine', 196, 0.8, 0.025, { freqEnd: 98, vibrato: [4, 8] })]),
+  // Bell Warden: bronze and a deep breath. The toll's tell a low grunt under the bell's yoke creaking up (the censer's:
+  // the chain rattling round), the toll a great funeral bell (the hum an octave down, the strike, a minor-third tierce,
+  // the nominal ringing long; the censer's a lighter, higher bell), the daze a thin ringing in the ears; the bash's tell
+  // a grunt and a scrape of bronze, its whoosh, the impact a heavy bronze clang and thud; a blow on the bell a bright
+  // clang (the bell sings); struck a dull thump in the robe; he dies on a long breath out, the bell rolling on the cloud.
+  sfx('enemy.bell-warden.tell', [tone('saw', 78, 0.3, 0.045, { freqEnd: 64, cutoff: 480 }), noise(1400, 0.28, 0.035, { q: 5, freqEnd: 900, at: 0.06 })], 0.04),
+  sfx('enemy.bell-warden.tell.censer', [tone('saw', 88, 0.26, 0.04, { freqEnd: 70, cutoff: 500 }), noise(5200, 0.05, 0.04, { q: 5, at: 0.04, repeat: { times: 6, every: 0.06 } })], 0.04),
+  sfx('enemy.bell-warden.toll', [
+    noise(2400, 0.04, 0.08, { q: 1.5 }),
+    tone('sine', 65.4, 2.4, 0.09),
+    tone('sine', 130.8, 2, 0.1),
+    tone('triangle', 155.6, 1.1, 0.03),
+    tone('sine', 261.6, 1.6, 0.045, { vibrato: [4, 4] }),
+    tone('sine', 392, 0.8, 0.015),
+  ], 0.01),
+  sfx('enemy.bell-warden.toll.censer', [
+    noise(3600, 0.03, 0.06, { q: 2 }),
+    tone('sine', 196, 1.4, 0.07),
+    tone('triangle', 233, 0.7, 0.025),
+    tone('sine', 392, 1.1, 0.04, { vibrato: [5, 4] }),
+  ], 0.01),
+  sfx('enemy.bell-warden.daze', [tone('sine', 2637, 0.6, 0.014, { attack: 0.03, vibrato: [7, 10] }), tone('sine', 3136, 0.5, 0.008, { at: 0.04 })], 0.02),
+  sfx('enemy.bell-warden.tell.bash', [tone('saw', 92, 0.28, 0.05, { freqEnd: 70, cutoff: 520 }), noise(2200, 0.22, 0.04, { q: 3, freqEnd: 3400, at: 0.08 })], 0.04),
+  sfx('enemy.bell-warden.attack', [noise(650, 0.2, 0.12, { q: 0.7, freqEnd: 1700 }), tone('sine', 130, 0.16, 0.04, { freqEnd: 85 })]),
+  sfx('enemy.bell-warden.impact', [
+    tone('sine', 74, 0.3, 0.11, { freqEnd: 44 }),
+    noise(500, 0.2, 0.12, { q: 0.8, freqEnd: 200 }),
+    tone('triangle', 466, 0.6, 0.035, { at: 0.005, vibrato: [5, 5] }),
+    tone('sine', 233, 0.7, 0.04, { at: 0.005 }),
+  ], 0.03),
+  sfx('enemy.bell-warden.block', [noise(4200, 0.03, 0.06, { q: 2.5 }), tone('triangle', 880, 0.45, 0.04, { vibrato: [6, 5] }), tone('sine', 440, 0.6, 0.035), tone('sine', 1047, 0.3, 0.015)], 0.05),
+  sfx('enemy.bell-warden.hurt', [noise(420, 0.08, 0.12, { q: 1 }), tone('triangle', 120, 0.09, 0.04, { freqEnd: 92 })]),
+  sfx('enemy.bell-warden.die', [
+    tone('saw', 104, 0.55, 0.05, { freqEnd: 52, cutoff: 560 }),
+    tone('sine', 196, 1.2, 0.04, { at: 0.3, vibrato: [3, 6] }),
+    noise(320, 0.3, 0.1, { q: 0.8, at: 0.3, freqEnd: 120 }),
+    tone('triangle', 392, 0.9, 0.018, { at: 0.32 }),
+  ]),
   // Wraith: a hollow whisper. The tell a breath drawn in through a mask (a rising filtered hush over a low hollow
   // tone with a slow vibrato), the lunge a sharp whispered hiss, the fade a cold airy shimmer, struck a dry rasp, it
   // dies on a long falling sigh and a thin bell-like shimmer (the soul).

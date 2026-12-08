@@ -7,7 +7,8 @@
  *     eye from tick 66) → **the gloom**: a dark zone of radius 3 tiles round it for 1.5 s. Inside it Nil is slowed 40%:
  *     the framework has no slow, so the totem pushes against his own motion each tick (`ctx.push(−0.4 × vx, 0, 1)`; the
  *     level sim applies pushes after Nil's step, so he nets 60% of his speed), side to side only (his jumps keep their
- *     height). One slow per tick per level, however many totems overlap. → 0.25 s as the eye closes.
+ *     height). One slow per tick per level, however many totems overlap (`slow.ts`, shared with the Bell Warden's
+ *     daze). → 0.25 s as the eye closes.
  * No windup to spoil (a hit never stops the wake), no knockback, pogo off its capstone. Answer: smash it between wakes
  * (40 HP), or fight outside its 3 tiles. Pure.
  */
@@ -16,6 +17,7 @@ import { NIL_MID, newAwareness, sense, type Awareness } from '../../../sim/level
 import { ACTORS, secs, TICK_HZ } from '../../../sim/tuning.ts';
 import { SPADES } from '../../palettes.ts';
 import { REAPING } from './reaping.ts';
+import { slowNil } from './slow.ts';
 
 /** Starting values (ticks, tiles; BIBLE §13.3: every 4 s, 0.6 s → radius 3, 1.5 s, 40%). The code owns them from here on. */
 export const GLOOM_TOTEM = {
@@ -53,9 +55,6 @@ export interface GloomTotemState {
   t: number;
   cooldown: number;
 }
-
-/** The last tick a gloom slowed Nil, per level: overlapping totems slow him once. */
-const slowed = new WeakMap<ActorContext, number>();
 
 const windupOf = (): number => Math.max(GLOOM_TOTEM.windup, ACTORS.minWindup);
 
@@ -101,11 +100,8 @@ export const GLOOM_TOTEM_BRAIN: EnemyBrain<GloomTotemState> = {
       case 'gloom': {
         self.anim = s.t < G.burst ? 'attack' : 'zone';
         if (s.t % G.pulseEvery === 0) fx(self, ctx, 'pulse');
-        const p = ctx.player;
-        if (inGloom(self, ctx) && p.vx !== 0 && slowed.get(ctx) !== ctx.tick) {
-          slowed.set(ctx, ctx.tick);
-          ctx.push(-G.slow * p.vx, 0, 1);
-        }
+        // The slow (`slow.ts`): never stacking with another totem's or a Bell Warden's daze.
+        if (inGloom(self, ctx)) slowNil(ctx, G.slow);
         if (s.t >= G.zone) {
           enter(s, 'close');
           fx(self, ctx, 'fade');

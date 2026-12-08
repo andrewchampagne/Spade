@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import acolyteSheet from '../../assets/spades/grids/spades-acolyte.grid.ts';
 import archangelSheet from '../../assets/spades/grids/spades-archangel.grid.ts';
 import bellSheet from '../../assets/spades/grids/spades-bell.grid.ts';
+import bellWardenSheet from '../../assets/spades/grids/spades-bell-warden.grid.ts';
 import gloomTotemSheet from '../../assets/spades/grids/spades-gloom-totem.grid.ts';
 import gravediggerSheet from '../../assets/spades/grids/spades-gravedigger.grid.ts';
 import inkletSheet from '../../assets/spades/grids/spades-inklet.grid.ts';
@@ -13,6 +14,7 @@ import wraithSheet from '../../assets/spades/grids/spades-wraith.grid.ts';
 import { ACOLYTE, ACOLYTE_SCYTHE_DEF, ACOLYTE_VARIANTS, SCYTHE_ACOLYTE_DEF } from '../../src/content/spades/enemies/acolyte.ts';
 import { ARCHANGEL, ARCHANGEL_DEF } from '../../src/content/spades/enemies/archangel.ts';
 import { BELL_DEF } from '../../src/content/spades/enemies/bell.ts';
+import { BELL_WARDEN, BELL_WARDEN_DEF, BELL_WARDEN_VARIANTS } from '../../src/content/spades/enemies/bellWarden.ts';
 import { GLOOM_TOTEM, GLOOM_TOTEM_DEF } from '../../src/content/spades/enemies/gloomTotem.ts';
 import { GRAVEDIGGER, GRAVEDIGGER_DEF, GRAVEDIGGER_VARIANTS } from '../../src/content/spades/enemies/gravedigger.ts';
 import { INKLET, INKLET_DEF } from '../../src/content/spades/enemies/inklet.ts';
@@ -33,6 +35,7 @@ const PAIRS: readonly (readonly [EnemyDef<never>, GridSheet])[] = [
   [SCYTHE_ACOLYTE_DEF as EnemyDef<never>, acolyteSheet],
   [MOURNING_ANGEL_DEF as EnemyDef<never>, mourningAngelSheet],
   [GLOOM_TOTEM_DEF as EnemyDef<never>, gloomTotemSheet],
+  [BELL_WARDEN_DEF as EnemyDef<never>, bellWardenSheet],
 ];
 
 /** Ticks before a clip shows its last frame. */
@@ -102,6 +105,27 @@ describe('♠ sheets', () => {
     expect(last(d, 'recover')).toBeLessThan(G.close);
     expect(last(d, 'death')).toBeLessThan(ACTORS.deathTicks);
     expect(gloomTotemSheet.palette.length - 1).toBeLessThanOrEqual(16);
+  });
+
+  it('the bell warden: the toll and the wind show their glint frames on the brain glint ticks; the ring, the bash, the hum, the haul, the block and the death fit', () => {
+    const d = BELL_WARDEN_DEF as EnemyDef<never>;
+    const T = BELL_WARDEN.toll;
+    const W = BELL_WARDEN.bash;
+    for (const v of BELL_WARDEN_VARIANTS) {
+      const at = (name: string): string => (v === 'bell' ? name : `${name}Censer`);
+      expect(Math.round(last(d, at('toll')))).toBe(T.glintAt);
+      expect(Math.round(last(d, at('windup')))).toBe(W.glintAt);
+      expect(last(d, at('ring'))).toBeLessThan(T.ring);
+      // The bash's impact frame (its second) shows by the tick its box goes live; the clip ends inside the bash.
+      expect(TICK_HZ / d.view.anims[at('attack')]!.fps).toBeLessThanOrEqual(W.hitFrom + 1);
+      expect(last(d, at('attack'))).toBeLessThanOrEqual(W.strike);
+      expect(last(d, at('hum'))).toBeLessThan(T.recover);
+      expect(last(d, at('recover'))).toBeLessThan(W.recover);
+      expect(last(d, at('block'))).toBeLessThan(BELL_WARDEN.block);
+      expect(last(d, at('death'))).toBeLessThan(ACTORS.deathTicks);
+    }
+    expect(bellWardenSheet.clips['idle']).not.toEqual(bellWardenSheet.clips['idleCenser']);
+    expect(bellWardenSheet.palette.length - 1).toBeLessThanOrEqual(16);
   });
 
   it('the archangel: the windup and the pillar show their glint frames on the brain glint ticks; the recovery, the cast and the death fit', () => {
