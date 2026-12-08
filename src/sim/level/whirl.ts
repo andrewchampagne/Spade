@@ -136,14 +136,28 @@ export function createWhirl(host: WhirlHost): WhirlRuntime {
     return { killed: r.killed, taken: r.taken, blocked: r.blocked ?? false, crit: out.crit };
   };
 
-  const cast = (): void => {
+  const cast = (input: PlayerInput): void => {
+    // It flies at the cursor (the user: it follows the cursor, not the way Nil moves); no cursor: the way he faces.
+    const hasAim = Number.isFinite(input.aimX) && Number.isFinite(input.aimY);
+    if (hasAim) p.facing = input.aimX! >= nilX() ? 1 : -1;
     const o = hand();
     const dir = p.facing;
+    let ux: number = dir;
+    let uy = 0;
+    if (hasAim) {
+      const dx = input.aimX! - o.x;
+      const dy = input.aimY! - o.y;
+      const len = Math.hypot(dx, dy);
+      if (len > 0.3) {
+        ux = dx / len;
+        uy = dy / len;
+      }
+    }
     host.cancelSwing();
     host.pose(WHIRL.pose);
     const k = weaponScale(run);
     s.whirl = {
-      x: o.x + dir * WHIRL.ahead * 0.4, y: o.y, prevX: o.x, prevY: o.y, vx: dir * WHIRL.speed, vy: -WHIRL.lift, phase: 'out', dir,
+      x: o.x + ux * WHIRL.ahead * 0.4, y: o.y + uy * WHIRL.ahead * 0.4, prevX: o.x, prevY: o.y, vx: ux * WHIRL.speed, vy: uy * WHIRL.speed, phase: 'out', dir,
       tick: 0, hang: 0, scale: k, armed: true, hits: 0, blasts: 0, spin: 0, again: [], trail: [o.x, o.y],
     };
     s.throws++;
@@ -266,8 +280,6 @@ export function createWhirl(host: WhirlHost): WhirlRuntime {
       const k = Math.max(0, sp - WHIRL.decel * DT) / (sp || 1);
       w.vx *= k;
       w.vy *= k;
-      // The lift fades into the arc's top: after 0.15 s the blade flies level, then slows.
-      w.vy += 6 * DT;
       const nx = w.x + w.vx * DT;
       const ny = w.y + w.vy * DT;
       if (host.solid(Math.floor(nx), Math.floor(ny))) {
@@ -354,7 +366,7 @@ export function createWhirl(host: WhirlHost): WhirlRuntime {
       }
       if (s.buffer > 0 && host.canAct()) {
         s.buffer = 0;
-        cast();
+        cast(input);
       }
     },
     hold(input) {
