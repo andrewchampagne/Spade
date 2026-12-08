@@ -4,4 +4,6 @@
  * (the death) and the brains' presentational `spades.<enemy>.<what>` ids. One module per enemy in `fx/`. Imported for
  * its side effects by `../index.view.ts`.
  */
+import './fx/inkling.view.ts';
+
 export {};
