@@ -36,7 +36,8 @@ const EPITAPHS_WON: readonly string[] = ['A blank card, written at last.', 'The 
 /** The `status` overlay's data (never the hidden order). */
 export function buildStatus(run: RunState, sim: LevelSim | null): StatusData {
   const hud = hudFromRun(run, sim);
-  const slotOf: Readonly<Record<string, 'q' | 'e' | 'r'>> = { valkyrie: 'q', zeus: 'e', ra: 'r' };
+  // The Q/E actives sit wherever the run claimed them (any of the five can be in either slot); Ra is always R.
+  const slotOf = (id: string): 'q' | 'e' | 'r' | undefined => (id === 'ra' ? 'r' : run.slots.q === id ? 'q' : run.slots.e === id ? 'e' : undefined);
   return {
     cardsLeft: run.deck.draw.length,
     card: hud.card,
@@ -51,7 +52,7 @@ export function buildStatus(run: RunState, sim: LevelSim | null): StatusData {
     weaponName: WEAPON_NAMES[run.weapon],
     boons: run.boons.map((id) => {
       const def = boon(id);
-      const k = slotOf[id];
+      const k = slotOf(id);
       const s = k ? hud.cooldowns[k] : null;
       const state = !s ? '' : s.state === 'cooling' ? `${s.secs} s` : s.state;
       return { id, name: def.name, rule: def.rule, state };

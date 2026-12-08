@@ -1,6 +1,7 @@
 /**
  * The boons inside a level (DESIGN_BIBLE §8.2, P2-T10): the Q/E/R actives (Valkyrie's falling sword, Zeus's homing
- * bolt, Fūjin's wind thrust, Ra's sun blast), their cooldowns, Achilles, and Excommunicate (the Void Bishop seals a boon for a while).
+ * bolt, Fūjin's wind thrust, Ra's sun blast, Chaos's void geyser, Chronos's stopped time), their cooldowns, Achilles,
+ * Poseidon's bubble (`absorb`, asked by `Nil.hurt`), and Excommunicate (the Void Bishop seals a boon for a while).
  * Passives live elsewhere: movement in `moveModsFor` (sim.ts, re-applied here when a seal changes), damage in
  * `damageMods` (damage.ts). Every ability hit goes through the §7.1 pipeline (its own base, the bonus bucket, crits).
  *
@@ -26,7 +27,7 @@ export function slotBoon(run: Pick<RunState, 'slots'>, key: AbilityKey): BoonId 
 }
 const KEYS: readonly AbilityKey[] = ['q', 'e', 'r'];
 /** Light pools the abilities cast (presentation only, `light` events). */
-const LIGHT = { gilt: '#f0d38a', bolt: '#a8fff0' } as const;
+const LIGHT = { gilt: '#f0d38a', bolt: '#a8fff0', water: '#8fe6ff', void: '#b04cff', clock: '#dfe6f8' } as const;
 
 /** Valkyrie's sword: its impact area is fixed at the cast (full-grid tiles). */
 export interface SwordState {
@@ -66,9 +67,45 @@ export interface BoltState {
   readonly trail: number[];
 }
 
+/** Poseidon's bubble: up or re-forming, and when it last popped (the view's burst). */
+export interface ShieldState {
+  /** True while the bubble is up (owned, and not re-forming). */
+  up: boolean;
+  /** Ticks until it re-forms (0 = up). */
+  cd: number;
+  /** Ticks since it last popped (capped; the view's shatter). */
+  popped: number;
+  /** Hits it has taken this level (tests, debug). */
+  pops: number;
+}
+
+/** Chaos's geyser: the channel (Nil rooted), then the eruption rising through the map. */
+export interface ChaosState {
+  phase: 'channel' | 'erupt';
+  /** Ticks in this phase. */
+  tick: number;
+  /** The column's centre (full-grid tiles): Nil's x when the channel ended (the eruption fixes it). */
+  x: number;
+  /** The targets already hit (each is hit once). */
+  readonly hit: number[];
+}
+
+/** Chronos's stopped time: ticks left and its full length (the HUD, the view's ring). */
+export interface ChronosState {
+  left: number;
+  readonly total: number;
+}
+
 export interface BoonsState {
   /** Ticks until each active is ready (0 = ready). Ra's is unused: `run.raUsed` spends it. */
   readonly cd: Record<AbilityKey, number>;
+  /** Poseidon's shield. */
+  readonly shield: ShieldState;
+  /** Chaos's channel or eruption, or null; and whether this level's one use is spent. */
+  chaos: ChaosState | null;
+  chaosUsed: boolean;
+  /** Chronos's stopped time, or null (the sim freezes the level; the view goes grey). */
+  chronos: ChronosState | null;
   /** Excommunicated boons: ticks left and the seal's full length (the HUD sweep). */
   readonly sealed: Partial<Record<BoonId, { left: number; total: number }>>;
   readonly swords: SwordState[];
@@ -102,7 +139,8 @@ export interface BoonHost {
   event(e: SimEvent): void;
   /** True while Nil may cast (in play, not knocked back). */
   canAct(): boolean;
-  pose(clip: 'castQ' | 'castE' | 'castR'): void;
+  /** Nil's cast clip over his movement; `ticks` stretches or cuts it (Chaos holds one across its whole channel). */
+  pose(clip: 'castQ' | 'castE' | 'castR', ticks?: number): void;
   /** Nil invulnerable for at least `ticks` (Achilles). */
   invuln(ticks: number): void;
   /** Live targets for Zeus and Ra (`boonTargets`). */
@@ -113,6 +151,12 @@ export interface BoonHost {
   baseMods(): MoveMods;
   /** Fūjin: Nil lunges `distance` tiles toward `dir` over `ticks` (through the dash state: gravity off). */
   lunge(dir: 1 | -1, ticks: number, distance: number): void;
+  /** The level's height in full-grid tiles (Chaos's geyser runs the whole of it). */
+  mapH(): number;
+  /** Chronos: destroys every hostile shot; returns where each hung. */
+  clearShots(): { x: number; y: number }[];
+  /** Ends Nil's swing (a cast takes his hands). */
+  cancelSwing(): void;
 }
 
 /** What one Q/E/R slot shows (the HUD's `AbilitySlot`, §17.2). */
@@ -145,6 +189,13 @@ export interface BoonRuntime {
   isSealed(id: BoonId): boolean;
   /** Re-applies the movement mods (after a seal ends or a boon is granted mid-level). */
   refresh(): void;
+  /**
+   * Poseidon: a hit that would cost Nil hearts asks the bubble first. If it was up it pops (re-forming in 20 s) and the
+   * result is the i-frames to grant (ticks); 0 means no bubble, the hit lands.
+   */
+  absorb(): number;
+  /** True while Nil is rooted in Chaos's channel (the sim zeroes his movement and attacks). */
+  rooted(): boolean;
   /** The HUD slot for `key`. */
   slot(key: AbilityKey): SlotInfo;
   /** For the sim's determinism hash. */
@@ -182,9 +233,13 @@ export function createBoons(host: BoonHost): BoonRuntime {
   const V = BOON.valkyrie;
   const Z = BOON.zeus;
   const F = BOON.fujin;
+  const P = BOON.poseidon;
+  const X = BOON.chaos;
+  const C = BOON.chronos;
   const s: BoonsState = {
     cd: { q: 0, e: 0, r: 0 }, sealed: {}, swords: [], bolts: [], thrust: null, ra: null, zeusCast: -1, achillesUsed: false, achilles: 0,
     buffer: { q: 0, e: 0, r: 0 }, casts: { q: 0, e: 0, r: 0 },
+    shield: { up: run.boons.includes('poseidon'), cd: 0, popped: 1e6, pops: 0 }, chaos: null, chaosUsed: false, chronos: null,
   };
   let lastHearts = run.hearts;
   let aim: { x: number; y: number } | null = null;
@@ -439,9 +494,103 @@ export function createBoons(host: BoonHost): BoonRuntime {
     ev({ kind: 'hitstop', ticks: 16 });
   };
 
+  // ---- Poseidon: a water bubble that takes one hit, then re-forms 20 s later (every level opens with it up).
+  const absorb = (): number => {
+    if (!owned('poseidon') || !s.shield.up) return 0;
+    s.shield.up = false;
+    s.shield.cd = P.reform;
+    s.shield.popped = 0;
+    s.shield.pops++;
+    ev({ kind: 'cue', id: 'boon.poseidon.pop', x: nilX(), y: feet() });
+    ev({ kind: 'vfx', id: 'boon.poseidon.pop', x: nilX(), y: feet() - 1 });
+    ev({ kind: 'light', x: nilX(), y: feet() - 1, radius: 3, ticks: 30, color: LIGHT.water });
+    ev({ kind: 'shake', trauma: 0.2 });
+    ev({ kind: 'hitstop', ticks: 4 });
+    return P.grace;
+  };
+
+  // ---- Q/E · Chaos: Nil is rooted for the channel, then the geyser erupts under him and climbs the whole map.
+  const castChaos = (): void => {
+    s.chaos = { phase: 'channel', tick: 0, x: nilX(), hit: [] };
+    host.cancelSwing();
+    host.pose('castR', X.channel);
+    ev({ kind: 'cue', id: 'ability.chaos.charge', x: nilX(), y: feet() });
+    ev({ kind: 'vfx', id: 'boon.chaos.charge', x: nilX(), y: feet() });
+    ev({ kind: 'playerLight', radius: 6, ticks: X.channel + 40 });
+  };
+
+  /** Ends the channel early (nothing is spent): the vfx shows the broken glyph. */
+  const breakChaos = (): void => {
+    ev({ kind: 'vfx', id: 'boon.chaos.break', x: nilX(), y: feet() });
+    host.pose('castR', 1);
+    s.chaos = null;
+  };
+
+  /** Steps the channel or the eruption; false when the geyser has burned out. */
+  const stepChaos = (c: ChaosState, input: PlayerInput): boolean => {
+    c.tick++;
+    if (c.phase === 'channel') {
+      // A jump or dash press, a knock-back, a fall, a seal or Nil out of play breaks it (no use spent).
+      if (input.jumpPressed || input.dashPressed || p.knock > 0 || !p.grounded || isSealed('chaos') || !host.canAct()) {
+        breakChaos();
+        return false;
+      }
+      c.x = nilX();
+      if (c.tick % 30 === 0 && c.tick < X.channel) ev({ kind: 'vfx', id: 'boon.chaos.pulse', x: c.x, y: feet(), dir: c.tick / X.channel });
+      if (c.tick < X.channel) return true;
+      c.phase = 'erupt';
+      c.tick = 0;
+      s.chaosUsed = true;
+      ev({ kind: 'cue', id: 'ability.chaos', x: c.x, y: feet() });
+      ev({ kind: 'vfx', id: 'boon.chaos.erupt', x: c.x, y: feet() });
+      ev({ kind: 'light', x: c.x, y: feet() - 4, radius: 12, ticks: X.rise + X.hold + X.fade, color: LIGHT.void });
+      ev({ kind: 'shake', trauma: 0.8 });
+      return true;
+    }
+    // The front climbs from the floor of the map to its roof in `rise` ticks; each target is hit once as it passes.
+    const h = host.mapH();
+    const front = h * (1 - Math.min(1, c.tick / X.rise));
+    const box: TileBox = { x0: c.x - X.halfWidth, y0: front, x1: c.x + X.halfWidth, y1: h };
+    hits.overlapping(box, found);
+    let landed = false;
+    let killed = false;
+    for (const t of [...found]) {
+      if (c.hit.includes(t.uid)) continue;
+      c.hit.push(t.uid);
+      const r = strike(t, X.damage, c.x, X.knockback);
+      if (r.taken > 0 || r.killed) {
+        landed = true;
+        killed ||= r.killed;
+        const tc = centre(t.box());
+        ev({ kind: 'vfx', id: 'boon.chaos.hit', x: tc.x, y: tc.y });
+      }
+    }
+    if (landed) {
+      ev({ kind: 'shake', trauma: killed ? COMBAT.killTrauma : 0.35 });
+      ev({ kind: 'hitstop', ticks: killed ? COMBAT.killHitstop : 4 });
+    }
+    return c.tick < X.rise + X.hold + X.fade;
+  };
+
+  // ---- Q/E · Chronos: time stops. Every hostile shot is destroyed; the sim freezes the level and Nil cannot attack.
+  const castChronos = (key: SlotKey): void => {
+    s.chronos = { left: C.ticks, total: C.ticks };
+    host.cancelSwing();
+    host.pose(key === 'q' ? 'castQ' : 'castE', 40);
+    host.invuln(C.ticks + C.grace);
+    const gone = host.clearShots();
+    ev({ kind: 'cue', id: 'ability.chronos', x: nilX(), y: feet() });
+    ev({ kind: 'vfx', id: 'boon.chronos.cast', x: nilX(), y: feet() - 1 });
+    ev({ kind: 'light', x: nilX(), y: feet() - 1, radius: 9, ticks: C.ticks, color: LIGHT.clock });
+    for (const g of gone.slice(0, 24)) ev({ kind: 'vfx', id: 'boon.chronos.shot', x: g.x, y: g.y });
+    ev({ kind: 'shake', trauma: 0.45 });
+  };
+
   const tryCast = (key: AbilityKey, input: PlayerInput): boolean => {
     const id = slotBoon(run, key);
     if (!id || !usable(id) || !host.canAct()) return false;
+    // Rooted in Chaos's channel, or time stopped: no other cast (the sim also blocks his weapon and its special).
+    if (s.chronos || s.chaos?.phase === 'channel') return false;
     if (key === 'r') {
       if (run.raUsed || s.ra) return false;
       castRa();
@@ -449,10 +598,14 @@ export function createBoons(host: BoonHost): BoonRuntime {
       return true; // a press with nothing alive is used up (not buffered), but Ra is not spent
     }
     if (s.cd[key] > 0) return false;
+    // Chaos: once per level, and only standing on something (the channel is stillness).
+    if (id === 'chaos' && (s.chaosUsed || s.chaos || !p.grounded)) return false;
     s.cd[key] = boon(id).cooldown ?? 0;
     s.casts[key]++;
     if (id === 'valkyrie') castValkyrie();
     else if (id === 'fujin') castThrust(input);
+    else if (id === 'chaos') castChaos();
+    else if (id === 'chronos') castChronos(key);
     else {
       host.pose(key === 'q' ? 'castQ' : 'castE');
       s.zeusCast = Z.cast;
@@ -482,6 +635,19 @@ export function createBoons(host: BoonHost): BoonRuntime {
       }
       if (unsealed) refresh();
       for (const k of KEYS) if (s.cd[k] > 0) s.cd[k]--;
+      // Poseidon: a popped bubble counts down to its re-forming; a boon granted mid-level starts up.
+      if (s.shield.cd > 0 && --s.shield.cd === 0 && owned('poseidon')) {
+        ev({ kind: 'cue', id: 'boon.poseidon.ready', x: nilX(), y: feet() });
+        ev({ kind: 'vfx', id: 'boon.poseidon.ready', x: nilX(), y: feet() - 1 });
+      }
+      if (s.shield.popped < 1e6) s.shield.popped++;
+      s.shield.up = owned('poseidon') && s.shield.cd === 0;
+      // Chronos: time runs back in when the 3 s are up.
+      if (s.chronos && --s.chronos.left <= 0) {
+        s.chronos = null;
+        ev({ kind: 'cue', id: 'ability.chronos.end', x: nilX(), y: feet() });
+        ev({ kind: 'vfx', id: 'boon.chronos.end', x: nilX(), y: feet() - 1 });
+      }
       // Presses (buffered while Nil cannot act).
       const pressed: Record<AbilityKey, boolean> = { q: !!input.abilityQ, e: !!input.abilityE, r: !!input.abilityR };
       for (const k of KEYS) {
@@ -492,6 +658,7 @@ export function createBoons(host: BoonHost): BoonRuntime {
       // Effects in flight.
       if (s.zeusCast >= 0 && --s.zeusCast < 0) launchBolt();
       if (s.thrust && !stepThrust(s.thrust)) s.thrust = null;
+      if (s.chaos && !stepChaos(s.chaos, input)) s.chaos = null;
       for (let i = s.swords.length - 1; i >= 0; i--) if (!stepSword(s.swords[i]!)) s.swords.splice(i, 1);
       for (let i = s.bolts.length - 1; i >= 0; i--) if (!stepBolt(s.bolts[i]!)) s.bolts.splice(i, 1);
       if (s.ra && ++s.ra.tick >= BOON.ra.windup) {
@@ -523,12 +690,20 @@ export function createBoons(host: BoonHost): BoonRuntime {
     },
     isSealed,
     refresh,
+    absorb,
+    rooted: () => s.chaos?.phase === 'channel',
     slot(key) {
       const id = slotBoon(run, key);
       if (!id || !owned(id)) return { boon: null, state: 'unclaimed', cooldown: 0, secs: 0 };
       const sl = s.sealed[id];
       if (sl && sl.left > 0) return { boon: id, state: 'sealed', cooldown: sl.left / sl.total, secs: Math.ceil(sl.left / 120) };
       if (key === 'r') return run.raUsed ? { boon: id, state: 'spent', cooldown: 1, secs: 0 } : { boon: id, state: 'ready', cooldown: 0, secs: 0 };
+      if (id === 'chaos') {
+        // The channel drains the card; once the geyser is up the card is spent for the level.
+        if (s.chaos?.phase === 'channel') return { boon: id, state: 'cooling', cooldown: 1 - s.chaos.tick / X.channel, secs: Math.ceil((X.channel - s.chaos.tick) / 120) };
+        if (s.chaosUsed) return { boon: id, state: 'spent', cooldown: 1, secs: 0 };
+        return { boon: id, state: 'ready', cooldown: 0, secs: 0 };
+      }
       const total = boon(id).cooldown ?? 1;
       const left = Math.min(s.cd[key], total);
       return left > 0 ? { boon: id, state: 'cooling', cooldown: left / total, secs: Math.ceil(left / 120) } : { boon: id, state: 'ready', cooldown: 0, secs: 0 };
@@ -536,7 +711,8 @@ export function createBoons(host: BoonHost): BoonRuntime {
     hashString() {
       const sealed = Object.entries(s.sealed).map(([k, v]) => `${k}${v!.left}`).join(',');
       const bolts = s.bolts.map((b) => `${b.x.toFixed(3)},${b.y.toFixed(3)},${b.hits}`).join(';');
-      return `${s.cd.q},${s.cd.e}|${s.thrust ? `${s.thrust.tick}:${s.thrust.hit.length}` : '-'}|${sealed}|${s.swords.map((w) => w.strikes).join(',')}|${bolts}|${s.ra?.tick ?? -1}|${s.achilles}|${run.raUsed}`;
+      const extra = `${s.shield.cd},${s.shield.pops}|${s.chaos ? `${s.chaos.phase}${s.chaos.tick}:${s.chaos.hit.length}` : '-'},${s.chaosUsed}|${s.chronos?.left ?? -1}`;
+      return `${s.cd.q},${s.cd.e}|${s.thrust ? `${s.thrust.tick}:${s.thrust.hit.length}` : '-'}|${sealed}|${s.swords.map((w) => w.strikes).join(',')}|${bolts}|${s.ra?.tick ?? -1}|${s.achilles}|${run.raUsed}|${extra}`;
     },
   };
 }

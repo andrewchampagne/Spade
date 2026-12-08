@@ -5,8 +5,8 @@ import { BOONS } from '../../src/sim/boons.ts';
 const WARES = ['heart-tonic', 'heart-vessel', 'size-charm', 'invincibility-potion', 'death-defiance'];
 
 describe('BAZAAR icons (P3-BZ-T02, BIBLE §8.1, §9.2)', () => {
-  it('has a 24×32 card and a 16×16 emblem for each of the 13 boons', () => {
-    expect(BOONS).toHaveLength(13);
+  it('has a 24×32 card and a 16×16 emblem for each of the 16 boons', () => {
+    expect(BOONS).toHaveLength(16);
     for (const b of BOONS) {
       expect(BAZAAR_ICONS[`card-${b.id}`]).toMatchObject({ w: 24, h: 32 });
       expect(BAZAAR_ICONS[`emblem-${b.id}`]).toMatchObject({ w: 16, h: 16 });
@@ -25,7 +25,7 @@ describe('BAZAAR icons (P3-BZ-T02, BIBLE §8.1, §9.2)', () => {
     const rows = [...Object.values(EMBLEMS16), ...Object.values(WARE_ART)].flat();
     for (const row of rows) for (const ch of row) expect(ch === '.' || ch in KEY, `letter ${ch}`).toBe(true);
     const seen = new Set(Object.values(EMBLEMS16).map((e) => e.join('')));
-    expect(seen.size).toBe(13);
+    expect(seen.size).toBe(16);
   });
 
   it('prints the CSV rank in the card corner (10 is two digits wide)', () => {

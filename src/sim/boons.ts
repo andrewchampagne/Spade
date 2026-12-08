@@ -1,11 +1,13 @@
 /**
- * The thirteen boons (DESIGN_BIBLE §8.2). `csvCard` and `csvText` are copied verbatim from `data/boons.csv`
+ * The sixteen boons (DESIGN_BIBLE §8.2). `csvCard` and `csvText` are copied verbatim from `data/boons.csv`
  * (a test checks they match); the CSV's "Boon of Yasuo" is Fūjin by the user's word (2026-12-03).
  * Prices average exactly 200. Pure data. The user (2026-12-05): the dash is now everyone's (`BASE_MODS`), and Fūjin
  * became a Q/E active, a striking wind thrust; its `csvCard`/`csvText` stay the CSV's for provenance, `rule` is live.
+ * The user (2026-12-08) added three: Poseidon (a shield that negates a hit), Chaos (a Q/E void geyser, once a level) and
+ * Chronos (a Q/E time stop); their CSV rows are the user's words and their card is the Joker (they are off the deck).
  * Q/E actives fill the two slots in claim order and a third swaps out the older (`claimSlot`). Effects (P2-T10): movement passives → `moveModsFor` (sim.ts), damage →
- * `damageMods` (damage.ts), Fafnir → economy.ts, Loki and Norns → `grantBoon` (shop.ts), Achilles and the Q/E/R
- * actives → `src/sim/level/abilities.ts`.
+ * `damageMods` (damage.ts), Fafnir → economy.ts, Loki and Norns → `grantBoon` (shop.ts), Achilles, Poseidon and the
+ * Q/E/R actives → `src/sim/level/abilities.ts`.
  */
 import type { BoonDef, BoonId, RunState } from '../schema/index.ts';
 import { secs } from './tuning.ts';
@@ -47,6 +49,20 @@ export const BOONS: readonly BoonDef[] = [
     csvText: 'Active ability bound to R, one use only (no recharge): a massive sun blast destroys every enemy in the level', price: 350,
     kind: 'active', key: 'R', usesPerRun: 1,
     rule: 'R, once per run: every living non-boss dies; courts lose 35% max HP, Void and the God 20%.', icon: 'boon-ra' },
+  { id: 'poseidon', name: 'Boon of Poseidon', csvCard: 'Joker',
+    csvText: 'A semi-translucent shield bubble around the character that negates one hit and refreshes every 20 seconds',
+    price: 220, kind: 'passive', rule: 'A water bubble negates the next hit (spikes too), then re-forms 20 s later. Every level opens with it up.',
+    icon: 'boon-poseidon' },
+  { id: 'chaos', name: 'Boon of Chaos', csvCard: 'Joker',
+    csvText: 'Active ability, one use per level: stand still for a 2 second channel, then a wide voidish purple geyser erupts from the bottom of the map to the top where you stand and deals 10 damage',
+    price: 160, kind: 'active', key: 'Q', usesPerLevel: 1,
+    rule: 'Q/E, once per level: channel 2 s standing still, then a void-fire geyser erupts under you, floor to ceiling, 3 tiles wide, 10 damage to everything in it.',
+    icon: 'boon-chaos' },
+  { id: 'chronos', name: 'Boon of Chronos', csvCard: 'Joker',
+    csvText: 'Active ability with a 20 second recharge: freezes time for 3 seconds, the screen goes black and white and every enemy projectile is destroyed; you cannot attack but you are invincible and can phase through enemies',
+    price: 220, kind: 'active', key: 'E', cooldown: secs(20),
+    rule: 'Q/E: stop time 3 s. The screen goes grey, every enemy shot is destroyed, enemies freeze; you cannot attack but are untouchable. 20 s recharge.',
+    icon: 'boon-chronos' },
 ];
 
 /**
@@ -78,6 +94,24 @@ export const BOON = {
    * `damage` (knockback `knockback`); Nil is invulnerable for the lunge plus `grace` ticks.
    */
   fujin: { distance: 5, ticks: secs(0.15), reach: 1.6, back: 0.4, top: 1.9, bottom: 0.25, damage: 20, knockback: 10, grace: secs(0.1), hitstop: 5 },
+  /**
+   * Poseidon (passive, the user 2026-12-08): a water bubble that negates one hit (enemy, shot or hazard), then re-forms
+   * `reform` ticks later; Nil is untouchable `grace` ticks after it pops (a multi-hit does not eat his health).
+   */
+  poseidon: { reform: secs(20), grace: secs(0.6) },
+  /**
+   * Chaos (Q/E, the user 2026-12-08): Nil channels `channel` ticks rooted (a jump, a dash or a knock-back breaks it and
+   * spends nothing), then a void-fire geyser `halfWidth` × 2 tiles wide erupts under him: its front rises through the
+   * whole map in `rise` ticks, hitting everything once for `damage` through the §7.1 pipeline, and burns on for
+   * `hold` + `fade` ticks. Once per level (no recharge).
+   */
+  chaos: { channel: secs(2), rise: secs(0.3), hold: secs(0.5), fade: secs(0.4), halfWidth: 1.5, damage: 10, knockback: 3 },
+  /**
+   * Chronos (Q/E, the user 2026-12-08): time stops for `ticks`: enemies, bosses, their shots and the level's threat
+   * freeze, every hostile shot is destroyed, Nil is untouchable and cannot attack; `grace` more ticks of i-frames
+   * after it lifts. Recharge 20 s from the cast (the def's `cooldown`).
+   */
+  chronos: { ticks: secs(3), grace: secs(0.4) },
   /** Ra (R): once per run; a 0.6 s windup, then non-bosses die, courts lose 35% max HP, the Void and the God 20%. */
   ra: { windup: secs(0.6), court: 0.35, void: 0.2 },
   /** Excommunicate (the Void Bishop): 8 s. */
@@ -97,7 +131,7 @@ export function isBoonId(id: string): id is BoonId {
 /** The Q/E slots (the user, 2026-12-05). */
 export type SlotKey = 'q' | 'e';
 /** The boons that live in a Q/E slot. */
-export const SLOT_BOONS: readonly BoonId[] = ['valkyrie', 'zeus', 'fujin'];
+export const SLOT_BOONS: readonly BoonId[] = ['valkyrie', 'zeus', 'fujin', 'chaos', 'chronos'];
 
 export function isSlotBoon(id: BoonId): boolean {
   return SLOT_BOONS.includes(id);

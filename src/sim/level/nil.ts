@@ -74,6 +74,11 @@ export interface NilHost {
   /** P2-T08 mechanics for the controller: the level's ropes and its gust field. */
   readonly ropes?: RopeState[];
   windAt?(x: number, y: number): number;
+  /**
+   * Poseidon's bubble: asked once per hit that would cost hearts; true means it popped and took the hit (no damage, no
+   * knockback). Returns the i-frames (ticks) to grant, or 0 when there is no bubble.
+   */
+  absorb?(): number;
 }
 
 export interface Nil {
@@ -177,6 +182,15 @@ export function createNil(host: NilHost): Nil {
 
   const isInvulnerable = (): boolean => s.god || s.invuln > 0 || p.iframes > 0 || s.phase !== 'play';
 
+  /** Poseidon's bubble takes this hit: true (and a few i-frames) when it was up. */
+  const shielded = (): boolean => {
+    const grace = host.absorb?.() ?? 0;
+    if (grace <= 0) return false;
+    s.invuln = Math.max(s.invuln, grace);
+    s.invulnerable = true;
+    return true;
+  };
+
   const setPhase = (phase: NilPhase): void => {
     s.phase = phase;
     s.phaseTick = 0;
@@ -233,7 +247,7 @@ export function createNil(host: NilHost): Nil {
 
   /** A hazard touch (spikes, liquid, the pit, P2-T08's pursuit front): a heart unless invulnerable, the fade, the respawn. */
   const hazard = (): void => {
-    const alive = isInvulnerable() ? true : damage(NIL.hazardHearts);
+    const alive = isInvulnerable() ? true : shielded() ? true : damage(NIL.hazardHearts);
     if (alive) {
       setPhase('respawn');
       p.vx = p.vy = 0;
@@ -388,6 +402,7 @@ export function createNil(host: NilHost): Nil {
     },
     hurt(hearts, fromX) {
       if (isInvulnerable()) return false;
+      if (shielded()) return true; // the bubble took it: the shot or blow is spent, Nil is untouched
       weapon.cancel();
       if (damage(hearts)) knockback(p, fromX);
       s.invulnerable = isInvulnerable();

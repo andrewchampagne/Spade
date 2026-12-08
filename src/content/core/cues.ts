@@ -251,6 +251,47 @@ const ABILITY: CueDef[] = [
     tone('sine', 2960, 0.2, 0.04, { at: 0.05 }),
     tone('sine', 110, 0.18, 0.4, { at: 0.02, freqEnd: 50 }),
   ], { jitter: 0.04 }, 1.2),
+  // The user's three god boons (2026-12-08). Poseidon: a glassy bubble pops, later a soft chime as it re-forms.
+  cue('boon.poseidon.pop', [
+    noise(5200, 0.06, 0.2, { filter: 'highpass', q: 0.8 }),
+    tone('sine', 1500, 0.1, 0.12, { freqEnd: 600 }),
+    tone('sine', 2200, 0.14, 0.07, { at: 0.02, freqEnd: 900 }),
+    tone('triangle', 520, 0.18, 0.08, { at: 0.03, freqEnd: 300 }),
+    noise(1800, 0.22, 0.07, { at: 0.04, q: 0.6, freqEnd: 600 }),
+  ], { jitter: 0.04 }, 0.9),
+  cue('boon.poseidon.ready', [
+    tone('sine', 988, 0.3, 0.04, { freqEnd: 1318 }),
+    tone('sine', 1318, 0.4, 0.035, { at: 0.07 }),
+    tone('triangle', 1976, 0.3, 0.015, { at: 0.12 }),
+  ], { jitter: 0.02 }),
+  // Chaos: a two-second swell of low void hum while he channels, then the eruption's roar.
+  cue('ability.chaos.charge', [
+    tone('saw', 55, 0.1, 0.16, { attack: 1.9, freqEnd: 130, cutoff: 500 }),
+    tone('sine', 110, 0.1, 0.12, { attack: 1.9, freqEnd: 330 }),
+    noise(300, 0.1, 0.12, { attack: 1.9, q: 0.7, freqEnd: 3000 }),
+    tone('triangle', 220, 0.1, 0.05, { attack: 1.8, at: 0.1, freqEnd: 660 }),
+  ]),
+  cue('ability.chaos', [
+    noise(120, 1.4, 0.55, { filter: 'lowpass', attack: 0.01 }),
+    tone('sine', 62, 1.2, 0.8, { freqEnd: 26, attack: 0.002 }),
+    noise(900, 0.9, 0.35, { attack: 0.02, q: 0.6, freqEnd: 5200 }),
+    tone('saw', 150, 0.8, 0.2, { at: 0.02, freqEnd: 600, cutoff: 2400 }),
+    tone('sine', 880, 0.9, 0.06, { at: 0.1, freqEnd: 1760 }),
+    noise(5200, 0.3, 0.15, { filter: 'highpass', at: 0.05 }),
+  ], { duck: [5, 0.5] }, 0.85),
+  // Chronos: a thud, one hard tick and a bell, then the ticks fade away; resuming is a single soft tock.
+  cue('ability.chronos', [
+    tone('sine', 82, 0.7, 0.7, { freqEnd: 30 }),
+    noise(2400, 0.04, 0.3, { filter: 'highpass' }),
+    tone('sine', 2093, 0.9, 0.05, { at: 0.02 }),
+    tone('sine', 3136, 0.7, 0.03, { at: 0.02 }),
+    noise(3000, 0.04, 0.16, { filter: 'highpass', at: 0.28, repeat: { times: 3, every: 0.3 } }),
+  ], { duck: [6, 0.5] }),
+  cue('ability.chronos.end', [
+    noise(2400, 0.03, 0.2, { filter: 'highpass' }),
+    tone('sine', 1318, 0.25, 0.04, { at: 0.02, freqEnd: 988 }),
+    tone('sine', 98, 0.2, 0.3, { freqEnd: 60 }),
+  ], { jitter: 0.02 }),
   cue('ability.ra', [
     tone('sine', 220, 0.05, 0.2, { attack: 0.55, freqEnd: 880 }),
     noise(800, 0.05, 0.1, { attack: 0.55, q: 0.6, freqEnd: 6000 }),

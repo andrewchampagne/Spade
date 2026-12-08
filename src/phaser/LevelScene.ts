@@ -340,7 +340,9 @@ export class LevelScene extends Phaser.Scene {
     this.slash.update(sim.state.weapon, p, Math.round(pos.x), Math.round(pos.feet), sim.state.hitstop);
     this.dummies.update(sim.state.dummies);
     this.actors.update(sim.state.actors, sim.state.projectiles, sim.state.hitstop > 0 ? 1 : this.alpha, dt);
-    this.boons.update(sim.boons.state, Math.round(pos.x), Math.round(pos.feet), dt);
+    this.boons.update(sim.boons.state, Math.round(pos.x), Math.round(pos.feet), dt, sim.level.map.h * TS);
+    // Chronos: the whole screen goes black and white while time is stopped (eased in and out).
+    this.juice?.mono(sim.boons.state.chronos ? 1 : 0);
     this.whirl.update(sim.state.whirl.whirl, sim.state.hitstop, sim.state.hitstop > 0 ? 1 : this.alpha, dt);
     this.mechanics.update(this.frames);
     this.fxTarget.x = pos.x;

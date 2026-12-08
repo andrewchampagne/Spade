@@ -12,18 +12,18 @@ const fresh = (seed = 1, gold = 0) => {
 };
 
 describe('boons (§8)', () => {
-  it('thirteen, prices averaging exactly 200; Fool\'s Fortune price computed from them', () => {
-    expect(BOONS).toHaveLength(13);
-    expect(BOONS.reduce((s, b) => s + b.price, 0) / 13).toBe(200);
+  it('sixteen, prices averaging exactly 200; Fool\'s Fortune price computed from them', () => {
+    expect(BOONS).toHaveLength(16);
+    expect(BOONS.reduce((s, b) => s + b.price, 0) / 16).toBe(200);
     expect(AVERAGE_BOON_PRICE).toBe(200);
     expect(FORTUNE_PRICE).toBe(200);
     expect(boon('fujin').name).toBe('Boon of Fūjin');
-    expect(BOONS.filter((b) => b.kind === 'active').map((b) => [b.id, b.key])).toEqual([['fujin', 'Q'], ['valkyrie', 'Q'], ['zeus', 'E'], ['ra', 'R']]);
+    expect(BOONS.filter((b) => b.kind === 'active').map((b) => [b.id, b.key])).toEqual([['fujin', 'Q'], ['valkyrie', 'Q'], ['zeus', 'E'], ['ra', 'R'], ['chaos', 'Q'], ['chronos', 'E']]);
   });
 
   it('copies the CSV verbatim (Yasuo → Fūjin is the only rename)', () => {
     const rows = readFileSync('data/boons.csv', 'utf8').trim().split(/\r?\n/).slice(1);
-    expect(rows).toHaveLength(13);
+    expect(rows).toHaveLength(16);
     rows.forEach((row, i) => {
       const m = /^([^,]+),([^,]+),"(.*)"$/.exec(row)!;
       const b = BOONS[i]!;
@@ -91,7 +91,7 @@ describe('shop (§9)', () => {
       expect(pullFortune(run, streams)).toEqual({ ok: false, reason: 'pulled' });
       expect(run.gold).toBe(200);
     }
-    expect(jackpots).toBeGreaterThan(60); // 7 of 13 boons cost ≥ 200
+    expect(jackpots).toBeGreaterThan(60); // 8 of 16 boons cost ≥ 200
     expect(jackpots).toBeLessThan(150);
   });
 
