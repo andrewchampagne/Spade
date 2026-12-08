@@ -9,7 +9,11 @@
  * Squash and stretch on every hop: idle 6 (a wobble), move 4 (a waddle), windup 8 (a slow squash, low and wide, a
  * quiver, the eye flaring `#fff4c8` on the last frame), attack 4 (the hop: stretched tall off the floor, round at the
  * top, tucked, then reaching down), land 4 (the splat, the rebound, the settle), hurt 2, death 6 (it swells and bursts:
- * blobs flung out, a puddle). 8 colours: `SPADES` ink ×4 (the outline the darkest), violet, crimson ×2 + the glint.
+ * blobs flung out, a puddle).
+ * The mystic pass (T05 part 5; the user: "i would also like the creatures to be mystical"): a little violet rune on its
+ * flank, a forked glyph (ᛉ) that glows and fades through the idle (out, a spark, the glyph, alight, and back), flares
+ * through the squash (pearl at its heart with the eye's glint), burns as it swells to burst; and a pearl glint on the
+ * drip off its rump. 10 colours: `SPADES` ink ×4 (the outline the darkest), violet ×2, crimson ×2, pearl + the glint.
  *
  * `blotSheet()` paints both blots: the inklet (`spades-inklet.grid.ts`) is the same painter at a smaller scale.
  */
@@ -18,7 +22,10 @@ import type { GridSheet } from '../../../src/schema/art.ts';
 import { Canvas, ease, frames, ramp, sample, sdf, type Key } from '../../core/animkit.ts';
 
 const ink = SPADES.ramps['ink']!;
-const palette = ['#000000', ink[0]!, ink[1]!, ink[2]!, ink[3]!, SPADES.ramps['violet']![1]!, SPADES.ramps['crimson']![0]!, SPADES.ramps['crimson']![1]!, UNIVERSAL.ramps['glint']![0]!];
+const palette = [
+  '#000000', ink[0]!, ink[1]!, ink[2]!, ink[3]!, SPADES.ramps['violet']![1]!, SPADES.ramps['crimson']![0]!, SPADES.ramps['crimson']![1]!, UNIVERSAL.ramps['glint']![0]!,
+  SPADES.ramps['violet']![0]!, SPADES.ramps['pearl']![2]!,
+];
 const O = 1;
 const I1 = 2;
 const I2 = 3;
@@ -27,6 +34,8 @@ const VI = 5;
 const C0 = 6;
 const C1 = 7;
 const GL = 8;
+const V0 = 9;
+const PL = 10;
 
 export type BlotPose = {
   /** Body radii (px at scale 1), the lift of the body off the floor (px), the lean (px of the top forward). */
@@ -45,9 +54,16 @@ export type BlotPose = {
   /** Death: burst blobs flung out to this distance (px; 0: whole), and the puddle's half width. */
   burst: number;
   puddle: number;
+  /** The flank rune: under 0.2 out, then a spark … the glyph … 1 alight … 1.6 flaring. */
+  rune: number;
 };
 
-const REST: BlotPose = { rx: 7, ry: 5.2, lift: 0, lean: 0, leg: 3.6, splay: 6, horn: 0, eye: 1, glint: false, burst: 0, puddle: 0 };
+const REST: BlotPose = { rx: 7, ry: 5.2, lift: 0, lean: 0, leg: 3.6, splay: 6, horn: 0, eye: 1, glint: false, burst: 0, puddle: 0, rune: 0.5 };
+
+/** The flank rune's glyph (pixel offsets; the heart first, then the stem, then the tines): a forked mark, ᛉ. */
+const GLYPH: readonly (readonly [number, number])[] = [[0, 0], [0, 1], [-1, -1], [1, -1]];
+/** The inklet's: a spark, two pixels alight. */
+const GLYPH_SMALL: readonly (readonly [number, number])[] = [[0, 0], [0, -1]];
 
 function paint(q: BlotPose, W: number, H: number, k: number, big: boolean): string[] {
   const cv = new Canvas(W, H);
@@ -114,6 +130,32 @@ function paint(q: BlotPose, W: number, H: number, k: number, big: boolean): stri
       if (cv.get(sx - 1, sy + 1) >= I1) cv.set(sx - 1, sy + 1, I3);
     }
   }
+  // The rune on the flank, behind the eye (on the body's inks only): a spark, the glyph in dark violet, its heart
+  // alight, all of it alight, then a pearl heart as it flares.
+  if (q.rune >= 0.2) {
+    const X = Math.floor(cx - rx * (big ? 0.22 : 0.42) + lx * 0.2);
+    const Y = Math.floor(cy + ry * (big ? 0.18 : 0.28));
+    const glyph = big ? GLYPH : GLYPH_SMALL;
+    const r = q.rune;
+    glyph.forEach(([dx, dy], i) => {
+      if (i > 0 && r < (big ? 0.45 : 1.1)) return;
+      const v = cv.get(X + dx, Y + dy);
+      if (v < I1 || v > I3) return;
+      const col = r >= 1.6 && i === 0 ? PL : r >= 1.1 || (r >= 0.75 && i === 0) ? VI : V0;
+      cv.set(X + dx, Y + dy, col);
+    });
+  }
+  // A pearl glint on the drip off the rump: its lowest inked pixel inside the outline, at the drip's line.
+  {
+    const dx = Math.floor(cx - rx * 0.85);
+    for (let y = Math.min(H - 1, Math.floor(cy + ry * 0.75 + 0.8 * k)); y > cy; y--) {
+      const v = cv.get(dx, y);
+      if (v >= I1 && v <= I3) {
+        cv.set(dx, y, PL);
+        break;
+      }
+    }
+  }
   // The eye: crimson on the front of the face (2×2 on the Inkling, one pixel and a lid on the inklet).
   const ex = Math.floor(cx + rx * 0.55 + lx * 0.3);
   const ey = Math.floor(cy - ry * 0.3);
@@ -135,9 +177,10 @@ const TAU = Math.PI * 2;
 export function blotSheet(id: string, W: number, H: number, k: number): GridSheet {
   const big = k > 0.8;
   const draw = (q: BlotPose): string[] => paint(q, W, H, k, big);
+  // The rune glows and fades over the loop: out, a spark, the glyph, alight, the glyph, a spark.
   const idle = frames(6).map((t) => {
     const s = Math.sin(TAU * t);
-    return draw({ ...REST, rx: REST.rx + 0.45 * s, ry: REST.ry - 0.4 * s, horn: 0.6 * Math.sin(TAU * t + 1), lean: 0.4 * Math.sin(TAU * t + 0.6) });
+    return draw({ ...REST, rx: REST.rx + 0.45 * s, ry: REST.ry - 0.4 * s, horn: 0.6 * Math.sin(TAU * t + 1), lean: 0.4 * Math.sin(TAU * t + 0.6), rune: 1.15 * (0.5 - 0.5 * Math.cos(TAU * t)) });
   });
   const move = frames(4).map((t) => {
     const s = Math.sin(TAU * t);
@@ -146,9 +189,9 @@ export function blotSheet(id: string, W: number, H: number, k: number): GridShee
   // The squash: down low and wide, leaning back (anticipation), a quiver, the eye flaring on the last frame.
   const SQUASH: Key<BlotPose>[] = [
     { at: 0, pose: {} },
-    { at: 0.45, pose: { rx: 8.2, ry: 4.3, lean: -0.8, leg: 2.6, splay: 7, horn: 0.6 }, ease: ease.out },
-    { at: 0.85, pose: { rx: 9.1, ry: 3.6, lean: -1.4, leg: 1.8, splay: 8, horn: 1 }, ease: ease.inOut },
-    { at: 1, pose: { rx: 9.3, ry: 3.6, lean: -1.2, glint: true }, ease: ease.out },
+    { at: 0.45, pose: { rx: 8.2, ry: 4.3, lean: -0.8, leg: 2.6, splay: 7, horn: 0.6, rune: 0.9 }, ease: ease.out },
+    { at: 0.85, pose: { rx: 9.1, ry: 3.6, lean: -1.4, leg: 1.8, splay: 8, horn: 1, rune: 1.3 }, ease: ease.inOut },
+    { at: 1, pose: { rx: 9.3, ry: 3.6, lean: -1.2, glint: true, rune: 1.7 }, ease: ease.out },
   ];
   const windup = sample(REST, SQUASH, frames(8, true)).map((q, i) => draw({ ...q, rx: q.rx + (i >= 5 && i < 7 ? (i % 2 ? 0.35 : -0.35) : 0) }));
   // The hop: stretched tall off the floor, round at the top, tucked, reaching down for the floor.
@@ -166,13 +209,13 @@ export function blotSheet(id: string, W: number, H: number, k: number): GridShee
     draw({ ...REST }),
   ];
   const hurt = [
-    draw({ ...REST, rx: 6.2, ry: 6.1, lean: -1.8, eye: 0, horn: 1.6, splay: 4 }),
-    draw({ ...REST, rx: 7.4, ry: 5.1, lean: -0.6, eye: 0, horn: 0.6 }),
+    draw({ ...REST, rx: 6.2, ry: 6.1, lean: -1.8, eye: 0, horn: 1.6, splay: 4, rune: 0 }),
+    draw({ ...REST, rx: 7.4, ry: 5.1, lean: -0.6, eye: 0, horn: 0.6, rune: 0 }),
   ];
   // Death: it swells, bulges and bursts; blobs flung out and falling; a puddle that shrinks away.
   const death = [
-    draw({ ...REST, rx: 8, ry: 6.4, eye: 1, horn: 1.4, splay: 6 }),
-    draw({ ...REST, rx: 9, ry: 6.8, eye: 0, horn: 2, splay: 7, leg: 1.6 }),
+    draw({ ...REST, rx: 8, ry: 6.4, eye: 1, horn: 1.4, splay: 6, rune: 1.2 }),
+    draw({ ...REST, rx: 9, ry: 6.8, eye: 0, horn: 2, splay: 7, leg: 1.6, rune: 1.7 }),
     draw({ ...REST, burst: 4, puddle: 4 }),
     draw({ ...REST, burst: 8, puddle: 6 }),
     draw({ ...REST, burst: 11, puddle: 7 }),
