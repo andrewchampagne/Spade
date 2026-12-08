@@ -77,6 +77,8 @@ export interface Settings {
   reducedMotion: boolean;
   /** Fullscreen on boot (desktop build). */
   fullscreen: boolean;
+  /** Nil wears long hair instead of his hood (the default). Absent in older saves: the hood. */
+  hair?: boolean;
 }
 
 /** What persists between runs. Kept tiny on purpose (no meta-progression: master plan §16). */

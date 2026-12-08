@@ -7,7 +7,7 @@
  * the painted lock (a lit upper edge, a shadowed lower one, an ink outline), so the join with the frame is seamless.
  * Nothing here rotates or scales a sprite, and nothing strobes: every motion is a slow curve. Pure maths (no Phaser).
  */
-import { NIL_HAIR, type NilHairSpec } from '../content/core/nilRig.ts';
+import { NIL_HAIR_SPECS, type NilHairSpec, type NilLook } from '../content/core/nilRig.ts';
 
 export type HairPt = readonly [number, number];
 
@@ -177,8 +177,6 @@ const LY = -0.82;
 const SUB = 3;
 const R_MIN = 0.7;
 /** The wave's reach (px at the tip) and its length (cycles along the strand). */
-const WAVE_AMP = 5.2;
-const WAVE_CYCLES = 1.45;
 
 /** A Catmull-Rom point between b and c (t 0..1) with neighbours a and d. */
 function cr(a: number, b: number, c: number, d: number, t: number): number {
@@ -248,7 +246,7 @@ export function rasterHair(
       const ty = qy[b]! - qy[a]!;
       const tl = Math.hypot(tx, ty) || 1;
       const u = cl[j]! / total;
-      const w = WAVE_AMP * st.swell * u ** 1.6 * Math.sin(2 * Math.PI * (WAVE_CYCLES * u - st.wave) + si * 2.1);
+      const w = st.spec.wave * st.swell * u ** 1.6 * Math.sin(2 * Math.PI * (st.spec.cycles * u - st.wave) + si * 2.1);
       dispX.push((-ty / tl) * w);
       dispY.push((tx / tl) * w);
     }
@@ -297,7 +295,7 @@ export function rasterHair(
         // One mass: the root's full width for a stretch, then a long sweep to a point (a leaf, not a thread).
         const tt = Math.min(1, Math.max(0, (bu - 0.14) / 0.86));
         // A little volume in the middle (silky, not flat), then the sweep to a point.
-        const r = Math.max(bu > 0.97 ? 0.3 : R_MIN * 0.7, rb * (1 + 0.32 * Math.sin(Math.PI * Math.min(1, tt * 1.2))) * (1 - tt ** 1.35));
+        const r = Math.max(bu > 0.97 ? 0.3 : R_MIN * 0.7, rb * (1 + st.spec.bulge * Math.sin(Math.PI * Math.min(1, tt * 1.2))) * (1 - tt ** 1.35));
         // Hysteresis: a pixel that was hair last frame keeps its place a hair's breadth past the edge, and one that
         // was not needs a hair's breadth inside it, so an edge never blinks on and off as the strand sways past.
         const key = hairKey(px, py);
@@ -306,7 +304,7 @@ export function rasterHair(
         if (hidden(px, py)) continue;
         // Across the ribbon (−1 shadowed edge … +1 lit edge): a lit rim, one long sheen band down it, a shadowed underside.
         const across = d > 0.3 ? (ox * lx + oy * ly) / Math.max(r, 0.8) : 0;
-        const sheen = bu > 0.1 && bu < 0.9 && Math.abs(across + 0.12) < (was === HairTone.Light ? 0.26 : 0.19);
+        const sheen = st.spec.sheen && bu > 0.1 && bu < 0.9 && Math.abs(across + 0.12) < (was === HairTone.Light ? 0.26 : 0.19);
         const lit = was === HairTone.Light ? 0.42 : 0.55;
         const dark = was === HairTone.Shadow ? -0.48 : -0.6;
         hair.set(key, across > lit || sheen ? HairTone.Light : across < dark ? HairTone.Shadow : HairTone.Body);
@@ -330,7 +328,12 @@ export function rasterHair(
 
 /** The three strands and their stepping: the roots glide between frames' anchors, so a pose change never flings the hair. */
 export class NilHair {
-  readonly strands = NIL_HAIR.map((s, i) => new HairStrand(s, i * 2.1));
+  readonly strands: HairStrand[];
+
+  constructor(readonly look: NilLook = 'hood') {
+    this.strands = NIL_HAIR_SPECS[look].map((s, i) => new HairStrand(s, i * 2.1));
+  }
+
   private last: [HairPt, HairPt][] | null = null;
   private acc = 0;
   /** The pixels drawn last frame (the hysteresis that keeps the edges from blinking). */

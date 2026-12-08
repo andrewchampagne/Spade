@@ -33,13 +33,15 @@ export interface Flags {
   overview: boolean;
   /** `?save=local`: the localStorage SaveStore. */
   save: 'memory' | 'local';
+  /** `?hair`: start with Nil's hair instead of his hood (the Settings row). */
+  hair: boolean;
   /** `?debug`: `window.__SPADE__` outside dev, and the tick/fps overlay. */
   debug: boolean;
 }
 
 const KNOWN = new Set([
   'card', 'seed', 'skipShuffle', 'fresh', 'boons', 'weapon', 'hearts', 'gold', 'tier',
-  'void', 'god', 'hitboxes', 'overview', 'save', 'debug',
+  'void', 'god', 'hitboxes', 'overview', 'save', 'hair', 'debug',
 ]);
 
 /** Number cards 2–10, courts, Aces, Jokers (incl. Loki's), RULES, the Void hand. */
@@ -104,6 +106,7 @@ export function parseFlags(search: string, warn: (msg: string) => void = () => {
     hitboxes: bool('hitboxes'),
     overview: bool('overview'),
     save: saveRaw === 'local' ? 'local' : 'memory',
+    hair: bool('hair'),
     debug: bool('debug'),
   };
 }

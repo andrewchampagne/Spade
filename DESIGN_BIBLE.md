@@ -73,8 +73,8 @@ The game's design in one place: intent plus **starting values**. Written in Phas
 ### 2.1 Nil, the Blank
 A misprinted card with no suit and no rank, crawling back into the Dealer's deck to beat the house. An anti-hero: mysterious, quiet, not here to save anyone.
 
-- **Look:** tall, lean, long black-blue hair streaming behind (the user, 2026-12-08: "more flowing like mikasa"); a cracked porcelain half-mask with a spade-shaped eye slit and one ember eye; a charcoal cloak with a gilt card-edge lining; a long ash-crimson scarf trailing in motion.
-- **Size:** frame 32×40 px, hitbox 11×21 px, hair tip ≤ 30 px above the feet (fits 2-tile corridors). A warm self-light around the mask (radius 4 tiles). **Hearts** 10, cap 14.
+- **Look:** tall, lean, hooded, the hood's tail flowing a bit (reads at 1× as a hooded figure with a scarf and a blade); a cracked porcelain half-mask with a spade-shaped eye slit and one ember eye; a charcoal cloak with a gilt card-edge lining; a long ash-crimson scarf trailing in motion.
+- **Size:** frame 32×40 px, hitbox 11×21 px, hood tip ≤ 30 px above the feet (fits 2-tile corridors). A warm self-light around the mask (radius 4 tiles). **Hearts** 10, cap 14.
 
 **Palette (16):** `NIL` in `src/content/palettes.ts`: an ink outline, a charcoal cloak, gilt lining, ash-crimson scarf, porcelain mask, ember eye, black blade with a cool edge. The cloak is dark on purpose; Nil reads through the mask, lining, scarf and a 1-px rim light.
 
@@ -300,8 +300,8 @@ Round to a whole number, minimum 1 unless blocked. At most one hit per target pe
 |---|---|---|---|
 | **♠ The Edge** (start; a notched black blade) | 3 hits (high, low, wide), 10 each; 34-tick cycle: active ticks 0–6 (instant), 27 recovery; resets after 0.35 s idle | Side 1.6×1.0 tiles; hit 3 1.9×1.1, ×1.5 knockback; up 1.0×1.6; down 1.2×1.4 (air) | Pogo 18 tiles/s |
 | **♣ Lantern Hammer** (slow, heavy) | 1 smash, 30 (3× the Edge); 6-tick windup, 90-tick cycle | 2.9×2.4 | Staggers; breaks shields. **L: red laser** (10 s, 2 dmg, pierces). **Blast:** where the head lands, 1 dmg to all within 1.5 tiles the smash missed. Pogo 16 |
-| **♦ Razor Deck** (quick, ranged) | 1 card, 3 dmg; 30 tiles/s, range 10; 11-tick cycle; hold to repeat | None (cards fly) | No special. Down: a flick that pogoes (12) |
-| **♥ Heartwood Staff** (green, magic) | 1 semi-homing missile, 6 dmg; 22-tick cycle | None (the missile) | **L: Stun Grenade** (6 s): stuns all enemies within 3.6 tiles for 1 s. **Heartwood** (Ardor): every 40 hits heal 1, max 2 per level |
+| **♦ Razor Deck** (quick, ranged) | Gatling cards, 2 dmg, curving; 16→7-tick cycle; hold | None (cards fly) | No special. Down: a flick that pogoes (12) |
+| **♥ Heartwood Staff** (green, magic) | 1 cursor-homing missile, 18 dmg; 66-tick cycle | None (the missile) | **L: Stun Grenade** (6 s): stuns all enemies within 3.6 tiles for 1 s. **Heartwood** (Ardor): every 40 hits heal 1, max 2 per level |
 
 Every weapon has up and down attacks and pogoes (on pogo surfaces at least the base 18); the next press buffers during recovery; abilities never use the weapon.
 

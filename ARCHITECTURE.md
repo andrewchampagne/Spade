@@ -278,6 +278,7 @@ URL flags (`src/debug/flags.ts`), any combination:
 | `?fresh` | Force a fresh profile (RULES) |
 | `?boons=iris,fujin` | Grant boons |
 | `?weapon=hammer` | Start weapon |
+| `?hair` | Nil's hair, not hood |
 | `?hearts=`, `?gold=`, `?tier=1..3` | Set values (`?tier=2` starts the run at n = 18, `3` at n = 36) |
 | `?void=bishop` | Jump into a Void boss; `?god` jumps to the God (Nil invincible) |
 | `?hitboxes` | Draw hitboxes and hurtboxes |

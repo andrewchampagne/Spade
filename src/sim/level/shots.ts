@@ -39,6 +39,8 @@ export interface Shot {
   readonly dir: 1 | -1;
   /** The weapon's size at the throw (Size Charms). */
   readonly scale: number;
+  /** Its own curve (rad/s; 0 = straight). */
+  readonly turn: number;
   /** The enemy it bends toward (a uid), or 0. */
   target: number;
   alive: boolean;
@@ -62,6 +64,8 @@ export interface ShotsHost {
   solid(tx: number, ty: number): boolean;
   /** The weapon's size (Size Charms, `weaponScale`). */
   scale(): number;
+  /** The cursor (full-grid tiles), or null when there is none: a cursor-homing shot bends toward it. */
+  aim(): { x: number; y: number } | null;
   /** A hit landed (the weapon counts it and runs its `onHit` hook with the damage taken). */
   landed(taken: number): void;
 }
@@ -153,7 +157,7 @@ export function createShots(host: ShotsHost): ShotsRuntime {
     ev({ kind: 'vfx', id: `${s.weapon}.hit`, x: px, y: py, dir: Math.cos(s.a) >= 0 ? 1 : -1 });
     if (out.crit) ev({ kind: 'vfx', id: 'hit.crit', x: px, y: py });
     ev({ kind: 'hitstop', ticks: r.killed ? COMBAT.killHitstop : s.def.hitstop });
-    ev({ kind: 'shake', trauma: r.killed ? COMBAT.killTrauma : COMBAT.hitTrauma * 0.6 });
+    ev({ kind: 'shake', trauma: r.killed ? COMBAT.killTrauma : COMBAT.hitTrauma * 0.6 * Math.min(1, s.def.hitstop / 2) });
     return true;
   };
 
@@ -162,7 +166,18 @@ export function createShots(host: ShotsHost): ShotsRuntime {
     s.prevY = s.y;
     s.t++;
     const d = s.def;
-    if (d.homing) {
+    if (s.turn) s.a += s.turn * DT;
+    const cur = d.homing?.cursor ? host.aim() : null;
+    if (cur) {
+      // Homing on the cursor: it bends toward it at its turn rate and flies on straight once it is on it (it never orbits).
+      const dx = cur.x - s.x;
+      const dy = cur.y - s.y;
+      s.target = 0;
+      if (dx * dx + dy * dy > 0.9) {
+        const max = d.homing!.turn * DT;
+        s.a += Math.max(-max, Math.min(max, fold(Math.atan2(dy, dx) - s.a)));
+      }
+    } else if (d.homing) {
       const t = seek(s);
       s.target = t ? t.uid : 0;
       if (t) {
@@ -206,11 +221,13 @@ export function createShots(host: ShotsHost): ShotsRuntime {
       const n = Math.max(1, def.count);
       const k = host.scale();
       for (let i = 0; i < n; i++) {
-        const a = angle + (i - (n - 1) / 2) * def.spreadDeg * DEG;
+        // A fixed quasi-random pattern (the golden angle round a sine), so a stream scatters and curves the same way every run.
+        const q = state.fired;
+        const a = angle + (i - (n - 1) / 2) * def.spreadDeg * DEG + (def.jitterDeg ?? 0) * DEG * Math.sin(q * 2.399963);
         const sp = def.speed * (def.launch ?? 1);
         state.list.push({
           id: nextId++, def, weapon, x, y, prevX: x, prevY: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, a, t: 0, dir, scale: k,
-          target: 0, alive: true, trail: [x, y],
+          turn: (def.curve ?? 0) * Math.sin(q * 3.1 + 0.7), target: 0, alive: true, trail: [x, y],
         });
         state.fired++;
       }
