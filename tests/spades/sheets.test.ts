@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import acolyteSheet from '../../assets/spades/grids/spades-acolyte.grid.ts';
 import archangelSheet from '../../assets/spades/grids/spades-archangel.grid.ts';
 import bellSheet from '../../assets/spades/grids/spades-bell.grid.ts';
+import gloomTotemSheet from '../../assets/spades/grids/spades-gloom-totem.grid.ts';
 import gravediggerSheet from '../../assets/spades/grids/spades-gravedigger.grid.ts';
 import inkletSheet from '../../assets/spades/grids/spades-inklet.grid.ts';
 import inklingSheet from '../../assets/spades/grids/spades-inkling.grid.ts';
@@ -12,6 +13,7 @@ import wraithSheet from '../../assets/spades/grids/spades-wraith.grid.ts';
 import { ACOLYTE, ACOLYTE_SCYTHE_DEF, ACOLYTE_VARIANTS, SCYTHE_ACOLYTE_DEF } from '../../src/content/spades/enemies/acolyte.ts';
 import { ARCHANGEL, ARCHANGEL_DEF } from '../../src/content/spades/enemies/archangel.ts';
 import { BELL_DEF } from '../../src/content/spades/enemies/bell.ts';
+import { GLOOM_TOTEM, GLOOM_TOTEM_DEF } from '../../src/content/spades/enemies/gloomTotem.ts';
 import { GRAVEDIGGER, GRAVEDIGGER_DEF, GRAVEDIGGER_VARIANTS } from '../../src/content/spades/enemies/gravedigger.ts';
 import { INKLET, INKLET_DEF } from '../../src/content/spades/enemies/inklet.ts';
 import { INKLING, INKLING_DEF, type HopKit } from '../../src/content/spades/enemies/inkling.ts';
@@ -30,6 +32,7 @@ const PAIRS: readonly (readonly [EnemyDef<never>, GridSheet])[] = [
   [WRAITH_DEF as EnemyDef<never>, wraithSheet],
   [SCYTHE_ACOLYTE_DEF as EnemyDef<never>, acolyteSheet],
   [MOURNING_ANGEL_DEF as EnemyDef<never>, mourningAngelSheet],
+  [GLOOM_TOTEM_DEF as EnemyDef<never>, gloomTotemSheet],
 ];
 
 /** Ticks before a clip shows its last frame. */
@@ -89,6 +92,16 @@ describe('♠ sheets', () => {
     expect(last(d, 'recover')).toBeLessThan(M.recover);
     expect(last(d, 'death')).toBeLessThan(ACTORS.deathTicks);
     expect(mourningAngelSheet.palette.length - 1).toBeLessThanOrEqual(16);
+  });
+
+  it('the gloom totem: the wake shows its glint frame on the brain glint tick; the burst, the closing and the death fit', () => {
+    const d = GLOOM_TOTEM_DEF as EnemyDef<never>;
+    const G = GLOOM_TOTEM;
+    expect(Math.round(last(d, 'windup'))).toBe(G.glintAt);
+    expect(last(d, 'attack')).toBeLessThan(G.burst);
+    expect(last(d, 'recover')).toBeLessThan(G.close);
+    expect(last(d, 'death')).toBeLessThan(ACTORS.deathTicks);
+    expect(gloomTotemSheet.palette.length - 1).toBeLessThanOrEqual(16);
   });
 
   it('the archangel: the windup and the pillar show their glint frames on the brain glint ticks; the recovery, the cast and the death fit', () => {

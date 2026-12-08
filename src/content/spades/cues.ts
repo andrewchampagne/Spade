@@ -124,6 +124,16 @@ export const SPADES_CUES: readonly CueDef[] = [
     tone('triangle', 330, 1, 0.03, { attack: 0.05, freqEnd: 165, vibrato: [5, 12] }),
     tone('triangle', 494, 1, 0.022, { attack: 0.06, freqEnd: 247, vibrato: [5.5, 10], detune: 7 }),
   ]),
+  // Gloom Totem: a low drone and a hush. The wake a slow breath of a choir drawn in under a stone hum, the gloom a
+  // deep falling whoosh that hangs (the dark spreading), struck a small chip of stone, it dies in a crumble and a sigh.
+  sfx('enemy.gloom-totem.tell', [
+    tone('sine', 98, 0.6, 0.04, { attack: 0.3, hold: 0.2, vibrato: [3, 6] }),
+    tone('triangle', 147, 0.5, 0.02, { attack: 0.35, hold: 0.15, vibrato: [4, 8], detune: 8, cutoff: 1200 }),
+    noise(1800, 0.5, 0.025, { attack: 0.3, q: 2, freqEnd: 900 }),
+  ], 0.03),
+  sfx('enemy.gloom-totem.attack', [noise(500, 0.9, 0.09, { q: 0.8, freqEnd: 140 }), tone('sine', 82, 1, 0.05, { freqEnd: 55, vibrato: [2, 4] })], 0.03),
+  sfx('enemy.gloom-totem.hurt', [noise(3600, 0.04, 0.08, { q: 2.5 }), tone('triangle', 330, 0.06, 0.025, { freqEnd: 240 })]),
+  sfx('enemy.gloom-totem.die', [noise(300, 0.7, 0.11, { q: 0.8, freqEnd: 100 }), noise(1600, 0.06, 0.04, { q: 2, at: 0.08, repeat: { times: 4, every: 0.08 } }), tone('sine', 196, 0.8, 0.025, { freqEnd: 98, vibrato: [4, 8] })]),
   // Wraith: a hollow whisper. The tell a breath drawn in through a mask (a rising filtered hush over a low hollow
   // tone with a slow vibrato), the lunge a sharp whispered hiss, the fade a cold airy shimmer, struck a dry rasp, it
   // dies on a long falling sigh and a thin bell-like shimmer (the soul).
