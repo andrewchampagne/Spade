@@ -1,9 +1,11 @@
 /** ♠ sheets vs defs (P3-SP-T03): every view anim names a clip in its sheet with that many frames; the clips fit the brains' ticks. */
 import { describe, expect, it } from 'vitest';
+import archangelSheet from '../../assets/spades/grids/spades-archangel.grid.ts';
 import bellSheet from '../../assets/spades/grids/spades-bell.grid.ts';
 import gravediggerSheet from '../../assets/spades/grids/spades-gravedigger.grid.ts';
 import inkletSheet from '../../assets/spades/grids/spades-inklet.grid.ts';
 import inklingSheet from '../../assets/spades/grids/spades-inkling.grid.ts';
+import { ARCHANGEL, ARCHANGEL_DEF } from '../../src/content/spades/enemies/archangel.ts';
 import { BELL_DEF } from '../../src/content/spades/enemies/bell.ts';
 import { GRAVEDIGGER, GRAVEDIGGER_DEF, GRAVEDIGGER_VARIANTS } from '../../src/content/spades/enemies/gravedigger.ts';
 import { INKLET, INKLET_DEF } from '../../src/content/spades/enemies/inklet.ts';
@@ -17,6 +19,7 @@ const PAIRS: readonly (readonly [EnemyDef<never>, GridSheet])[] = [
   [INKLET_DEF as EnemyDef<never>, inkletSheet],
   [GRAVEDIGGER_DEF as EnemyDef<never>, gravediggerSheet],
   [BELL_DEF as EnemyDef<never>, bellSheet],
+  [ARCHANGEL_DEF as EnemyDef<never>, archangelSheet],
 ];
 
 /** Ticks before a clip shows its last frame. */
@@ -64,5 +67,16 @@ describe('♠ sheets', () => {
       expect(last(d, at('death'))).toBeLessThan(ACTORS.deathTicks);
     }
     expect(gravediggerSheet.clips['death']).not.toEqual(gravediggerSheet.clips['deathSexton']);
+  });
+
+  it('the archangel: the windup and the pillar show their glint frames on the brain glint ticks; the recovery, the cast and the death fit', () => {
+    const d = ARCHANGEL_DEF as EnemyDef<never>;
+    expect(Math.round(last(d, 'windup'))).toBe(ARCHANGEL.dive.glintAt);
+    expect(Math.round(last(d, 'pillar'))).toBe(ARCHANGEL.pillar.glintAt);
+    expect(last(d, 'recover')).toBeLessThan(ARCHANGEL.dive.recover);
+    expect(last(d, 'cast')).toBeLessThan(ARCHANGEL.pillar.active + ARCHANGEL.pillar.recover);
+    expect(last(d, 'death')).toBeLessThan(ACTORS.deathTicks);
+    // The column flipbook: 6 frames, the same frame size (the view plays it centred 32 px over the floor).
+    expect(archangelSheet.clips['column']?.length).toBe(6);
   });
 });

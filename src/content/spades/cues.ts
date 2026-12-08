@@ -61,4 +61,42 @@ export const SPADES_CUES: readonly CueDef[] = [
       tone('triangle', f * 1.2, 0.7, 0.022),
       tone('sine', f * 2, 0.9, 0.035, { vibrato: [5, 4] }),
     ], 0.02)),
+  // Archangel: a choir and pearl light. The Judgement tell a choral swell (an open fifth and its octave, voices
+  // drifting in with vibrato), the dive a bright rush, the spear lodging a deep thud with a ringing strike; the Sanctus
+  // tell a higher swell rising, the lock a small chime, the column a bright strike (a crack of air, a bell-bright
+  // chord); the climb a beat of wings; struck a dull ring of plate; it dies on a falling choir and a glassy shimmer.
+  sfx('enemy.archangel.tell', [
+    tone('triangle', 220, 0.5, 0.035, { attack: 0.28, hold: 0.2, vibrato: [5, 12], cutoff: 1800 }),
+    tone('triangle', 330, 0.5, 0.03, { attack: 0.32, hold: 0.18, vibrato: [5.5, 10], detune: 6, cutoff: 2000 }),
+    tone('sine', 440, 0.5, 0.025, { attack: 0.36, hold: 0.14, vibrato: [6, 8] }),
+    noise(3000, 0.4, 0.012, { attack: 0.3, q: 0.8 }),
+  ], 0.02),
+  sfx('enemy.archangel.attack', [noise(1200, 0.26, 0.11, { q: 0.7, freqEnd: 3600 }), tone('triangle', 1320, 0.16, 0.035, { freqEnd: 1760 }), tone('sine', 660, 0.2, 0.03, { freqEnd: 880 })]),
+  sfx('enemy.archangel.impact', [
+    tone('sine', 72, 0.3, 0.11, { freqEnd: 40 }),
+    noise(420, 0.22, 0.12, { q: 0.8, freqEnd: 160 }),
+    tone('triangle', 1480, 0.5, 0.03, { at: 0.01, vibrato: [7, 6] }),
+    tone('sine', 988, 0.6, 0.025, { at: 0.01 }),
+  ], 0.03),
+  sfx('enemy.archangel.pillar', [
+    tone('triangle', 330, 0.6, 0.03, { attack: 0.3, hold: 0.15, freqEnd: 349, vibrato: [5, 10], cutoff: 2200 }),
+    tone('triangle', 494, 0.6, 0.026, { attack: 0.34, hold: 0.12, freqEnd: 523, vibrato: [5.5, 8], detune: 5, cutoff: 2400 }),
+    tone('sine', 660, 0.6, 0.02, { attack: 0.4, hold: 0.1, freqEnd: 698, vibrato: [6, 6] }),
+  ], 0.02),
+  sfx('enemy.archangel.lock', [tone('sine', 1760, 0.32, 0.03), tone('sine', 2637, 0.22, 0.015, { at: 0.02 })], 0.02),
+  sfx('enemy.archangel.smite', [
+    noise(5000, 0.08, 0.1, { q: 0.6 }),
+    tone('sine', 880, 0.7, 0.04),
+    tone('sine', 1320, 0.6, 0.03, { vibrato: [6, 5] }),
+    tone('triangle', 1760, 0.4, 0.02),
+    tone('sine', 60, 0.4, 0.08, { freqEnd: 36 }),
+  ], 0.02),
+  sfx('enemy.archangel.rise', [noise(700, 0.2, 0.06, { q: 0.8, freqEnd: 300 }), noise(600, 0.18, 0.05, { q: 0.8, freqEnd: 260, at: 0.3 })], 0.08),
+  sfx('enemy.archangel.hurt', [noise(2400, 0.06, 0.08, { q: 2 }), tone('triangle', 740, 0.14, 0.035, { freqEnd: 620 }), tone('sine', 180, 0.08, 0.04, { freqEnd: 120 })]),
+  sfx('enemy.archangel.die', [
+    tone('triangle', 440, 0.9, 0.035, { attack: 0.05, freqEnd: 220, vibrato: [5, 14] }),
+    tone('triangle', 659, 0.9, 0.028, { attack: 0.06, freqEnd: 330, vibrato: [5.5, 12], detune: 7 }),
+    noise(6000, 0.6, 0.04, { q: 3, freqEnd: 3000, at: 0.05 }),
+    tone('sine', 1976, 0.3, 0.015, { at: 0.1, repeat: { times: 4, every: 0.07 } }),
+  ]),
 ];
