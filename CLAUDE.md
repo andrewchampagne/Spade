@@ -84,6 +84,6 @@ Your kickoff line names your phase (in Phase 3, your stream). Read, in order:
 | `npm run snap -- "<url>" <out.png>` | Screenshot a running page |
 | `npm run sim:economy` · `palette:sheet` | Economy sim (Phase 4); `docs/art/palettes.png` |
 
-**Debug flags** (`ARCHITECTURE.md` §10): `?card=4C` `?seed=` `?skipShuffle` `?fresh` `?boons=iris,fujin` `?weapon=maul` `?hearts=` `?gold=` `?tier=1..3` `?void=bishop` `?god` `?hitboxes` `?overview` `?save=local` `?debug`; console `window.__SPADE__` (`state`, `clearLevel`, `giveBoon`, `teleport`, `god`, `goto`…).
+**Debug flags** (`ARCHITECTURE.md` §10): `?card=4C` `?seed=` `?skipShuffle` `?fresh` `?boons=iris,fujin` `?weapon=hammer` `?hearts=` `?gold=` `?tier=1..3` `?void=bishop` `?god` `?hitboxes` `?overview` `?save=local` `?debug`; console `window.__SPADE__` (`state`, `clearLevel`, `giveBoon`, `teleport`, `god`, `goto`…).
 
 **Skills** (`.claude/skills/`): `spade-pixel-art`, `platformer-feel`, `card-table-physics`, `card-level-authoring`, `boss-design`, `spade-playtest`.

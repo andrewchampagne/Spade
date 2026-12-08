@@ -6,9 +6,9 @@ import { EDGES, Flow } from '../../src/game/flow.ts';
 
 describe('URL flags (ARCHITECTURE §10)', () => {
   it('parses every flag, typed', () => {
-    const f = parseFlags('?card=4c&seed=42&skipShuffle&fresh&boons=Iris,%20fujin&weapon=maul&hearts=3&gold=500&tier=2&void=bishop&god&hitboxes&overview&save=local&debug');
+    const f = parseFlags('?card=4c&seed=42&skipShuffle&fresh&boons=Iris,%20fujin&weapon=hammer&hearts=3&gold=500&tier=2&void=bishop&god&hitboxes&overview&save=local&debug');
     expect(f).toEqual({
-      card: '4C', seed: 42, skipShuffle: true, fresh: true, boons: ['iris', 'fujin'], weapon: 'maul', hearts: 3, gold: 500,
+      card: '4C', seed: 42, skipShuffle: true, fresh: true, boons: ['iris', 'fujin'], weapon: 'hammer', hearts: 3, gold: 500,
       tier: 2, void: 'bishop', god: true, hitboxes: true, overview: true, save: 'local', debug: true,
     });
   });

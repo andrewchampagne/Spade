@@ -263,9 +263,12 @@ for (const [clip, list] of Object.entries(poses)) clips[clip] = list.map((p) => 
 
 const sheet: GridSheet = { id: 'nil', palette, frameW: W, frameH: H, clips };
 
-/** The attack clips without the Edge (its blade, guard and pommel): BAZAAR's `nilkit.ts` draws its weapons on these. */
+/**
+ * Every clip but the dissolving ones (death, drop-in) without the Edge (its blade, guard and pommel): BAZAAR's
+ * `nilkit.ts` draws its weapons on these, so a weapon is in his hand when he idles, runs and jumps too.
+ */
 export const nilBare: Readonly<Record<string, string[][]>> = Object.fromEntries(
-  (['side1', 'side2', 'side3', 'up', 'down'] as const).map((c) => [c, poses[c].map((p) => paint(p, 0, true).rows())]),
+  (Object.keys(poses) as (keyof typeof poses)[]).filter((c) => c !== 'death' && c !== 'dropin').map((c) => [c, poses[c].map((p) => paint(p, 0, true).rows())]),
 );
 
 export default sheet;

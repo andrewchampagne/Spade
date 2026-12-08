@@ -295,6 +295,41 @@ export const WHIRL = {
   pose: 22,
 } as const;
 
+/**
+ * The Staff's special, the Stun Grenade (the user, 2026-12-08: "a greenish stun grenade that stuns all nearby enemies
+ * for 1 second"): lobbed toward the cursor in an arc, it bounces once or twice, bursts when it settles (or the moment it
+ * touches an enemy) and freezes every living enemy in its radius for a second, harmless meanwhile. Bosses and fixtures
+ * are not stunned. No damage. Distances in tiles, speeds tiles/s, times in ticks.
+ */
+export const GRENADE = {
+  /** Ticks before it can be thrown again, counted from the burst (a level opens with it ready). */
+  cooldown: secs(6),
+  /** The stun every enemy in the burst takes (the user: 1 second). */
+  stun: secs(1),
+  /** The burst's radius (tiles, grown by Size Charms): "all nearby enemies". */
+  radius: 3.6,
+  /** The throw: farthest it lands from Nil's hand, its flight time bounds (s), and gravity (tiles/s²). */
+  reach: 9,
+  minFlight: 0.3,
+  maxFlight: 0.62,
+  speed: 15,
+  gravity: 36,
+  /** Bounce: the share of speed kept off a wall or the floor, and of the floor's sideways roll. */
+  bounce: 0.34,
+  roll: 0.6,
+  /** It bursts this many ticks after first touching the floor, or when this many ticks have passed whatever happens. */
+  settle: secs(0.16),
+  fuse: secs(1),
+  /** Bursts on touching an enemy this close (tiles). */
+  trigger: 0.5,
+  /** Where it leaves Nil's hand: tiles ahead, tiles above his feet. */
+  ahead: 0.6,
+  height: 0.95,
+  /** Nil's throw pose (ticks) and the burst's camera trauma. */
+  pose: 20,
+  trauma: 0.32,
+} as const;
+
 /** §11.1: gold. */
 export const GOLD = {
   /** Number card clear: `base + perRank × r` (9 … 25). */

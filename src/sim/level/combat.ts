@@ -16,6 +16,7 @@ import { T, type TileMap } from '../platformer/tilemap.ts';
 import { COMBAT, WARES } from '../tuning.ts';
 import { damageMods, resolveDamage } from './damage.ts';
 import { pxBoxToTiles, type HitRegistry, type Hittable, type TileBox } from './hits.ts';
+import { createShots, type Shot } from './shots.ts';
 
 export type SwingKind = 'side' | 'up' | 'down';
 
@@ -53,6 +54,8 @@ export interface WeaponState {
   hitsLanded: number;
   /** The weapon's size (Size Charms, `weaponScale`), refreshed each swing; the view draws its arcs at this size. */
   scale: number;
+  /** The cards and missiles in flight (`shots.ts`; the view draws them). */
+  readonly shots: Shot[];
 }
 
 export interface WeaponHost {
@@ -115,7 +118,6 @@ const inActive = (sw: SwingState): boolean => sw.tick >= sw.def.startup && sw.ti
 
 export function createWeapon(host: WeaponHost): WeaponRuntime {
   const { def, player: p, map, run, hits } = host;
-  const s: WeaponState = { id: def.id, swing: null, chain: 0, lastSideEnd: -1e9, buffer: 0, recoil: 0, recoilDir: 1, swings: 0, hitsLanded: 0, scale: weaponScale(run) };
   const box: TileBox = { x0: 0, y0: 0, x1: 0, y1: 0 };
   const found: Hittable[] = [];
   /** Set by the probe: what the pogo struck (null = the controller's own spike check). */
@@ -126,10 +128,22 @@ export function createWeapon(host: WeaponHost): WeaponRuntime {
     },
     counters: {},
     emit: (e) => host.event(e),
+    run,
+    at: () => ({ x: cx(), y: feet() }),
   };
 
   const cx = (): number => (p.x + p.w / 2) / SUB;
   const feet = (): number => (p.y + p.h) / SUB;
+  const shots = createShots({
+    run, hits, rng: host.rng, tick: host.tick, event: host.event,
+    solid: (tx, ty) => map.solid(tx, ty),
+    scale: () => weaponScale(run),
+    landed: (taken) => {
+      s.hitsLanded++;
+      def.hooks?.onHit?.(taken, hookCtx);
+    },
+  });
+  const s: WeaponState = { id: def.id, swing: null, chain: 0, lastSideEnd: -1e9, buffer: 0, recoil: 0, recoilDir: 1, swings: 0, hitsLanded: 0, scale: weaponScale(run), shots: shots.state.list };
   const swingBox = (sw: SwingState): TileBox => {
     s.scale = weaponScale(run);
     return pxBoxToTiles(cx(), feet(), sw.kind === 'side' ? p.facing : 1, scaleBox(sw.def.box, s.scale), box);
@@ -173,7 +187,9 @@ export function createWeapon(host: WeaponHost): WeaponRuntime {
     p.attackCooldown = total + 1;
     p.swing++;
     p.pogoed = false;
-    cue(kind === 'side' ? `player.slash.${index + 1}` : `player.slash.${kind}`);
+    // The Edge keeps Nil's own slash cues; every other weapon has its own (`weapon.<id>.swing[.up|.down]`).
+    if (def.id === 'edge') cue(kind === 'side' ? `player.slash.${index + 1}` : `player.slash.${kind}`);
+    else cue(kind === 'side' ? `weapon.${def.id}.swing` : `weapon.${def.id}.swing.${kind}`);
   };
 
   const resolve = (sw: SwingState): void => {
@@ -220,13 +236,66 @@ export function createWeapon(host: WeaponHost): WeaponRuntime {
     if (trauma > 0) host.event({ kind: 'shake', trauma });
   };
 
+
+  /** The swing's startup ends: its cards or missiles leave the hand (up and down aim straight; a side swing the way he faces). */
+  const release = (sw: SwingState): void => {
+    const d = sw.def.shot;
+    if (!d) return;
+    const k = weaponScale(run);
+    const x = cx() + (p.facing * d.muzzle.x * k) / 16;
+    const y = feet() + (d.muzzle.y * k) / 16;
+    const angle = sw.kind === 'up' ? -Math.PI / 2 : sw.kind === 'down' ? Math.PI / 2 : p.facing > 0 ? 0 : Math.PI;
+    shots.fire(def.id, d, x, y, angle, p.facing);
+  };
+
+  /** The blast where the head lands: `damage` to everything in its radius the swing's own box has not already hit. */
+  const detonate = (sw: SwingState): void => {
+    const bl = sw.def.blast;
+    if (!bl) return;
+    const k = weaponScale(run);
+    const x = cx() + ((sw.kind === 'side' ? p.facing : 1) * bl.x * k) / 16;
+    const y = feet() + (bl.y * k) / 16;
+    const r = bl.radius * k;
+    box.x0 = x - r;
+    box.y0 = y - r;
+    box.x1 = x + r;
+    box.y1 = y + r;
+    hits.overlapping(box, found);
+    let stop = 0;
+    for (const h of [...found]) {
+      if (sw.hit.includes(h.uid)) continue;
+      const hb = h.box();
+      if (Math.hypot(Math.max(hb.x0 - x, 0, x - hb.x1), Math.max(hb.y0 - y, 0, y - hb.y1)) > r) continue;
+      const mods = damageMods({ run, levelTick: host.tick() });
+      const roll = mods.critChance > 0 ? host.rng.next() : 1;
+      const out = resolveDamage(bl.damage, mods, roll, { boss: h.boss ?? false, hp: h.hp?.(), maxHp: h.maxHp?.() });
+      const res = h.onHit({ damage: out.damage, source: 'ability', fromX: x, crit: out.crit, stagger: false, breaksShield: false, knockback: bl.knockback });
+      if (res.blocked) continue;
+      s.hitsLanded++;
+      const cxh = (hb.x0 + hb.x1) / 2;
+      const cyh = (hb.y0 + hb.y1) / 2;
+      cue(`weapon.${def.id}.blasthit`, cxh, cyh);
+      if (res.killed) cue('player.kill', cxh, cyh);
+      host.event({ kind: 'vfx', id: `${def.id}.blasthit`, x: cxh, y: cyh, dir: cxh >= x ? 1 : -1 });
+      if (out.crit) host.event({ kind: 'vfx', id: 'hit.crit', x: cxh, y: cyh });
+      stop = Math.max(stop, res.killed ? COMBAT.killHitstop : 2);
+      def.hooks?.onHit?.(res.taken, hookCtx);
+    }
+    cue(`weapon.${def.id}.blast`, x, y);
+    // `dir` carries the blast's radius in tiles: the view draws its rings to it.
+    host.event({ kind: 'vfx', id: `${def.id}.blast`, x, y, dir: r });
+    host.event({ kind: 'shake', trauma: 0.3 });
+    if (stop > 0) host.event({ kind: 'hitstop', ticks: stop });
+  };
+
   return {
     def,
     state: s,
     pre(input, canAct) {
       const sw = s.swing;
       if (sw && ++sw.tick >= sw.total) end();
-      if (input.attackPressed) s.buffer = COMBAT.bufferTicks;
+      // A held attack throws again the moment the weapon is ready (the Cards), as a fresh press would.
+      if (input.attackPressed || (def.autoFire && input.attackHeld)) s.buffer = COMBAT.bufferTicks;
       else if (s.buffer > 0) s.buffer--;
       if (s.buffer > 0 && canAct && !s.swing) {
         s.buffer = 0;
@@ -256,9 +325,16 @@ export function createWeapon(host: WeaponHost): WeaponRuntime {
         moveX(map, p, -s.recoilDir * COMBAT.recoilVx * DT * SUB);
       }
       const sw = s.swing;
-      if (!sw || !inActive(sw)) return;
-      if (sw.def.lunge) moveX(map, p, (p.facing * sw.def.lunge * SUB) / 16 / sw.def.active);
-      resolve(sw);
+      if (sw && inActive(sw)) {
+        if (sw.def.lunge) moveX(map, p, (p.facing * sw.def.lunge * SUB) / 16 / sw.def.active);
+        resolve(sw);
+        // Where the startup ends: the head lands (the blast) and the cards or missiles leave the hand.
+        if (sw.tick === sw.def.startup) {
+          detonate(sw);
+          release(sw);
+        }
+      }
+      shots.step();
     },
     activeBox() {
       const sw = s.swing;

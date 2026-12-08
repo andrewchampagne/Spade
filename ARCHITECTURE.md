@@ -144,8 +144,8 @@ Preact signals; the game writes, the UI reads:
 | Seam | Registry (frozen) | Who registers | Ids |
 |---|---|---|---|
 | Overlays | `src/ui/registry.ts` ← `ViewPack.overlays` | BAZAAR: `shop.tooltip`, `fortune`, `prism-reel`. UIAUDIO: `hud`, `pause`, `settings`, `summary`, `title-card`, `rules-face`, `status`, `credits` | Game opens one with `store.overlay.value = { id, data }`; Phase 2 ships plain versions |
-| Cues and songs | `src/audio/registry.ts` ← `ContentPack.cues/songs` | By domain: `enemy.<id>.*` the enemy's suit stream; `boss.<id>.*` COURT or VOID; `shop.*`, `reel.*`, `sanctum.*`, `weapon.{maul,darts,rapier}.*` BAZAAR; everything else (`table`, `player`, `weapon.edge`, `ability`, `level`, `ui`, `run`) and **every song** UIAUDIO. Any pack may also register cues prefixed with its own name (`hearts.gust`) | DESIGN_BIBLE §16.3 naming |
-| Weapon behaviour | `WeaponDef.hooks` (`src/schema/items.ts`) | core: Edge; BAZAAR: Maul, Darts, Rapier | `edge`, `maul`, `darts`, `rapier` |
+| Cues and songs | `src/audio/registry.ts` ← `ContentPack.cues/songs` | By domain: `enemy.<id>.*` the enemy's suit stream; `boss.<id>.*` COURT or VOID; `shop.*`, `reel.*`, `sanctum.*`, `weapon.{hammer,cards,staff}.*` BAZAAR; everything else (`table`, `player`, `weapon.edge`, `ability`, `level`, `ui`, `run`) and **every song** UIAUDIO. Any pack may also register cues prefixed with its own name (`hearts.gust`) | DESIGN_BIBLE §16.3 naming |
+| Weapon behaviour | `WeaponDef.hooks` (`src/schema/items.ts`) | core: Edge; BAZAAR: Hammer, Cards, Staff | `edge`, `hammer`, `cards`, `staff` |
 | Table sequences | `src/table/sequences.ts` ← `ViewPack.sequences` | VOID | `void.deal`, `god.reveal` (API: `TableSequenceApi`) |
 | Card faces | `src/table/faces.ts` ← `ViewPack.faces` | COURT `J*` `Q*` `K*`; BAZAAR `A*` `JK*`; VOID `V-*` `GOD`; UIAUDIO `RULES` | Number faces are framework (indices + pips) |
 | VFX | `src/phaser/vfx.ts` ← `ViewPack.vfx` | Any pack, ids prefixed with the pack (`clubs.glowbloom-light`) | Sim emits `{ kind: 'vfx', id }` |
@@ -277,7 +277,7 @@ URL flags (`src/debug/flags.ts`), any combination:
 | `?skipShuffle` | Table starts squared, auto-draw |
 | `?fresh` | Force a fresh profile (RULES) |
 | `?boons=iris,fujin` | Grant boons |
-| `?weapon=maul` | Start weapon |
+| `?weapon=hammer` | Start weapon |
 | `?hearts=`, `?gold=`, `?tier=1..3` | Set values (`?tier=2` starts the run at n = 18, `3` at n = 36) |
 | `?void=bishop` | Jump into a Void boss; `?god` jumps to the God (Nil invincible) |
 | `?hitboxes` | Draw hitboxes and hurtboxes |

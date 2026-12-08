@@ -37,7 +37,7 @@ describe('UI icons (DESIGN_BIBLE §17.2, §8.2)', () => {
       expect(size(`boon-${b.id}`)).toEqual([12, 16]);
       expect(size(`slot-${b.id}`)).toEqual([16, 22]);
     }
-    for (const w of ['edge', 'maul', 'darts', 'rapier']) expect(size(`weapon-${w}`)).toEqual([16, 16]);
+    for (const w of ['edge', 'hammer', 'cards', 'staff']) expect(size(`weapon-${w}`)).toEqual([16, 16]);
     for (const w of WARE_DEFS) expect(ICONS[`ware-${w.id}`], w.id).toBeDefined();
     for (const id of ['4C', 'KH', 'AS', 'JK1', 'JKL2', 'RULES', 'V-BISHOP', 'GOD'] as const) {
       const g = badgeGrid(id, 1);
@@ -53,10 +53,10 @@ describe('UI icons (DESIGN_BIBLE §17.2, §8.2)', () => {
 
 describe('HUD glue (src/game/hud.ts)', () => {
   it('copies the run: hearts, gold, tier, boons, weapon, Q/E/R slots', () => {
-    const r = run({ hearts: 3, gold: 123, tier: 2, boons: ['iris', 'valkyrie', 'ra'], weapon: 'maul' });
+    const r = run({ hearts: 3, gold: 123, tier: 2, boons: ['iris', 'valkyrie', 'ra'], weapon: 'hammer' });
     r.n = 19;
     const h = hudFromRun(r, null);
-    expect([h.hearts, h.maxHearts, h.gold, h.tier, h.weapon]).toEqual([3, 10, 123, 2, 'maul']);
+    expect([h.hearts, h.maxHearts, h.gold, h.tier, h.weapon]).toEqual([3, 10, 123, 2, 'hammer']);
     expect(h.boons).toEqual(['iris', 'valkyrie', 'ra']);
     expect(h.cooldowns.q.state).toBe('ready');
     expect(h.cooldowns.e.state).toBe('unclaimed');

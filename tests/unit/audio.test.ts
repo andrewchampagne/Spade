@@ -31,7 +31,7 @@ describe('audio registry: family fallback (ARCH §4.3)', () => {
     ]);
     expect(cueCandidates('player.slash.up')).toEqual(['player.slash.up', 'player.up', 'player.slash']);
     expect(cueCandidates('player.airJump')).toEqual(['player.airJump', 'player.air-jump']);
-    expect(cueCandidates('weapon.maul.hit', familyOf)).toContain('weapon.edge.hit');
+    expect(cueCandidates('weapon.hammer.hit', familyOf)).toContain('weapon.edge.hit');
     expect(cueCandidates('ui.click')).toEqual(['ui.click']);
   });
 
@@ -43,7 +43,7 @@ describe('audio registry: family fallback (ARCH §4.3)', () => {
     expect(r.cue('enemy.harpy.tell')?.id).toBe('enemy.tell'); // a flitter: no flitter family yet
     expect(r.cue('player.slash.side')?.id).toBe('player.slash');
     expect(r.cue('player.airJump')?.id).toBe('player.air-jump');
-    expect(r.cue('weapon.darts.hit')?.id).toBe('weapon.edge.hit');
+    expect(r.cue('weapon.cards.hit')?.id).toBe('weapon.edge.hit');
     expect(r.cue('nothing.here')).toBeNull();
   });
 

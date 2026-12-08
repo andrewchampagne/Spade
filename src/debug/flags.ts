@@ -16,7 +16,7 @@ export interface Flags {
   fresh: boolean;
   /** `?boons=iris,fujin`: grant boons. */
   boons: string[];
-  /** `?weapon=maul`: start weapon. */
+  /** `?weapon=hammer`: start weapon. */
   weapon: string | null;
   /** `?hearts=`, `?gold=`: set values. */
   hearts: number | null;

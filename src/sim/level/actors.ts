@@ -53,6 +53,8 @@ export interface ActorRecord<S = unknown> extends Actor<S> {
   flash: number;
   /** > 0 while the death clip plays (harmless, unhittable); removed at 0. */
   dying: number;
+  /** Ticks left of a grenade's stun (the Staff's): frozen like any stun, and its body is harmless meanwhile. */
+  numb: number;
   /** True when no pack registered the id (a placeholder or the test boss). */
   readonly placeholder: boolean;
   /** The actor that spawned it (summon caps), 0 = the level. */
@@ -231,7 +233,7 @@ export class ActorSystem {
       uid: hits.uid(), defId: id, kind: bdef ? 'boss' : 'enemy', name: (bdef ?? edef)!.name, role,
       size: edef ? edef.size : 'L', view: (bdef ?? edef)!.view, hitbox, props, homeX: x, homeY: y,
       x, y, prevX: x, prevY: y, vx: 0, vy: 0, gravity: role === 'flitter' ? 0 : 1, collides: true, facing,
-      hp: maxHp, maxHp, onGround: false, anim: 'idle', animTick: 0, stun: 0, dead: false, flash: 0, dying: 0,
+      hp: maxHp, maxHp, onGround: false, anim: 'idle', animTick: 0, stun: 0, numb: 0, dead: false, flash: 0, dying: 0,
       placeholder, parent, stage: null, state: undefined,
       body, brain: (edef?.brain as EnemyBrain<unknown> | undefined) ?? null, boss: bdef ? createBossRun(bdef as BossDef<unknown>) : null,
       gold: edef && !hatch ? edef.gold : 0, contactDamage: (bdef ?? edef)!.contactDamage, knockResist: edef ? edef.knockback : 0,
@@ -253,6 +255,13 @@ export class ActorSystem {
       maxHp: () => a.maxHp,
       alive: () => !a.dead && a.dying === 0,
       onHit: (hit) => this.hit(a, hit),
+      stun: (ticks) => {
+        if (a.boss || a.role === 'hazard' || a.dead || a.dying > 0) return false;
+        a.stun = Math.max(a.stun, ticks);
+        a.numb = Math.max(a.numb, ticks);
+        a.vx = 0;
+        return true;
+      },
     });
     this.list.push(a);
     return a;
@@ -294,6 +303,7 @@ export class ActorSystem {
     a.anim = 'death';
     a.vx = 0;
     a.stun = 0;
+    a.numb = 0;
     const { run } = this.host;
     a.brain?.onDeath?.(a, this.ctx);
     this.host.killed?.(a);
@@ -417,6 +427,7 @@ export class ActorSystem {
       a.prevX = a.x;
       a.prevY = a.y;
       if (a.flash > 0) a.flash--;
+      if (a.numb > 0) a.numb--;
       this.cur = a;
       if (a.dying > 0) {
         a.vx = 0;
@@ -437,7 +448,7 @@ export class ActorSystem {
       if (a.dead) continue;
       this.integrate(a);
       // Contact damage: the body, a little inside the hurtbox (forgiving, §1.2 rule 1).
-      if (a.contactDamage > 0 && a.dying === 0 && !(a.boss && bossInvulnerable(a.boss))) {
+      if (a.contactDamage > 0 && a.dying === 0 && a.numb === 0 && !(a.boss && bossInvulnerable(a.boss))) {
         const bx = pxBoxToTiles(a.x, a.y, a.facing, a.hitbox, a.box);
         const inset = 2 / TS;
         const box = { x0: bx.x0 + inset, y0: bx.y0 + inset, x1: bx.x1 - inset, y1: bx.y1 };

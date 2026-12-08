@@ -3,7 +3,7 @@ import { MASKS, PRISM_ICONS, PRISM_WINDOW } from '../../src/content/bazaar/icons
 import { PRISM, WEAPON_SIGIL, prismOffset, prismStrip } from '../../src/content/bazaar/reels.ts';
 import type { WeaponId } from '../../src/schema/index.ts';
 
-const WEAPONS: WeaponId[] = ['edge', 'maul', 'darts', 'rapier'];
+const WEAPONS: WeaponId[] = ['edge', 'hammer', 'cards', 'staff'];
 
 describe('the Prism Reel (P3-BZ-T03, BIBLE §7.3)', () => {
   it('times fast 1.0 s, slowing 1.1 s, settle 0.3 s (2.4 s), shatter 0.6 s, then closes', () => {

@@ -51,6 +51,8 @@ export interface PlayerInput {
   jumpHeld: boolean;
   attackPressed: boolean;
   dashPressed: boolean;
+  /** The attack key is down this tick (a weapon with `autoFire` throws again while it is held). */
+  attackHeld?: boolean;
   /** level-sim only (the controller ignores these) */
   interactPressed?: boolean;
   abilityQ?: boolean;

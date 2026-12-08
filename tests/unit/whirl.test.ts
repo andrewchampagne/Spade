@@ -145,10 +145,10 @@ describe('the Whirling Blade (the Edge\'s special)', () => {
   });
 
   it('a weapon without the special cannot throw it, and its slot is unclaimed', () => {
-    const reg = createRegistry([core, { id: 'bazaar', weapons: [{ ...EDGE, id: 'maul', name: 'Plain', special: undefined }] }]);
+    const reg = createRegistry([core, { id: 'bazaar', weapons: [{ ...EDGE, id: 'hammer', name: 'Plain', special: undefined }] }]);
     const level = buildLevel({ id: '2C', name: 'No special', grid: room(), legend: {}, test: true }, parseCard('2C'));
     const run = newRun(1, new RngStreams(1), {});
-    run.weapon = 'maul';
+    run.weapon = 'hammer';
     const sim = createLevelSim(level, run, reg, 1);
     for (let i = 0; i < 300; i++) sim.step(i > 250 ? input({ special: true }) : NO_INPUT);
     expect(sim.state.whirl.whirl).toBeNull();

@@ -3,9 +3,48 @@
  */
 import type { PxBox, ProjectileSpec, SimEvent } from './actor.ts';
 import type { Suit } from './cards.ts';
+import type { RunState } from './run.ts';
 
 /** The four weapons. The Edge is the starting weapon. */
-export type WeaponId = 'edge' | 'maul' | 'darts' | 'rapier';
+export type WeaponId = 'edge' | 'hammer' | 'staff' | 'cards';
+
+/** A small area blast a swing sets off where its head lands (the Hammer's): `damage` to everything in `radius` it did not already hit. */
+export interface BlastDef {
+  /** Where it goes off (px from Nil's bottom-centre, facing right; mirrored when facing left). */
+  readonly x: number;
+  readonly y: number;
+  /** Radius in tiles (grown by Size Charms). */
+  readonly radius: number;
+  /** HP damage (§7.1 pipeline). */
+  readonly damage: number;
+  /** Shove away from the centre (tiles/s). */
+  readonly knockback: number;
+}
+
+/**
+ * What a swing looses when its startup ends: the Cards' thrown cards and the Staff's magic missiles (`sim/level/shots.ts`).
+ * Aimed along the swing (side: the way he faces; up: straight up), `count` shots fanned `spreadDeg` apart.
+ */
+export interface ShotDef {
+  readonly kind: 'card' | 'bolt';
+  readonly count: number;
+  readonly spreadDeg: number;
+  /** Where it leaves (px from Nil's bottom-centre, facing right): forward, then up (negative y). */
+  readonly muzzle: { readonly x: number; readonly y: number };
+  /** Tiles/s at full speed; a shot may start at `launch` × that and gather it over `gather` ticks (a missile's pull-away). */
+  readonly speed: number;
+  readonly launch?: number;
+  readonly gather?: number;
+  /** Ticks it flies before it fizzles. */
+  readonly life: number;
+  /** Hit radius (tiles). */
+  readonly radius: number;
+  readonly damage: number;
+  readonly knockback: number;
+  readonly hitstop: number;
+  /** A semi-homing shot bends toward the nearest enemy inside a cone ahead of it: turn rate rad/s, reach in tiles, cone half-angle in degrees. */
+  readonly homing?: { readonly turn: number; readonly range: number; readonly cone: number };
+}
 
 /** One swing (or throw) of a weapon. */
 export interface SwingDef {
@@ -31,6 +70,10 @@ export interface SwingDef {
   readonly breaksShield?: boolean;
   /** Thrown projectiles instead of (or as well as) the box. */
   readonly projectiles?: { readonly count: number; readonly spreadDeg: number; readonly spec: Omit<ProjectileSpec, 'x' | 'y' | 'vx' | 'vy'>; readonly speed: number };
+  /** Cards or missiles loosed when the startup ends (`sim/level/shots.ts`). */
+  readonly shot?: ShotDef;
+  /** A small blast where the head lands, as the active window opens. */
+  readonly blast?: BlastDef;
 }
 
 /** What a weapon hook may do (pure). */
@@ -41,11 +84,15 @@ export interface WeaponHookContext {
   readonly counters: Record<string, number>;
   /** Sound and effects. */
   emit(event: SimEvent): void;
+  /** The run (a counter that carries between levels lives per run). */
+  readonly run?: RunState;
+  /** Nil's centre x and feet (tiles), for a heal burst. */
+  at?(): { x: number; y: number };
 }
 
 /** Optional pure hooks, so new weapon behaviour needs no combat-sim edits (ARCHITECTURE §4.5). */
 export interface WeaponHooks {
-  /** After each hit lands (the Rapier's Ardor counts hits here). */
+  /** After each hit lands (the Staff's Heartwood counts hits here). */
   onHit?(damage: number, ctx: WeaponHookContext): void;
 }
 
@@ -57,7 +104,7 @@ export interface WeaponDef {
   readonly name: string;
   /** The suit sigil on the Prism Reel. */
   readonly suit: Suit;
-  /** The side-attack chain, in order (Edge 3 hits, Rapier 4). */
+  /** The side-attack chain, in order (Edge 3 hits, the bazaar weapons 1). */
   readonly chain: readonly SwingDef[];
   /** Ticks after a swing's recovery in which the next attack continues the chain. */
   readonly chainWindow: number;
@@ -70,12 +117,12 @@ export interface WeaponDef {
    * bells, bulbs) every weapon bounces at least the base (§3.4), whatever this says.
    */
   readonly pogo?: number;
-  /** Hold-to-charge attack (the Maul's slam): ticks to charge and the released swing. */
-  readonly charge?: { readonly ticks: number; readonly swing: SwingDef };
+  /** Holding the attack key throws again as soon as the weapon is ready (the Cards). */
+  readonly autoFire?: boolean;
   /** Behaviour hooks. */
   readonly hooks?: WeaponHooks;
-  /** The weapon's special on its own key (L): 'whirl' is the Edge's Whirling Blade (`sim/level/whirl.ts`). */
-  readonly special?: 'whirl';
+  /** The weapon's special on its own key (L): the Edge's Whirling Blade (`sim/level/whirl.ts`), the Staff's Stun Grenade (`grenade.ts`). */
+  readonly special?: 'whirl' | 'grenade';
   /**
    * Look: `nilSheet` holds Nil's attack clips for this weapon (side1–3/4, up, down, charge), drawn by the
    * weapon's owner (core for the Edge, BAZAAR for the others); `slashSheet` the slash VFX; `icon` 16×16.

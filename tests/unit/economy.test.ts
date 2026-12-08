@@ -102,7 +102,7 @@ describe('shop (§9)', () => {
       counts[w] = (counts[w] ?? 0) + 1;
     }
     expect(counts['edge']).toBeUndefined();
-    for (const w of ['maul', 'darts', 'rapier']) expect(counts[w]).toBeGreaterThan(900);
+    for (const w of ['hammer', 'cards', 'staff']) expect(counts[w]).toBeGreaterThan(900);
   });
 });
 

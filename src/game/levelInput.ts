@@ -17,6 +17,7 @@ export function toPlayerInput(snap: InputSnapshot, cameraX: number, cameraY: num
     jumpPressed: a.jump.pressed,
     jumpHeld: a.jump.held,
     attackPressed: a.attack.pressed,
+    attackHeld: a.attack.held,
     dashPressed: a.dash.pressed,
     interactPressed: a.interact.pressed,
     abilityQ: a.abilityQ.pressed,

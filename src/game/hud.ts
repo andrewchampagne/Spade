@@ -64,7 +64,7 @@ export function hudFromRun(run: RunState, sim: LevelSim | null): HudState {
     weapon: run.weapon,
     boons: run.boons,
     cooldowns: { q: slotFor(run, sim, 'q'), e: slotFor(run, sim, 'e'), r: slotFor(run, sim, 'r') },
-    special: sim ? sim.whirl.slot() : idleSpecial(run.weapon),
+    special: sim ? sim.special() : idleSpecial(run.weapon),
     objective: sim ? objectiveChip(sim.level.seals.length, sim.state.objective.sealsLeft, sim.state.objective.exitOpen, sim.state.objective.arena) : null,
     sealArrow: sim ? sealArrow(sim) : null,
   };

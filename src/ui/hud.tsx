@@ -83,6 +83,12 @@ function BossBar() {
   );
 }
 
+/** The weapon's special on L: its card icon and name (the Edge's Whirling Blade, the Staff's Stun Grenade). */
+const SPECIALS: Readonly<Record<string, { icon: string; title: string }>> = {
+  edge: { icon: 'slot-whirl', title: 'Whirling Blade' },
+  staff: { icon: 'slot-grenade', title: 'Stun Grenade' },
+};
+
 export function Hud() {
   const h = store.hud.value;
   if (!h) return null;
@@ -128,11 +134,11 @@ export function Hud() {
         ))}
         {h.special.state !== 'unclaimed' ? (
           <IconSlot
-            icon="slot-whirl"
+            icon={(SPECIALS[h.weapon] ?? SPECIALS.edge!).icon}
             k="L"
             cooldown={h.special.state === 'cooling' ? h.special.cooldown : 0}
             state={h.special.state}
-            title="Whirling Blade"
+            title={(SPECIALS[h.weapon] ?? SPECIALS.edge!).title}
             {...(h.special.state === 'cooling' ? { label: String(h.special.secs) } : {})}
           />
         ) : null}

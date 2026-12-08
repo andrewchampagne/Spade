@@ -1,36 +1,41 @@
 /**
- * Nil's attack clips for BAZAAR's weapons (P3-BZ-T04–T06; `WeaponDef.view.nilSheet` = `bazaar-nil-<weapon>`). Each
- * frame is one of Nil's own core frames (P3-AN-T03: four of the Edge's eight per swing, drawn without the Edge;
- * `assets/core/grids/nil.grid.ts`: same pose, palette and proportions) with the Edge's
- * blade lifted out and the new weapon drawn in its place at build time (never rotated at runtime): the grip is the
- * blade pixel nearest Nil's body, the swing direction runs from it to the blade's far tip.
- * - **Maul** (♣): a root-wood haft along the swing and an iron-caged lantern head (11×9, amber glass) at its end;
- *   `charge` (overhead, the head glowing, a glint) and `slam` (the overhead smash) added.
- * - **Darts** (♦): the hand holds a fan of three glass darts (crimson fins) until the throw, then is empty.
- * - **Rapier** (♥): a thin pale blade thrust straight out (forward, up or down) from a gilt cup guard, longest on the
- *   strike frame; `lunge` (the extended thrust) added.
- * Colours: `NIL` only (the 16-colour budget); a 1-px ink outline. Pure.
+ * Nil's clips with BAZAAR's weapons (`WeaponDef.view.nilSheet` = `bazaar-nil-<weapon>`; the user, 2026-12-08: the
+ * Hammer, the Heartwood Staff and the Razor Deck "cool looking"). Every frame is one of Nil's own core frames
+ * (`assets/core/grids/nil.grid.ts`: same pose, palette and proportions) without the Edge, with the new weapon drawn in
+ * his hand at build time (never rotated at runtime): the grip is the blade pixel nearest his body, and the weapon is
+ * aimed by a per-clip angle (a hammer carried over the shoulder, a staff held upright, a fan of cards low) or, in the
+ * swings, by the angle the weapon takes in that frame. Every clip but his death and drop-in is here, so the weapon is
+ * in his hand when he idles, runs and jumps as well as swings; the swings (`side1`, `up`, `down`) hold four frames
+ * (startup, active, early and late recovery), the view picks them by the swing's own timing.
+ * - **Hammer** (♣): a root-wood haft and an iron head, 13 × 7 px, with a lit amber core slot between gilt end caps
+ *   (the lantern), raised overhead in the windup and slammed to the floor in front on the strike frame.
+ * - **Staff** (♥): a green-lit haft with bright rune notches, a gilt crown and a glowing orb at the tip, a dithered
+ *   halo baked round it; the orb leads on the cast, and the staff turns over on the down poke. The two blade colours
+ *   (15, 16) become two greens: the view finds the orb by the bright one.
+ * - **Cards** (♦): a fan of three ivory cards, steel edges, a crimson pip, held between the fingers; one leaves the hand
+ *   on the throw.
+ * Colours: `NIL` only except the Staff's two greens (the blade's slots); a 1-px ink outline. Pure.
  */
 import type { GridSheet } from '../../src/schema/art.ts';
 import nil, { nilBare } from '../core/grids/nil.grid.ts';
 
-export type BazaarWeapon = 'maul' | 'darts' | 'rapier';
+export type BazaarWeapon = 'hammer' | 'cards' | 'staff';
 
-/**
- * The sprite budget is 16 colours (art:build checks) and Nil's frames use 14 without the Edge's blade, so the weapons
- * reuse his: iron = the blade's black and cool steel, the haft = the gilt lining, the lantern glass = his ember and
- * its light, the rapier and the darts = the porcelain of his mask, fins = the scarf. Nil's letters: k w blade, g G Y lining, R p scarf, m M mask, e E ember.
- */
+/** Nil's letters (his palette's indices): see `nil.grid.ts`. */
 const N = (letter: string): number => parseInt({ g: '5', G: '6', Y: '7', R: '9', p: 'a', m: 'b', M: 'c', e: 'd', E: 'e', k: 'f', w: 'g' }[letter]!, 36);
-const palette = [...nil.palette];
+/** The Staff's two greens replace the blade's black and steel (Nil's bare frames never use them). */
+const STAFF_GREENS = ['#2f7a52', '#8dffb4'] as const;
 const IDX = {
-  woodD: N('g'), woodL: N('G'), iron: N('k'), steelM: N('w'), amberD: N('e'), amber: N('e'), amberL: N('E'),
-  glint: N('E'), steelL: N('M'), bladeShade: N('m'), crimson: N('R'), gold: N('Y'), guard: N('G'), pommel: N('e'),
+  woodD: N('g'), woodL: N('G'), wrap: N('Y'), iron: N('k'), steel: N('w'), amberD: N('e'), amber: N('E'), crimson: N('R'),
+  ivory: N('M'), ivoryD: N('m'), cloak: 2, ink: 1,
+  // The Staff's own use of 15 and 16.
+  leaf: N('k'), glow: N('w'),
 } as const;
 const INK = 1;
 const BLADE = [15, 16];
 const W = nil.frameW;
 const H = nil.frameH;
+const DEG = Math.PI / 180;
 
 type Px = number[][];
 const decode = (rows: readonly string[]): Px => rows.map((r) => [...r].map((ch) => parseInt(ch, 36)));
@@ -38,12 +43,11 @@ const encode = (px: Px): string[] => px.map((r) => r.map((v) => v.toString(36)).
 const inside = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < W && y < H;
 
 interface Pose {
-  /** Grip (px) and unit swing direction. */
+  /** Grip (px) and the Edge's unit direction (y down). */
   gx: number;
   gy: number;
   dx: number;
   dy: number;
-  /** Blade length (px). */
   len: number;
 }
 
@@ -79,18 +83,39 @@ function lift(px: Px): Pose | null {
 class Layer {
   readonly px: Px = Array.from({ length: H }, () => new Array<number>(W).fill(0));
   set(x: number, y: number, v: number): void {
-    x = Math.round(x);
-    y = Math.round(y);
+    x = Math.floor(x);
+    y = Math.floor(y);
     if (inside(x, y)) this.px[y]![x] = v;
+  }
+  get(x: number, y: number): number {
+    return inside(x, y) ? this.px[y]![x]! : 0;
   }
   line(x0: number, y0: number, x1: number, y1: number, v: number): void {
     const n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))));
     for (let i = 0; i <= n; i++) this.set(x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * i) / n, v);
   }
-  stamp(cx: number, cy: number, art: readonly string[], key: Readonly<Record<string, number>>): void {
-    const ox = Math.round(cx - art[0]!.length / 2);
-    const oy = Math.round(cy - art.length / 2);
-    art.forEach((row, y) => [...row].forEach((ch, x) => ch !== '.' && this.set(ox + x, oy + y, key[ch]!)));
+  /** Fills the oriented box (centre, unit axis, half sizes along it and across it) by `colour(a, b)` (null leaves the pixel). */
+  box(cx: number, cy: number, ux: number, uy: number, ha: number, hb: number, colour: (a: number, b: number) => number | null): void {
+    const r = Math.ceil(Math.hypot(ha, hb)) + 1;
+    for (let y = Math.floor(cy) - r; y <= Math.ceil(cy) + r; y++)
+      for (let x = Math.floor(cx) - r; x <= Math.ceil(cx) + r; x++) {
+        const rx = x + 0.5 - cx;
+        const ry = y + 0.5 - cy;
+        const a = rx * ux + ry * uy;
+        const b = -rx * uy + ry * ux;
+        if (Math.abs(a) > ha || Math.abs(b) > hb) continue;
+        const c = colour(a, b);
+        if (c !== null) this.set(x, y, c);
+      }
+  }
+  disc(cx: number, cy: number, r: number, colour: (d: number) => number | null): void {
+    for (let y = Math.floor(cy - r) - 1; y <= Math.ceil(cy + r); y++)
+      for (let x = Math.floor(cx - r) - 1; x <= Math.ceil(cx + r); x++) {
+        const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy);
+        if (d > r) continue;
+        const c = colour(d);
+        if (c !== null) this.set(x, y, c);
+      }
   }
   /** Over the frame: the outline first (ink on empty pixels next to the weapon), then the weapon. */
   over(frame: Px): void {
@@ -103,116 +128,203 @@ class Layer {
   }
 }
 
-const HEAD = [
-  '.ooooooo.',
-  'ojjjjjjjo',
-  'ojpkkkpjo',
-  'ojkmmmkjo',
-  'ojkmmmkjo',
-  'ojpkkkpjo',
-  'ojjjjjjjo',
-  '.ooooooo.',
-];
-const HEAD_KEY = { o: INK, j: IDX.iron, p: IDX.steelM, k: IDX.amberD, m: IDX.amberL };
+/** A weapon angle in rig degrees (0 forward, 90 up) → the image's unit vector (y down). */
+const dir = (deg: number): [number, number] => [Math.cos(deg * DEG), -Math.sin(deg * DEG)];
+/** The Edge's own angle (rig degrees) from its direction. */
+const edgeAngle = (p: Pose): number => Math.atan2(-p.dy, p.dx) / DEG;
 
-/** The Maul: a haft along the swing, the 9×8 head on its end, kept whole inside the frame (a short war-hammer haft). */
-function maul(frame: Px, pose: Pose, glint: boolean): void {
-  const L = new Layer();
-  let reach = Math.max(6, pose.len * 0.7);
-  const fits = (t: number): boolean => {
-    const hx = pose.gx + pose.dx * (t + 3);
-    const hy = pose.gy + pose.dy * (t + 3);
-    return hx >= 5 && hx <= W - 5 && hy >= 4 && hy <= H - 4;
-  };
-  while (reach > 2 && !fits(reach)) reach -= 0.5;
-  const ex = pose.gx + pose.dx * reach;
-  const ey = pose.gy + pose.dy * reach;
-  // A 2-px haft: light on the leading side, dark on the trailing one.
-  L.line(pose.gx - pose.dx * 2, pose.gy - pose.dy * 2, ex, ey, IDX.woodL);
-  L.line(pose.gx - pose.dx * 2 - pose.dy, pose.gy - pose.dy * 2 + pose.dx, ex - pose.dy, ey + pose.dx, IDX.woodD);
-  L.stamp(ex + pose.dx * 3, ey + pose.dy * 3, HEAD, HEAD_KEY);
-  if (glint) L.set(Math.round(ex + pose.dx * 3) - 3, Math.round(ey + pose.dy * 3) - 3, IDX.glint);
-  L.over(frame);
+/** Shortens `reach` until a point `t` px past it stays inside the frame (margin px). */
+function fit(p: Pose, ux: number, uy: number, reach: number, extra: number, margin = 3): number {
+  let r = reach;
+  while (r > 2) {
+    const x = p.gx + ux * (r + extra);
+    const y = p.gy + uy * (r + extra);
+    if (x >= margin && x <= W - 1 - margin && y >= margin && y <= H - 1 - margin) break;
+    r -= 0.5;
+  }
+  return r;
 }
 
-/** The Darts: three short glass darts fanned from the hand along the swing (crimson fins at the hand end). */
-function darts(frame: Px, pose: Pose): void {
+// ─── the Hammer ──────────────────────────────────────────────────────────────────────────────────────────────
+
+/** The head: 13 across × 7 along, an iron body lit from above, gilt end caps, the lantern's amber slot at its heart. */
+function hammer(frame: Px, p: Pose, deg: number, glow: number): void {
   const L = new Layer();
-  for (const a of [-0.62, 0, 0.62]) {
-    const c = Math.cos(a);
-    const s = Math.sin(a);
-    const dx = pose.dx * c - pose.dy * s;
-    const dy = pose.dx * s + pose.dy * c;
-    L.line(pose.gx + dx * 2, pose.gy + dy * 2, pose.gx + dx * 6, pose.gy + dy * 6, IDX.steelL);
-    L.set(pose.gx + dx * 1, pose.gy + dy * 1, IDX.crimson);
-    L.set(pose.gx + dx * 6.6, pose.gy + dy * 6.6, IDX.glint);
+  const [ux, uy] = dir(deg);
+  const reach = fit(p, ux, uy, 15, 4);
+  const ex = p.gx + ux * reach;
+  const ey = p.gy + uy * reach;
+  // The haft: two px wide, light on the lit side, with a gilt wrap by the hand and a pommel behind it.
+  const nx = -uy;
+  const ny = ux;
+  const lit = ny < 0 || (ny === 0 && nx < 0) ? 1 : -1;
+  L.line(p.gx - ux * 3, p.gy - uy * 3, ex, ey, IDX.woodD);
+  L.line(p.gx - ux * 3 + nx * lit * 0.9, p.gy - uy * 3 + ny * lit * 0.9, ex + nx * lit * 0.9, ey + ny * lit * 0.9, IDX.woodL);
+  L.line(p.gx - ux * 1 - nx * 0.4, p.gy - uy * 1 - ny * 0.4, p.gx + ux * 2 - nx * 0.4, p.gy + uy * 2 - ny * 0.4, IDX.wrap);
+  L.set(p.gx - ux * 3.6, p.gy - uy * 3.6, IDX.wrap);
+  // The head, centred a little past the haft's end.
+  const hx = ex + ux * 2.5;
+  const hy = ey + uy * 2.5;
+  L.box(hx, hy, ux, uy, 3.6, 6.8, (a, b) => {
+    const edge = Math.abs(a) > 2.6 || Math.abs(b) > 5.8;
+    // End caps: gilt.
+    if (Math.abs(b) > 4.6) return edge ? IDX.woodD : IDX.wrap;
+    // The lantern slot: amber with a pale heart.
+    if (Math.abs(a) < 1.6 && Math.abs(b) < 3.3) return Math.abs(a) < 0.7 && Math.abs(b) < 2 ? IDX.amber : IDX.amberD;
+    if (edge) return IDX.iron;
+    // The face toward the top of the frame is lit steel (with a pale sheen up on the corner), the other a dark iron.
+    const up = a * uy + b * ux;
+    return up < -2.2 ? IDX.ivoryD : up < 0 ? IDX.steel : IDX.cloak;
+  });
+  // In the strike windows an ember halo (dithered, so it reads as light, not a block).
+  if (glow > 0) {
+    // A rounded ember halo: dithered a hair out from the head, so it reads as light, not a block.
+    for (let y = Math.floor(hy) - 10; y <= Math.ceil(hy) + 10; y++)
+      for (let x = Math.floor(hx) - 10; x <= Math.ceil(hx) + 10; x++) {
+        if (L.get(x, y) !== 0) continue;
+        const rx = x + 0.5 - hx;
+        const ry = y + 0.5 - hy;
+        const d = Math.hypot(Math.max(Math.abs(rx * ux + ry * uy) - 3.6, 0), Math.max(Math.abs(-rx * uy + ry * ux) - 6.8, 0));
+        if (d > 0 && d <= 2.2 && ((x + y) % 2 === 0 || d < 0.9)) L.set(x, y, d < 1.3 ? IDX.amberD : IDX.woodD);
+      }
   }
   L.over(frame);
 }
 
-/** The Rapier: a 1-px pale blade straight along `dir` from a gilt cup guard, `len` px long. */
-function rapier(frame: Px, pose: Pose, dir: [number, number], len: number): void {
+// ─── the Staff ───────────────────────────────────────────────────────────────────────────────────────────────
+
+/** A green-lit haft, runes, a gilt crown and a glowing orb at the tip (`flare` swells the orb and its halo). */
+function staff(frame: Px, p: Pose, deg: number, len: number, flare: number): void {
   const L = new Layer();
-  const [dx, dy] = dir;
-  const tx = pose.gx + dx * len;
-  const ty = pose.gy + dy * len;
-  L.line(pose.gx + dx * 2, pose.gy + dy * 2, tx, ty, IDX.steelL);
-  // The fuller: a steel shade along the first half, under the light edge.
-  if (dy === 0) L.line(pose.gx + dx * 3, pose.gy + 1, pose.gx + dx * (len * 0.5), pose.gy + 1, IDX.bladeShade);
-  else L.line(pose.gx + 1, pose.gy + dy * 3, pose.gx + 1, pose.gy + dy * (len * 0.5), IDX.bladeShade);
-  L.set(tx, ty, IDX.glint);
-  // The cup guard: a 3-px gilt bar across the blade, an ember pommel behind the hand.
-  L.line(pose.gx + dx - dy, pose.gy + dy - dx, pose.gx + dx + dy, pose.gy + dy + dx, IDX.gold);
-  L.set(pose.gx + dx, pose.gy + dy, IDX.guard);
-  L.set(pose.gx - dx * 2, pose.gy - dy * 2, IDX.pommel);
+  const [ux, uy] = dir(deg);
+  const reach = fit(p, ux, uy, len, 4, 4);
+  const tx = p.gx + ux * reach;
+  const ty = p.gy + uy * reach;
+  const bx = p.gx - ux * 5;
+  const by = p.gy - uy * 5;
+  // The haft: dark leaf green with a glowing rune notch every fifth pixel, a gilt wrap by the hand.
+  const steps = Math.ceil(Math.hypot(tx - bx, ty - by));
+  for (let i = 0; i <= steps; i++) {
+    const x = bx + ((tx - bx) * i) / steps;
+    const y = by + ((ty - by) * i) / steps;
+    L.set(x, y, i % 5 === 3 ? IDX.glow : IDX.leaf);
+    // A shadow side, so the haft is two px thick and does not vanish on the cloak.
+    if (i > 1) L.set(x - uy * 0.9, y + ux * 0.9 * (ux >= 0 ? 1 : 1), IDX.cloak + 1);
+  }
+  L.line(p.gx - ux * 1, p.gy - uy * 1, p.gx + ux * 2, p.gy + uy * 2, IDX.wrap);
+  L.set(bx - ux, by - uy, IDX.wrap);
+  // The crown: two gilt prongs curling round the orb.
+  const nx = -uy;
+  const ny = ux;
+  const r = 2.5 + flare * 0.9;
+  for (const s of [-1, 1]) {
+    L.line(tx - ux * 3.2, ty - uy * 3.2, tx + nx * s * (r + 0.6) - ux * 1.2, ty + ny * s * (r + 0.6) - uy * 1.2, IDX.wrap);
+    L.set(tx + nx * s * (r + 0.7) + ux * 0.4, ty + ny * s * (r + 0.7) + uy * 0.4, IDX.woodL);
+  }
+  // The orb: a bright green body, a pale heart, a dark green rim; then the halo, dithered round it.
+  const ox = tx + ux * 1.6;
+  const oy = ty + uy * 1.6;
+  L.disc(ox, oy, r, (d) => (d < r * 0.38 ? IDX.ivory : d < r * 0.78 ? IDX.glow : IDX.leaf));
+  const halo = r + 2.4 + flare;
+  for (let y = Math.floor(oy - halo); y <= Math.ceil(oy + halo); y++)
+    for (let x = Math.floor(ox - halo); x <= Math.ceil(ox + halo); x++) {
+      const d = Math.hypot(x + 0.5 - ox, y + 0.5 - oy);
+      if (d <= r + 0.4 || d > halo || L.get(x, y) !== 0) continue;
+      if ((x + y) % 2 === 0 && (d < r + 1.6 || (x * 7 + y * 3) % 4 === 0)) L.set(x, y, IDX.leaf);
+    }
   L.over(frame);
 }
 
-/** The Rapier's thrust length per frame (windup, strike, hold, recover) for a side, up or down thrust. */
-const THRUST = [5, 14, 14, 9];
-/** The four frames a BAZAAR swing shows (startup, active, early and late recovery) from the Edge's eight (P3-AN-T03). */
-const PICK = [0, 2, 4, 6] as const;
-/** The Rapier's side thrusts hold one lunging body pose (the Edge's follow-through, arm forward and low). */
-const THRUST_BODY: Readonly<Record<string, [string, number]>> = { side1: ['side1', 3], side2: ['side2', 3], side3: ['side3', 3] };
-/** The lunge: the Edge's deep wide stance (side3 frame 0), drawn 5 px back so the blade has room in the frame. */
-const LUNGE_SHIFT = 5;
+// ─── the Cards ───────────────────────────────────────────────────────────────────────────────────────────────
 
-function clipFor(weapon: BazaarWeapon, src: string, kind: 'side' | 'up' | 'down', opts: { glint?: boolean; long?: boolean } = {}): string[][] {
-  const body = weapon === 'rapier' && kind === 'side' ? (opts.long ? (['side3', 0] as [string, number]) : THRUST_BODY[src]) : undefined;
-  return PICK.map((core, f) => {
-    const [bc, bf] = body ?? [src, core];
-    const shift = (q: Px): Px => (opts.long ? q.map((r) => [...r.slice(LUNGE_SHIFT), ...new Array<number>(LUNGE_SHIFT).fill(0)]) : q);
-    // The weapon goes on the bare frame; its grip and swing come from the Edge in the same frame.
-    const px = shift(decode(nilBare[bc]![bf]!));
-    const pose = lift(shift(decode(nil.clips[bc]![bf]!)));
-    if (pose) {
-      if (weapon === 'maul') maul(px, pose, opts.glint === true || f === 0);
-      else if (weapon === 'darts') {
-        if (f < 2) darts(px, pose);
-      } else {
-        const dir: [number, number] = kind === 'up' ? [0, -1] : kind === 'down' ? [0, 1] : [1, 0];
-        const len = Math.min(THRUST[f]! + (opts.long ? 4 : 0), kind === 'side' ? W - 1 - pose.gx : kind === 'up' ? pose.gy : H - 1 - pose.gy);
-        rapier(px, pose, dir, len);
+/** `n` ivory cards (6 × 8) fanned about the hand along `deg`, each inked, steel-edged on its long sides, with a crimson diamond. */
+function cards(frame: Px, p: Pose, deg: number, n: number): void {
+  const L = new Layer();
+  const angles = n >= 3 ? [-30, 0, 30] : n === 2 ? [-16, 16] : [0];
+  // The outer cards first, the middle one on top.
+  const order = [...angles.keys()].sort((a, b) => Math.abs(angles[b]!) - Math.abs(angles[a]!));
+  for (const k of order) {
+    const [ux, uy] = dir(deg + angles[k]!);
+    const reach = fit(p, ux, uy, 7.5, 4.6, 3);
+    const cx = p.gx + ux * reach;
+    const cy = p.gy + uy * reach;
+    const mine: [number, number][] = [];
+    L.box(cx, cy, ux, uy, 4, 3, (a, b) => {
+      const edge = Math.abs(b) > 2.1;
+      const pip = Math.abs(a - 0.4) + Math.abs(b) <= 1.6;
+      return pip ? IDX.crimson : edge ? IDX.steel : a < -2.4 && Math.abs(b) < 1.4 ? IDX.ivoryD : IDX.ivory;
+    });
+    // An ink line round this card alone, so the fan's cards read one from the next.
+    for (let y = Math.floor(cy) - 7; y <= Math.ceil(cy) + 7; y++)
+      for (let x = Math.floor(cx) - 7; x <= Math.ceil(cx) + 7; x++) {
+        const rx = x + 0.5 - cx;
+        const ry = y + 0.5 - cy;
+        if (Math.abs(rx * ux + ry * uy) <= 4 && Math.abs(-rx * uy + ry * ux) <= 3) mine.push([x, y]);
       }
-    }
-    return encode(px);
-  });
+    const own = new Set(mine.map(([x, y]) => `${x},${y}`));
+    for (const [x, y] of mine)
+      for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const)
+        if (!own.has(`${x + a},${y + b}`) && L.get(x + a, y + b) === 0) L.set(x + a, y + b, INK);
+  }
+  L.over(frame);
+}
+
+// ─── per-clip aiming ─────────────────────────────────────────────────────────────────────────────────────────
+
+/** The four frames a swing shows (startup, active, early and late recovery) from the Edge's eight (P3-AN-T03). */
+const PICK = [0, 2, 4, 6] as const;
+const SWINGS = ['side1', 'up', 'down'] as const;
+/** Clips the sheet leaves to the core sheet (dissolving frames), or does not need (the chain is one swing long). */
+const LEAVE = new Set(['death', 'dropin', 'side2', 'side3']);
+
+/** Carried angles (rig degrees) per weapon and clip; clips not listed take the weapon's `rest`. */
+const CARRY: Readonly<Record<BazaarWeapon, { rest: number; by: Readonly<Record<string, number>>; keep?: readonly string[] }>> = {
+  hammer: { rest: 64, by: { idle: 66, run: 112, rise: 82, apex: 74, fall: 98, land: 40, airjump: 80, dash: 170, hurt: 130, crouch: 30, wall: 100, interact: 62, drink: 62, castE: 62 }, keep: ['castQ', 'castR'] },
+  staff: { rest: 76, by: { idle: 78, run: 52, rise: 84, apex: 78, fall: 92, land: 64, airjump: 86, dash: 152, hurt: 122, crouch: 52, wall: 96, interact: 72, drink: 72, castE: 72 }, keep: ['castQ', 'castR'] },
+  cards: { rest: 46, by: { run: 40, dash: 160, hurt: 122, fall: 56, crouch: 30, castE: 46 }, keep: ['castQ', 'castR'] },
+};
+
+/** The swing frames' angles (rig degrees) per weapon: startup, active, early recovery, late recovery. */
+const SWING_DEG: Readonly<Record<BazaarWeapon, Readonly<Record<(typeof SWINGS)[number], readonly number[]>>>> = {
+  // Over the shoulder, then down into the floor ahead, held there, then lifted.
+  hammer: { side1: [96, -14, -30, 12], up: [150, 92, 70, 30], down: [112, -88, -88, -50] },
+  // Drawn back, thrust forward on the cast (the orb leads), held, lowered; down: the orb under the feet.
+  staff: { side1: [118, 34, 30, 54], up: [104, 90, 88, 80], down: [84, -90, -90, -64] },
+  cards: { side1: [56, 8, 14, 30], up: [100, 86, 86, 70], down: [20, -80, -70, -10] },
+};
+
+function draw(weapon: BazaarWeapon, clip: string, f: number, kind: 'swing' | 'carry', frame: Px, pose: Pose): void {
+  const table = CARRY[weapon];
+  if (kind === 'swing') {
+    const deg = SWING_DEG[weapon][clip as (typeof SWINGS)[number]]![f]!;
+    if (weapon === 'hammer') hammer(frame, pose, deg, f < 2 ? 1 : 0);
+    else if (weapon === 'staff') staff(frame, pose, deg, clip === 'down' ? 22 : 24, f === 1 ? 1 : f === 0 ? 0.4 : 0.2);
+    else cards(frame, pose, deg, f === 1 || f === 2 ? 2 : 3);
+    return;
+  }
+  const deg = table.keep?.includes(clip) ? edgeAngle(pose) : (table.by[clip] ?? table.rest);
+  if (weapon === 'hammer') hammer(frame, pose, deg, 0);
+  else if (weapon === 'staff') staff(frame, pose, deg, 24, 0);
+  else cards(frame, pose, deg, 3);
 }
 
 export function nilWeaponSheet(weapon: BazaarWeapon): GridSheet {
-  const clips: Record<string, string[][]> = {
-    side1: clipFor(weapon, 'side1', 'side'),
-    side2: clipFor(weapon, 'side2', 'side'),
-    side3: clipFor(weapon, 'side3', 'side'),
-    up: clipFor(weapon, 'up', 'up'),
-    down: clipFor(weapon, 'down', 'down'),
-  };
-  if (weapon === 'maul') {
-    // Charge: the overhead wind-up held, the head lit (frame 1 adds the glint); slam: the overhead smash.
-    const up0 = clipFor(weapon, 'up', 'up')[0]!;
-    clips['charge'] = [up0, clipFor(weapon, 'up', 'up', { glint: true })[0]!];
-    clips['slam'] = clipFor(weapon, 'side1', 'side', { glint: true });
+  const palette = [...nil.palette];
+  if (weapon === 'staff') {
+    palette[BLADE[0]!] = STAFF_GREENS[0];
+    palette[BLADE[1]!] = STAFF_GREENS[1];
   }
-  if (weapon === 'rapier') clips['lunge'] = clipFor(weapon, 'side3', 'side', { long: true });
+  const clips: Record<string, string[][]> = {};
+  for (const [clip, bare] of Object.entries(nilBare)) {
+    if (LEAVE.has(clip)) continue;
+    const swing = (SWINGS as readonly string[]).includes(clip);
+    const picks = swing ? [...PICK] : bare.map((_, i) => i);
+    clips[clip] = picks.map((core, f) => {
+      const px = decode(bare[core]!);
+      const pose = lift(decode(nil.clips[clip]![core]!));
+      if (pose) draw(weapon, clip, f, swing ? 'swing' : 'carry', px, pose);
+      return encode(px);
+    });
+  }
   return { id: `bazaar-nil-${weapon}`, palette, frameW: W, frameH: H, clips };
 }

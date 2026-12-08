@@ -17,7 +17,8 @@ import { addDummy, tickDummies, type DummyState } from './dummy.ts';
 import { HitRegistry, overlaps, playerBox, type Hittable, type TileBox } from './hits.ts';
 import { Objectives, type ObjectiveState } from './objectives.ts';
 import { boonTargets, createBoons, type BoonRuntime } from './abilities.ts';
-import { createWhirl, type WhirlRuntime } from './whirl.ts';
+import { createWhirl, type SpecialInfo, type WhirlRuntime } from './whirl.ts';
+import { createGrenade, type GrenadeRuntime } from './grenade.ts';
 import { BOON } from '../boons.ts';
 import { COMBAT } from '../tuning.ts';
 import { ActorSystem, type ActorRecord, type BossBarState } from './actors.ts';
@@ -67,6 +68,8 @@ export interface LevelState {
   readonly mechanics: MechanicsState;
   /** The weapon's special (the Edge's Whirling Blade, `whirl.ts`): the blade in flight and the cooldown. */
   readonly whirl: WhirlRuntime['state'];
+  /** The Staff's special (the Stun Grenade, `grenade.ts`): the canister in flight, its burst and who is stunned. */
+  readonly grenade: GrenadeRuntime['state'];
   /** Interactables on F and the focused one (P2-T08, `interact.ts`). */
   readonly interact: InteractState;
 }
@@ -118,6 +121,10 @@ export interface LevelSim {
   readonly boons: BoonRuntime;
   /** The weapon's special (the Whirling Blade): its HUD slot and state (`whirl.state` is what the view draws). */
   readonly whirl: WhirlRuntime;
+  /** The Staff's special (the Stun Grenade): its HUD slot and state. */
+  readonly grenade: GrenadeRuntime;
+  /** The HUD slot of whichever special the weapon has (`unclaimed` when it has none). */
+  special(): SpecialInfo;
   /** The level's mechanics (P2-T08): gusts (`windAt`), ropes, glowblooms, gravity (`flipGravity`). */
   readonly mechanics: Mechanics;
   /** Interactables (P2-T08): the focused one's prompt and shop tooltip, for the UI. */
@@ -219,6 +226,9 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
     mechanics: mech.state,
     get whirl() {
       return whirl.state;
+    },
+    get grenade() {
+      return grenade.state;
     },
     get interact() {
       return interactions.state;
@@ -344,6 +354,17 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
     solid: (tx, ty) => level.map.solid(tx, ty),
   });
 
+  // The Staff's special (grenade.ts): a lobbed canister that stuns every enemy near its burst.
+  const grenade = createGrenade({
+    run, player, hits, def: weaponDef,
+    tick: () => tick,
+    event: pushEvent,
+    canAct: () => nil.state.phase === 'play' && player.knock === 0,
+    pose: (ticks) => nil.pose('castE', ticks),
+    cancelSwing: () => nil.weapon.cancel(true),
+    solid: (tx, ty) => level.map.solid(tx, ty),
+  });
+
   // Presses that land during hit-stop are delivered on the first tick after it (forgiving inputs, BIBLE §1.2).
   const held = { jump: false, attack: false, dash: false };
 
@@ -362,6 +383,7 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
         held.dash ||= input.dashPressed;
         boons.hold(input);
         whirl.hold(input);
+        grenade.hold(input);
         // Frozen means frozen: no interpolation wobble between the last two ticks while stopped.
         prev.x = player.x;
         prev.y = player.y;
@@ -375,6 +397,7 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
       prev.y = player.y;
       boons.step(inp); // casts first, so the cast clip shows on the press tick
       whirl.step(inp);
+      grenade.step(inp);
       nil.step(inp);
       cutShots();
       tickDummies(dummies);
@@ -425,7 +448,7 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
         `${tick}|${player.x}|${player.y}|${player.vx.toFixed(6)}|${player.vy.toFixed(6)}|${state.objective.sealsLeft}|${result}|` +
           `${run.hearts}|${n.phase}|${n.clip}|${n.frame}|${n.safeX},${n.safeY}|${hitstop}|` +
           `${nil.weapon.state.swings},${nil.weapon.state.hitsLanded},${nil.weapon.state.chain}|${dummies.map((d) => d.total).join(',')}|` +
-          `${run.gold}|${actors.hashString()}|${objectives.hashString()}|${boons.hashString()}|${whirl.hashString()}|` +
+          `${run.gold}|${actors.hashString()}|${objectives.hashString()}|${boons.hashString()}|${whirl.hashString()}|${grenade.hashString()}|${nil.weapon.state.shots.length}|` +
           `${player.grav},${player.vine},${player.rope},${player.ladder},${player.windVx.toFixed(4)}|${mech.state.ropes.map((r) => r.theta.toFixed(4)).join(',')}`,
       );
     },
@@ -444,6 +467,8 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
     actors,
     boons,
     whirl,
+    grenade,
+    special: () => (grenade.slot().state !== 'unclaimed' ? grenade.slot() : whirl.slot()),
     mechanics: mech,
     interactions,
     push(vx, vy, ticks) {

@@ -266,7 +266,7 @@ export function createNil(host: NilHost): Nil {
       const f = sw.tick / sw.total;
       let frame = 0;
       for (let i = 0; i < NIL_ATTACK_FRAMES.length; i++) if (f >= NIL_ATTACK_FRAMES[i]!) frame = i;
-      // Chains longer than Nil's three side clips (the Rapier's four) reuse them in turn.
+      // Chains longer than Nil's three side clips (a longer chain) reuse them in turn.
       const clip: NilClip = sw.kind === 'side' ? (`side${(sw.index % 3) + 1}` as NilClip) : sw.kind;
       return [clip, frame];
     }
