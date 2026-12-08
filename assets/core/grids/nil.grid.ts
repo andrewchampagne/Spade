@@ -175,10 +175,9 @@ const SKULL = `
 function head(cv: Canvas, p: NilPose): void {
   const j = nilJoints(p);
   const [hx, hy] = nilHeadPx(j);
-  // The back mass: three locks fanned from the nape, the lowest and shortest first (the live strands carry on from their tips).
+  // The back mass: one wide lock off the back of the head (the view's live ribbon carries on from its tip).
   const roots = nilHairRoots(p);
-  for (const i of [2, 1, 0]) {
-    const r = roots[i]!;
+  for (const r of [...roots].reverse()) {
     cv.part(sdf.capsule(r.a[0], r.a[1], r.b[0], r.b[1], r.ra, r.rb), hairShade, { depth: 2.4 });
   }
   const x0 = Math.floor(hx);

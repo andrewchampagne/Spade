@@ -15,7 +15,7 @@ function rootsAt(clip: string, frame: number, sx: number, feet: number): Roots {
 const DT = 1 / 60;
 
 describe("Nil's hair (the user, 2026-12-08: flowing, like Mikasa's)", () => {
-  it('has three locks in every frame, painted in the frame itself and inside it', () => {
+  it('has one lock (the mass of hair) in every frame, painted in the frame itself and inside it', () => {
     for (const [clip, spec] of Object.entries(NIL_CLIPS)) {
       for (let f = 0; f < spec.frames; f++) {
         const a = anchors[clip]![f]!;
@@ -58,7 +58,7 @@ describe("Nil's hair (the user, 2026-12-08: flowing, like Mikasa's)", () => {
 
     const idle = new NilHair();
     for (let n = 0; n < 240; n++) idle.update(rootsAt('idle', Math.floor((n * 2) / 13) % 8, 60, 60), -1, 1, n * DT, DT, 0, false);
-    const low = idle.strands[1]!;
+    const low = idle.strands[0]!;
     expect(low.points[low.points.length - 1]!.y, 'standing, it hangs down his back').toBeGreaterThan(60 - 30 + 8);
   });
 
@@ -101,7 +101,7 @@ describe("Nil's hair (the user, 2026-12-08: flowing, like Mikasa's)", () => {
       const x = Math.floor(k / 65536) - 8192;
       const y = (k % 65536) - 8192;
       expect(hidden(x, y)).toBe(false);
-      // Past the lock: not on the head's side of the plane through the tip, for any of the three locks.
+      // Past the lock: not on the head's side of the plane through the tip.
       const past = roots.some(([base, tip]) => ((x + 0.5 - tip[0]) * (tip[0] - base[0]) + (y + 0.5 - tip[1]) * (tip[1] - base[1])) / NIL_HAIR[0]!.len >= -1.6);
       expect(past).toBe(true);
     }
