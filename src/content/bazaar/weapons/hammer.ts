@@ -5,7 +5,8 @@
  * a long 72-tick recovery, a 90-tick cycle against the Edge's 34. It deals 30 (3× the Edge's 10), staggers non-bosses
  * and breaks shields from the front. Where the head lands, as the active window opens, a small blast bursts: 1 damage
  * to everything within 1.5 tiles the smash itself did not already hit, and a shove (`BlastDef`, `combat.ts`). Boxes
- * are the Edge's reach (2.75 tiles) and a little taller. Pogo 16 off enemies. Pure data.
+ * are the Edge's reach (2.75 tiles) and a little taller. Pogo 16 off enemies. Special (L, the user, 2026-12-08): a red
+ * laser every 10 s for 2 damage through everything on its line (`sim/level/laser.ts`). Pure data.
  */
 import type { BlastDef, SwingDef, WeaponDef } from '../../../schema/index.ts';
 import { secs } from '../../../sim/tuning.ts';
@@ -30,5 +31,7 @@ export const HAMMER: WeaponDef = {
   up: { ...SMASH, box: { x: -20, y: -64, w: 40, h: 44 }, blast: blast(4, -50) },
   down: { ...SMASH, startup: 5, recovery: 52, box: { x: -20, y: -4, w: 40, h: 38 }, knockback: 0, blast: blast(0, 24) },
   pogo: 16,
+  // Special (L): the Red Laser, a beam of Crimson Weald red from the raised hammer (`sim/level/laser.ts`).
+  special: 'laser',
   view: { nilSheet: 'bazaar-nil-hammer', slashSheet: 'bazaar-slash-hammer', icon: 'weapon-hammer' },
 };

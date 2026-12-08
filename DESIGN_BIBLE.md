@@ -299,7 +299,7 @@ Round to a whole number, minimum 1 unless blocked. At most one hit per target pe
 | Weapon | Chain and timing | Boxes and reach | Special |
 |---|---|---|---|
 | **♠ The Edge** (start; a notched black blade) | 3 hits (high, low, wide), 10 each; 34-tick cycle: active ticks 0–6 (instant), 27 recovery; resets after 0.35 s idle | Side 1.6×1.0 tiles; hit 3 1.9×1.1, ×1.5 knockback; up 1.0×1.6; down 1.2×1.4 (air) | Pogo 18 tiles/s |
-| **♣ Lantern Hammer** (slow, heavy) | 1 smash, 30 (3× the Edge); 6-tick windup, 90-tick cycle | 2.9×2.4 | Staggers; breaks shields. **Blast:** where the head lands, 1 dmg to all within 1.5 tiles the smash missed. Pogo 16 |
+| **♣ Lantern Hammer** (slow, heavy) | 1 smash, 30 (3× the Edge); 6-tick windup, 90-tick cycle | 2.9×2.4 | Staggers; breaks shields. **L: red laser** (10 s, 2 dmg, pierces). **Blast:** where the head lands, 1 dmg to all within 1.5 tiles the smash missed. Pogo 16 |
 | **♦ Razor Deck** (quick, ranged) | 1 card, 3 dmg; 30 tiles/s, range 10; 11-tick cycle; hold to repeat | None (cards fly) | No special. Down: a flick that pogoes (12) |
 | **♥ Heartwood Staff** (green, magic) | 1 semi-homing missile, 6 dmg; 22-tick cycle | None (the missile) | **L: Stun Grenade** (6 s): stuns all enemies within 3.6 tiles for 1 s. **Heartwood** (Ardor): every 40 hits heal 1, max 2 per level |
 

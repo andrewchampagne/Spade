@@ -92,7 +92,7 @@ describe('the Whirling Blade (the Edge\'s special)', () => {
     expect(sim.state.whirl.throws).toBe(2);
   });
 
-  it('grinds a target for 2 on the rehit beat, and bursts once on first impact: 2 to everything in the blast', () => {
+  it('grinds a target for 6 on the rehit beat, and bursts once on first impact: 6 to everything in the blast', () => {
     const { sim, events } = makeSim();
     const n = nilAt(sim);
     sim.spawnDummy(n.x + 3, n.feet); // in its path
@@ -105,7 +105,7 @@ describe('the Whirling Blade (the Edge\'s special)', () => {
     expect(w.blasts).toBe(1);
     expect(vfx(events, 'whirl.blast')).toBe(1);
     const [a, b, near, far] = sim.state.dummies;
-    // The blade's grind and the blast landed together on the first two (2 + 2); the third only felt the blast.
+    // The blade's grind and the blast landed together on the first two (6 + 6); the third only felt the blast.
     expect(a!.hits).toBe(2);
     expect(b!.hits).toBe(2);
     expect(a!.total).toBe(WHIRL.damage + WHIRL.blast.damage);
@@ -116,10 +116,14 @@ describe('the Whirling Blade (the Edge\'s special)', () => {
     const before = a!.hits;
     for (let i = 0; i < WHIRL.rehit - 4; i++) sim.step(NO_INPUT);
     expect(a!.hits).toBe(before);
-    for (let i = 0; i < 12; i++) sim.step(NO_INPUT);
-    expect(a!.hits).toBeGreaterThan(before);
     expect(sim.state.whirl.whirl!.blasts).toBe(1);
-    expect(WHIRL.damage).toBe(2);
+    // (At the longer 0.18 s beat the fast outward pass is over before the next tick: the next grind is on the way back.)
+    for (let i = 0; i < 400 && a!.hits === before; i++) sim.step(NO_INPUT);
+    expect(a!.hits).toBeGreaterThan(before);
+    expect(WHIRL.damage).toBe(6);
+    expect(WHIRL.blast.damage).toBe(6);
+    // 3x the damage, ticking 2/3 as often (every 0.18 s, not 0.12 s).
+    expect(WHIRL.rehit).toBe(Math.round(0.18 * 120));
   });
 
   it('a wall is an impact: the blast of the first leg goes off against it, once, and the blade turns', () => {

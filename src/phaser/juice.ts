@@ -17,7 +17,14 @@ export const JUICE = {
   /** The photosensitivity caps. */
   flashMax: 0.5,
   flashFrames: 3,
-  impactFrames: 3,
+  /**
+   * Full-screen flashes are off (the user, 2026-12-08: "get rid of the flashes on the screen"): `flash` is a no-op
+   * and the effects that call it keep their particles, light and rumble.
+   */
+  flashes: false,
+  /** The impact frame is shorter (2 frames) and soft: it only leans this far (0–1) toward the two-tone frame. */
+  impactFrames: 2,
+  impactMix: 0.28,
   /** Seconds between flash or impact starts. */
   gap: 0.5,
   /** The impact frame: pixels brighter than this turn paper, the rest ink. */
@@ -48,6 +55,8 @@ export interface JuicePass {
   split: number;
   desat: number;
   impact: number;
+  /** How far the impact frame leans toward ink and paper (0 = not at all, 1 = the full two-tone frame). */
+  impactMix?: number;
   flashColor: number;
   flash: number;
   vig: number;
@@ -117,7 +126,7 @@ export class Juice implements JuiceHooks {
   }
 
   flash(color: number, alpha: number, frames = 2): void {
-    if (alpha <= 0 || !this.gate()) return;
+    if (!JUICE.flashes || alpha <= 0 || !this.gate()) return;
     this.flashC = color;
     this.flashA = Math.min(JUICE.flashMax, alpha);
     this.flashN = Math.max(1, Math.min(JUICE.flashFrames, Math.round(frames)));
@@ -198,6 +207,7 @@ export class Juice implements JuiceHooks {
     const p = this.pass;
     if (p) {
       p.impact = impact ? JUICE.impactThreshold : 0;
+      p.impactMix = JUICE.impactMix;
       p.flash = flash;
       p.flashColor = this.flashC;
       p.split = split;

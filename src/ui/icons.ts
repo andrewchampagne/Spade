@@ -601,6 +601,22 @@ const GRENADE_EMBLEM = [
   '..........',
 ];
 
+/** The Hammer's special on its HUD card (L): a steel emitter and a red beam with a white core (10×12 emblem). */
+const LASER_EMBLEM = [
+  '..........',
+  '..........',
+  '..........',
+  '.ss.....R.',
+  'ssddrrrrr.',
+  'sslwwwwwwR',
+  'ssddrrrrr.',
+  '.ss.....R.',
+  '..........',
+  '..........',
+  '..........',
+  '..........',
+];
+
 /** Boon ids (§8.2) in CSV order: also the order the HUD shows owned boons. */
 export const BOON_ICON_IDS = ['hermes', 'iris', 'fujin', 'fafnir', 'beowulf', 'fenrir', 'loki', 'norns', 'achilles', 'heracles', 'valkyrie', 'zeus', 'ra'] as const;
 
@@ -619,6 +635,7 @@ export const ICONS: Readonly<Record<string, IconGrid>> = (() => {
     'card-back': CARD_BACK,
     'slot-whirl': cardWith(WHIRL_EMBLEM, 16, 22),
     'slot-grenade': cardWith(GRENADE_EMBLEM, 16, 22),
+    'slot-laser': cardWith(LASER_EMBLEM, 16, 22),
   };
   for (const id of BOON_ICON_IDS) {
     out[`boon-${id}`] = cardWith(EMBLEMS[id]!, 12, 16);

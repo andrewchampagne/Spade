@@ -3,8 +3,8 @@
  * haptics ... 3 second cooldown, 2 damage, about as big as the character, an explosive area damage on impact"). `L`
  * throws a spinning crescent from Nil's hand in the way he faces: it flies fast, slows, hangs a breath and swoops back
  * to his hand along a curve (it leaves 70° off the straight line home, then steers in), grinding every hittable it
- * crosses for 2 (the same target again every 0.12 s). The first impact of each leg, out and back (a wall counts), bursts
- * in an area for 2 to everything in it, shoves it away from the centre and cuts light hostile shots; the blade flies on.
+ * crosses for 6 (the same target again every 0.18 s; the user, 2026-12-08: 3x the damage, ticking 2/3 as often). The first impact of each leg, out and back (a wall counts), bursts
+ * in an area for 6 to everything in it, shoves it away from the centre and cuts light hostile shots; the blade flies on.
  * Catching it starts the 3 s cooldown (a level opens with it ready). Every hit goes through the §7.1 pipeline
  * (crits, the bonus bucket). Only a weapon with `special: 'whirl'` has it. The view reads `state`; effects are `vfx`
  * events (`whirl.*`) and cues (`weapon.edge.whirl.*`). Pure: no randomness at all.
@@ -107,7 +107,7 @@ export interface WhirlRuntime {
 export const hasWhirl = (def: Pick<WeaponDef, 'special'>): boolean => def.special === 'whirl';
 
 /** The slot of a run with no level (the table): ready if the weapon has the special. */
-export const idleSpecial = (weapon: string): SpecialInfo => (weapon === 'edge' || weapon === 'staff' ? { state: 'ready', cooldown: 0, secs: 0 } : { state: 'unclaimed', cooldown: 0, secs: 0 });
+export const idleSpecial = (weapon: string): SpecialInfo => (weapon === 'edge' || weapon === 'staff' || weapon === 'hammer' ? { state: 'ready', cooldown: 0, secs: 0 } : { state: 'unclaimed', cooldown: 0, secs: 0 });
 
 const centre = (b: TileBox): { x: number; y: number } => ({ x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2 });
 

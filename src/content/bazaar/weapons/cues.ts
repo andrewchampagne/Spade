@@ -56,6 +56,26 @@ export const WEAPON_CUES: readonly CueDef[] = [
     tone('sine', 160, 0.08, 0.18, { freqEnd: 90 }),
   ], { jitter: 0.1 }),
 
+  // The Red Laser: a rising whine as the head charges, a bright zap with a low body when it fires (no hard click),
+  // a small sizzle on a hit.
+  cue('weapon.hammer.laser.charge', [
+    tone('saw', 220, 0.16, 0.05, { attack: 0.1, freqEnd: 880, cutoff: 2200 }),
+    tone('sine', hz('A4'), 0.16, 0.06, { attack: 0.1, freqEnd: hz('A5') }),
+    noise(3400, 0.16, 0.04, { attack: 0.1, q: 1.2, freqEnd: 6200 }),
+  ], { jitter: 0.03 }),
+  cue('weapon.hammer.laser.fire', [
+    tone('sine', 120, 0.45, 0.5, { freqEnd: 52, attack: 0.004 }),
+    noise(1800, 0.4, 0.2, { attack: 0.01, q: 0.8, freqEnd: 5200 }),
+    tone('triangle', hz('E5'), 0.4, 0.05, { freqEnd: hz('E4') }),
+    tone('sine', hz('B6'), 0.35, 0.025, { at: 0.02, freqEnd: hz('B5') }),
+  ], { jitter: 0.03, duck: [4, 0.4] }),
+  cue('weapon.hammer.laser.hit', [
+    noise(4200, 0.1, 0.1, { attack: 0.004, q: 1.4, freqEnd: 1600 }),
+    tone('sine', 200, 0.1, 0.22, { freqEnd: 90 }),
+  ], { jitter: 0.1 }),
+  cue('weapon.hammer.laser.ready', [tone('sine', hz('E6'), 0.3, 0.04), tone('sine', hz('B6'), 0.28, 0.03, { at: 0.07 })], { jitter: 0.02 }),
+  cue('weapon.hammer.laser.denied', [tone('triangle', 150, 0.1, 0.22, { freqEnd: 90 }), noise(1200, 0.06, 0.08, { q: 1.2 })], { jitter: 0.03 }),
+
   // ── ♥ Heartwood Staff
   cue('weapon.staff.swing', [
     tone('sine', hz('E5'), 0.14, 0.04, { attack: 0.02, freqEnd: hz('B5'), vibrato: [8, 10] }),

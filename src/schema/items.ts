@@ -121,8 +121,8 @@ export interface WeaponDef {
   readonly autoFire?: boolean;
   /** Behaviour hooks. */
   readonly hooks?: WeaponHooks;
-  /** The weapon's special on its own key (L): the Edge's Whirling Blade (`sim/level/whirl.ts`), the Staff's Stun Grenade (`grenade.ts`). */
-  readonly special?: 'whirl' | 'grenade';
+  /** The weapon's special on its own key (L): the Edge's Whirling Blade (`sim/level/whirl.ts`), the Staff's Stun Grenade (`grenade.ts`), the Hammer's Red Laser (`laser.ts`). */
+  readonly special?: 'whirl' | 'grenade' | 'laser';
   /**
    * Look: `nilSheet` holds Nil's attack clips for this weapon (side1–3/4, up, down, charge), drawn by the
    * weapon's owner (core for the Edge, BAZAAR for the others); `slashSheet` the slash VFX; `icon` 16×16.

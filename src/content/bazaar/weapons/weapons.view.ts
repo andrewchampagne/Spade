@@ -10,6 +10,8 @@
  * - the shots in flight (`state.weapon.shots`): the Razor Deck's spinning, steel-edged cards, the Staff's green missiles
  *   (a bright head, a twin of sparks winding round it, a fading ribbon, drifting motes and a soft light);
  * - the Staff's glowing orb (found by its brightest green in the sheet's frame): a soft halo and a few motes;
+ * - the Hammer's Red Laser (`state.laser`): a charge at the raised head (a ring drawing in, a dotted aim line) and the
+ *   beam of Crimson Weald red that fades over 0.4 s;
  * - the Stun Grenade (`state.grenade`): the tumbling canister, a soft pulse once it lands, the burst's cloud and ring,
  *   and a halo of green sparks over every stunned enemy.
  * Photosensitivity: no screen flashes, no flicker; glows swell and fall smoothly (under 2 Hz), and the rumble carries
@@ -22,7 +24,7 @@ import { store } from '../../../ui/store.ts';
 import type { SwingState } from '../../../sim/level/combat.ts';
 import type { LevelSim } from '../../../sim/level/sim.ts';
 import type { Shot } from '../../../sim/level/shots.ts';
-import { GRENADE } from '../../../sim/tuning.ts';
+import { GRENADE, LASER } from '../../../sim/tuning.ts';
 
 const TS = 16;
 const WEAPONS = ['hammer', 'cards', 'staff'] as const;
@@ -32,6 +34,8 @@ const ATTACK = new Set(['side1', 'up', 'down']);
 /** The Staff's greens, bright → deep (the sheet's own two, plus a pale heart and a shadow). */
 const GREEN = [0xffffff, 0xd8ffe6, 0x8dffb4, 0x2f7a52, 0x12382a] as const;
 const GAS = [0x4fbf86, 0x2f7a52, 0x1d5a3c, 0x12382a] as const;
+/** The Crimson Weald's red (DIAMONDS foliage and rose gold), hot → deep: the Hammer's laser. */
+const RED = [0xffffff, 0xf2a0a8, 0xc8504f, 0xa3303f, 0x7a1f30, 0x571424] as const;
 /** The Hammer's ember: white-hot, amber, orange, the dark of its lantern. */
 const EMBER = [0xfff4c8, 0xffd98a, 0xff8a3a, 0xc26a1e, 0x5e4232] as const;
 
@@ -346,6 +350,72 @@ function drawBolt(skin: Skin, s: Shot, x: number, y: number, hold: boolean): voi
   if (s.t % 10 === 0) fx.juice.rumble(0, 0.1, 40);
 }
 
+/** The Red Laser: the charge at the raised head and the fading beam (all whole pixels; nothing flickers). */
+function drawLaser(skin: Skin, sim: LevelSim): void {
+  const { gfx: g, glow, fx } = skin;
+  const l = sim.state.laser;
+  const p = sim.state.player;
+  const SUB = 32;
+  if (l.charge) {
+    const u = Math.min(1, l.charge.tick / LASER.charge);
+    const hx = Math.round(((p.x + p.w / 2) / SUB + p.facing * LASER.ahead) * TS);
+    const hy = Math.round(((p.y + p.h) / SUB - LASER.height) * TS);
+    // A glow that swells on the head, a ring drawing in, and a dotted line of where it will go.
+    disc(glow, hx, hy, Math.round(4 + 6 * u), 0xa3303f, 0.14 + 0.16 * u);
+    disc(glow, hx, hy, Math.round(2 + 3 * u), 0xf2a0a8, 0.2 + 0.2 * u);
+    const rr = Math.round(16 * (1 - u) + 4);
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2 + u * 2;
+      g.fillStyle(i % 2 ? 0xf2a0a8 : 0xc8504f, 0.8);
+      g.fillRect(Math.round(hx + Math.cos(a) * rr), Math.round(hy + Math.sin(a) * rr), 1, 1);
+    }
+    let dx: number = p.facing * 6;
+    let dy = (p.y + p.h) / SUB - 1 - hy / TS;
+    if (l.charge.tx !== null && l.charge.ty !== null) {
+      dx = l.charge.tx - hx / TS;
+      dy = l.charge.ty - hy / TS;
+    }
+    const len = Math.hypot(dx, dy) || 1;
+    const ux = dx / len;
+    const uy = dy / len;
+    for (let i = 6; i < LASER.range * TS; i += 5) {
+      const x = hx + ux * i;
+      const y = hy + uy * i;
+      if (sim.level.map.solid(Math.floor(x / TS), Math.floor(y / TS))) break;
+      g.fillStyle(0xc8504f, 0.18 + 0.4 * u);
+      g.fillRect(Math.round(x), Math.round(y), 1, 1);
+    }
+    fx.light(hx, hy, 30 + 20 * u, 0xff6a6a, 0.06);
+  }
+  const b = l.beam;
+  if (!b) return;
+  const t = b.tick / LASER.life;
+  const fade = Math.min(1, b.tick / 4) * Math.pow(1 - t, 0.7);
+  const x0 = b.x0 * TS;
+  const y0 = b.y0 * TS;
+  const len = Math.hypot((b.x1 - b.x0) * TS, (b.y1 - b.y0) * TS);
+  const ux = len > 0 ? ((b.x1 - b.x0) * TS) / len : 1;
+  const uy = len > 0 ? ((b.y1 - b.y0) * TS) / len : 0;
+  const k = b.halfWidth / LASER.halfWidth;
+  const layers: readonly [number, number, number, number, boolean][] = [
+    [Math.round(6 * k * fade), 0x7a1f30, 0.26, 0, true],
+    [Math.round(3.4 * k * fade), 0xa3303f, 1, 0, false],
+    [Math.round(2.2 * k * fade), 0xc8504f, 1, 0, false],
+    [Math.round(1.1 * k * fade), 0xf2a0a8, 0.9, 0, false],
+    [Math.round(0.4 * k * fade), 0xffffff, 0.9, 0, false],
+  ];
+  for (const [r, color, alpha, , soft] of layers) {
+    if (r < 0 || (r === 0 && color !== 0xffffff && color !== 0xf2a0a8 && color !== 0xc8504f)) continue;
+    const gr = soft ? glow : g;
+    gr.fillStyle(color, alpha);
+    for (let i = 0; i <= len; i++) gr.fillRect(Math.round(x0 + ux * i) - r, Math.round(y0 + uy * i) - r, 2 * r + 1, 2 * r + 1);
+  }
+  // The muzzle's and the end's discs, and a soft light along the middle.
+  disc(glow, Math.round(x0), Math.round(y0), Math.round(8 * fade), 0xa3303f, 0.2);
+  disc(glow, Math.round(b.x1 * TS), Math.round(b.y1 * TS), Math.round(5 * fade), 0xa3303f, 0.2);
+  if (sim.state.hitstop <= 0) fx.light((x0 + b.x1 * TS) / 2, (y0 + b.y1 * TS) / 2, Math.min(110, len * 0.6), 0xc8504f, 0.08);
+}
+
 /** The gas ring and the stun halos (the burst's lingering part). */
 function drawStun(skin: Skin, sim: LevelSim, alpha: number): void {
   const { gfx: g, glow, fx } = skin;
@@ -414,6 +484,7 @@ function draw(skin: Skin, dt: number): void {
   if (!sim || !nil) return;
   const alpha = sim.state.hitstop > 0 ? 1 : scene.alpha ?? 1;
   const hold = sim.state.hitstop > 0;
+  drawLaser(skin, sim);
   const grenadeLive = !!sim.state.grenade.grenade || !!sim.state.grenade.burst || sim.state.grenade.stunned.length > 0;
   const w = sim.state.weapon.id as Wid;
   const shots = sim.state.weapon.shots;
@@ -599,6 +670,46 @@ registerVfx('cards.stick', (fx, x, y, dir) => {
 });
 registerVfx('cards.fizzle', (fx, x, y) => {
   fx.burst(x, y, { n: 1, ramps: CARD_RAMPS, speed: [10, 30], angle: -Math.PI / 2, spread: 1.4, life: [0.5, 0.9], g: 220, drag: 2, wobble: 2.5, spin: 2.2, shape: 'card' });
+});
+
+// ---- ♣ The Red Laser: the charge, the shot (`dir` carries the beam's angle in degrees), what it hits and where it stops.
+registerVfx('laser.charge', (fx, x, y) => {
+  fx.burst(x, y, { n: some(6), ramp: RED, speed: [10, 40], life: [0.15, 0.3], drag: 3, glow: 1, shape: 'mote', jitter: 12 });
+  fx.light(x, y, 40, 0xff6a6a, 0.2);
+  fx.juice.rumble(0.05, 0.22, 150);
+});
+registerVfx('laser.fire', (fx, x, y, dir) => {
+  const a = dir * (Math.PI / 180);
+  fx.ring(x, y, 2, 16, 0xf2a0a8, 0.2);
+  fx.star(x, y, 7, 0xf2a0a8, 0.1);
+  fx.burst(x, y, { n: some(12), ramp: RED, speed: [80, 260], angle: a, spread: 0.4, life: [0.1, 0.3], drag: 4, glow: 1, streak: 0.02 });
+  fx.burst(x, y, { n: some(6), ramp: RED, speed: [10, 50], life: [0.3, 0.6], drag: 2, glow: 1, shape: 'mote', jitter: 4 });
+  fx.light(x, y, 80, 0xc8504f, 0.45);
+  fx.juice.kick(-Math.cos(a) * 2, -Math.sin(a) * 2);
+  // A hard push as it leaves, then the beam's thrum for as long as it shows.
+  fx.juice.rumble(0.8, 0.45, 110);
+  fx.juice.rumble(0.25, 0.5, 300, 110);
+});
+registerVfx('laser.hit', (fx, x, y, dir) => {
+  fx.star(x, y, 5, 0xf2a0a8, 0.09);
+  fx.ring(x, y, 2, 12, 0xc8504f, 0.14);
+  fx.burst(x, y, { n: some(9), ramp: RED, speed: [40, 170], angle: dir > 0 ? 0 : Math.PI, spread: 1.8, life: [0.15, 0.4], drag: 3, glow: 1, streak: 0.016 });
+  fx.juice.rumble(0.3, 0.6, 55);
+});
+registerVfx('laser.stone', (fx, x, y, dir) => {
+  fx.burst(x, y, { n: some(10), ramp: RED, speed: [40, 150], angle: dir > 0 ? Math.PI : 0, spread: 1.5, life: [0.15, 0.4], g: 160, drag: 2, glow: 1, bounce: 0.3 });
+  chips(fx, x, y, some(4), fx.ground, 0.7, dir > 0 ? Math.PI : 0, 1.4);
+  puff(fx, x, y, -dir * 10, -6, 2, 6, 0.4);
+  fx.light(x, y, 40, 0xc8504f, 0.3);
+});
+registerVfx('laser.ready', (fx, x, y) => {
+  fx.star(x, y - 4, 5, 0xf2a0a8, 0.1);
+  fx.burst(x, y - 2, { n: some(5), ramp: RED, speed: [8, 26], life: [0.3, 0.5], g: -30, glow: 1, jitter: 6, shape: 'mote' });
+  fx.juice.rumble(0, 0.3, 45);
+});
+registerVfx('laser.denied', (fx, x, y) => {
+  puff(fx, x, y + 6, 0, -4, 1, 3, 0.2);
+  fx.juice.rumble(0.18, 0.05, 40);
 });
 
 // ---- ♥ The Stun Grenade: thrown, bouncing, bursting (`dir` carries the radius in tiles), the stun's halos.
