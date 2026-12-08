@@ -194,7 +194,8 @@ export class NilView {
     for (let i = 0; i < GHOSTS; i++) this.ghosts.push(make(59).setTintFill(GHOST_TINT[i]!));
     for (let i = 0; i < 4; i++) this.aura.push(make(59).setTintFill(0xf0d38a));
     this.split.push(make(61).setTintFill(0xff3a3a).setBlendMode(Phaser.BlendModes.ADD), make(61).setTintFill(0x3affff).setBlendMode(Phaser.BlendModes.ADD));
-    this.hairGfx = scene.add.graphics().setDepth(60.25);
+    // Behind Nil (his sprite is 60): the hair never covers his body, his weapon or the scarf.
+    this.hairGfx = scene.add.graphics().setDepth(59.8);
     this.scarf = scene.add.graphics().setDepth(60.5);
     this.glow = scene.add.image(0, 0, glowTexture(scene)).setDepth(61).setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
     this.sprite = make(60).setVisible(true);

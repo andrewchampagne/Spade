@@ -476,10 +476,12 @@ export interface NilHairSpec {
   /** How much gravity takes it (the top lock floats, the low one hangs: they fan apart). */
   readonly grav: number;
 }
+/**
+ * One mass, not strands (the user, 2026-12-08: "flowing in the wind as one entity, and not in multiple strings"): a single
+ * wide lock off the back of the head that the view carries on as one tapering ribbon of hair, with a sheen running down it.
+ */
 export const NIL_HAIR: readonly NilHairSpec[] = [
-  { bx: -2.2, by: -2.3, da: 10, len: 6.2, ra: 1.6, rb: 1.15, links: 6, seg: 2.4, sway: 0, air: 1.12, grav: 0.55 },
-  { bx: -3.1, by: 0, da: 0, len: 6.8, ra: 1.7, rb: 1.25, links: 8, seg: 2.3, sway: 0.18, air: 1, grav: 0.85 },
-  { bx: -2.5, by: 2.2, da: -10, len: 5.2, ra: 1.4, rb: 1.05, links: 5, seg: 2.3, sway: 0.36, air: 0.9, grav: 1.15 },
+  { bx: -2.3, by: 0.4, da: 0, len: 4.6, ra: 2.9, rb: 2.5, links: 6, seg: 2.3, sway: 0, air: 1.1, grav: 0.75 },
 ];
 
 /** One root in frame px (y down): from `a` (inside the head) to its tip `b`. */
@@ -490,7 +492,7 @@ export interface NilHairRoot {
   readonly rb: number;
 }
 
-/** The three roots of a pose: the streaming angle (`hood`) with a slow sway per lock (the cloak's phase). */
+/** The roots of a pose (one): the streaming angle (`hood`) with a slow sway per lock (the cloak's phase). */
 export function nilHairRoots(p: P): NilHairRoot[] {
   const [hx, hy] = nilHeadPx(nilJoints(p));
   return NIL_HAIR.map((s) => {

@@ -1,7 +1,7 @@
 /**
- * Nil's live hair (the user, 2026-12-08: "change her hair so its more flowing like mikasa from aot"): three strands of
- * a position-based chain, one per lock of the back mass painted in his frames (`nilHairRoots`, `NIL_HAIR` in the rig).
- * Each is pinned along its lock's own axis (the base inside it, the tip at the lock's end) and carries on from the tip:
+ * Nil's live hair (the user, 2026-12-08: "change her hair so its more flowing like mikasa from aot"; "flowing in the wind
+ * as one entity, and not in multiple strings"): ONE wide ribbon of hair on a position-based chain, carried on from the
+ * lock painted at the back of his head in every frame (`nilHairRoots`, `NIL_HAIR` in the rig). It is pinned along its lock's own axis (the base inside it, the tip at the lock's end) and carries on from the tip:
  * it leaves the lock tangentially, streams opposite his motion in long, smooth curves, lifts when he falls, droops when
  * he stands, and is frozen in hit-stop by the view. Drawn in whole pixels by `rasterHair` as a tapering ribbon lit like
  * the painted lock (a lit upper edge, a shadowed lower one, an ink outline), so the join with the frame is seamless.
@@ -177,8 +177,8 @@ const LY = -0.82;
 const SUB = 3;
 const R_MIN = 0.7;
 /** The wave's reach (px at the tip) and its length (cycles along the strand). */
-const WAVE_AMP = 2.6;
-const WAVE_CYCLES = 1.35;
+const WAVE_AMP = 5.2;
+const WAVE_CYCLES = 1.45;
 
 /** A Catmull-Rom point between b and c (t 0..1) with neighbours a and d. */
 function cr(a: number, b: number, c: number, d: number, t: number): number {
@@ -204,8 +204,6 @@ export function rasterHair(
   prev?: ReadonlyMap<number, HairTone>,
 ): HairRaster {
   const hair = new Map<number, HairTone>();
-  /** Each hair pixel's place along its strand (0 at the lock → 1 at the tip). */
-  const along = new Map<number, number>();
   const lx = LX * fx;
   const ly = LY * down;
   // The shortest strand first, so the longer ones lie over it.
@@ -296,21 +294,22 @@ export function rasterHair(
         }
         const d = Math.sqrt(best);
         // A ribbon: the lock's own width at the tip, easing to a thread, then a point.
-        const ease = Math.min(1, Math.max(0, (bu - 0.25) / 0.75));
-        const r = bu > 0.88 ? R_MIN * (1 - (bu - 0.88) / 0.12) + 0.2 : rb - (rb - R_MIN) * ease * ease * (3 - 2 * ease);
+        // One mass: the root's full width for a stretch, then a long sweep to a point (a leaf, not a thread).
+        const tt = Math.min(1, Math.max(0, (bu - 0.14) / 0.86));
+        // A little volume in the middle (silky, not flat), then the sweep to a point.
+        const r = Math.max(bu > 0.97 ? 0.3 : R_MIN * 0.7, rb * (1 + 0.32 * Math.sin(Math.PI * Math.min(1, tt * 1.2))) * (1 - tt ** 1.35));
         // Hysteresis: a pixel that was hair last frame keeps its place a hair's breadth past the edge, and one that
         // was not needs a hair's breadth inside it, so an edge never blinks on and off as the strand sways past.
         const key = hairKey(px, py);
         const was = prev?.get(key);
         if (d >= r + (was === undefined ? -0.1 : 0.16)) continue;
         if (hidden(px, py)) continue;
-        const side = d > 0.4 ? (ox * lx + oy * ly) / d : 0;
-        // A sheen runs down the strands in glints: light bands fixed to the hair itself (they ride the waves, never flash).
-        const glint = bu > 0.08 && bu < 0.86 && (bu * 3.3 + si * 0.31) % 1 < (was === HairTone.Light ? 0.27 : 0.2);
-        const lit = was === HairTone.Light ? 0.1 : 0.25;
-        const dark = was === HairTone.Shadow ? -0.1 : -0.25;
-        hair.set(key, side > lit || (glint && side > -0.25) ? HairTone.Light : side < dark ? HairTone.Shadow : HairTone.Body);
-        along.set(hairKey(px, py), bu);
+        // Across the ribbon (−1 shadowed edge … +1 lit edge): a lit rim, one long sheen band down it, a shadowed underside.
+        const across = d > 0.3 ? (ox * lx + oy * ly) / Math.max(r, 0.8) : 0;
+        const sheen = bu > 0.1 && bu < 0.9 && Math.abs(across + 0.12) < (was === HairTone.Light ? 0.26 : 0.19);
+        const lit = was === HairTone.Light ? 0.42 : 0.55;
+        const dark = was === HairTone.Shadow ? -0.48 : -0.6;
+        hair.set(key, across > lit || sheen ? HairTone.Light : across < dark ? HairTone.Shadow : HairTone.Body);
       }
   }
   const ink: [number, number][] = [];
@@ -321,9 +320,7 @@ export function rasterHair(
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
       const nk = hairKey(x + dx, y + dy);
       if (hair.has(nk) || seen.has(nk) || hidden(x + dx, y + dy)) continue;
-      // Selective outline: the lit edge of a strand keeps no line once it is a thread (the rim reads on its own); the
-      // shadowed edge and the whole width of the root's end keep the ink.
-      if (dx * lx + dy * ly > 0 && (along.get(k) ?? 0) > 0.22) continue;
+      // The whole mass keeps its ink line, so its silhouette is one shape on any backdrop.
       seen.add(nk);
       ink.push([x + dx, y + dy]);
     }
