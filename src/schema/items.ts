@@ -138,10 +138,11 @@ export interface WeaponDef {
   readonly view: { readonly nilSheet: string; readonly slashSheet: string; readonly icon: string };
 }
 
-/** The 13 boons (data/boons.csv; Yasuo renamed Fūjin by the user, 2026-12-03). */
+/** The 16 boons (data/boons.csv; Yasuo renamed Fūjin by the user, 2026-12-03; Poseidon, Chaos and Chronos added 2026-12-08). */
 export type BoonId =
   | 'hermes' | 'iris' | 'fujin' | 'fafnir' | 'beowulf' | 'fenrir' | 'loki'
-  | 'norns' | 'achilles' | 'heracles' | 'valkyrie' | 'zeus' | 'ra';
+  | 'norns' | 'achilles' | 'heracles' | 'valkyrie' | 'zeus' | 'ra'
+  | 'poseidon' | 'chaos' | 'chronos';
 
 /** passive: always on · onBuy: acts once on purchase (Loki, Norns) · active: bound to Q, E or R. */
 export type BoonKind = 'passive' | 'onBuy' | 'active';
@@ -166,6 +167,8 @@ export interface BoonDef {
   readonly cooldown?: number;
   /** Uses per run (Ra: 1). */
   readonly usesPerRun?: number;
+  /** Uses per level, no recharge (Chaos: 1; every level opens with it ready). */
+  readonly usesPerLevel?: number;
   /** The exact rule, one line (DESIGN_BIBLE §8). */
   readonly rule: string;
   /** 24×32 icon id. */

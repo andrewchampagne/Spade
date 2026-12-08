@@ -9,6 +9,7 @@ import type { BoonsState, SwordState } from '../sim/level/abilities.ts';
 import { BOON } from '../sim/boons.ts';
 import { store } from '../ui/store.ts';
 import { chips, motes, puff, RAMP, registerVfx } from './vfx.ts';
+import { disc, drawGodBoons, line, type GodLayers } from './godBoons.ts';
 
 const TS = 16;
 const VIEW_W = 640;
@@ -58,44 +59,10 @@ function makeSword(scene: Phaser.Scene): void {
   tex.refresh();
 }
 
-/** A filled whole-pixel disc. */
-function disc(g: Phaser.GameObjects.Graphics, cx: number, cy: number, r: number, color: number): void {
-  g.fillStyle(color, 1);
-  for (let dy = -r; dy <= r; dy++) {
-    const h = Math.floor(Math.sqrt(r * r - dy * dy));
-    g.fillRect(cx - h, cy + dy, 2 * h + 1, 1);
-  }
-}
-
-/** A whole-pixel line (Bresenham), `size` px squares. */
-function line(g: Phaser.GameObjects.Graphics, x0: number, y0: number, x1: number, y1: number, size: number): void {
-  x0 = Math.round(x0);
-  y0 = Math.round(y0);
-  x1 = Math.round(x1);
-  y1 = Math.round(y1);
-  const dx = Math.abs(x1 - x0);
-  const dy = -Math.abs(y1 - y0);
-  const sx = x0 < x1 ? 1 : -1;
-  const sy = y0 < y1 ? 1 : -1;
-  let err = dx + dy;
-  const o = Math.floor(size / 2);
-  for (let i = 0; i < 400; i++) {
-    g.fillRect(x0 - o, y0 - o, size, size);
-    if (x0 === x1 && y0 === y1) break;
-    const e2 = 2 * err;
-    if (e2 >= dy) {
-      err += dy;
-      x0 += sx;
-    }
-    if (e2 <= dx) {
-      err += dx;
-      y0 += sy;
-    }
-  }
-}
-
 export class BoonView {
   private readonly gfx: Phaser.GameObjects.Graphics;
+  /** The god boons' layers (Poseidon's bubble, Chaos's geyser, Chronos's ring): `gfx` is the front one. */
+  private readonly god: GodLayers;
   private readonly wash: Phaser.GameObjects.Rectangle;
   private readonly swords = new Map<SwordState, Phaser.GameObjects.Image>();
   private flash = 0;
@@ -105,15 +72,25 @@ export class BoonView {
   constructor(private readonly scene: Phaser.Scene) {
     makeSword(scene);
     this.gfx = scene.add.graphics().setDepth(111);
+    this.god = {
+      front: this.gfx,
+      // Behind Nil and the enemies (depth 60) but over the terrain, so he stands readable inside the geyser.
+      back: scene.add.graphics().setDepth(55),
+      glow: scene.add.graphics().setDepth(111).setBlendMode(Phaser.BlendModes.ADD),
+    };
     this.wash = scene.add.rectangle(0, 0, VIEW_W, VIEW_H, PAL.giltHi, 0).setOrigin(0).setScrollFactor(0).setDepth(112);
   }
 
-  /** `nilX`, `feet`: Nil's snapped position (px). */
-  update(s: BoonsState, nilX: number, feet: number, dt: number): void {
+  /** `nilX`, `feet`: Nil's snapped position (px); `mapPx` the level's height (px), for Chaos's column. */
+  update(s: BoonsState, nilX: number, feet: number, dt: number, mapPx = VIEW_H): void {
     this.t += dt;
     const g = this.gfx;
     g.clear();
+    this.god.back.clear();
+    this.god.glow.clear();
     const reduced = store.settings.value.reducedMotion;
+    const cam = this.scene.cameras.main;
+    drawGodBoons(this.god, s, nilX, feet, { top: Math.floor(cam.scrollY), bottom: Math.ceil(cam.scrollY + VIEW_H), mapH: mapPx }, this.t, reduced);
     this.drawSwords(s);
     // Zeus: a jagged white core in a cyan glow along the trail, re-jittered every frame (it crackles).
     for (const b of s.bolts) {

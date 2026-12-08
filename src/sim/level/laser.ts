@@ -1,8 +1,8 @@
 /**
  * The Hammer's special, the Red Laser (the user, 2026-12-08: "the hammer can shoot a laser out of it every 10 seconds
  * thats red (the same red as the diamond world), and it deals 2 damage"). `L` raises the hammer (Nil's cast pose), the
- * head charges for 0.14 s, and a beam leaves it toward the cursor (no cursor: ahead of him): it runs to 18 tiles or the
- * first stone, passes through every enemy on its line and hits each once for 2 through the §7.1 pipeline (crits, the
+ * head charges for 0.14 s, and a beam leaves it toward the cursor (no cursor: ahead of him): it runs the full 18 tiles, through stone and
+ * every enemy on its line and hits each once for 2 through the §7.1 pipeline (crits, the
  * bonus bucket), shoves it, and cuts light hostile shots it crosses. The beam stays on screen for 0.4 s while it fades.
  * The cooldown (10 s) counts from the shot; a level opens with it ready. Only a weapon with `special: 'laser'` has it.
  * The view reads `state`; effects are `vfx` events (`laser.*`) and cues (`weapon.hammer.laser.*`). Pure: no randomness.
@@ -113,7 +113,7 @@ export function createLaser(host: LaserHost): LaserRuntime {
     // March along the line: stop at stone, hit everything the beam's width touches once.
     const seen = new Set<number>();
     let len = 0;
-    let stone = false;
+    const stone = false;
     let landed = 0;
     let stop = 0;
     let trauma: number = LASER.trauma;
@@ -121,10 +121,7 @@ export function createLaser(host: LaserHost): LaserRuntime {
     for (let i = 1; i <= n; i++) {
       const x = o.x + ux * i * STEP;
       const y = o.y + uy * i * STEP;
-      if (host.solid(Math.floor(x), Math.floor(y))) {
-        stone = true;
-        break;
-      }
+      // The beam passes through stone (the user, 2026-12-08: it hits anything on its line, walls or not).
       len = i * STEP;
       box.x0 = x - hw;
       box.x1 = x + hw;

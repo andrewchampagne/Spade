@@ -368,6 +368,48 @@ const EMBLEMS: Readonly<Record<string, readonly string[]>> = {
     '..Y.......',
     '..........',
   ],
+  poseidon: [ // trident
+    'c...cc...c',
+    'c...cc...c',
+    'c...cl...c',
+    'cc..cc..cc',
+    '.cc.cc.cc.',
+    '..cccccc..',
+    '....bb....',
+    '....bl....',
+    '....bb....',
+    '....bb....',
+    '....GG....',
+    '....gg....',
+  ],
+  chaos: [ // a void-fire geyser
+    '....vv....',
+    '...vvbv...',
+    '...vbbv...',
+    '..vvbwvv..',
+    '..vbbwbv..',
+    '.vvbwwbvv.',
+    '.vbbwwbbv.',
+    '.vvbwwbvv.',
+    'vvvvbwvvvv',
+    'pvvvvvvvvp',
+    '.pvvvvvvp.',
+    '..pppppp..',
+  ],
+  chronos: [ // a pocket watch
+    '..........',
+    '....GG....',
+    '...gYYg...',
+    '..ssbbss..',
+    '.sTTkTTTs.',
+    'sTTTkTTTTs',
+    'sTTTkkkkTs',
+    'sTTTTTTTTs',
+    'sTTTTTTTTs',
+    '.sTTTTTTs.',
+    '..ssssss..',
+    '..........',
+  ],
   ra: [ // sun disk
     '....YY....',
     '.Y..YY..Y.',
@@ -618,7 +660,7 @@ const LASER_EMBLEM = [
 ];
 
 /** Boon ids (§8.2) in CSV order: also the order the HUD shows owned boons. */
-export const BOON_ICON_IDS = ['hermes', 'iris', 'fujin', 'fafnir', 'beowulf', 'fenrir', 'loki', 'norns', 'achilles', 'heracles', 'valkyrie', 'zeus', 'ra'] as const;
+export const BOON_ICON_IDS = ['hermes', 'iris', 'fujin', 'fafnir', 'beowulf', 'fenrir', 'loki', 'norns', 'achilles', 'heracles', 'valkyrie', 'zeus', 'ra', 'poseidon', 'chaos', 'chronos'] as const;
 
 /** Every icon by id. Boons come twice: `boon-<id>` (12×16 mini card) and `slot-<id>` (16×22 Q/E/R card). */
 export const ICONS: Readonly<Record<string, IconGrid>> = (() => {

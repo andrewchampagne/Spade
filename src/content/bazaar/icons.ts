@@ -125,7 +125,7 @@ export const MASKS: Readonly<Record<'comedy' | 'tragedy', IconPix>> = {
   tragedy: fromRows(maskRows('tragedy')),
 };
 
-// ── P3-BZ-T02: the 13 boon cards (24×32) and the 5 ware medallions (24×24), DESIGN_BIBLE §8.1, §8.2, §9.2 ─────────
+// ── P3-BZ-T02: the 16 boon cards (24×32) and the 5 ware medallions (24×24), DESIGN_BIBLE §8.1, §8.2, §9.2 ─────────
 // One family: dark card stock (or a dark medallion face) in a gilt frame lit from the top-left, the emblem in bright
 // colours that read at 1×. Emblems are 16×16 (the reels and the stall show them bare); ware art is 14×14.
 
@@ -223,6 +223,21 @@ export const EMBLEMS16: Readonly<Record<string, readonly string[]>> = {
     '...YYllllllY....', '...YYYYYYlYY....', '........YlY.....', '.......YlY......', '......YlY.......', '.....YlY........',
     '....YlY.........', '...YlY..........', '..YY............', '..Y.............',
   ], N16),
+  poseidon: sq([ // trident
+    '..c....cc....c..', '..c....cc....c..', '..c....cl....c..', '..cc...cc...cc..', '...cc..cc..cc...', '....cccccccc....',
+    '......cccc......', '.......bb.......', '.......bl.......', '.......bb.......', '.......bb.......', '.......bb.......',
+    '.......bb.......', '......GGGG......', '.......gg.......', '................',
+  ], N16),
+  chaos: sq([ // a void-fire geyser
+    '.......vv.......', '......vvvv......', '......vbbv......', '.....vvbbvv.....', '.....vbbwbv.....', '....vvbwwbvv....',
+    '....vbbwwwbv....', '...vvbwwwwbvv...', '...vbbwwwwbbv...', '..vvbbwwwwbbvv..', '..vvvbbwwbbvvv..', '.vvvvvbwwbvvvvv.',
+    'pvvvvvvbbvvvvvvp', '.pvvvvvvvvvvvvp.', '..ppvvvvvvvvpp..', '....pppppppp....',
+  ], N16),
+  chronos: sq([ // a pocket watch
+    '................', '......GYYG......', '.......gg.......', '.....ssssss.....', '...ssbbbbbbss...', '..sbTTTTTTTTbs..',
+    '.sbTTTTkTTTTTbs.', '.sTTTTTkTTTTTTs.', '.sTTTTTkTTTTTTs.', '.sTTTTTkkkkkTTs.', '.sTTTTTTTTTTTTs.', '.sbTTTTTTTTTTbs.',
+    '..sbTTTTTTTTbs..', '...ssbbbbbbss...', '.....ssssss.....', '................',
+  ], N16),
   ra: sun, // sun disk
 };
 
@@ -233,9 +248,11 @@ const GLYPHS: Readonly<Record<string, readonly string[]>> = {
   '8': ['YYY', 'Y.Y', 'YYY', 'Y.Y', 'YYY'], '9': ['YYY', 'Y.Y', 'YYY', '..Y', 'YYY'], '10': ['Y.YYY', 'Y.Y.Y', 'Y.Y.Y', 'Y.Y.Y', 'Y.YYY'],
   J: ['..Y', '..Y', '..Y', 'Y.Y', 'YYY'], Q: ['YYY', 'Y.Y', 'Y.Y', 'YYY', '..Y'], K: ['Y.Y', 'YY.', 'Y..', 'YY.', 'Y.Y'],
   A: ['.Y.', 'Y.Y', 'YYY', 'Y.Y', 'Y.Y'],
+  // The three god boons (2026-12-08) are off the deck: they wear the Joker's J and K side by side (7 wide).
+  JK: ['..Y.Y.Y', '..Y.YY.', '..Y.Y..', 'Y.Y.YY.', 'YYY.Y.Y'],
 };
 /** The CSV card column → its glyph key. */
-const rankKey = (csv: string): string => ({ Jack: 'J', Queen: 'Q', King: 'K', Ace: 'A' } as Record<string, string>)[csv] ?? csv;
+const rankKey = (csv: string): string => ({ Jack: 'J', Queen: 'Q', King: 'K', Ace: 'A', Joker: 'JK' } as Record<string, string>)[csv] ?? csv;
 
 /**
  * A boon card (24×32): ink outline with cut corners, a gilt frame lit top-left, dark card stock with a thin plum

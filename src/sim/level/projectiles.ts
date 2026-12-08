@@ -91,6 +91,21 @@ export class Projectiles {
     return out;
   }
 
+  /**
+   * Chronos stops time: every live hostile shot, heavy ones too, ends where it hangs (no impact: nothing explodes, no
+   * cue). Returns the centres of the destroyed shots (the caller adds the feedback).
+   */
+  clearHostile(): { x: number; y: number }[] {
+    const out: { x: number; y: number }[] = [];
+    for (const p of this.list) {
+      if (p.dead || p.friendly) continue;
+      p.dead = true;
+      out.push({ x: p.x, y: p.y });
+    }
+    for (let i = this.list.length - 1; i >= 0; i--) if (this.list[i]!.dead) this.list.splice(i, 1);
+    return out;
+  }
+
   /** Burns the run of one-way tiles in row `ty` through column `tx` (the Ember Wyvern's `ignite`). */
   private ignite(tx: number, ty: number, ticks: number): void {
     const m = this.host.map;

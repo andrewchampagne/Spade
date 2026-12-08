@@ -12,3 +12,6 @@ Jack,Boon of Heracles,"Damage bonus that grows stronger over the course of a lev
 Queen,Boon of the Valkyrie,"Active ability bound to Q with a 20 second recharge: an angelic sword drops from the sky onto an impact area slightly in front of the player and hits 5 times in that area. It can hit multiple enemies."
 King,Boon of Zeus,"Active ability bound to E with a 5 second recharge: fires a homing lightning bolt that deals 2 hits of damage. It phases through walls and can strike any target, prioritizing the enemy closest to the cursor."
 Ace,Boon of Ra,"Active ability bound to R, one use only (no recharge): a massive sun blast destroys every enemy in the level"
+Joker,Boon of Poseidon,"A semi-translucent shield bubble around the character that negates one hit and refreshes every 20 seconds"
+Joker,Boon of Chaos,"Active ability, one use per level: stand still for a 2 second channel, then a wide voidish purple geyser erupts from the bottom of the map to the top where you stand and deals 10 damage"
+Joker,Boon of Chronos,"Active ability with a 20 second recharge: freezes time for 3 seconds, the screen goes black and white and every enemy projectile is destroyed; you cannot attack but you are invincible and can phase through enemies"

@@ -90,6 +90,9 @@ export class Juice implements JuiceHooks {
   private desatAmt = 0;
   private desatDur = 1;
   private desatAge = 1;
+  /** Chronos's stopped time: the screen holds this much grey (0–1) while it lasts; it eases in and out, never flashes. */
+  private monoTarget = 0;
+  private monoNow = 0;
   private vigC = 0;
   private vigA = 0;
   private vigDur = 1;
@@ -153,6 +156,11 @@ export class Juice implements JuiceHooks {
     this.desatAge = 0;
   }
 
+  /** Holds the colour drain at `target` (0–1) until called again with 0: stopped time (Chronos), eased in and out. */
+  mono(target: number): void {
+    this.monoTarget = Math.max(0, Math.min(1, target));
+  }
+
   pulse(color: number, amount: number, seconds: number): void {
     if (amount < this.vigNow()) return;
     this.vigC = color;
@@ -202,7 +210,9 @@ export class Juice implements JuiceHooks {
       else this.flashN = 0;
     }
     const split = this.splitNow();
-    const desat = this.desatNow();
+    this.monoNow += (this.monoTarget - this.monoNow) * Math.min(1, dt * 14);
+    if (Math.abs(this.monoTarget - this.monoNow) < 0.004) this.monoNow = this.monoTarget;
+    const desat = Math.max(this.desatNow(), this.monoNow);
     const vig = this.vigNow();
     const p = this.pass;
     if (p) {

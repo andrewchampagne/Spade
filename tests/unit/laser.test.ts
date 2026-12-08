@@ -96,15 +96,15 @@ describe('the Red Laser (the Hammer\'s special)', () => {
     expect(sim.state.laser.beam).toBeNull();
   });
 
-  it('runs to the first stone and stops there', () => {
+  it('runs through stone: the beam is not stopped by a wall (the user, 2026-12-08)', () => {
     const { sim, events } = makeSim();
     const n = nilAt(sim);
     fireAt(sim, 8, -0.8);
     const b = sim.state.laser.beam!;
-    expect(b.stone).toBe(true);
-    expect(b.x1 - FRAME).toBeLessThan(21);
+    expect(b.stone).toBe(false);
+    expect(Math.hypot(b.x1 - b.x0, b.y1 - b.y0)).toBeCloseTo(18, 1); // the full reach
     expect(b.x1 - FRAME).toBeGreaterThan(n.x + 6);
-    expect(vfx(events, 'laser.stone')).toBe(1);
+    expect(vfx(events, 'laser.stone')).toBe(0);
   });
 
   it('follows the cursor: aimed up and to the left it goes up and to the left', () => {

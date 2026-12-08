@@ -164,6 +164,8 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
   const prev = { x: player.x, y: player.y };
   let result: LevelSim['result'] = null;
   let tick = 0;
+  /** Ticks Chronos has stopped time so far: the actors' clock is `tick - frozen`, so their timers do not run out in it. */
+  let frozen = 0;
   let hitstop = 0;
   const hits = new HitRegistry();
   const dummies: DummyState[] = [];
@@ -195,6 +197,8 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
     died() {
       result = 'dead';
     },
+    // Poseidon's bubble takes a hit that would cost hearts (`boons` is built below; the bubble is asked only in play).
+    absorb: () => boons.absorb(),
   });
 
   const state: LevelState = {
@@ -262,7 +266,7 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
   const view: { -readonly [K in keyof PlayerView]: PlayerView[K] } = { x: 0, y: 0, vx: 0, vy: 0, onGround: false, facing: 1, invulnerable: false };
   const actors = new ActorSystem({
     map: level.map, reg, run, hits, rng: streams.get(`actors:${level.card.id}`),
-    tick: () => tick,
+    tick: () => tick - frozen,
     player() {
       view.x = (player.x + player.w / 2) / SUB;
       view.y = (player.y + player.h) / SUB;
@@ -318,7 +322,7 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
     tick: () => tick,
     event: pushEvent,
     canAct: () => nil.state.phase === 'play' && player.knock === 0,
-    pose: (clip) => nil.pose(clip),
+    pose: (clip, ticks) => nil.pose(clip, ticks),
     invuln(ticks) {
       nil.state.invuln = Math.max(nil.state.invuln, ticks);
       nil.state.invulnerable = true;
@@ -333,6 +337,9 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
       player.dashV = distance / (ticks * DT);
       player.jumping = false;
     },
+    mapH: () => level.map.h,
+    clearShots: () => actors.projectiles.clearHostile(),
+    cancelSwing: () => nil.weapon.cancel(true),
   });
 
   /** P2-T16.2: Nil's live swing cuts light hostile shots (`Projectiles.cut`), with a hit's spark, cue and beat. */
@@ -417,16 +424,32 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
       prev.x = player.x;
       prev.y = player.y;
       boons.step(inp); // casts first, so the cast clip shows on the press tick
-      whirl.step(inp);
-      grenade.step(inp);
-      laser.step(inp);
-      nil.step(inp);
+      // Chaos's channel roots Nil (no walking, no attacking; a jump or dash still breaks it); Chronos's stopped time
+      // takes his weapon and its special (he is untouchable instead, `boons.step` gave him the i-frames).
+      const stopped = boons.state.chronos !== null;
+      const rooted = boons.rooted();
+      const nilInp: PlayerInput = stopped || rooted
+        ? { ...inp, attackPressed: false, attackHeld: false, special: false, ...(rooted ? { left: false, right: false } : {}) }
+        : inp;
+      whirl.step(nilInp);
+      grenade.step(nilInp);
+      laser.step(nilInp);
+      nil.step(nilInp);
       cutShots();
       tickDummies(dummies);
       interactions.step(inp.interactPressed ?? false, nil.state.phase === 'play');
       mech.step(tick, nil.state.phase === 'play');
-      actors.tick();
-      objectives.tick();
+      if (stopped) {
+        // Time is stopped: enemies, bosses, the arenas, nests and the threat hold still (no interpolation wobble either).
+        frozen++;
+        for (const a of actors.list) {
+          a.prevX = a.x;
+          a.prevY = a.y;
+        }
+      } else {
+        actors.tick();
+        objectives.tick();
+      }
       for (let i = pushes.length - 1; i >= 0; i--) {
         const p = pushes[i]!;
         if (nil.state.phase === 'play') {

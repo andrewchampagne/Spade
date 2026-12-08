@@ -380,3 +380,131 @@ describe('the HUD slots (§17.2) and determinism', () => {
     expect(hashes[0]).toBe(hashes[1]);
   });
 });
+
+describe('Boon of Poseidon (the user, 2026-12-08)', () => {
+  it('the bubble takes one hit (no hearts, no knock-back), the i-frames cover a multi-hit, and a second hit lands', () => {
+    const r = rig(['poseidon']);
+    expect(r.sim.boons.state.shield.up).toBe(true);
+    const hearts = r.run.hearts;
+    expect(r.sim.hurt(1, 0)).toBe(true);
+    expect(r.run.hearts).toBe(hearts);
+    expect(r.sim.state.player.knock).toBe(0);
+    expect(r.sim.boons.state.shield).toMatchObject({ up: false, pops: 1 });
+    r.step(); // the pop's events leave the sim on the next step
+    expect(r.events.some((e) => e.kind === 'vfx' && e.id === 'boon.poseidon.pop')).toBe(true);
+    play(r, 2);
+    expect(r.sim.hurt(1, 0)).toBe(false); // the grace after the pop
+    play(r, BOON.poseidon.grace + 2);
+    expect(r.sim.hurt(1, 0)).toBe(true);
+    expect(r.run.hearts).toBe(hearts - 1);
+  });
+
+  it('re-forms 20 s after it pops, and without the boon a hit costs hearts', () => {
+    const r = rig(['poseidon']);
+    r.sim.hurt(1, 0);
+    play(r, BOON.poseidon.reform - 4);
+    expect(r.sim.boons.state.shield.up).toBe(false);
+    play(r, 6);
+    expect(r.sim.boons.state.shield.up).toBe(true);
+    expect(r.events.some((e) => e.kind === 'cue' && e.id === 'boon.poseidon.ready')).toBe(true);
+    const bare = rig([]);
+    const hearts = bare.run.hearts;
+    bare.sim.hurt(1, 0);
+    expect(bare.run.hearts).toBe(hearts - 1);
+    expect(bare.sim.boons.state.shield.up).toBe(false);
+  });
+});
+
+describe('Q/E · Boon of Chaos (the user, 2026-12-08)', () => {
+  it('roots Nil for a 2 s channel, then a geyser hits everything in its column for 10; once per level', () => {
+    const r = rig(['chaos']);
+    const x = nilX(r.sim) - FRAME;
+    r.sim.spawnDummy(x + 0.8, 10); // inside the column (half-width 1.5)
+    r.sim.spawnDummy(x + 4, 10); // outside it
+    const [inside, outside] = r.sim.state.dummies;
+    expect(r.sim.boons.slot('q')).toMatchObject({ boon: 'chaos', state: 'ready' });
+    r.step(1, { abilityQ: true });
+    expect(r.sim.boons.rooted()).toBe(true);
+    expect(r.sim.boons.slot('q').state).toBe('cooling');
+    const x0 = nilX(r.sim);
+    play(r, 60, { right: true, attackPressed: true });
+    expect(Math.abs(nilX(r.sim) - x0)).toBeLessThan(0.05); // walking and swinging are ignored while he channels
+    expect(inside!.hits).toBe(0);
+    play(r, BOON.chaos.channel + BOON.chaos.rise);
+    expect([inside!.hits, inside!.total, outside!.hits]).toEqual([1, 10, 0]);
+    expect(r.sim.boons.state.chaosUsed).toBe(true);
+    expect(r.sim.boons.slot('q').state).toBe('spent');
+    expect(r.events.some((e) => e.kind === 'vfx' && e.id === 'boon.chaos.erupt')).toBe(true);
+    // The geyser burns out; one use a level.
+    play(r, BOON.chaos.rise + BOON.chaos.hold + BOON.chaos.fade);
+    expect(r.sim.boons.state.chaos).toBeNull();
+    r.step(1, { abilityQ: true });
+    expect(r.sim.boons.state.casts.q).toBe(1);
+    expect(r.sim.boons.rooted()).toBe(false);
+  });
+
+  it('a jump breaks the channel and spends nothing', () => {
+    const r = rig(['chaos']);
+    r.step(1, { abilityQ: true });
+    play(r, 30);
+    r.step(1, { jumpPressed: true, jumpHeld: true });
+    expect(r.sim.boons.rooted()).toBe(false);
+    expect(r.sim.boons.state.chaosUsed).toBe(false);
+    expect(r.sim.boons.slot('q').state).toBe('ready');
+    play(r, 150);
+    r.step(1, { abilityQ: true });
+    expect(r.sim.boons.rooted()).toBe(true);
+  });
+});
+
+describe('Q/E · Boon of Chronos (the user, 2026-12-08)', () => {
+  it('destroys every hostile shot, freezes enemies, takes his weapon and makes him untouchable for 3 s; 20 s recharge', () => {
+    const r = rig(['chronos']);
+    const x = nilX(r.sim) - FRAME;
+    const monk = r.sim.spawn('lantern-monk', x + 6, 10)!;
+    r.sim.spawnDummy(x + 1.2, 10);
+    const dummy = r.sim.state.dummies[0]!;
+    r.sim.actors.projectiles.fire({ sprite: 'orb', x: nilX(r.sim) + 4, y: 9, vx: -3, vy: 0, damage: 1, radius: 4, life: 600 }, monk.uid);
+    r.sim.actors.projectiles.fire({ sprite: 'boulder', x: nilX(r.sim) + 5, y: 8, vx: -2, vy: 0, damage: 2, radius: 6, life: 600, heavy: true }, monk.uid);
+    expect(r.sim.state.projectiles).toHaveLength(2);
+    r.step(1, { abilityE: true });
+    expect(r.sim.state.projectiles).toHaveLength(0); // light and heavy alike
+    expect(r.sim.boons.state.chronos).not.toBeNull();
+    expect(r.sim.boons.slot('e')).toMatchObject({ boon: 'chronos', state: 'cooling' });
+    expect(r.events.filter((e) => e.kind === 'vfx' && e.id === 'boon.chronos.shot')).toHaveLength(2);
+    // Untouchable, and the monk's clock stands still.
+    const anim = monk.animTick;
+    const hearts = r.run.hearts;
+    play(r, 100);
+    expect(r.sim.hurt(1, 0)).toBe(false);
+    expect(r.run.hearts).toBe(hearts);
+    expect(monk.animTick).toBe(anim);
+    // No attacking: the swing and the weapon's special do nothing.
+    r.step(1, { attackPressed: true, special: true });
+    play(r, 40);
+    expect(dummy.hits).toBe(0);
+    // Three seconds later time runs again: he can swing, the monk moves on.
+    play(r, BOON.chronos.ticks);
+    expect(r.sim.boons.state.chronos).toBeNull();
+    expect(r.events.some((e) => e.kind === 'cue' && e.id === 'ability.chronos.end')).toBe(true);
+    play(r, BOON.chronos.grace + 4);
+    expect(monk.animTick).not.toBe(anim);
+    r.step(1, { attackPressed: true });
+    play(r, 40);
+    expect(dummy.hits).toBe(1);
+    // The 20 s recharge counts from the cast.
+    expect(r.sim.boons.slot('e').state).toBe('cooling');
+    play(r, secs(20));
+    expect(r.sim.boons.slot('e').state).toBe('ready');
+    r.step(1, { abilityE: true });
+    expect(r.sim.boons.state.casts.e).toBe(2);
+  });
+
+  it('a Q/E active claims its slot like the others: Chaos and Chronos fill Q and E, a third swaps out the older', () => {
+    const run = newRun(1, new RngStreams(1), { boons: ['chaos', 'chronos'] });
+    expect(run.slots).toEqual({ q: 'chaos', e: 'chronos' });
+    const third = newRun(1, new RngStreams(1), { boons: ['chaos', 'chronos', 'zeus'] });
+    expect(third.slots).toEqual({ q: 'zeus', e: 'chronos' });
+    expect(third.boons).toEqual(['chronos', 'zeus']);
+  });
+});
