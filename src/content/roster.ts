@@ -16,7 +16,11 @@ export interface RosterEntry {
 
 const row = (suit: Suit | 'void', role: EnemyRole, size: SizeClass, id: string, name: string): RosterEntry => ({ id, name, suit, role, size });
 
-/** The suit enemies (the bible's 28, plus the Sporeling, P3-AN-T08) plus summons, splits and hazard actors. */
+/**
+ * The suit enemies (the bible's 28, plus the Sporeling, P3-AN-T08; the Tallow Pilgrim, ♣ Request #20; the Brigand, ♦ Request
+ * #16; the Gravedigger and the Mourning Angel, ♠ Requests #1–#2, the user: "mostly heavy hitters") plus summons, splits
+ * and hazard actors.
+ */
 export const ENEMY_ROSTER: readonly RosterEntry[] = [
   row('C', 'crawler', 'S', 'glowmite', 'Glowmite'),
   row('C', 'crawler', 'S', 'sporeling', 'Sporeling'),
@@ -28,9 +32,11 @@ export const ENEMY_ROSTER: readonly RosterEntry[] = [
   row('C', 'brute', 'L', 'quartz-hulk', 'Quartz Hulk'),
   row('C', 'elite', 'L', 'lantern-revenant', 'Lantern Revenant'),
   row('S', 'crawler', 'S', 'inkling', 'Inkling'),
+  row('S', 'crawler', 'M', 'gravedigger', 'Gravedigger'),
   row('S', 'flitter', 'S', 'wraith', 'Wraith'),
   row('S', 'ranged', 'M', 'scythe-acolyte', 'Scythe Acolyte'),
   row('S', 'sentinel', 'S', 'gloom-totem', 'Gloom Totem'),
+  row('S', 'sentinel', 'L', 'mourning-angel', 'Mourning Angel'),
   row('S', 'warden', 'M', 'bell-warden', 'Bell Warden'),
   row('S', 'brute', 'L', 'scythebearer', 'Scythebearer'),
   row('S', 'elite', 'L', 'hollow-reaper', 'Hollow Reaper'),
