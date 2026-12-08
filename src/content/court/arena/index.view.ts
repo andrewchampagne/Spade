@@ -1,2 +1,18 @@
-/** ARENAS stream: the rooms' light, shader and backdrop layers. Empty until the stream fills it. */
-export {};
+/**
+ * The ARENAS stream's view side: registers the three King rooms and the beat handlers the bosses fire
+ * (`court.arena.<kind>`, `../beats.ts`). Importing this file is what turns the rooms on; remove the import in
+ * `../index.view.ts` to turn them all off.
+ */
+import { registerVfx } from '../../../phaser/vfx.ts';
+import type { BeatKind } from '../beats.ts';
+import { buildKC } from './kc.view.ts';
+import { buildKD } from './kd.view.ts';
+import { buildKS } from './ks.view.ts';
+import { registerRoom, roomBeat } from './room.view.ts';
+
+registerRoom('KC', buildKC);
+registerRoom('KS', buildKS);
+registerRoom('KD', buildKD);
+
+const KINDS: readonly BeatKind[] = ['install', 'init', 'tell', 'strike', 'slam', 'decree', 'beam', 'roar', 'armor', 'defeat'];
+for (const k of KINDS) registerVfx(`court.arena.${k}`, (fx, x, y, dir) => roomBeat(fx.gfx.scene, k, x, y, dir));

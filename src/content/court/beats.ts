@@ -8,6 +8,7 @@
  * The brain never knows what the room does with it; the room never reads boss state. Positions are FULL-GRID tiles.
  *
  * Kinds (the `dir` field carries `strength`, 0–2, default 1; for `roar` it carries the NEW PHASE number instead):
+ *  - `install` the ARENAS stream's own stage-manager actor announcing the room (bosses never emit it).
  *  - `init`   once, from the brain's `init`: the boss is born (x, y = its feet). The room may wake up.
  *  - `tell`   a windup begins at (x, y): light gathers on the attacker.
  *  - `strike` an attack lands or fires at (x, y): a quick hard pulse.
@@ -20,7 +21,7 @@
  */
 import type { ActorContext } from '../../schema/index.ts';
 
-export type BeatKind = 'init' | 'tell' | 'strike' | 'slam' | 'decree' | 'beam' | 'roar' | 'armor' | 'defeat';
+export type BeatKind = 'install' | 'init' | 'tell' | 'strike' | 'slam' | 'decree' | 'beam' | 'roar' | 'armor' | 'defeat';
 
 /** The vfx ids the arena stream registers: `court.arena.<kind>`. */
 export const beatId = (kind: BeatKind): string => `court.arena.${kind}`;

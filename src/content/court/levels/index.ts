@@ -5,9 +5,9 @@
  */
 import type { LevelDef } from '../../../schema/index.ts';
 import { INTERIOR, ROOMS } from '../arenaSpec.ts';
-import { buriedThrone, ironOakHall, paleThrone } from './rooms.ts';
+import { buriedThrone, ironOakHall, paleThrone, STAGE_X } from './rooms.ts';
 
-const place = (boss: string) => [{ id: boss, x: INTERIOR.boss.x, y: INTERIOR.boss.y }] as const;
+const place = (boss: string) => [{ id: boss, x: INTERIOR.boss.x, y: INTERIOR.boss.y }, { id: 'court-stage', x: STAGE_X, y: 0 }] as const;
 
 const KC: LevelDef = {
   id: 'KC',

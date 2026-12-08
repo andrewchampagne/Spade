@@ -10,11 +10,16 @@ type Grid = string[][];
 
 const { w: W, h: H, floorRow } = INTERIOR;
 
+/** Interior column of the stage manager's pocket (row 0). */
+export const STAGE_X = 24;
+
 /** An empty hall: solid cap row 0, walls at x 0 and 47, ':' air to the floor, a 3-row solid floor, `S` and `E`. */
 function hall(): Grid {
   const g: Grid = Array.from({ length: H }, (_, y) => Array.from({ length: W }, (_, x) => (y === 0 || y >= floorRow || x === 0 || x === W - 1 ? '#' : ':')));
   g[INTERIOR.start.y]![INTERIOR.start.x] = 'S';
   g[INTERIOR.exit.y]![INTERIOR.exit.x] = 'E';
+  // The stage manager's sealed pocket in the ceiling cap (an invisible actor; see `arena/stage.ts`).
+  g[0]![STAGE_X] = '.';
   return g;
 }
 

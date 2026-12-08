@@ -7,6 +7,7 @@
 import type { ContentPack } from '../../schema/index.ts';
 import { BIOMES } from './biomes.ts';
 import { BOSS_CONTENT } from './bosses/index.ts';
+import { COURT_STAGE } from './arena/stage.ts';
 import { LEVELS } from './levels/index.ts';
 
 const court: ContentPack = {
@@ -14,7 +15,7 @@ const court: ContentPack = {
   levels: LEVELS,
   biomes: BIOMES,
   bosses: BOSS_CONTENT.bosses,
-  enemies: BOSS_CONTENT.enemies,
+  enemies: [...BOSS_CONTENT.enemies, COURT_STAGE as never],
   cues: BOSS_CONTENT.cues,
 };
 
