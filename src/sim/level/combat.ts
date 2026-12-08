@@ -191,7 +191,7 @@ export function createWeapon(host: WeaponHost): WeaponRuntime {
       base = kind === 'up' ? def.up : def.down;
     }
     // A cursor-homing shot is cast toward the cursor: he turns to face it.
-    if (kind === 'side' && base.shot?.homing?.cursor && aim) p.facing = aim.x >= cx() ? 1 : -1;
+    if (kind === 'side' && (base.shot?.homing?.cursor || base.shot?.aimCursor) && aim) p.facing = aim.x >= cx() ? 1 : -1;
     const sw = scaleSwing(base, host.mods.attackSpeed);
     const total = swingTicks(sw);
     s.swing = { kind, index, def: sw, total, tick: 0, id: ++s.swings, hit: [] };
@@ -258,7 +258,9 @@ export function createWeapon(host: WeaponHost): WeaponRuntime {
     const k = weaponScale(run);
     const x = cx() + (p.facing * d.muzzle.x * k) / 16;
     const y = feet() + (d.muzzle.y * k) / 16;
-    const angle = sw.kind === 'up' ? -Math.PI / 2 : sw.kind === 'down' ? Math.PI / 2 : p.facing > 0 ? 0 : Math.PI;
+    let angle = sw.kind === 'up' ? -Math.PI / 2 : sw.kind === 'down' ? Math.PI / 2 : p.facing > 0 ? 0 : Math.PI;
+    // A shot that aims at the cursor leaves from the muzzle toward it (not on a down swing: that is the pogo).
+    if (d.aimCursor && aim && sw.kind !== 'down' && Math.hypot(aim.x - x, aim.y - y) > 0.4) angle = Math.atan2(aim.y - y, aim.x - x);
     shots.fire(def.id, d, x, y, angle, p.facing);
   };
 

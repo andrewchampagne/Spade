@@ -338,6 +338,21 @@ describe('the Razor Deck: quick cards, held to keep throwing, no special', () =>
     expect(run()).toEqual(a);
   });
 
+  it('aims at the cursor: the card leaves toward it, up or down the screen, and Nil faces it', () => {
+    expect(CARDS.chain[0]!.shot!.aimCursor).toBe(true);
+    for (const [dx, dy] of [[8, -6], [-8, -3]] as const) {
+      const r = rig(CARDS);
+      const x = FRAME + 10.5 + dx;
+      const y = FRAME + 20 + dy;
+      r.step({ attackPressed: true, aimX: x, aimY: y });
+      for (let i = 0; i < CARDS.chain[0]!.startup + 1; i++) r.step({ aimX: x, aimY: y });
+      const c = r.w.state.shots[0]!;
+      expect(Math.sign(c.vx)).toBe(Math.sign(dx));
+      expect(Math.sign(c.vy)).toBe(Math.sign(dy));
+      expect(r.p.facing).toBe(dx > 0 ? 1 : -1);
+    }
+  });
+
   it('a card sticks in stone, and one that curves into the floor sticks there; the range is about 11 tiles', () => {
     const near = rig(CARDS, { wallAt: 14 });
     near.step({ attackPressed: true });

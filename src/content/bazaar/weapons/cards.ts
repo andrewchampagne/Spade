@@ -13,7 +13,7 @@ import { secs } from '../../../sim/tuning.ts';
 /** One card: a streak of luminous steel, 11 tiles, scattered a few degrees and curving a little either way. */
 export const CARD: Omit<ShotDef, 'muzzle'> = {
   kind: 'card', count: 1, spreadDeg: 0, speed: 26, life: secs(0.42), radius: 0.3, damage: 2, knockback: 1.5, hitstop: 1,
-  jitterDeg: 3.5, curve: 1.3,
+  aimCursor: true, jitterDeg: 3.5, curve: 1.3,
 };
 
 /** startup 2 (the card leaves the fingers), active 1, recovery 4: a 7-tick cycle at full spin (the swing's own). */
