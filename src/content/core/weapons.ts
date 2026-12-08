@@ -4,7 +4,8 @@
  * back ×1.5; up 2×2.6 tiles, down 2.3×2.3 tiles (air, pogo 18; wider than §7.2, see below). P2-T16.1: every box
  * ~18% bigger than §7.2's (the user: "make the sword swing slightly bigger"); P2-T16.2: then 33% bigger again (the
  * user: "the character's sword swings at 33 percent bigger"), heights grown about each box's centre. Boxes are px
- * from Nil's bottom-centre facing right (Nil's hurtbox is 11×21, so his chest is about 12 px above the feet). Any
+ * from Nil's bottom-centre facing right (2026-12-08, the user: the swing covers more radius, +10° of sweep, and every
+ * box 10% bigger again, see `slashView.ts` for the arcs) (Nil's hurtbox is 11×21, so his chest is about 12 px above the feet). Any
  * swing's active box also cuts light hostile shots (P2-T16.2, `Projectiles.cut`). This file owns these numbers. Pure data.
  */
 import type { SwingDef, WeaponDef } from '../../schema/index.ts';
@@ -19,17 +20,17 @@ export const EDGE: WeaponDef = {
   suit: 'S',
   chain: [
     // High: 2.6×1.6 tiles, from just behind the centre to 38 px in front, across the chest and head.
-    { ...SIDE, box: { x: -3, y: -30, w: 41, h: 25 } },
-    // Low: the same reach, across the chest and knees (3 px under the feet: crawlers).
-    { ...SIDE, box: { x: -3, y: -22, w: 41, h: 25 } },
+    { ...SIDE, box: { x: -3, y: -31, w: 45, h: 28 } },
+    // Low: the same reach, across the chest and knees (4 px under the feet: crawlers).
+    { ...SIDE, box: { x: -3, y: -23, w: 45, h: 28 } },
     // Wide: 3×1.75 tiles, ×1.5 knockback.
-    { ...SIDE, box: { x: -5, y: -28, w: 48, h: 28 }, knockback: 10.5 },
+    { ...SIDE, box: { x: -5, y: -29, w: 53, h: 31 }, knockback: 10.5 },
   ],
   chainWindow: secs(0.35),
   // Up: 2×2.6 tiles over the head (widened from §7.2's 1.0 to match the arc; it overlaps the hood).
-  up: { ...SIDE, box: { x: -16, y: -59, w: 32, h: 41 } },
+  up: { ...SIDE, box: { x: -18, y: -61, w: 35, h: 45 } },
   // Down (air only): 2.3×2.3 tiles under the feet (widened from §7.2's 1.2×1.4: generous pogo, §1.2 rule 1).
-  down: { ...SIDE, box: { x: -18, y: -4, w: 37, h: 37 }, knockback: 0 },
+  down: { ...SIDE, box: { x: -20, y: -6, w: 41, h: 41 }, knockback: 0 },
   pogo: 18,
   view: { nilSheet: 'nil', slashSheet: 'slash-edge', icon: 'weapon-edge' },
 };

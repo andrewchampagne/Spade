@@ -33,11 +33,12 @@ interface Arc {
 
 const ARCS: Record<string, Arc> = {
   // P2-T16.1 then P2-T16.2: radii ~18% then 33% up with the hitboxes in content/core/weapons.ts.
-  side1: { cx: 1, cy: -17, r: 33, a0: -115, a1: 35, t: 10 },
-  side2: { cx: 1, cy: -12, r: 33, a0: 110, a1: -35, t: 10 },
-  side3: { cx: -1, cy: -15, r: 40, a0: -85, a1: 85, t: 12 },
-  up: { cx: 0, cy: -32, r: 27, a0: 185, a1: 355, t: 10 },
-  down: { cx: 0, cy: -4, r: 27, a0: -5, a1: 185, t: 10 },
+  // Then 10% bigger radii and 10° more sweep (5° each end), with the hitboxes (the user, 2026-12-08).
+  side1: { cx: 1, cy: -17, r: 36, a0: -120, a1: 40, t: 11 },
+  side2: { cx: 1, cy: -12, r: 36, a0: 115, a1: -40, t: 11 },
+  side3: { cx: -1, cy: -15, r: 44, a0: -90, a1: 90, t: 13 },
+  up: { cx: 0, cy: -32, r: 30, a0: 180, a1: 360, t: 11 },
+  down: { cx: 0, cy: -4, r: 30, a0: -10, a1: 190, t: 11 },
 };
 const CLIPS = Object.keys(ARCS);
 /**
