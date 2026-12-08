@@ -47,12 +47,12 @@ const TOWER: ArenaDef = {
   ],
 };
 
-/** The choir (OPEN): cols 60–91, rows 8–23; its far seal (84, 23) locks it; the gate at col 59 (rows 18–23). */
+/** The choir (OPEN): cols 60–91, rows 8–23; its far seal (86, 23) locks it; the gate at col 59 (rows 18–23). The seals stand clear of the Reaper's ink pools (x 61.5, 68.75, 76, 83.25, 90.5; T19). */
 const CHOIR: ArenaDef = {
   id: 'choir',
   rect: { x: 60, y: 8, w: 32, h: 16 },
   trigger: 'seal',
-  sealAt: { x: 84, y: 23 },
+  sealAt: { x: 86, y: 23 },
   waves: [
     [
       { enemy: 'mob', role: 'crawler', x: 63, y: 23 },
@@ -91,7 +91,7 @@ const LEVEL: LevelDef = {
     '####..............................!...H....................!................................##', // 20
     '...%..............................!...H....................!................................##', // 21 the cantor's niche behind a cracked wall (%)
     '...%..............................!...H....................!................................##', // 22
-    'lu.%.l..P.....l......P.....l......!.P.H..P...l.....t.P.l...!..l.....P.......l.......P.....l.##', // 23 the niche: candles, an urn | the nave: seal 5 locks it, seal 6 | the nave passage: seal 3 | the crossing: seal 1, candles, a sentinel slot, seal 2 | the choir: seal 7, seal 10 locks it
+    'lu.%.l..P.....l......P.....l......!.P.H..P...l.....t.P.l...!..l...P.........l.........P...l.##', // 23 the niche: candles, an urn | the nave: seal 5 locks it, seal 6 | the nave passage: seal 3 | the crossing: seal 1, candles, a sentinel slot, seal 2 | the choir: seal 7, seal 10 locks it
     '###########################################H##################################################', // 24 the ladder down to the gate's alcove (x 43)
     '###########################################H.......###########################################', // 25
     '###########################################H.......###########################################', // 26
