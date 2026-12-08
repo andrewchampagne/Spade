@@ -1,9 +1,12 @@
 /**
  * Gravedigger (P3-SP-T03, ♠ crawler M, 14×28 hurtbox; progress/P3-SPADES.md's roster and variant table; the user:
- * "mostly heavy hitters ... lots of smooth characters"): a hulking, hunched gravedigger. A long ink mourning coat (its
- * skirt hangs from the waist and swings behind him), a hump of a back, a battered stovepipe hat with a dented crown, an
- * ashen face with a long nose and a crimson eye under the brim, ashen hands. 96×56 frames, facing right, the soles on the
- * bottom row, the body's centre on the frame's centre column (48): the room either side is the heave and the slam.
+ * "mostly heavy hitters ... lots of smooth characters"; redrawn P3-SP-T10: "a little more human"): a broad, stooped
+ * gravedigger, a plain man. An ink frock coat to the knee (a waist seam, its skirt swinging behind him; broad shoulders
+ * tapering to the waist), dark trousers and heavy boots below it, a battered stovepipe hat with a dented crown, pale
+ * work gloves on the haft, and a weathered man's face in three-quarter profile (`MAN`: tanned bronze, lank hair behind
+ * the ear, a heavy brow over the crimson eye, a big nose jutting out, a grim mouth, a stubbled jaw; stamped upright, as a
+ * man keeps his head level, and turned into the shadow once he falls past 45°). 96×56 frames, facing right, the soles on
+ * the bottom row, the body's centre on the frame's centre column (48): the room either side is the heave and the slam.
  *
  * Each frame is painted from a pose (`GdPose`) with the animation kit (`assets/core/animkit.ts`): two-bone legs and arms
  * (the far ones a shade darker, behind), the torso leaning about the hips, the skirt hung in frame space from the waist,
@@ -22,9 +25,9 @@
  * The mystic pass (T05 part 5; the user: "i would also like the creatures to be mystical"): three faint violet runes
  * down the spade's blade (breathing in the idle, flaring through the heave, pearl at the heart on the glint frame,
  * dimming after the slam, going out as he dies), a pale soul-wisp curling up off the sexton's lantern (pearl at the
- * cap, violet above, fading out in a 1-px ordered dither; it sways through the idle and streams back in the walk), a
- * dim pearl glint on the hat band and a faint violet glow over the crimson eye. 16 colours: `SPADES` ink ×4, cloud ×3
- * (the face, the smear), crimson, shadow ×2 (iron), bronze ×2, pearl, violet ×2 + the glint. Drawn new.
+ * cap, violet above, fading out in a 1-px ordered dither; it sways through the idle and streams back in the walk) and
+ * a dim pearl glint on the hat band. 16 colours: `SPADES` ink ×4, cloud ×3 (the gloves, the smear), crimson, shadow ×2
+ * (iron, the trousers), bronze ×2 (the oak, the face), pearl, violet ×2 + the glint. Drawn new.
  */
 import { SPADES, UNIVERSAL } from '../../../src/content/palettes.ts';
 import type { GridSheet } from '../../../src/schema/art.ts';
@@ -116,6 +119,13 @@ const LEG = [8.4, 8.4] as const;
 const ARM = [7.4, 7.6] as const;
 const SHOULDER = { near: [51.6, 26.4], far: [45.6, 25.6] } as const;
 const FACE = { cx: 55.6, cy: 21.6 };
+/**
+ * His face, facing right (stamped upright at the face's middle, column 3, row 3): a weathered man in three-quarter
+ * profile, tanned bronze and lit from above-front: lank hair behind the ear, a heavy brow over the crimson eye, a big
+ * nose jutting out (pearl on its tip), a grim mouth, a stubbled jaw. `k` hair, `d` shade, `l` skin, `h` the tip, `b`
+ * the brow, `s` stubble, `m` the mouth, `E` the eye.
+ */
+const MAN = ['kdddd..', 'kdlbbl.', 'kdlEdl.', 'kdllllh', 'kddllld', '.dsllm.', '.dssll.', '..sss..'];
 /** The spade: haft forward of the near hand to the blade, the blade's length and half width; the D-grip behind. */
 const HAFT = 12.5;
 const BLADE = 8.5;
@@ -205,7 +215,7 @@ function paint(p: GdPose, gear: Gear): string[] {
     const ax = foot + (f[0] ?? 0) + p.bx * 0.5;
     const ay = G - 1.8 - (f[1] ?? 0);
     const k = ik(hx, hy, ax, ay, LEG[0], LEG[1], -1);
-    cv.part(sdf.smooth(1, sdf.capsule(hx, hy, k.jx, k.jy, 2.6, 2.1), sdf.capsule(k.jx, k.jy, k.ex, k.ey, 2.0, 1.6)), ramp(near ? [K1, K2] : [O, K1], { cuts: [0.6] }), { depth: 2 });
+    cv.part(sdf.smooth(1, sdf.capsule(hx, hy, k.jx, k.jy, 2.6, 2.1), sdf.capsule(k.jx, k.jy, k.ex, k.ey, 2.0, 1.6)), ramp(near ? [K1, S0] : [O, K1], { cuts: [0.55] }), { depth: 2 });
     // A heavy boot, toe forward.
     cv.part(sdf.capsule(k.ex - 1, k.ey + 0.5, k.ex + 2.8, k.ey + 0.9 - (f[1] ?? 0) * 0.2, 1.6, 1.2), ramp(near ? [O, K2] : [O, K1], { cuts: [0.7] }), { depth: 1.2 });
   };
@@ -230,14 +240,15 @@ function paint(p: GdPose, gear: Gear): string[] {
   // ---- The near leg, the skirt (hung from the waist in frame space), the torso and the hump.
   leg(HIPS.near, FEET.near, p.nf, true);
   const wf = to(54.6, 38.6);
-  const wb = to(40.6, 37.6);
-  const hem = G - 4.6 - p.crouch * 0.3;
+  const wb = to(42, 37.8);
+  // A frock coat to the knee: the trousers and boots show below it.
+  const hem = Math.min(G - 2, (wf[1] + wb[1]) / 2 + 8.6);
   const f = p.flut;
-  const skirt: [number, number][] = [wf, [wf[0] + 2.4 - f * 0.25, hem], [(wf[0] + wb[0]) / 2 - f * 0.5, hem + 0.8], [wb[0] - 3 - f, hem - 0.6 + f * 0.15], wb];
+  const skirt: [number, number][] = [wf, [wf[0] + 2.4 - f * 0.25, hem], [(wf[0] + wb[0]) / 2 - f * 0.5, hem + 0.8], [wb[0] - 1.6 - f, hem - 0.6 + f * 0.15], wb];
   cv.part(sdf.poly(skirt), ramp([K1, K2], { cuts: [0.55] }), { depth: 3 });
   // The vent up the back of the skirt.
   cv.line((wb[0] + wf[0]) / 2 - 2 - f * 0.4, hem - 6, (wb[0] + wf[0]) / 2 - 2.6 - f * 0.5, hem, K1);
-  const torso = sdf.smooth(2.2, sdf.poly([[44.6, 23.4], [52.6, 23.8], [55.2, 30], [54.8, 39.2], [40.8, 38.4], [40.6, 30]]), sdf.circle(43.4, 27.6, 5.6));
+  const torso = sdf.smooth(2.2, sdf.poly([[44.6, 23.4], [52.6, 23.8], [55.2, 30], [54.8, 39.2], [42.4, 38.6], [40.4, 29.4]]), sdf.circle(44.2, 27.8, 4.6));
   cv.part(inBody(torso), (l: Lit) => {
     const [u] = from(l.x + 0.5, l.y + 0.5);
     // Coat buttons down the front edge.
@@ -246,20 +257,29 @@ function paint(p: GdPose, gear: Gear): string[] {
   }, { depth: 4, contour: K1 });
   // The collar turned up round the neck.
   cv.part(inBody(sdf.poly([[49.4, 22.2], [54.2, 22.8], [55.4, 25.6], [50.4, 26.2]])), ramp([K1, K2, K3], { cuts: [0.4, 0.7] }), { depth: 1.5, contour: O });
+  // The coat's waist seam (coat pixels only).
+  const coat = (x: number, y: number): boolean => [K1, K2, K3].includes(cv.get(x, y));
+  {
+    const [ax, ay] = to(41.6, 38.4);
+    const [bx2, by2] = to(54.4, 38.8);
+    for (const [x, y] of linePoints(Math.round(ax - 0.5), Math.round(ay - 0.5), Math.round(bx2 - 0.5), Math.round(by2 - 0.5))) if (coat(x, y)) cv.set(x, y, K1);
+  }
   // ---- The tool in both hands (unless it is behind him), the near arm over it, then the head and hat over all.
   const tip: [number, number] | null = tool && !p.behind ? tool() : behindTip;
   arm(SHOULDER.near, nhx, nhy, sleeve);
-  // ---- The head: ashen face, a long nose, a heavy jaw; the hat.
+  // ---- The head: his face (`MAN`); the hat.
   const hx = FACE.cx + (p.head[0] ?? 0);
   const hy = FACE.cy + (p.head[1] ?? 0);
-  const face = sdf.smooth(0.8, sdf.ellipse(hx, hy, 3.0, 3.5), sdf.capsule(hx + 2.2, hy - 0.6, hx + 3.9, hy + 1.2, 0.9, 0.7), sdf.ellipse(hx + 0.6, hy + 2.6, 2.4, 1.4));
-  cv.part(inBody(face), (l: Lit) => {
-    const [, v] = from(l.x + 0.5, l.y + 0.5);
-    if (v < hy - 1.6) return F0;
-    return l.light > 0.42 ? F1 : F0;
-  }, { depth: 1.6 });
-  // Lank hair behind the ear.
-  cv.part(inBody(sdf.capsule(hx - 2.6, hy - 1.6, hx - 3.2, hy + 1.8, 1.2, 0.8)), ramp([O, K1], { cuts: [0.6] }), { depth: 1 });
+  const [fx, fy] = to(hx, hy);
+  if (Math.abs(p.lean) <= 45) {
+    // Upright (a man keeps his head level): stamped, so the lean never smears his features.
+    cv.stamp(Math.round(fx - 0.5) - 3, Math.round(fy - 0.5) - 3, MAN.join('\n'), { k: K1, d: B0, l: B1, h: PL, b: K2, s: K3, m: O, E: EY });
+  } else {
+    // Face down in the fall: the face turned into the shadow.
+    const face = sdf.smooth(0.8, sdf.ellipse(hx, hy, 3.0, 3.5), sdf.capsule(hx + 2.2, hy - 0.6, hx + 3.9, hy + 1.2, 0.9, 0.7), sdf.ellipse(hx + 0.6, hy + 2.6, 2.4, 1.4));
+    cv.part(inBody(face), ramp([B0, B1], { cuts: [0.6] }), { depth: 1.6 });
+    cv.part(inBody(sdf.capsule(hx - 2.6, hy - 1.6, hx - 3.2, hy + 1.8, 1.2, 0.8)), ramp([O, K1], { cuts: [0.6] }), { depth: 1 });
+  }
   // The stovepipe: a brim and a tall crown, dented, tilted back; a band.
   const tilt = rad(-4 - p.hat);
   const bx0 = hx - 0.6;
@@ -280,23 +300,8 @@ function paint(p: GdPose, gear: Gear): string[] {
   }
   cv.tidy({ spurs: false });
   cv.outline(O);
-  // The eye: a crimson slit in the shadow under the brim.
+  // A dim pearl glint on the hat band's front (the mystic pass).
   {
-    const [ex, ey] = to(hx + 1.5, hy - 1.0);
-    const X = Math.floor(ex);
-    const Y = Math.floor(ey);
-    for (const dx of [0, -1]) if ([F0, F1, O].includes(cv.get(X + dx, Y))) cv.set(X + dx, Y, EY);
-    // The mouth: a grim dark line along the jaw.
-    const [mx, my] = to(hx + 1.6, hy + 2.2);
-    if ([F0, F1].includes(cv.get(Math.floor(mx), Math.floor(my)))) cv.set(Math.floor(mx), Math.floor(my), K2);
-    if ([F0, F1].includes(cv.get(Math.floor(mx) - 1, Math.floor(my)))) cv.set(Math.floor(mx) - 1, Math.floor(my), K2);
-  }
-  // The mystic pass: a faint violet glow over the eye, in the brim's shadow; a dim pearl glint on the hat band's front.
-  {
-    const [ex, ey] = to(hx + 1.5, hy - 1.0);
-    const X = Math.floor(ex);
-    const Y = Math.floor(ey);
-    for (const dx of [0, -1]) if (cv.get(X + dx, Y - 1) === F0) cv.set(X + dx, Y - 1, V0);
     const [gx, gy] = to(...rot(bx0 + 1.8, by0 - 1.6));
     if (cv.get(Math.floor(gx), Math.floor(gy)) === K3) cv.set(Math.floor(gx), Math.floor(gy), PL);
   }

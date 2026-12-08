@@ -1,7 +1,9 @@
 /**
  * Gravedigger (`gravedigger`, ♠ crawler M; progress/P3-SPADES.md's roster and variant table; the user: "mostly heavy
- * hitters ... lots of smooth characters, and fair course design"): the heavy crawler. A hulking, hunched gravedigger in
- * a long ink mourning coat and a battered stovepipe hat, an ashen face with a crimson eye. He lumbers his stretch of the
+ * hitters ... lots of smooth characters, and fair course design"; redrawn P3-SP-T10: "a little more human"): the heavy
+ * crawler. A broad, stooped gravedigger, a plain man: an ink frock coat to the knee over dark trousers and heavy boots,
+ * a battered stovepipe hat, a weathered bronze face in profile (a heavy brow, a big nose, a stubbled jaw, a crimson eye
+ * under the brim), gloved hands on the haft. He lumbers his stretch of the
  * cloud (1.0 tiles/s); with Nil in sight within 7 tiles (the reaping, `reaping.ts`) he closes at 1.6 tiles/s and stops
  * ≈ 1.6 tiles off, then swings in his turn (the reaping's one melee token for the windup and the strike, so two of them
  * never swing on the same beat). Contact 1. A hit in the windup spoils it (an M foe). Knockback 0.4.
