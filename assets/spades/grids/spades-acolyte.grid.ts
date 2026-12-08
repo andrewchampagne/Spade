@@ -1,11 +1,14 @@
 /**
- * Scythe Acolyte (P3-SP-T05, ♠ ranged M, 22×30 hurtbox; the user: "i would also like the creatures to be mystical"):
- * a levitating mystic, facing right: a hooded ink robe trimmed in pearl at the hem and down its front seam, three faint
- * violet runes stitched on its front that breathe and flare, a pale porcelain mask in the hood's dark mouth (ringed
- * violet, two crimson eye points), bell sleeves with bony pale hands, and a hem that frays into four wisps fading out in
- * a 1-px ordered dither a hand's breadth over the floor (it never touches it). Its crescent scythe: an ink haft with
- * pearl ferrules and a moon-white hooked blade, its cutting edge lined with a pearl glow. The abbess: a taller pointed
- * cowl, a dark violet veil down her back hemmed in pearl, a bronze belt and a reliquary hanging at her hip.
+ * Scythe Acolyte (P3-SP-T05; redrawn P3-SP-T10, the user: "a little more human, or monstrous archangel type"; ♠ ranged
+ * M, 22×30 hurtbox): a levitating mystic, facing right: a hooded ink robe trimmed in pearl at the hem and down its front
+ * seam, three faint violet runes stitched on its front that breathe and flare, a gaunt human face in the hood's dark
+ * mouth (pale skin lit cream, lilac hollows under the cheekbones, lank dark hair, a long nose jutting out of the hood,
+ * dark-ringed sockets with two crimson eye points, a thin mouth; stamped upright so the lean never smears it), bell
+ * sleeves with bony pale hands, and a hem that frays into four wisps fading out in a 1-px ordered dither a hand's breadth
+ * over the floor (it never touches it). Its crescent scythe: an ink haft with pearl ferrules and a moon-white hooked
+ * blade, its cutting edge lined with a pearl glow. The abbess, a nun: a tall peaked ink veil, a white wimple framing her
+ * face (no hair) and falling in a bib under the chin, a dark violet veil down her back hemmed in pearl, a bronze belt and
+ * a reliquary hanging at her hip.
  *
  * 64×56 frames; its middle on the frame's centre column (32), its floor (the hitbox's bottom) on the bottom row. Each
  * frame is painted from a pose (`AcPose`) with the animation kit (`assets/core/animkit.ts`): the robe and hood a rigid
@@ -18,9 +21,9 @@
  * lob; the far hand points; the runes flare; the glint on the blade's tip last), `attack` 4 (the throw: the empty hand
  * flung through a pearl arc, then the follow-through), `idleBare` 8 / `moveBare` 8 (the scythe out: a hand held open
  * to call it back), `catch` 4 (it snaps into the hand and is swung back to rest), `recover` 8 (spent: it sinks, the
- * runes dim, then gathers), `death` 8 (it arches, then unravels from the hem up; the mask drops; the soul rises);
- * `hurt` 3 is shared. 15 colours: `SPADES` ink ×4, violet ×2, shadow, cloud ×2, pearl ×2, crimson, bronze ×2 + the
- * glint. Drawn new.
+ * runes dim, then gathers), `death` 8 (it arches, then unravels from the hem up, the face with it, its eyes going
+ * out; the soul rises); `hurt` 3 is shared. 16 colours: `SPADES` ink ×4, violet ×2, shadow, cloud ×3, pearl ×2,
+ * crimson, bronze ×2 + the glint. Drawn new.
  */
 import { SPADES, UNIVERSAL } from '../../../src/content/palettes.ts';
 import type { GridSheet } from '../../../src/schema/art.ts';
@@ -35,7 +38,7 @@ const r = SPADES.ramps;
 const c = (k: string, i: number): string => r[k]![i]!;
 export const palette = [
   '#000000', c('ink', 0), c('ink', 1), c('ink', 2), c('ink', 3), c('violet', 0), c('violet', 1), c('shadow', 2), c('cloud', 3),
-  c('cloud', 4), c('pearl', 1), c('pearl', 2), c('crimson', 1), c('bronze', 0), c('bronze', 1), UNIVERSAL.ramps['glint']![0]!,
+  c('cloud', 4), c('pearl', 1), c('pearl', 2), c('crimson', 1), c('bronze', 0), c('bronze', 1), UNIVERSAL.ramps['glint']![0]!, c('cloud', 1),
 ];
 export const O = 1;
 const K1 = 2;
@@ -52,6 +55,7 @@ const CR = 12;
 const B0 = 13;
 const B1 = 14;
 export const GL = 15;
+const C1 = 16;
 
 type Pt = [number, number];
 type Clip = string[][];
@@ -81,22 +85,27 @@ export type AcPose = {
   /** The abbess's look; her veil's flutter phase. */
   abbess: boolean;
   veil: number;
-  /** Death: unravelled (0 … 1), the mask dropped (px), the soul risen (px). */
+  /** Death: unravelled (0 … 1), the soul risen (px). */
   unravel: number;
-  mdrop: number;
   rise: number;
 };
 
 export const REST: AcPose = {
   bx: 0, by: 0, lean: 3, wave: 0, trail: 0, droop: 0, nh: [CX + 7, CY - 2], fh: [CX + 3.5, CY - 0.5], armed: true, ang: -76,
-  soul: 1, eye: 1, smear: 0, sweep: [180, 0], glint: false, abbess: false, veil: 0, unravel: 0, mdrop: 0, rise: 0,
+  soul: 1, eye: 1, smear: 0, sweep: [180, 0], glint: false, abbess: false, veil: 0, unravel: 0, rise: 0,
 };
 
 const NEAR_SH: Pt = [CX + 3.5, CY - 8];
 const FAR_SH: Pt = [CX - 3, CY - 8.5];
 const ARM = [5.4, 5.2] as const;
-/** The mask's middle (rest frame). */
-const MASK: Pt = [CX + 3.4, CY - 12.8];
+/** The face's middle (rest frame). */
+const FACE: Pt = [CX + 3.4, CY - 12.8];
+/**
+ * The gaunt face, facing right (stamped upright at the face's middle, so the lean never smears it): pale skin lit
+ * cream from above-front, lilac hollows under the cheekbones and the brow, violet-ringed sockets with the crimson eye
+ * points (`E`), a long nose, a thin mouth, a narrow chin. `s` shadow, `m` mid, `L` lit, `r` the rings.
+ */
+const FACE_ART = ['kkssss.', 'kmLLLL.', 'kmrLrL.', 'krELEm.', 'kmLLLLL', 'kssLLs.', '.ksmrr.', '.k.mLs.', '...ss..'];
 /** The hem's lowest line (rest frame): the wisps hang from it. */
 const HEM = CY + 9.5;
 /** The ordered dither (4×4 Bayer). */
@@ -258,11 +267,18 @@ function paint(p: AcPose): string[] {
     cv.part(sdf.box(rx, ry, 1.6, 2, 0, 0.4), ramp([B0, B1], { cuts: [0.5] }), { depth: 1 });
     cv.set(Math.round(rx - 0.5), Math.round(ry - 0.5), P2);
   }
-  // The hood's dark mouth, the mask in it.
-  const [mx, my] = T(MASK);
-  if (p.mdrop === 0) {
-    cv.part(b.inBody(sdf.ellipse(MASK[0] - 0.2, MASK[1] + 0.2, 3.5, 4.3)), (l) => (-l.d < 0.9 ? O : V0), { depth: 1 });
-    cv.part(b.inBody(sdf.ellipse(MASK[0], MASK[1], 2.4, 3.2)), ramp([S2, C3, WH], { cuts: [0.3, 0.7] }), { depth: 2 });
+  // The hood's dark mouth (the abbess's white wimple and bib), the face in it, its eyes alight.
+  const [fx, fy] = T(FACE);
+  if (p.abbess) {
+    const wimple = sdf.smooth(1.4, sdf.ellipse(FACE[0] - 0.4, FACE[1] + 0.4, 4, 4.8), sdf.ellipse(FACE[0] - 1.2, FACE[1] + 5, 4, 2.2));
+    cv.part(b.inBody(wimple), ramp([S2, C1, C3], { cuts: [0.2, 0.45] }), { depth: 2, contour: O });
+  } else cv.part(b.inBody(sdf.ellipse(FACE[0] - 0.4, FACE[1] + 0.3, 3.8, 4.6)), (l) => (-l.d < 0.9 ? O : K1), { depth: 1 });
+  {
+    const X = Math.round(fx - 0.5) - 3;
+    const Y = Math.round(fy - 0.5) - 4;
+    const eye = p.eye <= 0 ? K3 : p.eye >= 1.6 ? WH : CR;
+    cv.stamp(X, Y, FACE_ART.join('\n'), { s: S2, m: C1, L: P2, r: V0, E: eye });
+    if (p.eye >= 1.6) for (const dx of [2, 4]) cv.set(X + dx, Y + 4, CR);
   }
   // The near sleeve over the robe, its hand, and the scythe in it.
   const near = arm(NEAR_SH, p.nh, true);
@@ -316,28 +332,6 @@ function paint(p: AcPose): string[] {
         cv.set(X + dx, Y + dy, p.soul >= 1.7 && i === 0 ? P2 : p.soul >= 1 && i < 2 ? V1 : V0);
       });
     }
-  // The fallen mask (death): cracked through, sliding down.
-  if (p.mdrop > 0) {
-    const m = new Canvas(W, H);
-    m.part(sdf.ellipse(mx, my + p.mdrop, 2.4, 3.2), ramp([S2, C3, WH], { cuts: [0.3, 0.7] }), { depth: 2 });
-    m.line(mx - 0.5, my + p.mdrop - 3, mx + 0.5, my + p.mdrop + 3, S2);
-    m.outline(O);
-    cv.over(m);
-  }
-  // The mask's mouth slit; the crimson eye points.
-  if (p.mdrop === 0) {
-    const px = (q: Pt, col: number): void => {
-      const X = Math.round(q[0] - 0.5);
-      const Y = Math.round(q[1] - 0.5);
-      if (cv.get(X, Y) !== 0) cv.set(X, Y, col);
-    };
-    px(T([MASK[0] + 0.6, MASK[1] + 2.1]), S2);
-    if (p.eye > 0)
-      for (const dx of [-0.6, 1.5]) {
-        px(T([MASK[0] + dx, MASK[1] - 0.5]), p.eye >= 1.6 ? WH : CR);
-        if (p.eye >= 1.6) px(T([MASK[0] + dx, MASK[1] + 0.5]), CR);
-      }
-  }
   // The soul rising free (death): a pearl light in a violet ring.
   if (p.rise > 0) {
     const [hx, hy] = T([CX + 1, CY - 4 - p.rise]);
@@ -434,14 +428,14 @@ function clips(abbess: boolean): Record<string, Clip> {
   ];
   const recover = sample(base, REC, frames(8, true)).map((q) => paint(q));
 
-  // Death: it arches back, the runes flaring; then it unravels from the hem up, the mask drops cracked, the soul rises.
+  // Death: it arches back, the runes flaring; then it unravels from the hem up (the face with it, its eyes out), the soul rises.
   const DIE: Key<AcPose>[] = [
     { at: 0, pose: { ...base, armed: false, lean: -10, by: -1, nh: [CX + 9, CY - 11], fh: [CX - 8, CY - 9], soul: 2, eye: 2 } },
-    { at: 0.3, pose: { unravel: 0.26, mdrop: 1, eye: 1.6, rise: 2, droop: 1.5 }, ease: ease.out },
-    { at: 0.62, pose: { unravel: 0.6, mdrop: 6, eye: 0, rise: 7, droop: 3 }, ease: ease.inOut },
-    { at: 1, pose: { unravel: 1, mdrop: 12, eye: 0, rise: 13, droop: 4 }, ease: ease.in },
+    { at: 0.3, pose: { unravel: 0.26, eye: 1.6, rise: 2, droop: 1.5 }, ease: ease.out },
+    { at: 0.62, pose: { unravel: 0.6, eye: 0, rise: 7, droop: 3 }, ease: ease.inOut },
+    { at: 1, pose: { unravel: 1, eye: 0, rise: 13, droop: 4 }, ease: ease.in },
   ];
-  const death = sample(base, DIE, frames(8, true)).map((q, i) => paint({ ...q, armed: false, wave: i / 8, veil: i / 8, mdrop: i === 0 ? 0 : q.mdrop, rise: i === 0 ? 0 : q.rise }));
+  const death = sample(base, DIE, frames(8, true)).map((q, i) => paint({ ...q, armed: false, wave: i / 8, veil: i / 8, rise: i === 0 ? 0 : q.rise }));
 
   const out: Record<string, Clip> = { idle, move, windup, attack, idleBare, moveBare, catch: catchClip, recover, death };
   if (abbess) return Object.fromEntries(Object.entries(out).map(([k, v]) => [`${k}Abbess`, v]));

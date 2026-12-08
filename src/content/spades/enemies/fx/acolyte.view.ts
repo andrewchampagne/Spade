@@ -5,7 +5,7 @@
  * behind and level. The tell: the runes breathe violet, the eyes flare (the abbess's reliquary catches the light). The
  * throw: a pearl gash along the hand's arc and ink shed. The catch: a ring of pearl light and a star at the hand. The
  * scythe trails pearl motes; its turn is a small ring; a blow on it is a pearl spark; owner gone, it fades to specks.
- * Struck: ink and a violet chip; it dies unravelling into ink wisps, the mask's chips falling, the soul rising.
+ * Struck: ink and a violet chip; it dies unravelling into ink wisps, the face's pale ash falling, the soul rising.
  * View-only (Math.random is fine).
  */
 import { registerVfx, type Fx } from '../../../../phaser/vfx.ts';
@@ -13,7 +13,7 @@ import { BRONZE, eyeFlare, flash, fwd, glint, INK, PALE, PEARL, PEARL_LIGHT, sou
 
 const RUNE = [0xffffff, 0x9d6ad8, 0x6b3fa0] as const;
 const MOTE = [0xffffff, 0xf4e3b5, 0xd9b870] as const;
-const MASK = { x: 3, y: -13 } as const;
+const FACE = { x: 3, y: -13 } as const;
 
 /** Violet specks: small cold lights that drift and wink out. */
 function specks(fx: Fx, x: number, y: number, n: number, angle = UP, spread = Math.PI * 2, speed = 18, jitter = 4): void {
@@ -70,10 +70,10 @@ registerVfx('spades.acolyte.shatter', (fx, x, y, dir) => {
   fx.burst(x + dir * 9, y - 6, { n: 6, ramp: PEARL, speed: [15, 40], angle: UP, spread: 1.8, life: [0.4, 0.7], g: 260, bounce: 0.2, sizes: [[1, 1], [2, 1]], lit: true });
   motes(fx, x + dir * 9, y - 6, 4);
 });
-// It unravels (its middle): ink wisps, the mask's chips dropping, the runes' light.
+// It unravels (its middle): ink wisps, the face's pale ash dropping, the runes' light.
 registerVfx('spades.acolyte.unravel', (fx, x, y, dir) => {
   wisps(fx, x, y + 4, 10, UP, 1.4);
-  fx.burst(x + dir * MASK.x, y + MASK.y, { n: 4, ramp: [0xffffff, 0xf2f1f7, 0xdcdbe9, 0x7d78a6], speed: [20, 50], angle: UP, spread: 1.6, life: [0.5, 0.8], g: 300, bounce: 0.2, sizes: [[1, 1], [2, 1]], lit: true });
+  fx.burst(x + dir * FACE.x, y + FACE.y, { n: 4, ramp: [0xf4e3b5, 0xb9b8d0, 0x7d78a6], speed: [20, 50], angle: UP, spread: 1.6, life: [0.5, 0.8], g: 300, bounce: 0.2, sizes: [[1, 1], [2, 1]], lit: true });
   specks(fx, x, y, 8, UP, 2.4, 30, 4);
 });
 
