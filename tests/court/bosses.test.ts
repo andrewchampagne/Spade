@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import court from '../../src/content/court/index.ts';
 import { ARENA } from '../../src/content/court/arenaSpec.ts';
 import { KING_BENEATH_DEF, BENEATH } from '../../src/content/court/bosses/beneath.ts';
+import { PALE } from '../../src/content/court/bosses/pale.ts';
 import { CRYSTAL, type CrystalState } from '../../src/content/court/bosses/crystal.ts';
 import { KING, type KingState } from '../../src/content/court/bosses/kingKit.ts';
 import { BOSS_CONTENT } from '../../src/content/court/bosses/index.ts';
@@ -290,5 +291,86 @@ describe('the King Beneath (K♣)', () => {
     const seconds = (420 / 20) * (cycleTicks / 120);
     expect(seconds).toBeGreaterThan(45);
     expect(seconds).toBeLessThan(100);
+  });
+});
+
+describe('the King of the Pale Throne (K♠)', () => {
+  const id = 'king-of-the-pale-throne';
+  const hurt = (r: ActorRig, boss: ActorRecord): void => {
+    boss.hp = Math.round(boss.maxHp * 0.5) + 1;
+    r.hit(boss, { fromX: 50, source: 'melee' });
+    r.hit(boss, { fromX: 50, source: 'melee' });
+  };
+
+  it('his scythe sweep reaches 6 tiles in front of him and no further', () => {
+    const run = (dist: number) => {
+      const { r, boss } = rig(id, { invulnerable: true });
+      until(r, atStage(boss, 'cleave', 'windup', 70), 20000);
+      r.nil.invulnerable = false;
+      r.nil.x = boss.x + boss.facing * dist;
+      r.nil.y = ARENA.floorY;
+      const t0 = r.tick;
+      until(r, () => machine(boss).stage === 'recover', 200);
+      return r.nilHits.filter((h) => h.tick >= t0 && h.hearts === 2).length;
+    };
+    expect(run(5.5)).toBe(1);
+    expect(run(8.5)).toBe(0);
+  });
+
+  it('the pale toll marks a pillar where Nil stands, 60 ticks before it erupts floor to roof; standing off the marker is safe', () => {
+    const run = (stay: boolean) => {
+      const { r, boss } = rig(id, { nil: { x: 14, y: ARENA.floorY } });
+      until(r, atStage(boss, 'decree', 'windup', 30), 20000);
+      const s = st(boss);
+      expect(s.cols.length).toBeGreaterThanOrEqual(1);
+      const col = s.cols[0]!;
+      expect(col.at - 24).toBe(PALE.toll.lead);
+      const t0 = r.tick;
+      // Dodging: every time a pillar is marked he walks to a spot 3+ tiles from every pillar still to erupt.
+      let seen = 0;
+      for (let i = 0; i < 400 && !(machine(boss).stage === 'recover' && machine(boss).attack?.id === 'decree'); i++) {
+        r.step();
+        if (!stay && s.cols.length !== seen) {
+          seen = s.cols.length;
+          for (let x = 8; x <= 30; x++) if (s.cols.every((c) => Math.abs(c.x - x) > 3)) { r.nil.x = x; break; }
+        }
+      }
+      return { hits: r.nilHits.filter((h) => h.tick >= t0 && h.hearts === 1).length, marks: r.of('vfx').filter((e) => e.id === 'court.pale.mark').length, erupts: r.of('vfx').filter((e) => e.id === 'court.pale.erupt').length };
+    };
+    const hit = run(true);
+    expect(hit.marks).toBeGreaterThan(6);
+    expect(hit.erupts).toBeGreaterThanOrEqual(3);
+    expect(hit.hits).toBe(1);
+    expect(run(false).hits).toBe(0);
+  });
+
+  it('the scythe throw is a heavy boomerang along the floor that returns to him', () => {
+    const { r, boss } = rig(id, { invulnerable: true });
+    until(r, atStage(boss, 'throw', 'active', 1), 30000);
+    const shots = (r.sys as unknown as { projectiles: { list: { spec: { sprite: string; heavy?: boolean; returnAfter?: number; vy: number } }[] } }).projectiles.list;
+    expect(shots.length).toBe(1);
+    expect(shots[0]!.spec).toMatchObject({ sprite: 'court-pale-scythe', heavy: true, vy: 0 });
+    expect(shots[0]!.spec.returnAfter).toBe(PALE.throw.returnAfter[0]);
+  });
+
+  it('phase 2 dissolves the floor into floating clouds over a pit, he levitates, and his death restores the floor', () => {
+    const { r, boss } = rig(id, { invulnerable: true });
+    r.step(BOSS.introTicks + 2);
+    const solid = (x: number, y: number): boolean => r.map.solid(x, y);
+    expect(solid(ARENA.minX + 6, ARENA.floorY)).toBe(true);
+    hurt(r, boss);
+    r.step(BOSS.roarTicks + 70);
+    const run = PALE.cloud.run;
+    // A cloud island (solid while present), a gap (air), the pit under both, and the exit's approach untouched.
+    expect(solid(ARENA.minX + 1, ARENA.floorY)).toBe(true);
+    expect(solid(ARENA.minX + run + 1, ARENA.floorY)).toBe(false);
+    expect(solid(ARENA.minX + 1, ARENA.floorY + 1)).toBe(false);
+    expect(solid(ARENA.minX + 1, ARENA.floorY + 3)).toBe(true);
+    expect(solid(ARENA.exitX, ARENA.floorY)).toBe(true);
+    expect(boss.y).toBeLessThan(ARENA.floorY - 0.6);
+    expect(boss.gravity).toBe(0);
+    boss.hp = 5;
+    r.hit(boss, { fromX: 50, source: 'melee', damage: 99 });
+    for (let x = ARENA.minX; x < ARENA.maxX; x++) for (const y of [ARENA.floorY, ARENA.floorY + 1, ARENA.floorY + 2]) expect(solid(x, y)).toBe(true);
   });
 });

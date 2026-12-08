@@ -16,6 +16,8 @@ export interface Kind {
   /** The slam's plant angle (degrees, negative = pointing down-forward) and tip target (frame px). */
   readonly slamWa: number;
   readonly slamTip: readonly [number, number];
+  /** Where the weapon's tip rests when raised overhead (frame px; default 40, 10). */
+  readonly raise?: readonly [number, number];
 }
 
 /** The grip that puts the weapon's tip at (tx, ty) with the weapon at `wa` degrees. */
@@ -33,6 +35,7 @@ export function commonClips(k: Kind, dmg: 0 | 1): ClipSet {
   const base: KPose = { ...BASE, ...idleGrip(k), dmg, glow: dmg ? 1.2 : 1 };
   const slamEnd = gripFor(k, k.slamTip[0], k.slamTip[1], k.slamWa);
   const tipUp = (wa: number, tx: number, ty: number): Pick<KPose, 'gx' | 'gy' | 'wa'> => gripFor(k, tx, ty, wa);
+  const R = k.raise ?? [40, 10];
   const c: ClipSet = {};
 
   c['idle'] = clip(base, [
@@ -50,13 +53,13 @@ export function commonClips(k: Kind, dmg: 0 | 1): ClipSet {
   c['slamWindup'] = clip(base, [
     { at: 0, pose: {} },
     { at: 18, pose: { crouch: 5, lean: -1, gy: base.gy - 6, wa: 82, glow: 1.2 }, ease: ease.inOut },
-    { at: 46, pose: { crouch: 2, lean: -4, ...tipUp(108, 62, 6), g2: 16, wglow: 1.5, cloak: 3 }, ease: ease.inOut },
-    { at: 72, pose: { crouch: -2, lean: -7, ...tipUp(128, 40, 10), g2: 16, wglow: 2, glow: 1.6, cloak: 5 }, ease: ease.out },
+    { at: 46, pose: { crouch: 2, lean: -4, ...tipUp(108, R[0] + 22, R[1] - 4), g2: 16, wglow: 1.5, cloak: 3 }, ease: ease.inOut },
+    { at: 72, pose: { crouch: -2, lean: -7, ...tipUp(128, R[0], R[1]), g2: 16, wglow: 2, glow: 1.6, cloak: 5 }, ease: ease.out },
     { at: 76, pose: { glint: 'weapon' } },
     { at: 84, pose: { lean: -7.4 } },
   ], 12);
 
-  const raised = { crouch: -2, lean: -7, ...tipUp(128, 40, 10), g2: 16, wglow: 2, glow: 1.6, cloak: 5 } satisfies Partial<KPose>;
+  const raised = { crouch: -2, lean: -7, ...tipUp(128, R[0], R[1]), g2: 16, wglow: 2, glow: 1.6, cloak: 5 } satisfies Partial<KPose>;
   c['slam'] = clip({ ...base, ...raised }, [
     { at: 0, pose: {} },
     { at: 8, pose: { crouch: 7, lean: 7, ...slamEnd, g2: -16, wglow: 2, cloak: -4, glow: 1.8 }, ease: ease.in },

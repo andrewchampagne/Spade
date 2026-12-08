@@ -24,7 +24,7 @@ import { beat } from '../beats.ts';
 import { CLUBS } from '../../palettes.ts';
 import { faceNil } from '../../../sim/level/actorsKit.ts';
 import { packBeam } from './fxCodes.ts';
-import { boxAt, ceilingAt, clampX, clipOf, commonAttacks, kingDef, makeKing, worldBox, type KingSpec, type Self } from './kingKit.ts';
+import { boxAt, ceilingAt, clampX, clipOf, commonAttacks, kingAnims, kingDef, makeKing, worldBox, type KingSpec, type Self } from './kingKit.ts';
 
 const amber = CLUBS.ramps['amber']!;
 const bio = CLUBS.ramps['biolume']!;
@@ -199,32 +199,8 @@ export const KING_BENEATH_DEF: BossDef<ReturnType<typeof BENEATH_BRAIN.init>> = 
     // stages (ticks at 120/s): a windup's frames ÷ fps ≈ its length with the glint on the last frame; phase 2 repeats
     // every clip suffixed `2` (the damaged look); the roar (72) carries the transformation, the death (20) the crumble.
     sheet: 'court-king-beneath',
-    anims: sheetAnims(),
+    anims: kingAnims({ beamWindup: { frames: 10, fps: 13, loop: false }, beam: { frames: 4, fps: 14 } }),
     glow: { color: bio[0]!, radius: 3, flicker: true },
     light: { color: amber[2]!, radius: 4.5, flicker: true },
   },
 };
-
-type Anim = { frames: number; fps: number; loop?: boolean };
-function sheetAnims(): Record<string, Anim> {
-  const one: Record<string, Anim> = {
-    idle: { frames: 8, fps: 8 },
-    move: { frames: 8, fps: 10 },
-    // Windups: 84 ticks → 12 @ 17 (the last frame at 77 carries the glint); the slam's strike 36 → 6 @ 20.
-    slamWindup: { frames: 12, fps: 17, loop: false },
-    slam: { frames: 6, fps: 20, loop: false },
-    recover: { frames: 8, fps: 5 },
-    cleaveWindup: { frames: 12, fps: 18, loop: false },
-    cleave: { frames: 8, fps: 36, loop: false },
-    rest: { frames: 8, fps: 8 },
-    decreeWindup: { frames: 12, fps: 15, loop: false },
-    decree: { frames: 6, fps: 10 },
-    beamWindup: { frames: 10, fps: 13, loop: false },
-    beam: { frames: 4, fps: 14 },
-  };
-  const out: Record<string, Anim> = { ...one };
-  for (const [k, v] of Object.entries(one)) out[`${k}2`] = v;
-  out['roar'] = { frames: 10, fps: 14, loop: false };
-  out['death'] = { frames: 6, fps: 36, loop: false };
-  return out;
-}

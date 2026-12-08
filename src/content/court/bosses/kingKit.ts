@@ -107,7 +107,7 @@ export function ceilingAt(ctx: ActorContext, x: number): number {
 export const clipOf = (s: KingState, name: string): string => (s.phase >= 2 ? `${name}2` : name);
 
 /** The moves whose recovery drops his guard (the commitment is the punish window). */
-const GUARD_DOWN: ReadonlySet<string> = new Set(['slam', 'decree', 'beam', 'lance', 'charge', 'toll']);
+const GUARD_DOWN: ReadonlySet<string> = new Set(['slam', 'decree', 'beam', 'throw', 'charge', 'call']);
 
 /** Does the armoured front stop this hit? Only side/up swings and shots from the front; never a pogo, ability or hazard. */
 export function frontBlocks(self: Actor<KingState>, hit: HitInfo): boolean {
@@ -164,8 +164,12 @@ export interface KingSpec {
   tick?(self: Self, ctx: ActorContext): void;
   /** The slam's impact beyond the shockwave (what falls, what splits). */
   slamImpact(self: Self, ctx: ActorContext, x: number): void;
-  /** The cleave's damage shape; default is the shared 3×4 arc. */
+  /** The cleave's damage shape (called for each tick in [from, cleaveTo)); default is the shared 3×4 arc. */
   cleaveHit?(self: Self, ctx: ActorContext, t: number): void;
+  /** The cleave's last damaging tick + 1 (default `KING.cleave.to`). */
+  readonly cleaveTo?: number;
+  /** Phase 2 hover: the King levitates this many tiles above the floor line (the floor is gone). */
+  readonly hover?: number;
   /** The royal decree's event (`stage` windup/active; `t` the stage tick). */
   decree(self: Self, atk: AttackDef, stage: 'windup' | 'active', t: number, ctx: ActorContext): void;
   /** The King's own attacks by id (windup, active and recover behaviour). */
@@ -174,6 +178,8 @@ export interface KingSpec {
   onPhase(self: Self, phase: number, ctx: ActorContext): void;
   /** Per-King init extras. */
   init?(self: Self, ctx: ActorContext): void;
+  /** The killing blow lands (undo arena changes so the exit is reachable). */
+  onDefeat?(self: Self, ctx: ActorContext): void;
 }
 
 /** The brain every King shares, parameterised by its spec. */
@@ -226,10 +232,17 @@ export function makeKing(spec: KingSpec): BossBrain<KingState> {
       ctx.emit({ kind: 'shake', trauma: 0.4 });
       ctx.emit({ kind: 'hitstop', ticks: 2 });
     }
-    if (t >= C.from && t < C.to) {
+    if (t >= C.from && t < (spec.cleaveTo ?? C.to)) {
       if (spec.cleaveHit) spec.cleaveHit(self, ctx, t);
       else ctx.attackBox(self, C.box, C.damage);
     }
+  }
+
+  /** Phase 2 hover: no gravity, eased to the hover height above the floor line. */
+  function hover(self: Self): void {
+    if (spec.hover === undefined || self.state.phase < 2) return;
+    self.gravity = 0;
+    self.vy = (ARENA.floorY - spec.hover - self.y) * 8;
   }
 
   return {
@@ -240,6 +253,7 @@ export function makeKing(spec: KingSpec): BossBrain<KingState> {
     },
     idle(self, ctx) {
       const s = self.state;
+      hover(self);
       s.stage = 'idle';
       s.attack = '';
       stepWaves(self, ctx, spec.fx, KING.slam.damage);
@@ -249,6 +263,7 @@ export function makeKing(spec: KingSpec): BossBrain<KingState> {
     },
     attack(self, atk, stage, t, ctx) {
       const s = self.state;
+      hover(self);
       s.stage = stage;
       s.attack = atk.id;
       stepWaves(self, ctx, spec.fx, KING.slam.damage);
@@ -299,6 +314,7 @@ export function makeKing(spec: KingSpec): BossBrain<KingState> {
       }
       if (self.hp - dmg <= 0) {
         beat(ctx, 'defeat', self.x, self.y - 3, 2);
+        spec.onDefeat?.(self, ctx);
         s.waves = [];
         s.cols = [];
         s.aim.locked = false;
@@ -306,6 +322,30 @@ export function makeKing(spec: KingSpec): BossBrain<KingState> {
       return dmg;
     },
   };
+}
+
+type Anim = { frames: number; fps: number; loop?: boolean };
+/** A King's `ActorView.anims`: the shared clips (frames ÷ fps ≈ the stage's ticks) plus its own, phase 2 repeating every one suffixed `2`. */
+export function kingAnims(extra: Record<string, Anim> = {}): Record<string, Anim> {
+  const one: Record<string, Anim> = {
+    idle: { frames: 8, fps: 8 },
+    move: { frames: 8, fps: 10 },
+    // Windups: 84 ticks → 12 @ 17 (the last frame, at 77, carries the glint); the slam's strike 36 → 6 @ 20.
+    slamWindup: { frames: 12, fps: 17, loop: false },
+    slam: { frames: 6, fps: 20, loop: false },
+    recover: { frames: 8, fps: 5 },
+    cleaveWindup: { frames: 12, fps: 18, loop: false },
+    cleave: { frames: 8, fps: 36, loop: false },
+    rest: { frames: 8, fps: 8 },
+    decreeWindup: { frames: 12, fps: 15, loop: false },
+    decree: { frames: 6, fps: 10 },
+    ...extra,
+  };
+  const out: Record<string, Anim> = { ...one };
+  for (const [k, v] of Object.entries(one)) out[`${k}2`] = v;
+  out['roar'] = { frames: 10, fps: 14, loop: false };
+  out['death'] = { frames: 6, fps: 36, loop: false };
+  return out;
 }
 
 /** The def fields every King shares. */
