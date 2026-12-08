@@ -43,6 +43,8 @@ export interface ShotDef {
   readonly knockback: number;
   readonly hitstop: number;
   /** A little scatter (±degrees, a fixed pattern, never random) and a gentle curve (rad/s, either way) on every shot: the gatling's stream. */
+  /** The shot leaves toward the cursor (when there is one), not just the way he faces (the Cards). */
+  readonly aimCursor?: boolean;
   readonly jitterDeg?: number;
   readonly curve?: number;
   /** A semi-homing shot bends toward the nearest enemy inside a cone ahead of it: turn rate rad/s, reach in tiles, cone half-angle in degrees; with `cursor` it bends toward the cursor instead (the nearest enemy only when there is no cursor). */
