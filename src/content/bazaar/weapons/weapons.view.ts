@@ -7,13 +7,14 @@
  *   runs and jumps, and the swing's own four frames (startup, active, recovery) while he swings; before the next
  *   update it is handed back to `nil`;
  * - the Edge's slash is hidden for ours: the Hammer's amber crescents, a green or steel streak for the down pokes;
- * - the shots in flight (`state.weapon.shots`): the Razor Deck's spinning, steel-edged cards, the Staff's green missiles
- *   (a bright head, a twin of sparks winding round it, a fading ribbon, drifting motes and a soft light);
+ * - the shots in flight (`state.weapon.shots`): the Razor Deck's spinning, steel-edged cards, the Staff's lances of
+ *   light (a straight beam, a white-hot head, a glare of rays, a soft light) and the small burst where each one ends;
  * - the Staff's glowing orb (found by its brightest green in the sheet's frame): a soft halo and a few motes;
  * - the Hammer's Red Laser (`state.laser`): a charge at the raised head (a ring drawing in, a dotted aim line) and the
  *   beam of Crimson Weald red that fades over 0.4 s;
- * - the Stun Grenade (`state.grenade`): the tumbling canister, a soft pulse once it lands, the burst's cloud and ring,
- *   and a halo of green sparks over every stunned enemy.
+ * - the Stun Grenade (`state.grenade`; the user, 2026-12-09: "more of a fiery projectile rather than the flask"): a
+ *   fireball with a streaming tail of flame and embers, the burst's fire and smoke, a ring of embers for as long as the
+ *   stun lasts, and a halo of dazed amber sparks over every stunned enemy.
  * Photosensitivity: no screen flashes, no flicker; glows swell and fall smoothly (under 2 Hz), and the rumble carries
  * the weight. Also the effects (`hammer.*`, `staff.*`, `cards.*`, `grenade.*`) and Heartwood's heal burst. Reads the sim
  * only. Math.random is fine.
@@ -24,6 +25,7 @@ import { store } from '../../../ui/store.ts';
 import { nilSheetKey, weaponSheetKey } from '../../../phaser/nilLook.ts';
 import type { SwingState } from '../../../sim/level/combat.ts';
 import type { LevelSim } from '../../../sim/level/sim.ts';
+import type { GrenadeState } from '../../../sim/level/grenade.ts';
 import type { Shot } from '../../../sim/level/shots.ts';
 import { GRENADE, LASER } from '../../../sim/tuning.ts';
 
@@ -34,7 +36,9 @@ const ATTACK = new Set(['side1', 'up', 'down']);
 
 /** The Staff's greens, bright → deep (the sheet's own two, plus a pale heart and a shadow). */
 const GREEN = [0xffffff, 0xd8ffe6, 0x8dffb4, 0x2f7a52, 0x12382a] as const;
-const GAS = [0x4fbf86, 0x2f7a52, 0x1d5a3c, 0x12382a] as const;
+/** The fireball's flame, white-hot → ember-dark, and the smoke it leaves. */
+const FIRE = [0xffffff, 0xfff4c8, 0xffd98a, 0xff8a3a, 0xc8401e, 0x5e1a10] as const;
+const SOOT = [0x5e4232, 0x3f2f2a, 0x2b2228] as const;
 /** The Crimson Weald's red (DIAMONDS foliage and rose gold), hot → deep: the Hammer's laser. */
 const RED = [0xffffff, 0xf2a0a8, 0xc8504f, 0xa3303f, 0x7a1f30, 0x571424] as const;
 /** The Hammer's ember: white-hot, amber, orange, the dark of its lantern. */
@@ -49,11 +53,10 @@ interface SceneBits {
 }
 
 // ---- slash art: generated once per scene as 1-bit-per-colour pixel art (VFX), never scaled.
-const W = 112;
-const H = 96;
-const OX = 56;
-const OY = 66;
-const FRAMES = 4;
+const W = 144;
+const H = 128;
+const OX = 72;
+const OY = 86;
 const DEG = Math.PI / 180;
 interface Arc { cx: number; cy: number; r: number; a0: number; a1: number; t: number }
 interface Streak { dir: 'side' | 'up' | 'down'; y: number; len: number; t: number }
@@ -64,22 +67,31 @@ const COLORS: Record<Wid, { rim: string; body: string; edge: string }> = {
   staff: { rim: '#d8ffe6', body: '#7dffa8', edge: '#2f7a52' },
 };
 const SHAPES: Record<Wid, Record<string, Shape>> = {
-  // The Hammer: thick, slow, heavy crescents that follow the head: from over the shoulder down into the floor ahead.
+  // The Hammer: thick, slow, heavy crescents that follow the head: from over the shoulder down into the floor ahead
+  // (1.3× its first cut with the boxes, `HAMMER_SIZE`; the user, 2026-12-09: "bigger").
   hammer: {
-    side1: { cx: 2, cy: -18, r: 31, a0: -112, a1: 38, t: 9 },
-    up: { cx: 0, cy: -32, r: 28, a0: 150, a1: 355, t: 9 },
-    down: { cx: 0, cy: -4, r: 28, a0: -5, a1: 190, t: 9 },
+    side1: { cx: 3, cy: -20, r: 40, a0: -112, a1: 38, t: 12 },
+    up: { cx: 0, cy: -38, r: 36, a0: 150, a1: 355, t: 12 },
+    down: { cx: 0, cy: -2, r: 36, a0: -5, a1: 190, t: 12 },
   },
   // The Razor Deck and the Staff throw from the hand: only the down pokes have a streak of their own.
   cards: { down: { dir: 'down', y: 0, len: 26, t: 3 } },
   staff: { down: { dir: 'down', y: 0, len: 34, t: 5 } },
 };
-const REVEAL: readonly (readonly [number, number])[] = [[0, 0.5], [0, 1], [0.3, 1], [0.7, 1]];
+/** Per slash frame: the part of the sweep that shows [tail, head] and the band's weight. The Hammer sweeps in eight (smoother). */
+type Reveal = readonly (readonly [number, number, number])[];
+const REVEAL4: Reveal = [[0, 0.5, 1], [0, 1, 1], [0.3, 1, 0.75], [0.7, 1, 0.4]];
+const REVEAL8: Reveal = [[0, 0.3, 1], [0, 0.6, 1], [0, 0.85, 1], [0, 1, 1], [0.15, 1, 0.92], [0.35, 1, 0.78], [0.55, 1, 0.6], [0.75, 1, 0.4]];
+const REVEALS: Record<Wid, Reveal> = { hammer: REVEAL8, cards: REVEAL4, staff: REVEAL4 };
+/** Nil's swing frames in each weapon's sheet (`assets/bazaar/nilkit.ts`, `SWING_FRAMES`). */
+const SWING_FRAMES: Record<Wid, number> = { hammer: 8, cards: 4, staff: 4 };
 
 function slashSheet(scene: Phaser.Scene, w: Wid): string {
   const key = `bazaar-slash-${w}`;
   if (scene.textures.exists(key)) return key;
   const clips = Object.keys(SHAPES[w]);
+  const reveal = REVEALS[w];
+  const FRAMES = reveal.length;
   const tex = scene.textures.createCanvas(key, W * FRAMES, H * Math.max(1, clips.length));
   if (!tex) return key;
   const g = tex.getContext();
@@ -91,8 +103,7 @@ function slashSheet(scene: Phaser.Scene, w: Wid): string {
   clips.forEach((clip, row) => {
     const sh = SHAPES[w][clip]!;
     for (let f = 0; f < FRAMES; f++) {
-      const [lo, hi] = REVEAL[f]!;
-      const fade = f === 3 ? 0.4 : f === 2 ? 0.75 : 1;
+      const [lo, hi, fade] = reveal[f]!;
       if ('r' in sh) {
         const span = sh.a1 - sh.a0;
         for (let y = 0; y < H; y++)
@@ -130,57 +141,33 @@ function slashSheet(scene: Phaser.Scene, w: Wid): string {
   return key;
 }
 
-// ---- the grenade's canister: eight turns of a steel-capped green cylinder, drawn once (VFX, never rotated at runtime).
-const CAN = 16;
-const CAN_TURNS = 8;
-function canisterSheet(scene: Phaser.Scene): string {
-  const key = 'fx-grenade';
-  if (scene.textures.exists(key)) return key;
-  const tex = scene.textures.createCanvas(key, CAN * CAN_TURNS, CAN);
-  if (!tex) return key;
-  const g = tex.getContext();
-  for (let f = 0; f < CAN_TURNS; f++) {
-    const a = (f * Math.PI) / CAN_TURNS; // a cylinder repeats every half turn
-    const ux = Math.cos(a);
-    const uy = Math.sin(a);
-    for (let y = 0; y < CAN; y++)
-      for (let x = 0; x < CAN; x++) {
-        const rx = x + 0.5 - CAN / 2;
-        const ry = y + 0.5 - CAN / 2;
-        const along = rx * ux + ry * uy;
-        const across = -rx * uy + ry * ux;
-        const inBody = Math.abs(along) <= 4.6 && Math.abs(across) <= 2.8;
-        const near = Math.abs(along) <= 5.6 && Math.abs(across) <= 3.8;
-        if (!near) continue;
-        let c = '#0d0a10';
-        if (inBody) {
-          if (along > 2.8) c = across > 0.6 ? '#f0d38a' : '#c9a352'; // the gilt cap
-          else if (along > 2) c = '#8a6a2a'; // its dark ring
-          else if (along < -3.6) c = across > 0.6 ? '#c9a352' : '#8a6a2a'; // the gilt foot
-          else if (Math.abs(along + 0.4) <= 1.0) c = '#d8ffe6'; // the gem, a pale light between the bands
-          else c = across < -0.9 ? '#8dffb4' : across > 1.3 ? '#12382a' : '#2f7a52';
-        }
-        g.fillStyle = c;
-        g.fillRect(f * CAN + x, y, 1, 1);
-      }
-    tex.add(`t${f}`, 0, f * CAN, 0, CAN, CAN);
-  }
-  tex.refresh();
-  return key;
-}
-
-/** Frame of a swing by its own timing: 0 startup, 1 active, 2 early recovery, 3 late recovery. */
-function swingFrame(sw: SwingState): number {
+/**
+ * Frame of a swing by its own timing: 0 startup, 1 active, 2 early recovery, 3 late recovery. The Hammer's eight:
+ * lifted and cocked back (startup), three down through the arc (active), held, lifted (recovery).
+ */
+function swingFrame(sw: SwingState, frames: number): number {
   const { startup, active, recovery } = sw.def;
-  if (sw.tick < startup) return 0;
-  if (sw.tick < startup + active) return 1;
-  return sw.tick < startup + active + recovery / 3 ? 2 : 3;
+  const t = sw.tick;
+  if (frames === 8) {
+    if (t < startup) return t < startup / 2 ? 0 : 1;
+    if (t < startup + active) return t < startup + active * 0.25 ? 2 : t < startup + active * 0.5 ? 3 : 4;
+    const r = t - startup - active;
+    return r < recovery * 0.3 ? 5 : r < recovery * 0.65 ? 6 : 7;
+  }
+  if (t < startup) return 0;
+  if (t < startup + active) return 1;
+  return t < startup + active + recovery / 3 ? 2 : 3;
 }
-/** The slash frame: by ticks into the active window, −1 when hidden. */
-function slashFrame(sw: SwingState): number {
+/** The slash frame: by ticks into the active window, −1 when hidden (eight frames for the Hammer, over the same span). */
+function slashFrame(sw: SwingState, frames: number): number {
   const t = sw.tick - sw.def.startup;
   const n = Math.max(sw.def.active, 8);
-  return t < 0 ? -1 : t < n * 0.25 ? 0 : t < n * 0.5 ? 1 : t < n * 0.8 ? 2 : t < n * 1.2 ? 3 : -1;
+  if (t < 0) return -1;
+  if (frames === 8) {
+    const f = Math.floor(t / ((n * 1.3) / 8));
+    return f < 8 ? f : -1;
+  }
+  return t < n * 0.25 ? 0 : t < n * 0.5 ? 1 : t < n * 0.8 ? 2 : t < n * 1.2 ? 3 : -1;
 }
 
 interface Skin {
@@ -191,7 +178,6 @@ interface Skin {
   readonly gfx: Phaser.GameObjects.Graphics;
   /** Soft additive glows (a missile's halo, the orb, the cloud). */
   readonly glow: Phaser.GameObjects.Graphics;
-  readonly can: Phaser.GameObjects.Sprite;
   /** Where each frame of the Staff's sheet keeps its orb (frame name → px from the sprite's origin). */
   readonly orbs: Map<string, { x: number; y: number } | null>;
   swapped: boolean;
@@ -224,7 +210,6 @@ function install(fx: Fx): void {
     slash: scene.add.sprite(0, 0, '__DEFAULT').setOrigin(OX / W, OY / H).setDepth(110).setVisible(false),
     gfx: scene.add.graphics().setDepth(110),
     glow: scene.add.graphics().setDepth(109).setBlendMode('ADD'),
-    can: scene.add.sprite(0, 0, canisterSheet(scene), 't0').setDepth(110).setVisible(false),
     orbs: new Map(),
     swapped: false,
     hits: 0,
@@ -329,62 +314,60 @@ function drawCard(skin: Skin, s: Shot, x: number, y: number): void {
 }
 
 /**
- * One missile in flight, majestic (the user: "make the projectiles ... look more majestic"): a four-pointed star of pale
- * green light on a jewel of a head, a comet's tail that runs from emerald through gilt to deep green (the sim's trail,
- * in whole pixels), a green and a gold spark winding round the line of flight, a slow ring of six gilt points about the
- * head, and a drift of petals behind. Nothing flickers: every swing is a slow curve.
+ * One lance of light in flight (the user, 2026-12-09: "a straight glaring light towards the enemy"): a dead-straight
+ * beam from where it was a few ticks ago to the head, deep green at the tail through pale green to a white core, a
+ * white-hot head drawn out along the line of flight, a glare of short rays across it and a long spike ahead, and a
+ * soft green halo and light. Whole pixels; nothing flickers.
  */
 function drawBolt(skin: Skin, s: Shot, x: number, y: number, hold: boolean): void {
   const { gfx: g, glow, fx } = skin;
   const reduced = store.settings.value.reducedMotion;
-  const n = s.trail.length / 2;
-  // The comet's tail: thick and bright at the head, thinning through gilt to deep green.
-  for (let i = 0; i < n - 1; i++) {
-    const f = i / Math.max(1, n - 1);
-    const tx = Math.round(s.trail[i * 2]! * TS);
-    const ty = Math.round(s.trail[i * 2 + 1]! * TS);
-    const col = f > 0.78 ? 0xd8ffe6 : f > 0.55 ? 0x8dffb4 : f > 0.38 ? 0xf0d38a : f > 0.2 ? 0x2f7a52 : 0x12382a;
-    disc(g, tx, ty, Math.max(0, Math.round(0.2 + 2.1 * f)), col, 0.3 + 0.6 * f);
-  }
   const ux = Math.cos(s.a);
   const uy = Math.sin(s.a);
-  // The head: a dark rim, a green jewel, a pale heart.
-  disc(g, x, y, 3, 0x12382a, 1);
-  disc(g, x, y, 2, 0x2f7a52, 1);
-  disc(g, x, y, 1, 0x8dffb4, 1);
-  g.fillStyle(0xffffff, 1);
-  g.fillRect(x, y, 1, 1);
-  // The star: four rays of pale light, the along-flight ones longer (a spike ahead, a spike astern).
-  const ray = (dx: number, dy: number, len: number): void => {
-    for (let k = 4; k <= len; k++) {
-      g.fillStyle(k > len - 2 ? 0x8dffb4 : 0xd8ffe6, k > len - 1 ? 0.55 : 0.9);
+  // The beam: back along the line of flight to the oldest trail point (at most 44 px), widening toward the head.
+  const tx = s.trail[0]! * TS;
+  const ty = s.trail[1]! * TS;
+  const len = Math.min(44, Math.hypot(x - tx, y - ty));
+  for (let i = 0; i <= len; i++) {
+    const f = len > 0 ? 1 - i / len : 1; // 1 at the head, 0 at the tail
+    const px = Math.round(x - ux * i);
+    const py = Math.round(y - uy * i);
+    const half = f > 0.45 ? 1 : 0;
+    g.fillStyle(f > 0.7 ? 0xd8ffe6 : f > 0.35 ? 0x8dffb4 : 0x2f7a52, 0.2 + 0.7 * f);
+    g.fillRect(px - half, py - half, 1 + 2 * half, 1 + 2 * half);
+    if (f > 0.55) {
+      g.fillStyle(0xffffff, f);
+      g.fillRect(px, py, 1, 1);
+    }
+    if (i % 5 === 0) disc(glow, px, py, 3, 0x4fbf86, 0.07 * f);
+  }
+  // The head: white-hot, drawn out along the flight (5 px ahead and behind, 2 across), pale green at its edge.
+  for (let dy = -6; dy <= 6; dy++)
+    for (let dx = -6; dx <= 6; dx++) {
+      const along = dx * ux + dy * uy;
+      const across = Math.abs(-dx * uy + dy * ux);
+      if (Math.abs(along) > 5.2) continue;
+      const w = 2.4 * (1 - Math.max(0, Math.abs(along) - 1.5) / 4.2);
+      if (across > w) continue;
+      g.fillStyle(across < w * 0.45 ? 0xffffff : across < w * 0.8 ? 0xd8ffe6 : 0x8dffb4, 1);
+      g.fillRect(x + dx, y + dy, 1, 1);
+    }
+  // The glare: a long spike ahead and short rays across the head, fading out.
+  const ray = (dx: number, dy: number, from: number, len: number): void => {
+    for (let k = from; k <= len; k++) {
+      g.fillStyle(k > len - 2 ? 0x8dffb4 : 0xd8ffe6, 0.95 - (0.6 * (k - from)) / Math.max(1, len - from));
       g.fillRect(Math.round(x + dx * k), Math.round(y + dy * k), 1, 1);
     }
   };
-  ray(ux, uy, 8);
-  ray(-ux, -uy, 6);
-  ray(-uy, ux, 6);
-  ray(uy, -ux, 6);
-  // A ring of six gilt points turning slowly about the head.
-  for (let j = 0; j < 6; j++) {
-    const a = skin.t * 2.2 + (j * Math.PI) / 3 + s.id;
-    g.fillStyle(0xf0d38a, 0.85);
-    g.fillRect(Math.round(x + Math.cos(a) * 6), Math.round(y + Math.sin(a) * 6), 1, 1);
-  }
-  // Two sparks, one green and one gold, winding round the line of flight.
-  const ph = s.t * 0.3;
-  for (let j = 0; j < 2; j++) {
-    const o = Math.sin(ph + j * Math.PI) * 4;
-    const back = 3 + ((ph + j * Math.PI) % (Math.PI * 2)) * 0.5;
-    g.fillStyle(j ? 0xf0d38a : 0x8dffb4, 0.95);
-    g.fillRect(Math.round(x - ux * back - uy * o), Math.round(y - uy * back + ux * o), 2, 1);
-  }
-  // A halo, kept small: the staff does not light the room.
-  disc(glow, x, y, Math.round(4 * (1 + 0.08 * Math.sin(skin.t * 7.5 + s.id))), 0x2f7a52, 0.07);
+  ray(ux, uy, 6, 11);
+  ray(-uy, ux, 3, 7);
+  ray(uy, -ux, 3, 7);
+  disc(glow, x, y, 8, 0x2f7a52, 0.1);
+  disc(glow, x, y, 4, 0xd8ffe6, 0.14);
   if (hold) return;
-  // Petals and gilt motes drift off the tail.
-  if (Math.random() < (reduced ? 0.1 : 0.3)) fx.burst(x - ux * 4, y - uy * 4, { n: 1, ramp: Math.random() < 0.4 ? RAMP.gilt : GREEN, speed: [4, 22], life: [0.35, 0.7], g: 14, drag: 2, shape: 'mote', jitter: 3 });
-  if (s.t % 10 === 0) fx.juice.rumble(0, 0.1, 40);
+  fx.light(x, y, 36, 0xa8ffcf, 0.08);
+  // A few pale motes shed off the beam.
+  if (Math.random() < (reduced ? 0.08 : 0.25)) fx.burst(x - ux * 8, y - uy * 8, { n: 1, ramp: GREEN, speed: [4, 18], life: [0.25, 0.5], drag: 2, glow: 1, shape: 'mote', jitter: 2 });
 }
 
 /** The Red Laser: the charge at the raised head and the fading beam (all whole pixels; nothing flickers). */
@@ -453,7 +436,47 @@ function drawLaser(skin: Skin, sim: LevelSim): void {
   if (sim.state.hitstop <= 0) fx.light((x0 + b.x1 * TS) / 2, (y0 + b.y1 * TS) / 2, Math.min(110, len * 0.6), 0xc8504f, 0.08);
 }
 
-/** The gas ring and the stun halos (the burst's lingering part). */
+/**
+ * The fireball in flight: a tail of flame streaming back along its arc (the sim's trail, deep red at the end through
+ * orange to gold), tongues of flame licking back off the head, a white-hot heart in an orange body with an ember rim,
+ * a warm halo and light, and embers rising off it. Whole pixels; the tongues sway slowly, nothing flickers.
+ */
+function drawFireball(skin: Skin, gr: GrenadeState, x: number, y: number, hold: boolean): void {
+  const { gfx: g, glow, fx } = skin;
+  const n = gr.trail.length / 2;
+  for (let i = 0; i < n - 1; i++) {
+    const f = i / Math.max(1, n - 1);
+    const col = f > 0.75 ? FIRE[2] : f > 0.5 ? FIRE[3] : f > 0.25 ? FIRE[4] : FIRE[5];
+    disc(g, Math.round(gr.trail[i * 2]! * TS), Math.round(gr.trail[i * 2 + 1]! * TS), Math.round(0.4 + 2.6 * f), col, 0.25 + 0.6 * f);
+  }
+  // The tongues: back along the way it came, tapering, swaying a little either side.
+  const sp = Math.hypot(gr.vx, gr.vy) || 1;
+  const bx = -gr.vx / sp;
+  const by = -gr.vy / sp;
+  for (let k = 2; k <= 9; k++) {
+    const f = 1 - k / 10;
+    const sway = Math.sin(skin.t * 9 + k * 0.9) * (k / 9) * 1.6;
+    const cx = Math.round(x + bx * k - by * sway);
+    const cy = Math.round(y + by * k + bx * sway);
+    disc(g, cx, cy, Math.max(0, Math.round(3.4 * f)), k < 4 ? FIRE[2] : k < 7 ? FIRE[3] : FIRE[4], 0.5 + 0.5 * f);
+  }
+  disc(g, x, y, 4, FIRE[5], 1);
+  disc(g, x, y, 3, FIRE[3], 1);
+  disc(g, x, y, 2, FIRE[2], 1);
+  disc(g, x, y, 1, FIRE[1], 1);
+  g.fillStyle(FIRE[0], 1);
+  g.fillRect(x, y, 1, 1);
+  const pulse = 1 + 0.1 * Math.sin(skin.t * 6);
+  disc(glow, x, y, Math.round(10 * pulse), 0xc8401e, 0.12);
+  disc(glow, x, y, Math.round(5 * pulse), 0xffd98a, 0.16);
+  if (hold) return;
+  fx.light(x, y, 44, 0xff9a3a, 0.12);
+  if (Math.random() < (store.settings.value.reducedMotion ? 0.25 : 0.6)) {
+    fx.burst(x + bx * 3, y + by * 3, { n: 1, ramp: FIRE, cool: 0.3, speed: [10, 40], angle: -Math.PI / 2, spread: 1.4, life: [0.25, 0.55], g: -60, drag: 1.6, glow: 1, shape: 'mote', jitter: 2 });
+  }
+}
+
+/** The ring of embers and the stun halos (the burst's lingering part). */
 function drawStun(skin: Skin, sim: LevelSim, alpha: number): void {
   const { gfx: g, glow, fx } = skin;
   const gr = sim.state.grenade;
@@ -466,32 +489,35 @@ function drawStun(skin: Skin, sim: LevelSim, alpha: number): void {
     const fade = b.tick < GRENADE.stun - 36 ? 1 : Math.max(0, (GRENADE.stun - b.tick) / 36);
     const cx = Math.round(b.x * TS);
     const cy = Math.round(b.y * TS);
-    // A faint green fog over the whole radius, and a dashed ring that turns slowly at its edge.
-    disc(glow, cx, cy, r, 0x2f7a52, 0.05 * fade);
-    disc(glow, cx, cy, Math.round(r * 0.66), 0x4fbf86, 0.05 * fade);
-    disc(glow, cx, cy, Math.round(r * 0.34), 0x8dffb4, 0.06 * fade);
+    // A faint warm haze over the whole radius, and a dashed ring of embers that turns slowly at its edge.
+    disc(glow, cx, cy, r, 0x5e1a10, 0.06 * fade);
+    disc(glow, cx, cy, Math.round(r * 0.66), 0xc8401e, 0.05 * fade);
+    disc(glow, cx, cy, Math.round(r * 0.34), 0xff8a3a, 0.05 * fade);
     const dashes = 28;
     for (let i = 0; i < dashes; i++) {
       if (i % 2) continue;
       const a = (i / dashes) * Math.PI * 2 + b.tick * 0.006;
-      g.fillStyle(i % 4 ? 0x8dffb4 : 0xd8ffe6, 0.55 * fade);
+      g.fillStyle(i % 4 ? 0xff8a3a : 0xffd98a, 0.55 * fade);
       g.fillRect(Math.round(cx + Math.cos(a) * (r - 1)), Math.round(cy + Math.sin(a) * (r - 1)), 2, 2);
     }
     // A second ring, turning the other way, with gilt ticks: the stun's seal.
     const rr = Math.round(r * 0.62);
     for (let i = 0; i < 20; i++) {
       const a = (i / 20) * Math.PI * 2 - b.tick * 0.009;
-      g.fillStyle(i % 5 === 0 ? 0xf0d38a : 0x4fbf86, (i % 5 === 0 ? 0.8 : 0.4) * fade);
+      g.fillStyle(i % 5 === 0 ? 0xfff4c8 : 0xc8401e, (i % 5 === 0 ? 0.8 : 0.4) * fade);
       g.fillRect(Math.round(cx + Math.cos(a) * rr), Math.round(cy + Math.sin(a) * rr), 1, 1);
     }
-    // Wisps drifting up through it.
+    // Smoke drifting up through it, and an ember now and then.
     if (b.tick % (reduced ? 14 : 7) === 0 && fade > 0.3) {
       const a = Math.random() * Math.PI * 2;
       const d = Math.sqrt(Math.random()) * r * 0.9;
-      puff(fx, cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.7, 0, -10, 2, 6, 0.8, GAS);
+      const px = cx + Math.cos(a) * d;
+      const py = cy + Math.sin(a) * d * 0.7;
+      puff(fx, px, py, 0, -10, 2, 6, 0.8, SOOT);
+      fx.burst(px, py, { n: 1, ramp: FIRE, cool: 0.4, speed: [6, 20], angle: -Math.PI / 2, spread: 0.8, life: [0.4, 0.8], g: -30, drag: 1.4, glow: 1, shape: 'mote', jitter: 2 });
     }
   }
-  // A halo of three green sparks circling over each stunned enemy's head.
+  // A halo of three dazed amber sparks circling over each stunned enemy's head.
   for (const e of gr.stunned) {
     const a = sim.state.actors.find((c) => c.uid === e.uid);
     if (!a) continue;
@@ -506,14 +532,14 @@ function drawStun(skin: Skin, sim: LevelSim, alpha: number): void {
       const sx = Math.round(hx + Math.cos(ang) * rx);
       const sy = Math.round(hy + Math.sin(ang) * 2.4);
       const front = Math.sin(ang) > 0;
-      g.fillStyle(0x12382a, 0.9 * fadeOut);
+      g.fillStyle(0x3f1a14, 0.9 * fadeOut);
       g.fillRect(sx - 2, sy - 1, 5, 3);
       g.fillRect(sx - 1, sy - 2, 3, 5);
-      g.fillStyle(front ? (j === 0 ? 0xf0d38a : 0xd8ffe6) : 0x4fbf86, fadeOut);
+      g.fillStyle(front ? (j === 0 ? 0xfff4c8 : 0xffd98a) : 0xff8a3a, fadeOut);
       g.fillRect(sx - 1, sy, 3, 1);
       g.fillRect(sx, sy - 1, 1, 3);
     }
-    disc(glow, hx, hy, 9, 0x4fbf86, 0.06 * fadeOut);
+    disc(glow, hx, hy, 9, 0xff8a3a, 0.06 * fadeOut);
   }
 }
 
@@ -524,7 +550,6 @@ function draw(skin: Skin, dt: number): void {
   const nil = scene.nil?.sprite;
   skin.gfx.clear();
   skin.glow.clear();
-  skin.can.setVisible(false);
   if (!sim || !nil) return;
   const alpha = sim.state.hitstop > 0 ? 1 : scene.alpha ?? 1;
   const hold = sim.state.hitstop > 0;
@@ -541,25 +566,7 @@ function draw(skin: Skin, dt: number): void {
   }
   if (grenadeLive) {
     const gr = sim.state.grenade.grenade;
-    if (gr) {
-      const x = Math.round(lerp(gr.prevX, gr.x, alpha) * TS);
-      const y = Math.round(lerp(gr.prevY, gr.y, alpha) * TS);
-      const turn = ((Math.floor(gr.spin * CAN_TURNS * 2) % CAN_TURNS) + CAN_TURNS) % CAN_TURNS;
-      skin.can.setVisible(true).setFrame(`t${turn}`).setPosition(x, y);
-      // Its trail: a dotted arc of fading green motes; after it lands, a slow pulse of light.
-      const n = gr.trail.length / 2;
-      for (let i = 0; i < n - 1; i += 2) {
-        const f = i / Math.max(1, n - 1);
-        skin.gfx.fillStyle(i % 4 === 0 ? 0xf0d38a : f > 0.6 ? 0x8dffb4 : 0x2f7a52, 0.25 + 0.6 * f);
-        skin.gfx.fillRect(Math.round(gr.trail[i * 2]! * TS), Math.round(gr.trail[i * 2 + 1]! * TS), 2, 1);
-      }
-      const arm = gr.landed >= 0 ? Math.min(1, gr.landed / GRENADE.settle) : 0;
-      const pulse = 1 + 0.12 * Math.sin(skin.t * 8);
-      disc(skin.glow, x, y, Math.round((6 + 4 * arm) * pulse), 0x2f7a52, 0.12 + 0.1 * arm);
-      disc(skin.glow, x, y, Math.round((3 + 2 * arm) * pulse), 0x8dffb4, 0.18 + 0.12 * arm);
-      if (!hold) skin.fx.light(x, y, 30 + 20 * arm, 0x7dffa8, 0.08);
-      if (!hold && Math.random() < 0.3) skin.fx.burst(x, y, { n: 1, ramp: GREEN, speed: [6, 24], life: [0.2, 0.45], drag: 2, glow: 1, shape: 'mote', jitter: 2 });
-    }
+    if (gr) drawFireball(skin, gr, Math.round(lerp(gr.prevX, gr.x, alpha) * TS), Math.round(lerp(gr.prevY, gr.y, alpha) * TS), hold);
     drawStun(skin, sim, alpha);
   }
   if (!WEAPONS.includes(w)) {
@@ -570,11 +577,11 @@ function draw(skin: Skin, dt: number): void {
   const sw = sim.state.weapon.swing;
   const n = sim.state.nil;
   const sheet = weaponSheetKey(w);
-  // Nil's frame: the weapon's own in every clip the sheet holds, the swing's four by its timing.
+  // Nil's frame: the weapon's own in every clip the sheet holds, the swing's four (the Hammer's eight) by its timing.
   const tex = scene.textures.exists(sheet) ? scene.textures.get(sheet) : null;
   let name: string | null = null;
   // (The Razor Deck's stream is too quick for the swing's four frames: the throwing arm holds its pose.)
-  if (sw && ATTACK.has(n.clip)) name = `${clipOf(sw)}/${w === 'cards' && sw.kind === 'side' ? 1 : swingFrame(sw)}`;
+  if (sw && ATTACK.has(n.clip)) name = `${clipOf(sw)}/${w === 'cards' && sw.kind === 'side' ? 1 : swingFrame(sw, SWING_FRAMES[w])}`;
   else if (nil.frame) name = nil.frame.name;
   if (tex && name && tex.has(name) && nil.visible) {
     nil.setTexture(sheet, name);
@@ -609,7 +616,7 @@ function draw(skin: Skin, dt: number): void {
   let sclip = '';
   if (sw) {
     sclip = clipOf(sw);
-    sf = slashFrame(sw);
+    sf = slashFrame(sw, REVEALS[w].length);
     if (sf === 0 && sim.state.hitstop > 0) sf = 1;
   }
   if (sf >= 0 && scene.textures.get(key).has(`${sclip}/${sf}`)) skin.slash.setTexture(key, `${sclip}/${sf}`).setPosition(x, feet).setFlipX(flip && (!sw || sw.kind === 'side')).setAlpha(0.8).setVisible(true);
@@ -694,6 +701,18 @@ registerVfx('staff.stick', (fx, x, y, dir) => {
 registerVfx('staff.fizzle', (fx, x, y) => {
   fx.burst(x, y, { n: some(4), ramp: GREEN, speed: [6, 30], life: [0.2, 0.45], drag: 2, glow: 1, shape: 'mote', jitter: 2 });
 });
+// The lance bursts where it ends (`dir` carries its radius in tiles): a pale flash, two rings, a spray of green sparks.
+registerVfx('staff.blast', (fx, x, y, dir) => {
+  const R = Math.max(12, dir * TS);
+  fx.shock(x, y, R, 0x8dffb4, 0.3, 70);
+  fx.ring(x, y, 2, R, 0x8dffb4, 0.22);
+  fx.ring(x, y, 2, R * 0.6, 0xd8ffe6, 0.18);
+  fx.star(x, y, 7, 0xffffff, 0.1);
+  fx.burst(x, y, { n: some(14), ramp: GREEN, speed: [50, 170], life: [0.15, 0.4], drag: 3, glow: 1, streak: 0.016 });
+  fx.burst(x, y, { n: some(6), ramp: GREEN, speed: [8, 30], life: [0.4, 0.8], g: -16, drag: 1.6, glow: 1, shape: 'mote', jitter: R * 0.3 });
+  fx.light(x, y, R * 2.4, 0xa8ffcf, 0.28);
+  fx.juice.rumble(0.3, 0.4, 70);
+});
 registerVfx('staff.blasthit', (fx, x, y) => fx.star(x, y, 4, 0xd8ffe6, 0.08));
 registerVfx('bazaar.staff.ardor', (fx, x, y) => {
   const at = x < 0 ? nilAt(fx) : { x, y };
@@ -765,49 +784,45 @@ registerVfx('laser.denied', (fx, x, y) => {
   fx.juice.rumble(0.18, 0.05, 40);
 });
 
-// ---- ♥ The Stun Grenade: thrown, bouncing, bursting (`dir` carries the radius in tiles), the stun's halos.
+// ---- ♥ The Stun Grenade, a fireball: flung, bursting (`dir` carries the radius in tiles), the stun's halos.
 registerVfx('grenade.throw', (fx, x, y, dir) => {
-  puff(fx, x, y, dir * 14, -6, 1, 4, 0.25, GAS);
-  fx.burst(x, y, { n: some(6), ramp: GREEN, speed: [30, 90], angle: angleOf(dir), spread: 1, life: [0.12, 0.3], drag: 4, glow: 1 });
+  fx.burst(x, y, { n: some(8), ramp: FIRE, speed: [30, 110], angle: angleOf(dir), spread: 0.9, life: [0.12, 0.3], drag: 4, glow: 1 });
+  puff(fx, x, y, -dir * 10, -6, 1, 4, 0.3, SOOT);
+  fx.light(x, y, 30, 0xff9a3a, 0.2);
   fx.juice.kick(-dir * 1.2, 0);
   fx.juice.rumble(0.45, 0.2, 55);
 });
-registerVfx('grenade.bounce', (fx, x, y, dir) => {
-  puff(fx, x, y - 1, dir * 20, -4, 1, 3, 0.25);
-  fx.burst(x, y - 1, { n: some(3), ramp: GREEN, speed: [20, 60], angle: -Math.PI / 2, spread: 1.4, life: [0.1, 0.22], g: 200, drag: 2, glow: 1 });
-  fx.juice.rumble(0.14, 0.26, 30);
-});
 registerVfx('grenade.burst', (fx, x, y, dir) => {
   const R = Math.max(24, dir * TS);
-  // A mandala of light: three rings (green, gilt, pale), twelve rays, a star at the heart, a rise of petals and gilt motes.
-  fx.shock(x, y, R, 0x7dffa8, 0.4, 90);
-  fx.ring(x, y, 3, R, 0x8dffb4, 0.5);
-  fx.ring(x, y, 3, R * 0.8, 0xf0d38a, 0.45);
-  fx.ring(x, y, 2, R * 0.55, 0xd8ffe6, 0.4);
-  fx.lines(x, y, 12, R * 0.15, R * 0.95, 0xf0d38a, 0.22);
-  fx.star(x, y, 12, 0xd8ffe6, 0.14);
-  fx.burst(x, y, { n: some(22), ramp: GREEN, speed: [30, 150], life: [0.4, 1], drag: 2.2, glow: 1, shape: 'mote', jitter: 4 });
-  fx.burst(x, y, { n: some(14), ramp: RAMP.gilt, speed: [20, 110], life: [0.6, 1.3], g: -18, drag: 1.8, glow: 1, shape: 'mote', jitter: R * 0.4 });
-  fx.burst(x, y, { n: some(10), ramp: GREEN, speed: [60, 190], life: [0.15, 0.35], drag: 4, glow: 1, streak: 0.02 });
-  for (let i = 0; i < some(5); i++) {
+  // A ball of fire: a shock, rings of gold and orange, rays, a white-hot heart, flame and embers flung out and rising,
+  // and a roll of smoke. No screen flash.
+  fx.shock(x, y, R, 0xff8a3a, 0.4, 90);
+  fx.ring(x, y, 3, R, 0xff8a3a, 0.45);
+  fx.ring(x, y, 3, R * 0.75, 0xffd98a, 0.4);
+  fx.ring(x, y, 2, R * 0.5, 0xfff4c8, 0.35);
+  fx.lines(x, y, 12, R * 0.15, R * 0.9, 0xffd98a, 0.2);
+  fx.star(x, y, 12, 0xfff4c8, 0.14);
+  fx.burst(x, y, { n: some(26), ramp: FIRE, speed: [60, 220], life: [0.15, 0.45], drag: 3.4, glow: 1, streak: 0.02 });
+  fx.burst(x, y, { n: some(18), ramp: FIRE, cool: 0.25, speed: [20, 120], life: [0.5, 1.1], g: -40, drag: 1.8, glow: 1, shape: 'mote', jitter: R * 0.3 });
+  fx.burst(x, y, { n: some(8), ramp: EMBER, speed: [60, 160], angle: -Math.PI / 2, spread: 2.2, life: [0.4, 0.8], g: 320, drag: 1.2, glow: 1, bounce: 0.35 });
+  for (let i = 0; i < some(6); i++) {
     const a = Math.random() * Math.PI * 2;
-    const d = Math.random() * R * 0.6;
-    puff(fx, x + Math.cos(a) * d, y + Math.sin(a) * d * 0.7, Math.cos(a) * 12, Math.sin(a) * 6 - 8, 3, 9, 0.8, GAS);
+    const d = Math.random() * R * 0.55;
+    puff(fx, x + Math.cos(a) * d, y + Math.sin(a) * d * 0.7, Math.cos(a) * 14, Math.sin(a) * 6 - 10, 3, 9, 0.9, SOOT);
   }
-  fx.light(x, y, R * 1.5, 0x7dffa8, 0.4);
-  // A soft swell, not a bang: the low motor leans in, then the high one hums. No screen flash.
-  fx.juice.kick(0, -1.5);
-  fx.juice.rumble(0.55, 0.05, 140);
-  fx.juice.rumble(0.28, 0.32, 380, 90);
+  fx.light(x, y, R * 1.7, 0xff9a3a, 0.45);
+  fx.juice.kick(0, -2);
+  fx.juice.rumble(0.7, 0.1, 160);
+  fx.juice.rumble(0.3, 0.3, 380, 110);
 });
 registerVfx('grenade.stun', (fx, x, y) => {
-  fx.ring(x, y, 2, 12, 0x8dffb4, 0.18);
-  fx.burst(x, y, { n: some(6), ramp: GREEN, speed: [10, 50], angle: -Math.PI / 2, spread: 1.6, life: [0.3, 0.6], g: -20, drag: 1.5, glow: 1, shape: 'mote', jitter: 4 });
+  fx.ring(x, y, 2, 12, 0xffd98a, 0.18);
+  fx.burst(x, y, { n: some(6), ramp: FIRE, speed: [10, 50], angle: -Math.PI / 2, spread: 1.6, life: [0.3, 0.6], g: -20, drag: 1.5, glow: 1, shape: 'mote', jitter: 4 });
   fx.juice.rumble(0.1, 0.3, 40);
 });
 registerVfx('grenade.ready', (fx, x, y) => {
-  fx.star(x, y - 4, 5, 0xd8ffe6, 0.1);
-  fx.burst(x, y - 2, { n: some(5), ramp: GREEN, speed: [8, 26], life: [0.3, 0.5], g: -30, glow: 1, jitter: 6, shape: 'mote' });
+  fx.star(x, y - 4, 5, 0xfff4c8, 0.1);
+  fx.burst(x, y - 2, { n: some(5), ramp: FIRE, speed: [8, 26], life: [0.3, 0.5], g: -30, glow: 1, jitter: 6, shape: 'mote' });
   fx.juice.rumble(0, 0.3, 45);
 });
 registerVfx('grenade.denied', (fx, x, y) => {

@@ -7,8 +7,10 @@
  * swings, by the angle the weapon takes in that frame. Every clip but his death and drop-in is here, so the weapon is
  * in his hand when he idles, runs and jumps as well as swings; the swings (`side1`, `up`, `down`) hold four frames
  * (startup, active, early and late recovery), the view picks them by the swing's own timing.
- * - **Hammer** (♣): a root-wood haft and an iron head, 13 × 7 px, with a lit amber core slot between gilt end caps
- *   (the lantern), raised overhead in the windup and slammed to the floor in front on the strike frame.
+ * - **Hammer** (♣): a root-wood haft and an iron head, 17 × 9 px (the user, 2026-12-09: "bigger"), with a lit amber
+ *   core slot between gilt end caps (the lantern), raised overhead in the windup and slammed to the floor in front.
+ *   Its swings hold all eight of the Edge's frames (the user: "a smoother animation"): lifted, cocked back, three
+ *   down through the arc, the impact, held, lifted.
  * - **Staff** (♥): a green-lit haft with bright rune notches, a gilt crown and a glowing orb at the tip, a dithered
  *   halo baked round it; the orb leads on the cast, and the staff turns over on the down poke. The two blade colours
  *   (15, 16) become two greens: the view finds the orb by the bright one.
@@ -151,11 +153,37 @@ function fit(p: Pose, ux: number, uy: number, reach: number, extra: number, marg
 
 // ─── the Hammer ──────────────────────────────────────────────────────────────────────────────────────────────
 
-/** The head: 13 across × 7 along, an iron body lit from above, gilt end caps, the lantern's amber slot at its heart. */
-function hammer(frame: Px, p: Pose, deg: number, glow: number): void {
+/** The head's half sizes (px): along the haft, and across it. */
+const HEAD_A = 4.4;
+const HEAD_B = 8.6;
+
+/** The head: 17 across × 9 along, an iron body lit from above, gilt end caps, the lantern's amber slot at its heart. */
+function hammer(frame: Px, p: Pose, deg: number, glow: number, swing = false): void {
   const L = new Layer();
   const [ux, uy] = dir(deg);
-  const reach = fit(p, ux, uy, 15, 4);
+  // The haft as long as the frame allows along its line; in a swing, shortened (never under 12 px, so the head stays
+  // clear of Nil) only as far as it pulls the head's corners further inside the 48 × 60 frame.
+  const overflow = (r: number): number => {
+    const cx = p.gx + ux * (r + 3.2);
+    const cy = p.gy + uy * (r + 3.2);
+    let out = 0;
+    for (const a of [-1, 1])
+      for (const b of [-1, 1]) {
+        const x = cx + ux * a * HEAD_A - uy * b * HEAD_B;
+        const y = cy + uy * a * HEAD_A + ux * b * HEAD_B;
+        out = Math.max(out, -x, x - (W - 1), -y, y - (H - 1));
+      }
+    return out;
+  };
+  let reach = fit(p, ux, uy, 18, 8.5, 1);
+  let worst = overflow(reach);
+  for (let r = reach - 0.5; swing && r >= 12 && worst > 0; r -= 0.5) {
+    const o = overflow(r);
+    if (o < worst - 0.01) {
+      worst = o;
+      reach = r;
+    }
+  }
   const ex = p.gx + ux * reach;
   const ey = p.gy + uy * reach;
   // The haft: two px wide, light on the lit side, with a gilt wrap by the hand and a pommel behind it.
@@ -167,28 +195,28 @@ function hammer(frame: Px, p: Pose, deg: number, glow: number): void {
   L.line(p.gx - ux * 1 - nx * 0.4, p.gy - uy * 1 - ny * 0.4, p.gx + ux * 2 - nx * 0.4, p.gy + uy * 2 - ny * 0.4, IDX.wrap);
   L.set(p.gx - ux * 3.6, p.gy - uy * 3.6, IDX.wrap);
   // The head, centred a little past the haft's end.
-  const hx = ex + ux * 2.5;
-  const hy = ey + uy * 2.5;
-  L.box(hx, hy, ux, uy, 3.6, 6.8, (a, b) => {
-    const edge = Math.abs(a) > 2.6 || Math.abs(b) > 5.8;
+  const hx = ex + ux * 3.2;
+  const hy = ey + uy * 3.2;
+  L.box(hx, hy, ux, uy, HEAD_A, HEAD_B, (a, b) => {
+    const edge = Math.abs(a) > HEAD_A - 1 || Math.abs(b) > HEAD_B - 1;
     // End caps: gilt.
-    if (Math.abs(b) > 4.6) return edge ? IDX.woodD : IDX.wrap;
+    if (Math.abs(b) > HEAD_B - 2.4) return edge ? IDX.woodD : IDX.wrap;
     // The lantern slot: amber with a pale heart.
-    if (Math.abs(a) < 1.6 && Math.abs(b) < 3.3) return Math.abs(a) < 0.7 && Math.abs(b) < 2 ? IDX.amber : IDX.amberD;
+    if (Math.abs(a) < 2 && Math.abs(b) < 4.2) return Math.abs(a) < 0.9 && Math.abs(b) < 2.6 ? IDX.amber : IDX.amberD;
     if (edge) return IDX.iron;
     // The face toward the top of the frame is lit steel (with a pale sheen up on the corner), the other a dark iron.
     const up = a * uy + b * ux;
-    return up < -2.2 ? IDX.ivoryD : up < 0 ? IDX.steel : IDX.cloak;
+    return up < -2.8 ? IDX.ivoryD : up < 0 ? IDX.steel : IDX.cloak;
   });
   // In the strike windows an ember halo (dithered, so it reads as light, not a block).
   if (glow > 0) {
     // A rounded ember halo: dithered a hair out from the head, so it reads as light, not a block.
-    for (let y = Math.floor(hy) - 10; y <= Math.ceil(hy) + 10; y++)
-      for (let x = Math.floor(hx) - 10; x <= Math.ceil(hx) + 10; x++) {
+    for (let y = Math.floor(hy) - 13; y <= Math.ceil(hy) + 13; y++)
+      for (let x = Math.floor(hx) - 13; x <= Math.ceil(hx) + 13; x++) {
         if (L.get(x, y) !== 0) continue;
         const rx = x + 0.5 - hx;
         const ry = y + 0.5 - hy;
-        const d = Math.hypot(Math.max(Math.abs(rx * ux + ry * uy) - 3.6, 0), Math.max(Math.abs(-rx * uy + ry * ux) - 6.8, 0));
+        const d = Math.hypot(Math.max(Math.abs(rx * ux + ry * uy) - HEAD_A, 0), Math.max(Math.abs(-rx * uy + ry * ux) - HEAD_B, 0));
         if (d > 0 && d <= 2.2 && ((x + y) % 2 === 0 || d < 0.9)) L.set(x, y, d < 1.3 ? IDX.amberD : IDX.woodD);
       }
   }
@@ -277,6 +305,10 @@ function cards(frame: Px, p: Pose, deg: number, n: number): void {
 
 /** The four frames a swing shows (startup, active, early and late recovery) from the Edge's eight (P3-AN-T03). */
 const PICK = [0, 2, 4, 6] as const;
+/** The Hammer's swings show all eight (2026-12-09, "smoother"): `weapons.view.ts` picks them by the swing's timing. */
+const PICK_ALL = [0, 1, 2, 3, 4, 5, 6, 7] as const;
+/** Swing frames per weapon (the view reads the same counts). */
+export const SWING_FRAMES: Readonly<Record<BazaarWeapon, number>> = { hammer: 8, staff: 4, cards: 4 };
 const SWINGS = ['side1', 'up', 'down'] as const;
 /** Clips the sheet leaves to the core sheet (dissolving frames), or does not need (the chain is one swing long). */
 const LEAVE = new Set(['death', 'dropin', 'side2', 'side3']);
@@ -288,10 +320,14 @@ const CARRY: Readonly<Record<BazaarWeapon, { rest: number; by: Readonly<Record<s
   cards: { rest: 46, by: { run: 40, dash: 160, hurt: 122, fall: 56, crouch: 30, castE: 46 }, keep: ['castQ', 'castR'] },
 };
 
-/** The swing frames' angles (rig degrees) per weapon: startup, active, early recovery, late recovery. */
+/** The swing frames' angles (rig degrees) per weapon: startup, active, early recovery, late recovery (the Hammer: eight). */
 const SWING_DEG: Readonly<Record<BazaarWeapon, Readonly<Record<(typeof SWINGS)[number], readonly number[]>>>> = {
-  // Over the shoulder, then down into the floor ahead, held there, then lifted.
-  hammer: { side1: [96, -14, -30, 12], up: [150, 92, 70, 30], down: [112, -88, -88, -50] },
+  // Lifted over the shoulder, cocked back, down through the arc into the floor ahead, held there, then lifted.
+  hammer: {
+    side1: [96, 124, 64, 8, -24, -30, -16, 14],
+    up: [128, 158, 124, 96, 82, 70, 52, 30],
+    down: [104, 126, 30, -56, -88, -88, -70, -50],
+  },
   // Drawn back, thrust forward on the cast (the orb leads), held, lowered; down: the orb under the feet.
   staff: { side1: [118, 34, 30, 54], up: [104, 90, 88, 80], down: [84, -90, -90, -64] },
   cards: { side1: [56, 8, 14, 30], up: [100, 86, 86, 70], down: [20, -80, -70, -10] },
@@ -301,7 +337,7 @@ function draw(weapon: BazaarWeapon, clip: string, f: number, kind: 'swing' | 'ca
   const table = CARRY[weapon];
   if (kind === 'swing') {
     const deg = SWING_DEG[weapon][clip as (typeof SWINGS)[number]]![f]!;
-    if (weapon === 'hammer') hammer(frame, pose, deg, f < 2 ? 1 : 0);
+    if (weapon === 'hammer') hammer(frame, pose, deg, f >= 1 && f <= 4 ? 1 : 0, true);
     else if (weapon === 'staff') staff(frame, pose, deg, clip === 'down' ? 22 : 24, f === 1 ? 1 : f === 0 ? 0.4 : 0.2);
     else cards(frame, pose, deg, f === 1 || f === 2 ? 2 : 3);
     return;
@@ -325,7 +361,7 @@ export function nilWeaponSheet(weapon: BazaarWeapon, look: NilLook = 'hood'): Gr
   for (const [clip, bare] of Object.entries(nilBare)) {
     if (LEAVE.has(clip)) continue;
     const swing = (SWINGS as readonly string[]).includes(clip);
-    const picks = swing ? [...PICK] : bare.map((_, i) => i);
+    const picks = swing ? [...(SWING_FRAMES[weapon] === 8 ? PICK_ALL : PICK)] : bare.map((_, i) => i);
     clips[clip] = picks.map((core, f) => {
       const px = decode(bare[core]!);
       const pose = lift(decode(full.clips[clip]![core]!));

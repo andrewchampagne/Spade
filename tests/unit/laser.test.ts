@@ -1,7 +1,7 @@
 /**
  * The Hammer's special, the Red Laser (the user, 2026-12-08: "shoot a laser out of it every 10 seconds thats red (the
  * same red as the diamond world), and it deals 2 damage"): L charges the raised hammer for 0.14 s, then a beam leaves it
- * toward the cursor, through every enemy on its line until stone, 2 damage each once; 10 s cooldown from the shot.
+ * toward the cursor, through every enemy on its line until stone, 24 damage each once (80% of the Hammer, 2026-12-09); 10 s cooldown from the shot.
  */
 import { describe, expect, it } from 'vitest';
 import bazaar from '../../src/content/bazaar/index.ts';
@@ -75,7 +75,7 @@ describe('the Red Laser (the Hammer\'s special)', () => {
     expect(sim.grenade.slot().state).toBe('unclaimed');
   });
 
-  it('hits every enemy on its line once for 2, through the first, and not one off the line', () => {
+  it('hits every enemy on its line once for 24 (80% of the Hammer), through the first, and not one off the line', () => {
     const { sim, events } = makeSim();
     const n = nilAt(sim);
     sim.spawnDummy(n.x + 5, n.feet);
@@ -83,11 +83,11 @@ describe('the Red Laser (the Hammer\'s special)', () => {
     sim.spawnDummy(n.x + 6.5, n.feet - 6); // far above the line
     fireAt(sim, 8, -0.8);
     const [a, b, off] = sim.state.dummies;
-    expect(LASER.damage).toBe(2);
+    expect(LASER.damage).toBe(24);
     expect(a!.hits).toBe(1);
-    expect(a!.last).toBe(2);
+    expect(a!.last).toBe(24);
     expect(b!.hits).toBe(1);
-    expect(b!.last).toBe(2);
+    expect(b!.last).toBe(24);
     expect(off!.hits).toBe(0);
     expect(vfx(events, 'laser.hit')).toBe(2);
     // It is one shot: the beam lingers for 0.4 s without hitting again.

@@ -97,6 +97,12 @@ export const WEAPON_CUES: readonly CueDef[] = [
   cue('weapon.staff.stick', [noise(3000, 0.07, 0.08, { q: 1.5, freqEnd: 1200 }), tone('sine', hz('E6'), 0.12, 0.025, { freqEnd: hz('E5') })], { jitter: 0.1 }),
   cue('weapon.staff.fizzle', [noise(2400, 0.12, 0.05, { q: 1.2, freqEnd: 800 }), tone('sine', hz('B5'), 0.12, 0.02, { freqEnd: hz('B4') })], { jitter: 0.1 }),
   cue('weapon.staff.clang', [tone('square', 2100, 0.1, 0.04), noise(6000, 0.14, 0.12, { q: 0.8, freqEnd: 3000 }), tone('sine', 3520, 0.2, 0.04)], { jitter: 0.05 }),
+  // The lance bursts where it ends: a soft bright pop with a little low body (2026-12-09).
+  cue('weapon.staff.blast', [
+    noise(3200, 0.08, 0.12, { q: 1.1, freqEnd: 900 }),
+    tone('sine', 150, 0.14, 0.22, { freqEnd: 70 }),
+    tone('triangle', hz('E6'), 0.14, 0.03, { at: 0.01, freqEnd: hz('E5') }),
+  ], { jitter: 0.08 }),
   cue('weapon.staff.blasthit', [noise(1400, 0.05, 0.08, { q: 1.2 })], { jitter: 0.1 }),
   cue('weapon.staff.ardor', [
     tone('triangle', hz('C5'), 0.6, 0.06, { attack: 0.03, hold: 0.1 }),

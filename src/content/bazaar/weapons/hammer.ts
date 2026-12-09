@@ -6,7 +6,10 @@
  * and breaks shields from the front. Where the head lands, as the active window opens, a small blast bursts: 1 damage
  * to everything within 1.5 tiles the smash itself did not already hit, and a shove (`BlastDef`, `combat.ts`). Boxes
  * are the Edge's reach (2.75 tiles) and a little taller. Pogo 16 off enemies. Special (L, the user, 2026-12-08): a red
- * laser every 10 s for 2 damage through everything on its line (`sim/level/laser.ts`). Pure data.
+ * laser every 10 s through everything on its line (`sim/level/laser.ts`). 2026-12-09 (the user: "make the hammer a
+ * smoother animation and bigger as well", "make the hammer special do as much as 80 percent of the attack"): every box
+ * and blast is `HAMMER_SIZE` (1.3×) the old, the blast 2 tiles; the head in his hand is bigger and the swing has eight
+ * frames (`assets/bazaar/nilkit.ts`, `weapons.view.ts`); the laser hits for 24 (`LASER.damage`, 80% of 30). Pure data.
  */
 import type { BlastDef, SwingDef, WeaponDef } from '../../../schema/index.ts';
 import { secs } from '../../../sim/tuning.ts';
@@ -15,21 +18,23 @@ import { secs } from '../../../sim/tuning.ts';
 export const HAMMER_DAMAGE = 30;
 const SMASH: Omit<SwingDef, 'box'> = { damage: HAMMER_DAMAGE, startup: 6, active: 12, recovery: 72, knockback: 11, hitstop: 14, stagger: true, breaksShield: true };
 
-/** The blast: 1 damage in 1.5 tiles (about a Nil and a half either side of where the head lands). */
-const blast = (x: number, y: number): BlastDef => ({ x, y, radius: 1.5, damage: 1, knockback: 5 });
+/** The Hammer's size against its first cut (the user, 2026-12-09: "bigger"): the boxes, the blast and the slash arcs. */
+export const HAMMER_SIZE = 1.3;
+/** The blast: 1 damage in 2 tiles (1.5 × `HAMMER_SIZE`, about two Nils either side of where the head lands). */
+const blast = (x: number, y: number): BlastDef => ({ x, y, radius: 2, damage: 1, knockback: 5 });
 
 export const HAMMER: WeaponDef = {
   id: 'hammer',
   name: 'Lantern Hammer',
   suit: 'C',
   chain: [
-    // The smash: from over the shoulder down to the floor in front (2.9 × 2.4 tiles); the head lands ~30 px ahead.
-    { ...SMASH, box: { x: -2, y: -34, w: 46, h: 38 }, blast: blast(30, -3) },
+    // The smash: from over the shoulder down to the floor in front (3.75 × 3 tiles); the head lands ~39 px ahead.
+    { ...SMASH, box: { x: -3, y: -41, w: 60, h: 49 }, blast: blast(39, -3) },
   ],
   chainWindow: secs(0.45),
-  // Up: the head swung over Nil's own (2.5 × 2.75 tiles); down (air): a hammer drop under the feet that pogoes.
-  up: { ...SMASH, box: { x: -20, y: -64, w: 40, h: 44 }, blast: blast(4, -50) },
-  down: { ...SMASH, startup: 5, recovery: 52, box: { x: -20, y: -4, w: 40, h: 38 }, knockback: 0, blast: blast(0, 24) },
+  // Up: the head swung over Nil's own (3.25 × 3.5 tiles); down (air): a hammer drop under the feet that pogoes.
+  up: { ...SMASH, box: { x: -26, y: -80, w: 52, h: 57 }, blast: blast(5, -61) },
+  down: { ...SMASH, startup: 5, recovery: 52, box: { x: -26, y: -2, w: 52, h: 49 }, knockback: 0, blast: blast(0, 35) },
   pogo: 16,
   // Special (L): the Red Laser, a beam of Crimson Weald red from the raised hammer (`sim/level/laser.ts`).
   special: 'laser',

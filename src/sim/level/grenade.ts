@@ -1,8 +1,9 @@
 /**
  * The Staff's special, the Stun Grenade (the user, 2026-12-08: "a greenish stun grenade that stuns all nearby enemies
- * for 1 second"). `L` lobs a canister from Nil's hand toward the cursor (no cursor: the way he faces); it arcs, bounces,
- * and bursts a moment after it settles, or the instant it touches an enemy. The burst freezes every living enemy in its
- * radius for a second (`Hittable.stun`: bosses and fixtures are not stunned), harmless meanwhile, and does no damage.
+ * for 1 second"; 2026-12-09: "more of a fiery projectile rather than the flask", "stun for 2 seconds"). `L` flings a
+ * fireball from Nil's hand toward the cursor (no cursor: the way he faces) on a shallow arc; it bursts on the first
+ * stone it touches (a wall, the floor, the ceiling) or the instant it touches an enemy. The burst freezes every living
+ * enemy in its radius for 2 seconds (`Hittable.stun`: bosses and fixtures are not stunned), harmless meanwhile, and does no damage.
  * The cooldown counts from the burst (a level opens with it ready). Only a weapon with `special: 'grenade'` has it.
  * The view reads `state` (the canister, the last burst, who is stunned and for how long); effects are `vfx` events
  * (`grenade.*`) and cues (`weapon.staff.grenade.*`). Pure: no randomness.
@@ -19,7 +20,7 @@ const DT = 1 / TICK_HZ;
 /** Trail points kept (one per tick, newest last). */
 const TRAIL = 14;
 
-/** The canister in flight (full-grid tiles, tiles/s). */
+/** The fireball in flight (full-grid tiles, tiles/s). */
 export interface GrenadeState {
   x: number;
   y: number;
@@ -32,8 +33,9 @@ export interface GrenadeState {
   readonly dir: 1 | -1;
   /** Ticks since the throw. */
   tick: number;
-  /** Ticks since it first touched the floor (−1: still airborne). */
+  /** 0 once it has struck stone (−1: still airborne). */
   landed: number;
+  /** Stone it struck (0 or 1: it bursts on the first). */
   bounces: number;
   /** Tumble so far (turns). */
   spin: number;
@@ -163,7 +165,7 @@ export function createGrenade(host: GrenadeHost): GrenadeRuntime {
     ev({ kind: 'cue', id: n > 0 ? 'weapon.staff.grenade.burst' : 'weapon.staff.grenade.dud', x: g.x, y: g.y });
     // `dir` carries the burst's radius in tiles: the view draws its rings and cloud to it.
     ev({ kind: 'vfx', id: 'grenade.burst', x: g.x, y: g.y, dir: r });
-    ev({ kind: 'light', x: g.x, y: g.y, radius: r * 1.3, ticks: GRENADE.stun / 2, color: '#7dffa8' });
+    ev({ kind: 'light', x: g.x, y: g.y, radius: r * 1.3, ticks: GRENADE.stun / 3, color: '#ff9a3a' });
     ev({ kind: 'shake', trauma: GRENADE.trauma });
     if (n > 0) ev({ kind: 'hitstop', ticks: 3 });
   };
@@ -173,34 +175,26 @@ export function createGrenade(host: GrenadeHost): GrenadeRuntime {
     g.prevY = g.y;
     g.tick++;
     g.vy += GRENADE.gravity * DT;
-    // X first: a wall turns it back.
+    // The first stone it touches bursts it: a wall (x first, it bursts at the face), then the floor or the ceiling.
     const nx = g.x + g.vx * DT;
     if (host.solid(Math.floor(nx), Math.floor(g.y))) {
-      if (Math.abs(g.vx) > 3) ev({ kind: 'cue', id: 'weapon.staff.grenade.bounce', x: g.x, y: g.y });
-      g.vx = -g.vx * GRENADE.bounce;
       g.bounces++;
-    } else g.x = nx;
+      g.landed = 0;
+      return burst(g);
+    }
+    g.x = nx;
     const ny = g.y + g.vy * DT;
     if (host.solid(Math.floor(g.x), Math.floor(ny))) {
-      if (g.vy > 0) {
-        // The floor: snap to its top, keep a little of the speed, roll.
-        g.y = Math.floor(ny) - 0.02;
-        if (g.vy > 4) {
-          ev({ kind: 'cue', id: 'weapon.staff.grenade.bounce', x: g.x, y: g.y });
-          ev({ kind: 'vfx', id: 'grenade.bounce', x: g.x, y: g.y, dir: g.vx >= 0 ? 1 : -1 });
-        }
-        g.vy = g.vy > 3.5 ? -g.vy * GRENADE.bounce : 0;
-        g.vx *= GRENADE.roll;
-        g.bounces++;
-        if (g.landed < 0) g.landed = 0;
-      } else g.vy = -g.vy * GRENADE.bounce;
-    } else g.y = ny;
-    // Rolling on the floor it slows fast: it settles where it lands.
-    if (g.landed >= 0) g.vx *= 0.94;
+      // On the floor's top, or just under the ceiling.
+      g.y = g.vy > 0 ? Math.floor(ny) - 0.02 : Math.floor(ny) + 1.02;
+      g.bounces++;
+      g.landed = 0;
+      return burst(g);
+    }
+    g.y = ny;
     g.spin += (g.vx * g.dir > 0 ? 1 : -1) * Math.min(1, 0.4 + Math.hypot(g.vx, g.vy) / 25) * 0.07;
     g.trail.push(g.x, g.y);
     while (g.trail.length > TRAIL * 2) g.trail.splice(0, 2);
-    if (g.landed >= 0 && ++g.landed >= GRENADE.settle) return burst(g);
     if (g.tick >= GRENADE.fuse) return burst(g);
     // It bursts on touching an enemy.
     const tr = GRENADE.trigger * g.scale;

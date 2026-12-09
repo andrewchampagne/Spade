@@ -14,6 +14,7 @@
  * sim only.
  */
 import type Phaser from 'phaser';
+import { EDGE_SIZE } from '../content/core/weapons.ts';
 import { WEAPON_PIVOT_Y, type WeaponState } from '../sim/level/combat.ts';
 import type { PlayerState } from '../sim/platformer/controller.ts';
 import { puff, RAMP, type Fx } from './vfx.ts';
@@ -31,7 +32,7 @@ interface Arc {
   t: number;
 }
 
-const ARCS: Record<string, Arc> = {
+const BASE: Record<string, Arc> = {
   // P2-T16.1 then P2-T16.2: radii ~18% then 33% up with the hitboxes in content/core/weapons.ts.
   // Then 10% bigger radii and 10° more sweep (5° each end), with the hitboxes (the user, 2026-12-08).
   side1: { cx: 1, cy: -17, r: 36, a0: -120, a1: 40, t: 11 },
@@ -40,6 +41,12 @@ const ARCS: Record<string, Arc> = {
   up: { cx: 0, cy: -32, r: 30, a0: 180, a1: 360, t: 11 },
   down: { cx: 0, cy: -4, r: 30, a0: -10, a1: 190, t: 11 },
 };
+/** The band's extra weight on top of the size (the user, 2026-12-09: "a little thicker"). */
+const THICKER = 1.1;
+/** The arcs at the Edge's permanent size (`EDGE_SIZE`, with its hitboxes), the band grown with them and a little more. */
+const ARCS: Record<string, Arc> = Object.fromEntries(
+  Object.entries(BASE).map(([c, a]) => [c, { ...scaled(a, EDGE_SIZE), t: a.t * EDGE_SIZE * THICKER }]),
+);
 const CLIPS = Object.keys(ARCS);
 /**
  * Per swing tick: the part of the sweep that shows [tail, head] (0–1, the head leads) and the band's weight. The head
