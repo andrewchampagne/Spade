@@ -8,13 +8,15 @@ import { HEARTS_BIOME } from './biome.ts';
 import { HEARTS_CUES } from './cues.ts';
 import { HEARTS_ENEMIES } from './enemies/index.ts';
 import L2H from './levels/2H.ts';
+import L3H from './levels/3H.ts';
+import L4H from './levels/4H.ts';
 
 const hearts: ContentPack = {
   id: 'hearts',
   biomes: [HEARTS_BIOME],
   enemies: HEARTS_ENEMIES,
   cues: HEARTS_CUES,
-  levels: [L2H],
+  levels: [L2H, L3H, L4H],
 };
 
 export default hearts;
