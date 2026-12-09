@@ -251,6 +251,12 @@ export interface Pose {
   /** Death: void-fire cracks; then how much of him is left. */
   readonly cracks?: boolean;
   readonly part?: 'whole' | 'shards' | 'upper' | 'crown';
+  /**
+   * The hood (the user, 2026-12-09: "give the final boss a hood so you cant see his true face until the final
+   * stage"): 1 a deep cowl over the head and a capelet on the shoulders, only the ember eyes in its shadow; 0 bare
+   * (the skull mask and the crown); between, the unveil: the hood burning away from its peak down (the share left).
+   */
+  readonly hood?: number;
 }
 
 /** The shoulders (under the pauldrons), the head's centre, and the arm's two lengths. */
@@ -268,8 +274,51 @@ export function armJoints(sh: Pt, a: Arm): { el: Pt; wr: Pt; fa: number } {
   return { el, wr, fa: fore + a.ha };
 }
 
-/** Paints one pose onto a fresh canvas. */
+/** Paints one pose onto a fresh canvas: hooded, bare, or (the unveil) the bare figure above a burning line, the hooded one below it. */
 export function paintPose(p: Pose): Canvas {
+  const k = Math.max(0, Math.min(1, p.hood ?? 0));
+  const bare = k < 1 ? figure(p, false) : null;
+  const hooded = k > 0 ? figure(p, true) : null;
+  let fig = (bare ?? hooded)!;
+  if (bare && hooded) fig = { c: burnAway(bare.c, hooded.c, add([64 + (p.lean * (FEET - HEAD[1])) / 120, HEAD[1] + p.bob], p.head ?? [0, 0]), k), glintAt: bare.glintAt };
+  const c = fig.c;
+  rim(c);
+  outline(c);
+  // The telegraph glint goes on last, unoutlined, so it flashes against the dark.
+  if (fig.glintAt) glint(c, fig.glintAt);
+  return c;
+}
+
+/**
+ * The unveil: the hooded figure below a jagged line falling from the hood's peak to the capelet's hem (`k` the share
+ * of the hood left), the bare one above it; the hood's cut edge burns (void-fire, then embers), sparks lift off it.
+ */
+function burnAway(bare: Canvas, hooded: Canvas, hc: Pt, k: number): Canvas {
+  const top = hc[1] - 31;
+  const bottom = hc[1] + 20;
+  const line = (x: number): number => top + (1 - k) * (bottom - top) + Math.sin(x * 0.8 + k * 9) * 1.6 + (hash(x * 5 + Math.round(k * 20)) % 3);
+  const c = new Canvas();
+  c.map((x, y) => {
+    const e = line(x);
+    const b = bare.get(x, y);
+    const h = hooded.get(x, y);
+    if (y < e) return b;
+    // The cut edge of the cloth (where the hood differs from what it covers) burns.
+    if (h !== b && h !== 0 && y < e + 1.5) return F1;
+    if (h !== b && h !== 0 && y < e + 3) return F0;
+    return h;
+  });
+  // Sparks and ash lifting off the burning edge.
+  for (let i = 0; i < 9; i++) {
+    const x = Math.round(hc[0] - 13 + (hash(i * 41 + Math.round(k * 50)) % 27));
+    const y = Math.round(line(x) - 2 - (hash(i * 17 + 3) % 9));
+    if (hooded.get(x, Math.round(line(x)) + 1) !== bare.get(x, Math.round(line(x)) + 1) && c.get(x, y) === 0) c.set(x, y, i % 3 === 0 ? F1 : i % 3 === 1 ? F0 : V4);
+  }
+  return c;
+}
+
+/** The figure (no rim, outline or glint yet) and where its telegraph glint goes. */
+function figure(p: Pose, hooded: boolean): { c: Canvas; glintAt: Pt | null } {
   const c = new Canvas();
   const T = (q: Pt): Pt => [q[0] + (p.lean * (FEET - q[1])) / 120, q[1] + p.bob];
   const Ts = (pts: readonly Pt[]): Pt[] => pts.map(T);
@@ -339,20 +388,28 @@ export function paintPose(p: Pose): Canvas {
       }
     }
 
+    // ── The hood's capelet over the shoulders, under the pauldrons' spikes ──
+    if (hooded) capelet(c, T);
+
     // ── Spiked pauldrons over both shoulders, black edged in gilt ──
     pauldron(c, T, 1);
     pauldron(c, T, -1);
 
-    // ── The neck and the head: a long skull mask, ember eyes, a jagged grin ──
-    poly(c, [add(hc, [-4, 6]), add(hc, [4, 6]), add(hc, [5, 15]), add(hc, [-5, 15])], V2);
-    stroke(c, [add(hc, [-3, 9]), add(hc, [-1, 15])], 0.6, 0.6, onSkin(V1));
-    stroke(c, [add(hc, [3, 9]), add(hc, [2, 15])], 0.6, 0.6, onSkin(V3));
-    face(c, hc, p.eyes);
+    if (hooded) {
+      // ── The hood: a deep cowl peaked like a spade; nothing in its shadow but the eyes ──
+      hood(c, hc, p.tilt ?? 0, p.eyes);
+    } else {
+      // ── The neck and the head: a long skull mask, ember eyes, a jagged grin ──
+      poly(c, [add(hc, [-4, 6]), add(hc, [4, 6]), add(hc, [5, 15]), add(hc, [-5, 15])], V2);
+      stroke(c, [add(hc, [-3, 9]), add(hc, [-1, 15])], 0.6, 0.6, onSkin(V1));
+      stroke(c, [add(hc, [3, 9]), add(hc, [2, 15])], 0.6, 0.6, onSkin(V3));
+      face(c, hc, p.eyes);
+    }
   }
 
-  // ── The crown of spade blades ──
+  // ── The crown of spade blades (under the hood until the unveil) ──
   if (part === 'crown') crown(c, [58, 126], -0.55);
-  else crown(c, hc, p.tilt ?? 0);
+  else if (!hooded) crown(c, hc, p.tilt ?? 0);
 
   // ── Death: cracks, then he comes apart ──
   if (p.cracks) cracks(c, T);
@@ -361,12 +418,69 @@ export function paintPose(p: Pose): Canvas {
   if (part === 'shards') shards(c, 18, 98, 134, 1);
   if (part === 'upper') shards(c, 12, 80, 140, 2);
   if (part === 'crown') for (const [x, y, a] of [[30, 100], [94, 112], [46, 132], [104, 86]].map(([x, y], i) => [x!, y!, (i - 1.5) * 0.7] as const)) card(c, x, y, a);
+  return { c, glintAt };
+}
 
-  rim(c);
-  outline(c);
-  // The telegraph glint goes on last, unoutlined, so it flashes against the dark.
-  if (glintAt) glint(c, glintAt);
-  return c;
+/** The hood's capelet: dark cloth over the shoulders and the throat, folds falling from the neck, a spade clasp. */
+function capelet(c: Canvas, T: (q: Pt) => Pt): void {
+  const P = (pts: readonly Pt[]): Pt[] => pts.map((q) => T([HEAD[0] + q[0], HEAD[1] + q[1]]));
+  poly(c, P([[-10, 9], [10, 9], [15.5, 12.5], [15, 17], [7, 16.5], [0, 18.5], [-7, 16.5], [-15, 17], [-15.5, 12.5]]), (x) => (x > T([HEAD[0] + 5, HEAD[1] + 12])[0] ? V2 : V1));
+  // Folds from the throat; the hem lit on the near side.
+  for (const [a, b] of [[[2, 11], [5, 16]], [[-2, 11], [-5, 16.5]], [[-6, 11], [-11, 16]]] as const) stroke(c, P([a, b]), 0.55, 0.5, INK);
+  stroke(c, P([[7, 16.2], [14.5, 16.6]]), 0.5, 0.5, V3);
+  const k = T([HEAD[0] + 1, HEAD[1] + 11]);
+  stamp(c, k[0] - 2, k[1] - 1, SPADE_S);
+}
+
+/**
+ * The hood: a deep cowl over the head, its peak a spade's point (gilt at the tip), the near side catching the light;
+ * the face opening (toward where he looks) pure shadow edged in gilt, with only the ember eyes burning in it.
+ */
+function hood(c: Canvas, hc: Pt, tilt: number, eyes: Eyes): void {
+  const P = (pts: readonly Pt[]): Pt[] => pts.map((q) => add(hc, rot(q, tilt)));
+  const local = (x: number, y: number): Pt => rot([x - hc[0], y - hc[1]], -tilt);
+  const shell = P([
+    [-1, -30], [3, -25], [7.5, -18], [10.2, -10.5], [11.3, -3], [10.8, 4], [9.5, 9.5], [10.5, 12],
+    [-10.5, 12], [-11.5, 8.5], [-12.8, 1.5], [-12.8, -5.5], [-11.2, -12.5], [-8.2, -19], [-4.6, -25],
+  ]);
+  poly(c, shell, (x, y) => {
+    const [u, v] = local(x, y);
+    // The near (right) side a step lighter, the back in shadow; the brow's fold lit over the opening.
+    return u > 6.5 && v < 8 ? V2 : u < -8.5 ? INK : V1;
+  });
+  // Folds: down the back of the cowl, and the brow's lip over the opening.
+  stroke(c, P([[-2, -26], [-6.5, -14], [-8.5, -2], [-8, 8]]), 0.55, 0.5, INK);
+  stroke(c, P([[1, -21], [-1.5, -13]]), 0.5, 0.5, INK);
+  stroke(c, P([[-3.5, -13.2], [1.5, -14.6], [7, -11.2]]), 0.6, 0.5, V2);
+  // The opening: shadow so deep nothing of the face shows.
+  const mouth = P([[-4.5, -9], [-0.5, -11.5], [4.2, -10.8], [7.6, -7], [8.6, -1], [7.6, 5], [4.6, 9], [0, 10.6], [-3.6, 8.6], [-5.6, 3], [-6.2, -3]]);
+  const inMouth = (x: number, y: number): boolean => inPoly(mouth, x + 0.5, y + 0.5);
+  poly(c, mouth, INK);
+  // Gilt trim round the opening: brighter on the near side.
+  const [x0, y0, x1, y1] = bbox(mouth);
+  const trim: [number, number, number][] = [];
+  for (let y = Math.floor(y0) - 1; y <= y1 + 1; y++)
+    for (let x = Math.floor(x0) - 1; x <= x1 + 1; x++) {
+      if (inMouth(x, y) || c.get(x, y) === 0) continue;
+      // The lip of the cowl (brow and sides), not round the chin: a hood, not a visor.
+      const [u, v] = local(x + 0.5, y + 0.5);
+      if (v < 5 && (inMouth(x + 1, y) || inMouth(x - 1, y) || inMouth(x, y + 1) || inMouth(x, y - 1))) trim.push([x, y, u > 2 ? G1 : G0]);
+    }
+  for (const [x, y, col] of trim) c.set(x, y, col);
+  const tip = P([[-1, -29.4]])[0]!;
+  c.set(Math.round(tip[0]), Math.round(tip[1]), G2);
+  c.set(Math.round(tip[0]), Math.round(tip[1]) + 1, G1);
+  // The eyes, set back in the dark (a pixel further into the opening than the bare face's).
+  hoodEyes(c, [hc[0] + 1, hc[1] - 1], eyes);
+}
+
+/** The ember eyes alone, at the bare face's sizes (no grin: the hood hides it). */
+function hoodEyes(c: Canvas, at: Pt, eyes: Eyes): void {
+  const [x, y] = [Math.round(at[0]), Math.round(at[1])];
+  const S = EYE_SHAPES[eyes];
+  const off = eyes === 'blaze' ? -1 : 0;
+  stamp(c, x - 5, y - 2 + off, S[0].map(eyeCol));
+  stamp(c, x + (eyes === 'bright' || eyes === 'blaze' ? 1 : 2), y - 2 + off, S[1].map(eyeCol));
 }
 
 /** An arm: the upper arm (deltoid, biceps), the forearm (a gilt bracer at the wrist), the hand. Returns its joints. */
@@ -445,6 +559,17 @@ function pauldron(c: Canvas, T: (q: Pt) => Pt, side: 1 | -1): void {
   stroke(c, [T([X(16), 58]), T([X(27), 52])], 0.5, 0.5, side === 1 ? V3 : V2);
 }
 
+/** The ember eyes (far, near) by look: `f` ember, `b` a lick of void-fire over a blazing eye. */
+const EYE_SHAPES: Readonly<Record<Eyes, readonly [readonly string[], readonly string[]]>> = {
+  steady: [['ff..', '.fff'], ['..ff', 'fff.']],
+  bright: [['ff...', 'ffff.', '..ff.'], ['...ff', '.ffff', '.ff..']],
+  narrow: [['ff..', '.ff.'], ['..ff', '.ff.']],
+  blaze: [['b....', 'fff..', 'ffff.', '..ff.'], ['....b', '..fff', '.ffff', '.ff..']],
+  dim: [['f.', '.f'], ['.f', 'f.']],
+  none: [[], []],
+};
+const eyeCol = (r: string): string => r.replaceAll('f', EMBER.toString(36)).replaceAll('b', F1.toString(36));
+
 /** The head: a long dark skull mask, deep sockets, slanted ember eyes, a jagged grin of void-fire. */
 function face(c: Canvas, hc: Pt, eyes: Eyes): void {
   const P = (pts: readonly Pt[]): Pt[] => pts.map((q) => add(hc, q));
@@ -456,20 +581,10 @@ function face(c: Canvas, hc: Pt, eyes: Eyes): void {
   poly(c, P([[-6, -2.6], [-1, -0.6], [-1.2, 2.2], [-5.6, 1.2]]), INK);
   poly(c, P([[1, -0.6], [6, -2.6], [5.6, 1.2], [1.2, 2.2]]), INK);
   const [x, y] = [Math.round(hc[0]), Math.round(hc[1])];
-  const E = EMBER.toString(36);
-  const S: Record<Eyes, readonly [readonly string[], readonly string[]]> = {
-    steady: [['ff..', '.fff'], ['..ff', 'fff.']],
-    bright: [['ff...', 'ffff.', '..ff.'], ['...ff', '.ffff', '.ff..']],
-    narrow: [['ff..', '.ff.'], ['..ff', '.ff.']],
-    blaze: [['b....', 'fff..', 'ffff.', '..ff.'], ['....b', '..fff', '.ffff', '.ff..']],
-    dim: [['f.', '.f'], ['.f', 'f.']],
-    none: [[], []],
-  };
-  const [far, near] = S[eyes];
+  const [far, near] = EYE_SHAPES[eyes];
   const off = eyes === 'blaze' ? -1 : 0;
-  const col = (r: string): string => r.replaceAll('f', E).replaceAll('b', F1.toString(36));
-  stamp(c, x - 6, y - 2 + off, far.map(col));
-  stamp(c, x + (eyes === 'bright' || eyes === 'blaze' ? 1 : 2), y - 2 + off, near.map(col));
+  stamp(c, x - 6, y - 2 + off, far.map(eyeCol));
+  stamp(c, x + (eyes === 'bright' || eyes === 'blaze' ? 1 : 2), y - 2 + off, near.map(eyeCol));
   // The grin: a jagged seam of void-fire, wider when he blazes.
   if (eyes !== 'none' && eyes !== 'dim') {
     const wide = eyes === 'blaze' ? 1 : 0;
@@ -622,15 +737,20 @@ function shards(c: Canvas, count: number, y0: number, y1: number, seed: number):
   }
 }
 
-/** Rim light from the upper right on the skin and the dark metal; the upper-left edges a step up. */
+/**
+ * Rim light from the upper right on the skin, the cloth and the dark metal: pale bone on the near edges, so his dark
+ * shape reads against the violet void (the user, 2026-12-09: "make sure that the final boss sprite and attacks are
+ * distinguishable from the background"); the upper-left edges a step up in violet.
+ */
 function rim(c: Canvas): void {
   c.map((x, y, v) => {
     if (!SKIN.has(v)) return v;
     const right = c.get(x + 1, y) === 0;
     const top = c.get(x, y - 1) === 0;
-    if (right && top) return V5;
-    if (right || (top && x >= 62)) return V4;
-    if (top) return V3;
+    if (right && top) return B2;
+    if (right) return y < 100 ? B1 : V5;
+    if (top && x >= 62) return V5;
+    if (top) return V4;
     return v;
   });
 }

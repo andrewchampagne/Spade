@@ -11,7 +11,7 @@
  * plus light shafts (additive). Each plane returns its glowing points (eyes, candles, stars) for the room's lights.
  */
 import { VOID } from '../../palettes.ts';
-import { INFERNO_RAMP } from './inferno.view.ts';
+import { INFERNO, INFERNO_FIRE, INFERNO_VIOLET } from './inferno.view.ts';
 import { bayer, fbm2, hex, noise2, Pix, rng } from './paint.view.ts';
 
 export type SkyKind = 'god' | 'bishop' | 'cultist' | 'horror';
@@ -61,9 +61,9 @@ const smooth = (a: number, b: number, v: number): number => {
 };
 
 /**
- * GOD's far plane: a still of the inferno (the shader's tunnel at time 0): flames and rings rushing out of a white-gold
- * point a little above the view's centre, the corners falling away into violet-black. Two-fold round the tunnel, the
- * noise wrapping every 32 cells, so there is no seam.
+ * GOD's far plane: a still of the inferno (the shader's tunnel at time 0): violet flames and rings rushing out of a
+ * burning heart a little above the view's centre, their hottest crests licking crimson and orange, the corners falling
+ * away into violet-black. Two-fold round the tunnel, the noise wrapping every 32 cells, so there is no seam.
  */
 function paintInferno(w: number, h: number): Plane {
   const p = new Pix(w, h);
@@ -71,6 +71,7 @@ function paintInferno(w: number, h: number): Plane {
   const f2 = fbm2(1319, 3, 32);
   const cx = w / 2;
   const cy = h / 2 - 30;
+  const I = INFERNO;
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {
       const dx = x + 0.5 - cx;
@@ -80,9 +81,14 @@ function paintInferno(w: number, h: number): Plane {
       const twist = (Math.atan2(dy, dx) / (Math.PI * 2)) * 2 + z * 0.09;
       const flame = f1(twist * 16, z * 1.25) * 0.65 + f2(twist * 16 + 3, z * 3) * 0.35;
       const ring = 0.5 + 0.5 * Math.sin(z * Math.PI + flame * 5);
-      const core = Math.exp(-r / 26) * 1.3;
-      const walls = smooth(0.3, 0.68, flame) * (0.55 + 0.45 * ring) * (0.35 + 0.65 * Math.exp(-r / 220));
-      p.set(x, y, step(INFERNO_RAMP, (core + Math.min(0.8, walls * 1.05)) * (1 - 0.55 * smooth(170, 380, r)), x, y));
+      const fade = 1 - 0.6 * smooth(170, 380, r);
+      const walls = smooth(0.3, 0.68, flame) * (0.5 + 0.5 * ring) * (0.4 + 0.6 * Math.exp(-r / 240));
+      const lick = smooth(I.lick[0], I.lick[1], flame) * (0.3 + 0.7 * ring) * (0.4 + 0.6 * Math.exp(-r / 200));
+      const heat = Math.max(lick * I.lickGain, Math.exp(-r / I.coreR) * I.coreGain) * fade;
+      const hf = Math.max(0, heat - I.heatCut) * I.heatScale;
+      const fi = Math.floor(hf) + (hf - Math.floor(hf) > bayer(x, y) ? 1 : 0);
+      if (fi >= 1) p.set(x, y, INFERNO_FIRE[Math.min(5, fi)]!);
+      else p.set(x, y, step(INFERNO_VIOLET.slice(0, 5), (I.wallFloor + walls * I.wallGain) * fade, x, y));
     }
   return { pix: p, lights: [] };
 }

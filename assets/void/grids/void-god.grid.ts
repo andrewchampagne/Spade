@@ -159,16 +159,42 @@ const dying = (f: number): Pose => ({
 });
 const death: Pose[] = [dying(0), { ...dying(0), lean: -7, bob: 1 }, { ...dying(0), lean: -4 }, dying(1), { ...dying(1), bob: 1 }, dying(2), { ...dying(2), bob: 2 }, dying(3)];
 
+// ── the unveil (the start of The Last Hand, after the roar): arms flung wide, the hood burns away from its peak ──
+const unveil: Pose[] = [1, 0.88, 0.74, 0.6, 0.46, 0.32, 0.18, 0.05, 0, 0].map((k, f) => ({
+  // The arms come down the way Hellfire lowers them (elbows high, through MIDUP), so the talons stay in the frame.
+  ...(f < 8 ? { ...ROAR, lift: 2, lean: f % 2 ? -2 : -1, tilt: -0.08 - Math.min(f, 5) * 0.012 } : viaMid(ROAR, REST, f === 8 ? 0.5 : 0.8)),
+  wisp: 4 + f * 0.5,
+  vein: f >= 5 && f < 8 ? 1 : 0.8,
+  hood: k,
+}));
+
+const hooded = (poses: Pose[]): Pose[] => poses.map((p) => ({ ...p, hood: 1 }));
+const idles = Array.from({ length: IDLE_N }, (_, f) => idle(f));
+const channels = Array.from({ length: 8 }, (_, f) => channel(f));
+
+/**
+ * The hooded clips carry the plain names (the framework plays `idle` in the intro and `roar` at each phase change;
+ * phases 1 and 2 are hooded); phase 3's bare clips are `<name>Bare` (the brain picks them), plus `reach`, `unveil`
+ * and `death`, which only come bare.
+ */
 const clips: Record<string, Pose[]> = {
-  idle: Array.from({ length: IDLE_N }, (_, f) => idle(f)),
-  cast,
-  attack,
-  settle,
-  summon,
-  channel: Array.from({ length: 8 }, (_, f) => channel(f)),
-  lower,
-  hurt,
-  roar,
+  idle: hooded(idles),
+  cast: hooded(cast),
+  attack: hooded(attack),
+  settle: hooded(settle),
+  summon: hooded(summon),
+  channel: hooded(channels),
+  lower: hooded(lower),
+  hurt: hooded(hurt),
+  roar: hooded(roar),
+  unveil,
+  idleBare: idles,
+  castBare: cast,
+  attackBare: attack,
+  settleBare: settle,
+  summonBare: summon,
+  channelBare: channels,
+  lowerBare: lower,
   reach: Array.from({ length: 8 }, (_, f) => reach(f)),
   death,
 };

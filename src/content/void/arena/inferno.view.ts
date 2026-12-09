@@ -2,15 +2,17 @@
  * The God's sky (VOID stream; the user, 2026-12-09: "the background would be better if it was a fiery endless void of
  * infinity … you can still have the glowing eyes and have interactions goin on in the background").
  *
- * - **The inferno**: one fragment pass over a full-view quad behind everything: an endless tunnel of fire seen down
- *   its throat, flames and rings of crimson and gold rushing out of a white-gold point at infinity, the far corners
- *   dissolving into violet-black void. Every pixel is a `VOID` palette colour, chosen by a 4×4 ordered dither (the
- *   sky stays pixel art at 640×360; nothing is smooth). Without WebGL (or with `?nofx`) the far plane paints a still
- *   version of it (`sky.view.ts`).
+ * - **The inferno**: one fragment pass over a full-view quad behind everything: an endless tunnel seen down its
+ *   throat, violet flames and rings rushing out of a burning heart at infinity, their hottest crests licking crimson
+ *   and orange, the far corners dissolving into violet-black void (the user, 2026-12-09: "make the background more
+ *   purpley, but still keep elements of fiery red/orange"). It stays dim and low in contrast (the walls top out at
+ *   the mid violet; only the heart burns bright), so the fight in front reads. Every pixel is a `VOID` palette
+ *   colour, chosen by a 4×4 ordered dither (the sky stays pixel art at 640×360; nothing is smooth). Without WebGL (or
+ *   with `?nofx`) the far plane paints a still version of it (`sky.view.ts`).
  * - **The watchers**: pairs of ember eyes open in the dark round the fire, blink, drift after Nil, narrow when the
  *   God is struck, blaze while he casts, all open at once when he roars; they close one by one when he falls.
  * - **The swallowed deck**: cards spiral into the vortex, shrinking through painted sizes (no runtime scaling).
- * - **Comets**: sparks of gold streak out of the core; more while he casts.
+ * - **Comets**: sparks of orange streak out of the core; more while he casts (dim, so they never read as shots).
  */
 import Phaser from 'phaser';
 import { UNIVERSAL, VOID } from '../../palettes.ts';
@@ -24,8 +26,28 @@ const EMBER = hex(R['dealer']![2]!);
 const ORANGE = hex(UNIVERSAL.ramps['gold']![0]!);
 const WHITE = 0xffffff;
 
-/** The inferno's ramp, dark → bright: the void, the crimson, the orange-gold, white-gold at infinity. */
-export const INFERNO_RAMP: readonly number[] = [V[0]!, V[1]!, V[2]!, BLOOD[0]!, BLOOD[1]!, ORANGE, EMBER, GD[2]!];
+/** The inferno's walls, dark → bright: the void ramp up to its light violet (which only a surge reaches). */
+export const INFERNO_VIOLET: readonly number[] = [V[0]!, V[1]!, V[2]!, V[3]!, V[4]!, V[5]!];
+/** Its fire, index 1 up (0 = no fire): crimson, red, orange, then the heart's ember and white-gold. */
+export const INFERNO_FIRE: readonly number[] = [V[0]!, BLOOD[0]!, BLOOD[1]!, ORANGE, EMBER, GD[2]!];
+
+/** The tunnel at a pixel (shared by the shader's GLSL and the still): its violet walls and its fire, both 0…≈1. */
+export const INFERNO = {
+  /** The violet walls: a dim floor plus the flame tongues on the rings × wallGain (× 1 + surge × wallSurge). */
+  wallFloor: 0.16,
+  wallGain: 1.35,
+  wallSurge: 0.2,
+  /** The fire's licks: the flames' hottest crests (a smoothstep window on the flame noise), × lickGain (+ surge × lickSurge). */
+  lick: [0.46, 0.7] as const,
+  lickGain: 0.9,
+  lickSurge: 0.3,
+  /** The burning heart: exp(−r / (coreR + surge × 8)) × coreGain. */
+  coreR: 22,
+  coreGain: 1.3,
+  /** Heat under `heatCut` is no fire (crisp licks, no crimson speckle); above, `heatScale` steps per unit. */
+  heatCut: 0.12,
+  heatScale: 4.6,
+} as const;
 
 const glsl = (c: number): string => `vec3(${(((c >> 16) & 255) / 255).toFixed(4)}, ${(((c >> 8) & 255) / 255).toFixed(4)}, ${((c & 255) / 255).toFixed(4)})`;
 
@@ -71,15 +93,20 @@ float pfbm(vec2 p, float per) {
 float bayer2(vec2 a) { a = floor(a); return fract(dot(a, vec2(0.5, a.y * 0.75))); }
 float bayer4(vec2 a) { return bayer2(0.5 * a) * 0.25 + bayer2(a) + 0.03125; }
 
-vec3 ramp(float i) {
-  if (i < 0.5) return ${glsl(INFERNO_RAMP[0]!)};
-  if (i < 1.5) return ${glsl(INFERNO_RAMP[1]!)};
-  if (i < 2.5) return ${glsl(INFERNO_RAMP[2]!)};
-  if (i < 3.5) return ${glsl(INFERNO_RAMP[3]!)};
-  if (i < 4.5) return ${glsl(INFERNO_RAMP[4]!)};
-  if (i < 5.5) return ${glsl(INFERNO_RAMP[5]!)};
-  if (i < 6.5) return ${glsl(INFERNO_RAMP[6]!)};
-  return ${glsl(INFERNO_RAMP[7]!)};
+vec3 violet(float i) {
+  if (i < 0.5) return ${glsl(INFERNO_VIOLET[0]!)};
+  if (i < 1.5) return ${glsl(INFERNO_VIOLET[1]!)};
+  if (i < 2.5) return ${glsl(INFERNO_VIOLET[2]!)};
+  if (i < 3.5) return ${glsl(INFERNO_VIOLET[3]!)};
+  if (i < 4.5) return ${glsl(INFERNO_VIOLET[4]!)};
+  return ${glsl(INFERNO_VIOLET[5]!)};
+}
+vec3 fire(float i) {
+  if (i < 1.5) return ${glsl(INFERNO_FIRE[1]!)};
+  if (i < 2.5) return ${glsl(INFERNO_FIRE[2]!)};
+  if (i < 3.5) return ${glsl(INFERNO_FIRE[3]!)};
+  if (i < 4.5) return ${glsl(INFERNO_FIRE[4]!)};
+  return ${glsl(INFERNO_FIRE[5]!)};
 }
 
 void main() {
@@ -96,28 +123,37 @@ void main() {
   float f1 = pfbm(vec2(twist * 8.0, z * 1.25), 16.0);
   float f2 = pfbm(vec2(twist * 16.0 + 3.0, z * 3.0 - uTime * 0.7), 32.0);
   float flame = f1 * 0.65 + f2 * 0.35;
-  // Tongues of flame streaming out of the deep, dark gaps between them.
+  // Tongues of violet flame streaming out of the deep, dark gaps between them, on rings receding into the deep.
   float tongues = smoothstep(0.3, 0.68, flame);
-  // Rings of fire receding into the deep, licked ragged by the flames.
   float ring = 0.5 + 0.5 * sin(z * 3.14159 + flame * 5.0);
-  float core = exp(-r / (26.0 + uSurge * 8.0)) * 1.3;
-  float walls = tongues * (0.55 + 0.45 * ring) * (0.35 + 0.65 * exp(-r / 220.0));
-  // The walls never burn white (only the point at infinity does): the fight in front stays readable.
-  float v = core + min(0.8, walls * (1.05 + uSurge * 0.28));
   // The void's dark rim: the corners fall away to nothing.
-  v *= 1.0 - 0.55 * smoothstep(170.0, 380.0, r);
-  // Embers rushing out of the fire.
+  float fade = 1.0 - 0.6 * smoothstep(170.0, 380.0, r);
+  float walls = tongues * (0.5 + 0.5 * ring) * (0.4 + 0.6 * exp(-r / 240.0));
+  float w = (${INFERNO.wallFloor.toFixed(3)} + walls * ${INFERNO.wallGain.toFixed(3)} * (1.0 + uSurge * ${INFERNO.wallSurge.toFixed(3)})) * fade * (1.0 - uCalm * 0.55);
+  // Fire: the hottest crests of the flames lick crimson and orange through the violet; the heart at infinity burns.
+  float lick = smoothstep(${INFERNO.lick[0].toFixed(3)}, ${INFERNO.lick[1].toFixed(3)}, flame) * (0.3 + 0.7 * ring) * (0.4 + 0.6 * exp(-r / 200.0));
+  float core = exp(-r / (${INFERNO.coreR.toFixed(1)} + uSurge * 8.0)) * ${INFERNO.coreGain.toFixed(3)};
+  float heat = max(lick * (${INFERNO.lickGain.toFixed(3)} + uSurge * ${INFERNO.lickSurge.toFixed(3)}), core) * fade * (1.0 - uCalm * 0.7);
+  // Embers rushing out of the fire: only in the inner tunnel, where a cell is spark-sized (out at the rim a cell grows
+  // to a 12-px blob that reads as a shot).
   vec2 cell = vec2(mod(floor(twist * 80.0), 160.0), floor(z * 8.0));
   float h = hash(cell);
-  if (h > 0.982) {
+  if (h > 0.982 && r < 190.0) {
     vec2 fc = vec2(fract(twist * 80.0), fract(z * 8.0)) - 0.5;
-    if (length(fc * vec2(1.0, 2.0)) < 0.3) v = max(v, 0.8 + (h - 0.982) * 8.0);
+    if (length(fc * vec2(1.0, 2.0)) < 0.3) heat = max(heat, 0.5 + (h - 0.982) * 14.0);
   }
-  v = clamp(v * (1.0 - uCalm * 0.55), 0.0, 1.0);
-  float t = v * 7.0;
+  float dz = bayer4(px);
+  float hf = max(0.0, heat - ${INFERNO.heatCut.toFixed(3)}) * ${INFERNO.heatScale.toFixed(3)};
+  float hi = floor(hf);
+  if (fract(hf) > dz) hi += 1.0;
+  if (hi >= 1.0) {
+    gl_FragColor = vec4(fire(hi), 1.0);
+    return;
+  }
+  float t = w * 4.0;
   float i = floor(t);
-  if (fract(t) > bayer4(px)) i += 1.0;
-  gl_FragColor = vec4(ramp(i), 1.0);
+  if (fract(t) > dz) i += 1.0;
+  gl_FragColor = vec4(violet(i), 1.0);
 }
 `;
 
@@ -422,7 +458,7 @@ export class Inferno {
       this.cometDebt -= 1;
       const a = Math.random() * Math.PI * 2;
       const s = 60 + Math.random() * 110;
-      this.comets.push({ x: vx, y: vy, vx: Math.cos(a) * s * 1.2, vy: Math.sin(a) * s * 0.8, life: 1.4 + Math.random(), col: Math.random() < 0.3 ? WHITE : Math.random() < 0.5 ? EMBER : GD[1]! });
+      this.comets.push({ x: vx, y: vy, vx: Math.cos(a) * s * 1.2, vy: Math.sin(a) * s * 0.8, life: 1.4 + Math.random(), col: Math.random() < 0.6 ? ORANGE : BLOOD[1]! });
     }
     for (let i = this.comets.length - 1; i >= 0; i--) {
       const c = this.comets[i]!;
@@ -441,7 +477,7 @@ export class Inferno {
       for (let k = 0; k < n; k++) {
         const px = Math.round(c.x - (c.vx / sp) * k * 1.6);
         const py = Math.round(c.y - (c.vy / sp) * k * 1.6);
-        g.fillStyle(k === 0 ? c.col : k < 3 ? BLOOD[1]! : BLOOD[0]!, (1 - k / n) * Math.min(1, c.life));
+        g.fillStyle(k === 0 ? c.col : k < 3 ? BLOOD[1]! : BLOOD[0]!, (1 - k / n) * Math.min(1, c.life) * 0.6);
         g.fillRect(px, py, 1, 1);
       }
     }

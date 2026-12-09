@@ -8,7 +8,7 @@
  */
 import type Phaser from 'phaser';
 import type { LevelSim } from '../../../sim/level/sim.ts';
-import { VOID } from '../../palettes.ts';
+import { UNIVERSAL, VOID } from '../../palettes.ts';
 import { CEILING, SLAB_TOP } from '../spec.ts';
 import { hex, Pix } from './paint.view.ts';
 
@@ -21,6 +21,14 @@ const BONE = R['bone']!.map(hex);
 const BLOOD = R['blood']!.map(hex);
 const WHITE = 0xffffff;
 const INK = V[0]!;
+const POP = hex(UNIVERSAL.ramps['pop']![0]!);
+
+/*
+ * Readable against the void (the user, 2026-12-09: "make sure that the final boss sprite and attacks are
+ * distinguishable from the background"): no shot's body is the sky's mid violets (V[2]–V[4]); bodies are light
+ * (F[1]…white, gilt, bone), or (the spade blade) black with a white edge, cut out by an ink outline here and the glow
+ * layer's ink ring; the harpies are hot pink, not the crimson of the fire's licks.
+ */
 
 interface ShotLook {
   readonly frames: number;
@@ -75,7 +83,7 @@ function flames(p: Pix, cx: number, y0: number, y1: number, w0: number, w1: numb
       const cut = flick(x, i, salt) % 4;
       if (y > y1 - cut) continue;
       const e = 1 - Math.abs(x - c) / (hw + 0.5);
-      p.set(x, y, e > 0.72 ? (t < 0.5 ? WHITE : F[2]!) : e > 0.42 ? F[2]! : e > 0.18 ? F[1]! : V[4]!);
+      p.set(x, y, e > 0.6 ? (t < 0.5 ? WHITE : F[2]!) : e > 0.25 ? F[2]! : F[1]!);
     }
   }
 }
@@ -86,9 +94,9 @@ function flames(p: Pix, cx: number, y0: number, y1: number, w0: number, w1: numb
 function orb(i: number): Pix {
   const p = new Pix(20, 20);
   const r = [6, 7, 6, 5][i]!;
-  p.oval(10, 10, r, r, V[4]!);
-  p.oval(10, 10, r - 1, r - 1, F[1]!);
-  p.oval(10, 10, Math.max(1, r - 3), Math.max(1, r - 3), F[2]!);
+  p.oval(10, 10, r, r, F[1]!);
+  p.oval(10, 10, r - 1, r - 1, F[2]!);
+  p.oval(10, 10, Math.max(1, r - 3), Math.max(1, r - 3), WHITE);
   p.rect(8, 8, 2, 2, WHITE);
   outline(p, INK);
   for (let k = 0; k < 4; k++) {
@@ -110,7 +118,7 @@ function scythe(i: number): Pix {
       if (d >= th) continue;
       const a = rot + t * 3.6;
       const ro = 13.5 - t * 4 - d;
-      const c = d === 0 ? (t > 0.68 ? WHITE : F[2]!) : d === th - 1 && th > 2 ? V[4]! : d === 1 ? F[2]! : F[1]!;
+      const c = d === 0 ? (t > 0.45 ? WHITE : F[2]!) : d === th - 1 && th > 2 ? F[1]! : F[2]!;
       p.set(16 + Math.round(Math.cos(a) * ro), 16 + Math.round(Math.sin(a) * ro), c);
     }
   outline(p, INK);
@@ -167,15 +175,15 @@ function harpy(i: number): Pix {
   ][i]! as [number, number][];
   // The far wing, dark, a beat behind the near one.
   const far = wing.map(([x, y]) => [x + 3, y + (i === 0 ? 1 : i === 2 ? -1 : 0)] as [number, number]);
-  p.poly(far, BLOOD[0]!);
-  p.poly([[8, 10], [2, 7], [3, 10], [1, 13], [8, 12]], BLOOD[0]!);
-  p.oval(12, 11, 6, 3, BLOOD[0]!);
-  p.oval(12, 10, 5, 2, BLOOD[1]!);
-  p.oval(18, 8, 3, 3, BLOOD[0]!);
-  p.oval(18, 7, 2, 2, BLOOD[1]!);
-  p.poly(wing, BLOOD[1]!);
+  p.poly(far, BLOOD[1]!);
+  p.poly([[8, 10], [2, 7], [3, 10], [1, 13], [8, 12]], BLOOD[1]!);
+  p.oval(12, 11, 6, 3, BLOOD[1]!);
+  p.oval(12, 10, 5, 2, POP);
+  p.oval(18, 8, 3, 3, BLOOD[1]!);
+  p.oval(18, 7, 2, 2, POP);
+  p.poly(wing, POP);
   // Feather tips catch the light along the wing's leading edge.
-  for (const [x, y] of wing.slice(2, 5)) p.set(x, y, GD[1]!);
+  for (const [x, y] of wing.slice(2, 5)) p.set(x, y, GD[2]!);
   p.set(21, 8, GD[1]!);
   p.set(22, 8, GD[2]!);
   p.set(21, 9, GD[0]!);
@@ -188,8 +196,8 @@ function harpy(i: number): Pix {
 function bullet(i: number): Pix {
   const p = new Pix(13, 13);
   const hw = [4, 3, 1, 3][i]!;
-  p.poly([[6.5, 1], [6.5 + hw + 0.5, 6.5], [6.5, 12], [6.5 - hw - 0.5, 6.5]], GD[0]!);
-  if (hw > 1) p.poly([[6.5, 2.5], [6.5 + hw - 0.5, 6.5], [6.5, 10.5], [6.5 - hw + 0.5, 6.5]], GD[1]!);
+  p.poly([[6.5, 1], [6.5 + hw + 0.5, 6.5], [6.5, 12], [6.5 - hw - 0.5, 6.5]], GD[1]!);
+  if (hw > 1) p.poly([[6.5, 2.5], [6.5 + hw - 0.5, 6.5], [6.5, 10.5], [6.5 - hw + 0.5, 6.5]], GD[2]!);
   p.rect(6, 5, 1, 3, WHITE);
   outline(p, INK);
   return p;
@@ -206,16 +214,16 @@ function knight(i: number): Pix {
     p.set(x, y, x > 11 ? WHITE : F[2]!);
     p.set(x, y + 1, F[1]!);
   }
-  p.poly([[10, 11 + b], [19, 11 + b], [20, 21], [9, 21]], V[4]!);
-  p.poly([[15, 12 + b], [19, 12 + b], [20, 20], [16, 20]], F[1]!);
-  p.rect(9, 19, 11, 1, GD[0]!);
-  p.oval(15, 7 + b, 4, 4, V[4]!);
-  p.oval(16, 7 + b, 3, 3, F[1]!);
+  p.poly([[10, 11 + b], [19, 11 + b], [20, 21], [9, 21]], F[1]!);
+  p.poly([[15, 12 + b], [19, 12 + b], [20, 20], [16, 20]], F[2]!);
+  p.rect(9, 19, 11, 1, GD[1]!);
+  p.oval(15, 7 + b, 4, 4, F[1]!);
+  p.oval(16, 7 + b, 3, 3, F[2]!);
   p.rect(15, 6 + b, 5, 2, INK);
   p.set(17, 6 + b, WHITE);
   p.set(19, 6 + b, WHITE);
-  p.poly([[19, 11 + b], [26, 11 + b], [26, 17 + b], [22.5, 22 + b], [19, 17 + b]], GD[0]!);
-  p.poly([[20, 12 + b], [25, 12 + b], [25, 16.5 + b], [22.5, 20.5 + b], [20, 16.5 + b]], V[2]!);
+  p.poly([[19, 11 + b], [26, 11 + b], [26, 17 + b], [22.5, 22 + b], [19, 17 + b]], GD[1]!);
+  p.poly([[20, 12 + b], [25, 12 + b], [25, 16.5 + b], [22.5, 20.5 + b], [20, 16.5 + b]], V[1]!);
   p.poly([[22.5, 13 + b], [24, 15.5 + b], [22.5, 18 + b], [21, 15.5 + b]], GD[1]!);
   p.rect(17, 15 + b, 13, 1, GD[1]!);
   p.rect(18, 14 + b, 2, 3, GD[0]!);
@@ -230,9 +238,9 @@ function knave(i: number): Pix {
   const p = new Pix(28, 30);
   const b = [0, -1, 0, 1][i]!;
   flames(p, 12, 17, 28, 5, 8, 0.4, i, 2);
-  p.poly([[8, 7 + b], [18, 7 + b], [21, 19], [6, 19]], V[4]!);
-  p.oval(13, 8 + b, 5, 5, V[4]!);
-  p.oval(14, 7 + b, 4, 3, F[1]!);
+  p.poly([[8, 7 + b], [18, 7 + b], [21, 19], [6, 19]], F[1]!);
+  p.oval(13, 8 + b, 5, 5, F[1]!);
+  p.oval(14, 7 + b, 4, 3, F[2]!);
   p.oval(15, 9 + b, 3, 3, BONE[2]!);
   p.rect(14, 9 + b, 1, 2, INK);
   p.rect(17, 9 + b, 1, 2, INK);
@@ -261,7 +269,7 @@ function wave(i: number): Pix {
     for (let k = 0; k < h; k++) {
       const y = 20 - k;
       const fromTop = h - 1 - k;
-      p.set(x, y, fromTop === 0 ? (x > 18 ? WHITE : F[2]!) : fromTop < 3 ? F[2]! : fromTop < 6 ? F[1]! : V[4]!);
+      p.set(x, y, fromTop === 0 ? (x > 18 ? WHITE : F[2]!) : fromTop < 4 ? F[2]! : F[1]!);
     }
   }
   outline(p, INK);
