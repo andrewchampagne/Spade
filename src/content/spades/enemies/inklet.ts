@@ -1,6 +1,6 @@
 /**
- * Inklet (`inklet`, ♠ minion S; progress/P3-SPADES.md's roster table): what an Inkling bursts into when it dies, two
- * at a time: the same glossy blot at half the size, one crimson eye, nubs for horns. It pops up out of the splash,
+ * Inklet (`inklet`, ♠ minion S; progress/P3-SPADES.md's roster table): what an Inkling cracks into when it dies, two
+ * at a time: a winged cherub head (redrawn P3-SP-T10), a porcelain baby face between two little ink wings. It pops up out of the splash,
  * lands, then hops at Nil like its parent (the shared `hopper`): a 54-tick squash (the eye flares) → a 1-tile hop.
  * 8 HP, contact 1; no gold, no threat, no kill (a minion). Pure.
  */

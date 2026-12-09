@@ -1,7 +1,8 @@
 /**
  * Wraith (`wraith`, ♠ flitter S; progress/P3-SPADES.md's roster row; the user: "i would also like the creatures to be
- * mystical"; "fair course design"): a tattered ink shroud with a pale porcelain mask, two crimson eye points and a
- * violet rune burning at its heart over a pearl soul-light; its hem frays into a trailing tail of wisps that dither out.
+ * mystical"; "fair course design"): the seraph wraith (redrawn P3-SP-T10): a cracked porcelain face with crimson eye
+ * points wreathed in six ink wings tipped pearl, a violet soul-light under its chin, wisp strands that dither out; its
+ * lower pair are its blades (the "claws" below).
  * It drifts through walls (`collides: false`).
  *
  * Aware (10 tiles, the reaping), it floats at ≤ 2 tiles/s to a **hover point** 2.6 tiles off Nil on its own side, level

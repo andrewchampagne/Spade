@@ -1,14 +1,14 @@
 /**
- * The Inkling's and the inklet's effects (P3-SP-T03; the hooks: `kit.view.ts`). The squash's last frame: the crimson
- * eye flares (`spades.<id>.glint`, at the eye: 5 px ahead and 6 up on the Inkling's 24×24 frame, 3 and 4 on the
- * inklet's). The hop: a few ink beads flicked off the floor. The landing: a splat, ink beads either side and a breath of
+ * The fallen cherub's and the winged head's effects (P3-SP-T03, redrawn T10; the hooks: `kit.view.ts`). The squash's
+ * last frame: the crimson eyes flare (`spades.<id>.glint`, between the eyes on the squashed face: 6 px ahead and 7 up
+ * on the Inkling's 24×24 frame, 3 and 4 on the inklet's). The hop: a few ink beads flicked off the floor. The landing: a splat, ink beads either side and a breath of
  * cloud. Struck: ink spatter away from Nil. The split (the Inkling's death): a burst of ink and the two inklets pop out
  * of it; the death's own effect is the splash. The inklet's death: a small splash.
  */
 import { registerVfx, type Fx } from '../../../../phaser/vfx.ts';
 import { dust, eyeFlare, flash, fwd, spatter, UP } from './kit.view.ts';
 
-const EYE = { inkling: { x: 5, y: 6, r: 3 }, inklet: { x: 3, y: 4, r: 2 } } as const;
+const EYE = { inkling: { x: 6, y: 7, r: 3 }, inklet: { x: 3, y: 4, r: 2 } } as const;
 
 function hopFx(id: 'inkling' | 'inklet', s: number): void {
   const eye = EYE[id];

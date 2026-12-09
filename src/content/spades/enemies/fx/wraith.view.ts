@@ -1,7 +1,7 @@
 /**
  * The Wraith's effects (P3-SP-T05; the hooks: `kit.view.ts`). Offsets follow its sheet (56×48, its middle on the
- * frame's centre, facing right): the brain emits at its middle. Drawn back, the near claws' tip sits ≈ 11 px behind and
- * 5 up. The tell: a violet breath off the rune and the eyes flaring. The lunge: a violet gash along its line, then
+ * frame's centre, facing right): the brain emits at its middle. Reared back (the seraph redraw, P3-SP-T10), the cocked
+ * lower wing-blade's point sits ≈ 18 px behind and 4 up; the face ≈ 3 ahead and 5 up. The tell: a violet breath off the rune and the eyes flaring. The lunge: a violet gash along its line, then
  * smears of claw-light every few ticks; spent: ink wisps shed. Fading: a ring of violet specks drawn in and a cold
  * shimmer; forming: specks gathering. Its wisps drift off the tail now and then. A blow passing through it: a few violet
  * specks (no spark). Struck: ink and a violet chip; it dies unravelling into ink strands, its mask's chips falling, the
@@ -11,7 +11,7 @@ import { registerVfx, type Fx } from '../../../../phaser/vfx.ts';
 import { eyeFlare, flash, fwd, glint, INK, PALE, PEARL_LIGHT, soul, spatter, UP, VIOLET } from './kit.view.ts';
 
 const RUNE = [0xffffff, 0x9d6ad8, 0x6b3fa0] as const;
-const CLAW = { x: -11, y: -5 } as const;
+const CLAW = { x: -18, y: -4 } as const;
 const MASK = { x: 3, y: -5 } as const;
 
 /** Violet specks: small cold lights that drift and wink out. */

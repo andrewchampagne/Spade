@@ -618,6 +618,146 @@ function paintFg(): Layer {
   return L;
 }
 
+// ---- the Ace sanctum's planes (`sanctum-S`, BIOME_KIT §7; P3-SP-T22b) -----------------------------------------------
+//
+// A calm cloud temple under a warm pearl sun: no foreground, no chains, no gibbets. The sanctum's hall fits one view,
+// so each plane shows its middle 360 rows, and the hall's rose window (screen ≈ 320, 100) looks onto column 384 of the
+// far and mid planes (rows ≈ 160 and 208) and column 768 of the near one (row ≈ 304): the sun, the temple's dome and
+// the gap between two near columns are composed there.
+
+/** A white sun in a dithered pearl halo, centred (cx, cy). */
+function sun(L: Layer, cx: number, cy: number): void {
+  for (let y = Math.floor(cy - 60); y <= cy + 60; y++)
+    for (let x = Math.floor(cx - 60); x <= cx + 60; x++) {
+      const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy);
+      if (d < 13) L.set(x, y, CL[4]!);
+      else if (d < 21) L.set(x, y, bayer(x, y) < (21 - d) / 8 ? CL[4]! : PE[2]!);
+      else if (d < 58 && bayer(x, y) < ((58 - d) / 37) * 0.7) L.set(x, y, PE[2]!);
+    }
+}
+
+function paintSanctumFar(): Layer {
+  const W = 768;
+  const H = 480;
+  const L = new Layer(W, H);
+  // A calm, warm overcast: pale sky paling through the fog to a pearl-white horizon.
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++)
+      L.set(x, y, bands(x, y, SKY[1]!, [{ y: 96, c: SKY[2]!, d: 64 }, { y: 150, c: FOG, d: 48 }, { y: 200, c: CL[3]!, d: 36 }]));
+  sun(L, 384, 150);
+  // Lone clouds drifting past, pale, their crowns pearl in the sun.
+  const lone = pack(`${GLACIAL}cloud_lonely.png`);
+  const loneMap: Remap = { '#72adee': CL[2]!, '#71c1fc': CL[3]!, '#a4d5f3': PE[2]! };
+  for (const [x, y, flip] of [[120, 120, false], [560, 112, true]] as const) stamp(L, lone, x - 215, y - 39, loneMap, undefined, flip);
+  // The cloud sea, its crowns warm: Glacial's bands stacked a few rows apart.
+  glacialBand(L, 'clouds_bg.png', 196, { '#71c1fc': CL[3]!, '#a4d5f3': CL[4]! });
+  glacialBand(L, 'clouds_mg_3.png', 226, { '#72addd': CL[2]! }, 96);
+  glacialBand(L, 'clouds_mg_2.png', 236, { '#81ccf5': CL[2]!, '#9cdaf7': CL[3]! }, 200);
+  glacialBand(L, 'clouds_mg_1.png', 250, { '#8ecaed': CL[1]!, '#9ee1f5': CL[2]!, '#a1e1f6': CL[2]!, '#a5e3f8': CL[2]!, '#c7f0fd': CL[3]! }, 40);
+  return L;
+}
+
+/** A round temple on (cx, base): a stepped podium, a ring of columns, an entablature, a ribbed dome, a gilt ♠. */
+function rotunda(L: Layer, cx: number, base: number, s: Stone): void {
+  for (let k = 0; k < 3; k++) {
+    L.rect(cx - 78 + k * 6, base - 2 - k * 3, 156 - k * 12, 3, s.lit);
+    L.rect(cx - 78 + k * 6, base - k * 3, 156 - k * 12, 1, s.shade);
+  }
+  const floor = base - 9;
+  for (let i = 0; i < 9; i++) column(L, Math.round(cx - 62 + i * 15.5), floor, 44, s, false);
+  L.rect(cx - 70, floor - 54, 140, 5, s.lit);
+  L.rect(cx - 70, floor - 49, 140, 2, s.shade);
+  L.rect(cx - 70, floor - 54, 140, 1, PE[1]!);
+  // The drum and the dome, lit on the left, three ribs, a lantern and the gilt ♠ on top.
+  const drum = floor - 64;
+  L.rect(cx - 52, drum, 104, 10, s.lit);
+  L.rect(cx + 20, drum, 32, 10, s.shade);
+  for (let i = 0; i < 6; i++) L.rect(cx - 44 + i * 16, drum + 2, 4, 6, s.dark);
+  for (let y = drum - 36; y < drum; y++)
+    for (let x = cx - 50; x <= cx + 50; x++) {
+      if (((x + 0.5 - cx) / 50) ** 2 + ((y + 0.5 - drum) / 36) ** 2 > 1) continue;
+      L.set(x, y, x > cx + 14 + (drum - y) * 0.3 ? s.shade : s.lit);
+    }
+  for (const rx of [-0.52, 0, 0.52])
+    for (let y = drum - 34; y < drum; y++) {
+      const w = 50 * Math.sqrt(Math.max(0, 1 - ((y + 0.5 - drum) / 36) ** 2));
+      L.set(Math.round(cx + rx * w), y, s.shade);
+    }
+  L.rect(cx - 5, drum - 44, 10, 8, s.lit);
+  L.rect(cx + 2, drum - 44, 3, 8, s.shade);
+  L.poly([[cx - 4, drum - 47], [cx + 4, drum - 47], [cx, drum - 56]], PE[1]!);
+  L.disc(cx - 2, drum - 46, 2.2, PE[1]!);
+  L.disc(cx + 2, drum - 46, 2.2, PE[1]!);
+  L.rect(cx - 1, drum - 45, 2, 3, PE[0]!);
+}
+
+function paintSanctumMid(): Layer {
+  const W = 768;
+  const H = 576;
+  const L = new Layer(W, H);
+  // The lit cumulus bank below the temple isles (Gothic-Horror's strip, its crowns warm in the sun).
+  const gh = pack(`${HORROR}clouds.png`);
+  const ghSky = skyOf(gh, '#4e5440');
+  const ghMap: Remap = { '#4e5440': CL[1]!, '#5f6946': CL[2]!, '#878b58': CL[2]!, '#bbac5c': CL[3]!, '#eccd85': PE[2]! };
+  for (let dx = 0; dx < W; dx += gh.w) stamp(L, gh, dx, 290, ghMap, (x, y) => !ghSky.has(y * gh.w + x));
+  L.rect(0, 290 + gh.h, W, H - 290 - gh.h, CL[1]!);
+  glacialBand(L, 'clouds_mg_1_lightened.png', 372, { '#89c2e9': CL[2]!, '#98dbf4': CL[3]!, '#a5e3f8': CL[3]!, '#beeefc': CL[4]! }, 150, true);
+  const stone: Stone = { lit: PE[2]!, shade: CL[1]!, dark: CL[0]!, bell: BR[1]! };
+  // The temple isle in the middle, a colonnade isle either side: (x, top, width, what).
+  const isles: readonly [number, number, number, 'temple' | 'colonnade'][] = [
+    [262, 262, 244, 'temple'],
+    [36, 300, 150, 'colonnade'],
+    [584, 296, 150, 'colonnade'],
+  ];
+  isles.forEach(([x, top, w, what], k) => {
+    const tail = 30 + Math.round(hash(700, k) * 20);
+    L.poly([[x + w * 0.14, top + 8], [x + w * 0.86, top + 8], [x + w * 0.6, top + tail * 0.6], [x + w * 0.5, top + tail]], CL[2]!);
+    L.poly([[x + w * 0.5, top + 8], [x + w * 0.86, top + 8], [x + w * 0.6, top + tail * 0.6], [x + w * 0.5, top + tail]], CL[1]!);
+    const n = Math.max(5, Math.round(w / 22));
+    const isle: Puff[] = [];
+    for (let i = 0; i < n; i++) isle.push([x + (w * (i + 0.5)) / n, top + 10 + hash(703, k, i) * 5, 12 + hash(704, k, i) * 8]);
+    bank(L, isle.sort((a, b) => a[1] - b[1]), [CL[1]!, CL[2]!, CL[3]!, CL[4]!]);
+    const base = top + 4;
+    if (what === 'temple') rotunda(L, x + w / 2, base, stone);
+    else {
+      // A colonnade under one long entablature, its last bay fallen.
+      for (let i = 0; i < 9; i++) column(L, Math.round(x + 10 + i * 15.5), base, 32, stone, i === 8);
+      L.rect(x + 4, base - 40, 118, 4, stone.lit);
+      L.rect(x + 4, base - 36, 118, 2, stone.shade);
+      L.rect(x + 4, base - 40, 118, 1, PE[1]!);
+    }
+    const foot: Puff[] = [];
+    for (let i = 0; i < n + 1; i++) foot.push([x + (w * i) / n, top + 7 + hash(705, k, i) * 4, 6 + hash(706, k, i) * 5]);
+    bank(L, foot.sort((a, b) => a[1] - b[1]), [CL[2]!, CL[3]!, CL[4]!]);
+  });
+  return L;
+}
+
+function paintSanctumNear(): Layer {
+  const W = 1536;
+  const H = 768;
+  const L = new Layer(W, H);
+  // The temple's portico: tall pearl columns in grey-lavender (lit cream on the sun side) under a long architrave,
+  // rising out of the near cloud; the window looks between the two at 688 and 848.
+  const body = CL[0]!;
+  const lit = PE[2]!;
+  const shade = SH[2]!;
+  L.rect(0, 214, W, 10, body);
+  L.rect(0, 214, W, 2, lit);
+  L.rect(0, 224, W, 3, shade);
+  for (let x = 48; x < W; x += 160) {
+    L.rect(x - 4, 227, 32, 6, body);
+    L.rect(x - 4, 227, 32, 1, lit);
+    L.rect(x, 233, 24, 260, body);
+    L.rect(x, 233, 5, 260, lit);
+    L.rect(x + 19, 233, 5, 260, shade);
+    for (const fx of [9, 14]) L.rect(x + fx, 236, 1, 254, shade);
+  }
+  glacialBand(L, 'clouds_mg_2.png', 412, { '#81ccf5': CL[0]!, '#9cdaf7': CL[1]! }, 70, true);
+  glacialBand(L, 'clouds_mg_1.png', 424, { '#8ecaed': CL[0]!, '#9ee1f5': CL[1]!, '#a1e1f6': CL[1]!, '#a5e3f8': CL[1]!, '#c7f0fd': CL[2]! }, 250, true);
+  return L;
+}
+
 // ---- output --------------------------------------------------------------------------------------------------------
 
 function write(dir: string, id: string, L: Layer): string {
@@ -641,6 +781,11 @@ function write(dir: string, id: string, L: Layer): string {
   };
   writeFileSync(join(dir, `${id}.json`), `${JSON.stringify(json, null, 1)}\n`);
   return `${file} (1 frame, ${L.w}×${L.h})`;
+}
+
+/** Paints the Ace sanctum's three calm planes (`spades-sanctum-*`) into `dir`; returns the files written. */
+export function paintSanctumBackdrops(dir: string): string[] {
+  return [write(dir, 'spades-sanctum-far', paintSanctumFar()), write(dir, 'spades-sanctum-mid', paintSanctumMid()), write(dir, 'spades-sanctum-near', paintSanctumNear())];
 }
 
 /** Paints the Firmament's four planes into `dir`; returns the files written. */

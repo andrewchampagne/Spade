@@ -1,10 +1,15 @@
 /**
  * Archangel (P3-SP-T05, ♠ flitter M, 20×30 hurtbox; the user: "one of them should have an archangel style feel"): the ♠
- * showpiece. A tall armoured archangel of pearl and bronze, facing right: a smooth faceless pearl helm with a swept fin
- * and a thin crimson visor slit, a ring of pale pearl light behind the head, bronze pauldrons, gorget, belt and
- * gauntlets, a flowing white tabard with a violet band and lining, and a long spear of pearl light. Four great wings:
- * the near pair cloud-white with ink-black tips (their upper faces), the far pair the violet undersides, ink-tipped,
- * rising behind and above the near ones; their ink tips and the 1-px ink outline make it read on white cloud.
+ * showpiece; made monstrous in P3-SP-T10 (the user: "or monstrous archangel type"). A tall armoured archangel of pearl
+ * and bronze, facing right: a smooth faceless pearl helm with a swept fin and a thin crimson visor slit, a ring of pale
+ * pearl light behind and above the head set with eight ink thorns (long and short by turns; drawn over the clear sky
+ * and the far wings behind it, never the near ones), bronze pauldrons, gorget, belt and gauntlets, a flowing white
+ * tabard with a violet band and lining, and a long spear of pearl light. Four great wings, all behind the body (so the
+ * armoured figure reads whole in front of them): the near pair cloud-white with ink-black tips (their upper faces), the
+ * far pair the violet undersides, ink-tipped, rising behind and above the near ones; their ink tips and the 1-px ink
+ * outline make it read on white cloud. Four watching eyes among the feathers, just off the leading edges (two on the
+ * near upper wing, one on the near lower, one on the far upper): ink almonds, white eyeballs, crimson irises looking
+ * ahead, opening wide while the halo flares (the Judgement draw, the Sanctus); they close as it breaks apart.
  *
  * 96×84 frames; the body's centre on the frame's centre column (48), its feet (the hem, the hitbox's bottom) on row 68:
  * the frame sits 16 px low (the def's `origin`), the room around is the wingspan, the raised spear and the lodged spear.
@@ -12,7 +17,7 @@
  * set of signed-distance parts tilted about its centre (a dive is re-drawn at its angle, never rotated pixels); each wing
  * a curled leading edge with a fan of tapered feathers hung from it (folded or spread by `fan`), shaded by the kit's
  * light; the near arm by two-bone IK to its hand, the spear through the hand; then the outline (ink, softer violet-grey
- * on the pearl light), the visor, the glint.
+ * on the pearl light), the halo's thorns, the wings' eyes, the visor, the glint.
  * Clips (the def's fps fit the brain's ticks): `idle` 8 (a slow wing beat, the halo's shimmer circling), `move` 8 (the
  * same, leaning into the drift), `windup` 12 (Judgement: it gathers, then spreads all four wings, the spear drawn back
  * over its head, the halo flaring; the glint on the spear's tip last), `brace` 4 (that drawn pose, held), `attack` 4 (the
@@ -21,7 +26,7 @@
  * raised to the sky, the wings opened up; the glint on its tip last), `praise` 4 (held), `cast` 6 (the spear blazes,
  * then lowers), `hurt` 3, `death` 8 (cracks of light, it breaks apart into feathers, the halo falls and fades); and
  * `column` 6, the Sanctus Pillar's light (2 tiles wide, 4 high, its foot on row 74: a flipbook, fx only).
- * 15 colours: `SPADES` ink ×2, violet ×2, shadow ×2, cloud ×3, pearl ×2, bronze ×2, crimson + the glint. Drawn new.
+ * 16 colours: `SPADES` ink ×2, violet ×2, shadow ×2, cloud ×3, pearl ×3, bronze ×2, crimson + the glint. Drawn new.
  */
 import { SPADES, UNIVERSAL } from '../../../src/content/palettes.ts';
 import type { GridSheet } from '../../../src/schema/art.ts';
@@ -106,7 +111,7 @@ const FAR_SH: Pt = [45.6, 49.2];
 const ARM = [8.5, 8.5] as const;
 const ROOT = { nu: [44.8, 49.2], nl: [45.2, 52.2], fu: [46.8, 48.4], fl: [46.8, 51.6] } as const;
 const WING = { upper: 23, lower: 16, far: 0.86, curl: 14 } as const;
-const HALO: Pt = [47, 36.4];
+const HALO: Pt = [47, 35.2];
 /** The spear: the butt behind the hand, the blade's foot and tip ahead of it (px). */
 const SPEAR = { butt: 13, foot: 21, tip: 27.5, half: 1.9 } as const;
 
@@ -212,6 +217,29 @@ function halo(cv: Canvas, x: number, y: number, p: AaPose): number {
   return cv.part(ringShape, shade, { depth: 1 });
 }
 
+/** The halo's thorns: eight ink spikes out of the ring, long and short by turns (over clear pixels, its outline or the far wings behind it). */
+function thorns(cv: Canvas, x: number, y: number, p: AaPose): void {
+  if (p.halo <= 0.05) return;
+  const ro = 7 + p.hr;
+  for (let k = 0; k < 8; k++) {
+    if (p.halo < 0.5 && k % 2 === 1) continue;
+    const a = rad(k * 45 + 22.5);
+    for (let rr = ro + 0.6; rr <= ro + (k % 2 ? 1.6 : 3.1); rr += 0.7) {
+      const X = Math.round(x + Math.cos(a) * rr - 0.5);
+      const Y = Math.round(y - Math.sin(a) * rr - 0.5);
+      if ([0, S1, V0, V1].includes(cv.get(X, Y))) cv.set(X, Y, O);
+    }
+  }
+}
+
+/** A watching eye in a wing (on wing pixels only): an ink almond, a white eyeball, the crimson iris looking ahead. */
+function eye(cv: Canvas, x: number, y: number, wide: boolean): void {
+  const wingish = (c: number): boolean => [S1, S2, C2, C3, WH, V0, V1, K2].includes(c);
+  if (!wingish(cv.get(x, y)) || !wingish(cv.get(x + 1, y))) return;
+  const art = wide ? ['.OO.', 'OWCO', 'OWWO', '.OO.'] : ['.OO.', 'OWCO', '.OO.'];
+  cv.stamp(x - 1, y - 1, art.join('\n'), { O, W: WH, C: CR });
+}
+
 /** Paints one archangel frame. */
 function paint(p: AaPose): string[] {
   const cv = new Canvas(W, H);
@@ -238,6 +266,9 @@ function paint(p: AaPose): string[] {
     cv.part(sdf.capsule(sx, sy, k.jx, k.jy, 1.6, 1.3), ramp([B0, P0], { cuts: [0.5] }), { depth: 1.5 });
     cv.part(sdf.capsule(k.jx, k.jy, k.ex, k.ey, 1.3, 1.5), ramp([B0, B1], { cuts: [0.6] }), { depth: 1.5 });
   }
+  // The near wings, behind the body (the whole figure reads in front of its wings).
+  wing(cv, T(ROOT.nl), b.ang(p.wl), WING.lower, p.fl, 5, false);
+  wing(cv, T(ROOT.nu), b.ang(p.wu), WING.upper, p.fu, 7, false);
   // The breastplate and the gorget (pearl), the belt (bronze).
   const armour = ramp([B0, P0, P1, P2], { cuts: [0.2, 0.4, 0.68], rim: WH });
   cv.part(b.inBody(sdf.smooth(1.5, sdf.ellipse(49.6, 52, 5.2, 4.2), sdf.box(48.6, 54.8, 4.4, 2.8, 0, 1.2))), armour, { depth: 3.5, contour: O });
@@ -246,9 +277,6 @@ function paint(p: AaPose): string[] {
   const tab = b.inBody(sdf.poly([[45.4, 58.2], [52.8, 58.2], [54.4, 63.6], [54.2, 67.9], [51.8, 66], [49.8, 67.9], [47.4, 66.2], [44.8 - f * 0.6, 67.7], [44.2 - f * 0.2, 62.4]]));
   cv.part(tab, ramp([S2, C2, C3], { cuts: [0.3, 0.6] }), { depth: 2.5, contour: S1 });
   cv.part(sdf.inter(tab, b.inBody(sdf.box(50, 63, 1.1, 5.4))), ramp([V0, V1], { cuts: [0.4] }), { depth: 1, onPaint: true });
-  // The near wings over the back.
-  wing(cv, T(ROOT.nl), b.ang(p.wl), WING.lower, p.fl, 5, false);
-  wing(cv, T(ROOT.nu), b.ang(p.wu), WING.upper, p.fu, 7, false);
   // The near pauldron (bronze), the gorget, the helm with its swept fin.
   cv.part(b.inBody(sdf.ellipse(47.6, 50, 3.9, 2.7, -0.25)), ramp([B0, B1, P2], { cuts: [0.4, 0.8] }), { depth: 2, contour: O });
   cv.part(b.inBody(sdf.ellipse(49.6, 47.6, 2.9, 1.4)), ramp([B0, B1], { cuts: [0.5] }), { depth: 1, contour: O });
@@ -299,6 +327,20 @@ function paint(p: AaPose): string[] {
   cv.tidy({ spurs: false });
   // The outline: ink, but softer violet-grey on the pearl light (the spear, the halo).
   cv.outline(O, { pick: (nb, x, y) => (LIGHT.has(nb) && spearish(x, y) ? S1 : O) });
+  // The halo's thorns (ink, over its soft outline only), and the watching eyes in the wings.
+  if (p.drop === 0) thorns(cv, hx, hy, p);
+  if (p.shatter < 0.3) {
+    const eyes: [readonly number[], number, number, number][] = [
+      [ROOT.nu, b.ang(p.wu), WING.upper, 0.62], [ROOT.nu, b.ang(p.wu), WING.upper, 1], [ROOT.nl, b.ang(p.wl), WING.lower, 0.9],
+      [ROOT.fu, b.ang(p.wu + p.fwu), WING.upper * WING.far, 0.95],
+    ];
+    for (const [root, ang, len, t] of eyes) {
+      // Just off the leading edge, in among the feathers' roots.
+      const e = edge(T(root), ang, len, t);
+      const [ex, ey] = polar(e.x, e.y, e.a + 75, 2.6);
+      eye(cv, Math.round(ex - 0.5), Math.round(ey - 0.5), p.halo >= 1.5);
+    }
+  }
   // The visor: a thin crimson slit across the helm's face.
   if (p.shatter < 0.5) {
     for (const dx of [0, 1, 2]) {
@@ -312,6 +354,7 @@ function paint(p: AaPose): string[] {
   if (p.drop > 0) {
     const fall = new Canvas(W, H);
     halo(fall, hx, hy + p.drop, p);
+    thorns(fall, hx, hy + p.drop, p);
     cv.over(fall);
   }
   // Loose feathers (death): little white quills with ink tips, flung out from the body as it breaks.

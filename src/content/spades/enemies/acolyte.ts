@@ -1,9 +1,10 @@
 /**
  * Scythe Acolyte (`scythe-acolyte`, ♠ ranged M; progress/P3-SPADES.md's roster and variant table; the user: "i would
  * also like the creatures to be mystical"; "lots of smooth characters, and fair course design"): a levitating mystic
- * of the cloud cathedral. A hooded ink robe trimmed in pearl, faint violet runes stitched down its front, a pale
- * porcelain mask with two crimson eye points; its hem frays into wisps that never touch the floor (it floats a hand's
- * breadth up, bobbing). It carries a crescent scythe with a pearl edge-glow.
+ * of the cloud cathedral (redrawn P3-SP-T10, the user: "a little more human"). A hooded ink robe trimmed in pearl,
+ * faint violet runes stitched down its front, a gaunt human face under the hood (pale skin, hollow cheeks, lank dark
+ * hair, dark-ringed sockets with two crimson eye points); its hem frays into wisps that never touch the floor (it floats
+ * a hand's breadth up, bobbing). It carries a crescent scythe with a pearl edge-glow.
  *
  * Its body is grounded (the float is drawn), so it never leaves its platform: it glides at 1.2 tiles/s to keep its
  * band off Nil (`canStep`: no ledge-dropping, no walking into walls) and, aware (10 tiles, the reaping), throws on
@@ -17,7 +18,8 @@
  * Per-spawn variants (`variantOf`, extra camelCase clips in the one sheet):
  *   - `acolyte`: a flat side-arm throw at chest height: out and back at the same height. Crouch under it (Nil's
  *     crouched body is 0.8 tiles tall; the scythe's lowest pixel flies 15 px over the floor) or jump it.
- *   - `abbess`: a taller cowl, a veil and a bronze reliquary. An underhand lob that arcs high over Nil (she throws
+ *   - `abbess`: a nun: a tall peaked veil over a white wimple framing her face, a veil down her back and a bronze
+ *     reliquary. An underhand lob that arcs high over Nil (she throws
  *     with him 2–5.5 tiles off, so the arc clears his head) and lands behind him, then comes back **skimming the
  *     floor**: jump it on its return. She keeps a closer band (3.5–5.5 tiles) to match.
  * The returning scythe is a pogo surface: down-strike it and bounce. Knockback 0.3. Contact 1. Answer: close in while

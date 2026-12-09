@@ -99,6 +99,148 @@ export const SPADES_CUES: readonly CueDef[] = [
     noise(6000, 0.6, 0.04, { q: 3, freqEnd: 3000, at: 0.05 }),
     tone('sine', 1976, 0.3, 0.015, { at: 0.1, repeat: { times: 4, every: 0.07 } }),
   ]),
+  // Mourning Angel: grinding stone and a mourning choir. The tell a low choral swell over stone grinding as the sword
+  // comes up out of the cloud; the cleave a heavy rush of air; the impact a thunderous crack of stone into cloud (a deep
+  // thump, a long noise crack, a low bell); the wrench a scrape of stone; the turn a long grind; struck a dry chip of
+  // stone; it dies in a crumbling rumble with a falling choir.
+  sfx('enemy.mourning-angel.tell', [
+    tone('triangle', 147, 0.7, 0.04, { attack: 0.35, hold: 0.25, vibrato: [4.5, 10], cutoff: 1400 }),
+    tone('triangle', 220, 0.7, 0.03, { attack: 0.4, hold: 0.2, vibrato: [5, 8], detune: 6, cutoff: 1600 }),
+    noise(380, 0.6, 0.05, { q: 1.2, freqEnd: 520 }),
+  ], 0.02),
+  sfx('enemy.mourning-angel.attack', [noise(600, 0.24, 0.13, { q: 0.6, freqEnd: 1600 }), tone('sine', 110, 0.2, 0.05, { freqEnd: 70 })]),
+  sfx('enemy.mourning-angel.impact', [
+    tone('sine', 55, 0.45, 0.14, { freqEnd: 32 }),
+    noise(300, 0.5, 0.14, { q: 0.7, freqEnd: 110 }),
+    noise(2400, 0.12, 0.06, { q: 1, freqEnd: 900 }),
+    tone('triangle', 220, 0.9, 0.03, { at: 0.02, vibrato: [4, 6] }),
+  ], 0.03),
+  sfx('enemy.mourning-angel.wrench', [noise(700, 0.3, 0.09, { q: 1.4, freqEnd: 1400 }), tone('saw', 70, 0.25, 0.03, { freqEnd: 95, cutoff: 500 })]),
+  sfx('enemy.mourning-angel.turn', [noise(320, 0.7, 0.06, { q: 1.6, freqEnd: 260 }), tone('saw', 55, 0.6, 0.025, { freqEnd: 50, cutoff: 360 })], 0.05),
+  sfx('enemy.mourning-angel.hurt', [noise(3200, 0.05, 0.1, { q: 2.5 }), tone('triangle', 260, 0.08, 0.035, { freqEnd: 180 }), noise(900, 0.1, 0.05, { q: 1 })]),
+  sfx('enemy.mourning-angel.die', [
+    noise(240, 1.1, 0.14, { q: 0.7, freqEnd: 90 }),
+    noise(1400, 0.08, 0.05, { q: 2, at: 0.1, repeat: { times: 6, every: 0.09 } }),
+    tone('triangle', 330, 1, 0.03, { attack: 0.05, freqEnd: 165, vibrato: [5, 12] }),
+    tone('triangle', 494, 1, 0.022, { attack: 0.06, freqEnd: 247, vibrato: [5.5, 10], detune: 7 }),
+  ]),
+  // Gloom Totem: a low drone and a hush. The wake a slow breath of a choir drawn in under a stone hum, the gloom a
+  // deep falling whoosh that hangs (the dark spreading), struck a small chip of stone, it dies in a crumble and a sigh.
+  sfx('enemy.gloom-totem.tell', [
+    tone('sine', 98, 0.6, 0.04, { attack: 0.3, hold: 0.2, vibrato: [3, 6] }),
+    tone('triangle', 147, 0.5, 0.02, { attack: 0.35, hold: 0.15, vibrato: [4, 8], detune: 8, cutoff: 1200 }),
+    noise(1800, 0.5, 0.025, { attack: 0.3, q: 2, freqEnd: 900 }),
+  ], 0.03),
+  sfx('enemy.gloom-totem.attack', [noise(500, 0.9, 0.09, { q: 0.8, freqEnd: 140 }), tone('sine', 82, 1, 0.05, { freqEnd: 55, vibrato: [2, 4] })], 0.03),
+  sfx('enemy.gloom-totem.hurt', [noise(3600, 0.04, 0.08, { q: 2.5 }), tone('triangle', 330, 0.06, 0.025, { freqEnd: 240 })]),
+  sfx('enemy.gloom-totem.die', [noise(300, 0.7, 0.11, { q: 0.8, freqEnd: 100 }), noise(1600, 0.06, 0.04, { q: 2, at: 0.08, repeat: { times: 4, every: 0.08 } }), tone('sine', 196, 0.8, 0.025, { freqEnd: 98, vibrato: [4, 8] })]),
+  // Bell Warden: bronze and a deep breath. The toll's tell a low grunt under the bell's yoke creaking up (the censer's:
+  // the chain rattling round), the toll a great funeral bell (the hum an octave down, the strike, a minor-third tierce,
+  // the nominal ringing long; the censer's a lighter, higher bell), the daze a thin ringing in the ears; the bash's tell
+  // a grunt and a scrape of bronze, its whoosh, the impact a heavy bronze clang and thud; a blow on the bell a bright
+  // clang (the bell sings); struck a dull thump in the robe; he dies on a long breath out, the bell rolling on the cloud.
+  sfx('enemy.bell-warden.tell', [tone('saw', 78, 0.3, 0.045, { freqEnd: 64, cutoff: 480 }), noise(1400, 0.28, 0.035, { q: 5, freqEnd: 900, at: 0.06 })], 0.04),
+  sfx('enemy.bell-warden.tell.censer', [tone('saw', 88, 0.26, 0.04, { freqEnd: 70, cutoff: 500 }), noise(5200, 0.05, 0.04, { q: 5, at: 0.04, repeat: { times: 6, every: 0.06 } })], 0.04),
+  sfx('enemy.bell-warden.toll', [
+    noise(2400, 0.04, 0.08, { q: 1.5 }),
+    tone('sine', 65.4, 2.4, 0.09),
+    tone('sine', 130.8, 2, 0.1),
+    tone('triangle', 155.6, 1.1, 0.03),
+    tone('sine', 261.6, 1.6, 0.045, { vibrato: [4, 4] }),
+    tone('sine', 392, 0.8, 0.015),
+  ], 0.01),
+  sfx('enemy.bell-warden.toll.censer', [
+    noise(3600, 0.03, 0.06, { q: 2 }),
+    tone('sine', 196, 1.4, 0.07),
+    tone('triangle', 233, 0.7, 0.025),
+    tone('sine', 392, 1.1, 0.04, { vibrato: [5, 4] }),
+  ], 0.01),
+  sfx('enemy.bell-warden.daze', [tone('sine', 2637, 0.6, 0.014, { attack: 0.03, vibrato: [7, 10] }), tone('sine', 3136, 0.5, 0.008, { at: 0.04 })], 0.02),
+  sfx('enemy.bell-warden.tell.bash', [tone('saw', 92, 0.28, 0.05, { freqEnd: 70, cutoff: 520 }), noise(2200, 0.22, 0.04, { q: 3, freqEnd: 3400, at: 0.08 })], 0.04),
+  sfx('enemy.bell-warden.attack', [noise(650, 0.2, 0.12, { q: 0.7, freqEnd: 1700 }), tone('sine', 130, 0.16, 0.04, { freqEnd: 85 })]),
+  sfx('enemy.bell-warden.impact', [
+    tone('sine', 74, 0.3, 0.11, { freqEnd: 44 }),
+    noise(500, 0.2, 0.12, { q: 0.8, freqEnd: 200 }),
+    tone('triangle', 466, 0.6, 0.035, { at: 0.005, vibrato: [5, 5] }),
+    tone('sine', 233, 0.7, 0.04, { at: 0.005 }),
+  ], 0.03),
+  sfx('enemy.bell-warden.block', [noise(4200, 0.03, 0.06, { q: 2.5 }), tone('triangle', 880, 0.45, 0.04, { vibrato: [6, 5] }), tone('sine', 440, 0.6, 0.035), tone('sine', 1047, 0.3, 0.015)], 0.05),
+  sfx('enemy.bell-warden.hurt', [noise(420, 0.08, 0.12, { q: 1 }), tone('triangle', 120, 0.09, 0.04, { freqEnd: 92 })]),
+  sfx('enemy.bell-warden.die', [
+    tone('saw', 104, 0.55, 0.05, { freqEnd: 52, cutoff: 560 }),
+    tone('sine', 196, 1.2, 0.04, { at: 0.3, vibrato: [3, 6] }),
+    noise(320, 0.3, 0.1, { q: 0.8, at: 0.3, freqEnd: 120 }),
+    tone('triangle', 392, 0.9, 0.018, { at: 0.32 }),
+  ]),
+  // Scythebearer: weight and iron. The tell a deep grunt as he sets his feet and a long rasp of iron drawn round (the
+  // headsman's: a grunt and a creak of the haft lifted high); the sweep a vast low whoosh (the chop a shorter, heavier
+  // one); the impact a heavy thud into the cloud and an iron ring (the chop's a harder bite); the cut a soft tearing hush
+  // of cloud; the wave a low rumble running along the floor; the turn a heavy shuffle; struck a dull thump in the
+  // cassock; he dies on a long groan, the iron ringing as it falls.
+  sfx('enemy.scythebearer.tell', [tone('saw', 70, 0.34, 0.05, { freqEnd: 58, cutoff: 460 }), noise(2600, 0.5, 0.035, { attack: 0.12, q: 4, freqEnd: 1500, at: 0.08 })], 0.04),
+  sfx('enemy.scythebearer.tell.chop', [tone('saw', 74, 0.3, 0.05, { freqEnd: 60, cutoff: 480 }), noise(900, 0.18, 0.03, { q: 3, at: 0.1, repeat: { times: 2, every: 0.12 } })], 0.04),
+  sfx('enemy.scythebearer.attack', [noise(420, 0.34, 0.13, { attack: 0.03, q: 0.6, freqEnd: 1500 }), tone('sine', 110, 0.24, 0.04, { freqEnd: 70 })]),
+  sfx('enemy.scythebearer.attack.chop', [noise(600, 0.2, 0.13, { q: 0.7, freqEnd: 1800 }), tone('sine', 120, 0.16, 0.04, { freqEnd: 80 })]),
+  sfx('enemy.scythebearer.impact', [
+    tone('sine', 66, 0.34, 0.12, { freqEnd: 40 }),
+    noise(380, 0.26, 0.12, { q: 0.8, freqEnd: 150 }),
+    tone('triangle', 622, 0.5, 0.025, { at: 0.004, vibrato: [5, 4] }),
+  ], 0.03),
+  sfx('enemy.scythebearer.impact.chop', [
+    tone('sine', 58, 0.4, 0.13, { freqEnd: 36 }),
+    noise(300, 0.3, 0.13, { q: 0.8, freqEnd: 110 }),
+    noise(2400, 0.05, 0.06, { q: 2 }),
+    tone('triangle', 554, 0.4, 0.025, { at: 0.004 }),
+  ], 0.03),
+  sfx('enemy.scythebearer.cut', [noise(3400, 0.35, 0.05, { attack: 0.01, q: 1.2, freqEnd: 1200 }), tone('sine', 880, 0.3, 0.01, { vibrato: [6, 8] })], 0.05),
+  sfx('enemy.scythebearer.wave', [tone('sine', 52, 0.45, 0.09, { freqEnd: 40 }), noise(200, 0.4, 0.09, { q: 0.7, freqEnd: 90 })], 0.03),
+  sfx('enemy.scythebearer.turn', [noise(500, 0.16, 0.05, { q: 0.9, freqEnd: 300 }), tone('saw', 82, 0.14, 0.02, { cutoff: 400 })]),
+  sfx('enemy.scythebearer.hurt', [noise(380, 0.09, 0.12, { q: 1 }), tone('triangle', 104, 0.1, 0.04, { freqEnd: 80 })]),
+  sfx('enemy.scythebearer.die', [
+    tone('saw', 92, 0.7, 0.05, { freqEnd: 46, cutoff: 520 }),
+    noise(280, 0.4, 0.1, { q: 0.8, at: 0.35, freqEnd: 100 }),
+    tone('triangle', 622, 0.8, 0.02, { at: 0.38, vibrato: [5, 5] }),
+    tone('sine', 311, 0.9, 0.025, { at: 0.38 }),
+  ]),
+  // Hollow Reaper: a fallen choir. The intro and the rise a deep hollow chord swelling out of a wet gurgle of ink; the
+  // pool's tell a bubbling ink and a low choir note; the combo's tell a breath drawn through the mask and steel drawn
+  // back, each slash a long airy whoosh; the reap's tell a rising choir over beating wings, the reap a heavy whoosh, its
+  // impact a deep thud into the cloud and a cracked bell; the Reaping Line's tell a long swelling choir chord with a thin
+  // ringing edge, the sweep a vast low hiss along the floor; struck a hollow knock on porcelain; it dies on a falling
+  // choir and the porcelain's shatter.
+  sfx('enemy.hollow-reaper.intro', [
+    noise(500, 0.6, 0.06, { attack: 0.05, q: 1.2, freqEnd: 180 }),
+    tone('triangle', 110, 1.1, 0.04, { attack: 0.35, vibrato: [4, 6] }),
+    tone('sine', 165, 1.0, 0.025, { attack: 0.4, detune: 6 }),
+  ], 0.02),
+  sfx('enemy.hollow-reaper.pool.tell', [noise(700, 0.5, 0.05, { q: 1.5, freqEnd: 260, repeat: { times: 3, every: 0.14 } }), tone('triangle', 98, 0.6, 0.03, { attack: 0.2, vibrato: [5, 8] })], 0.04),
+  sfx('enemy.hollow-reaper.pool', [noise(420, 0.35, 0.08, { attack: 0.02, q: 1, freqEnd: 160 }), tone('sine', 147, 0.6, 0.03, { attack: 0.15, freqEnd: 196 })], 0.04),
+  sfx('enemy.hollow-reaper.combo.tell', [noise(1800, 0.45, 0.04, { attack: 0.25, q: 3, freqEnd: 2800 }), noise(4200, 0.3, 0.025, { attack: 0.1, q: 6, at: 0.15, freqEnd: 6000 })], 0.04),
+  sfx('enemy.hollow-reaper.combo', [noise(2200, 0.22, 0.1, { q: 1.2, freqEnd: 800 }), tone('sine', 220, 0.14, 0.02, { freqEnd: 140 })]),
+  sfx('enemy.hollow-reaper.reap.tell', [
+    tone('triangle', 131, 0.7, 0.035, { attack: 0.3, freqEnd: 175, vibrato: [5, 8] }),
+    noise(300, 0.12, 0.05, { q: 0.8, repeat: { times: 3, every: 0.2 } }),
+  ], 0.03),
+  sfx('enemy.hollow-reaper.reap', [noise(380, 0.32, 0.13, { attack: 0.02, q: 0.6, freqEnd: 1600 }), tone('sine', 98, 0.24, 0.04, { freqEnd: 60 })]),
+  sfx('enemy.hollow-reaper.reap.impact', [
+    tone('sine', 55, 0.45, 0.14, { freqEnd: 34 }),
+    noise(320, 0.3, 0.13, { q: 0.8, freqEnd: 110 }),
+    tone('triangle', 466, 0.7, 0.025, { at: 0.004, vibrato: [5, 5], detune: 14 }),
+  ], 0.03),
+  sfx('enemy.hollow-reaper.line.tell', [
+    tone('triangle', 110, 0.9, 0.035, { attack: 0.5, vibrato: [4, 6] }),
+    tone('sine', 165, 0.9, 0.025, { attack: 0.55, detune: 7 }),
+    tone('sine', 1760, 0.6, 0.008, { attack: 0.6, vibrato: [7, 10] }),
+  ], 0.02),
+  sfx('enemy.hollow-reaper.line', [noise(900, 0.4, 0.12, { attack: 0.01, q: 0.5, freqEnd: 3000 }), tone('sine', 82, 0.3, 0.05, { freqEnd: 55 })]),
+  sfx('enemy.hollow-reaper.line.impact', [noise(260, 0.5, 0.1, { q: 0.7, freqEnd: 90 }), tone('sine', 49, 0.5, 0.1, { freqEnd: 36 })], 0.03),
+  sfx('enemy.hollow-reaper.hurt', [noise(900, 0.08, 0.1, { q: 1.4, freqEnd: 500 }), tone('triangle', 330, 0.12, 0.03, { freqEnd: 260 })]),
+  sfx('enemy.hollow-reaper.die', [
+    tone('triangle', 220, 1.2, 0.04, { freqEnd: 82, vibrato: [4, 10] }),
+    tone('sine', 330, 1.1, 0.025, { freqEnd: 123, detune: 8 }),
+    noise(4800, 0.3, 0.06, { q: 2, at: 0.3, freqEnd: 2000 }),
+    tone('sine', 1568, 0.6, 0.012, { at: 0.5, vibrato: [6, 6] }),
+  ]),
   // Wraith: a hollow whisper. The tell a breath drawn in through a mask (a rising filtered hush over a low hollow
   // tone with a slow vibrato), the lunge a sharp whispered hiss, the fade a cold airy shimmer, struck a dry rasp, it
   // dies on a long falling sigh and a thin bell-like shimmer (the soul).
