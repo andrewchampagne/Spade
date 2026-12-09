@@ -191,7 +191,7 @@ function world(self: Actor<GodState>, ctx: ActorContext): void {
     if (++s.blade.t >= GOD.bladeTell) {
       const b = s.blade;
       const x = b.dir === 1 ? ARENA_X0 + 0.6 : ARENA_X1 - 0.6;
-      ctx.shoot({ sprite: 'god-blade', x, y: b.y, vx: b.dir * GOD.bladeSpeed, vy: 0, damage: 1, radius: 9, life: Math.ceil(((ARENA_X1 - ARENA_X0) / GOD.bladeSpeed) * 120), ghost: true, heavy: true });
+      ctx.shoot({ sprite: 'god-blade', x, y: b.y, vx: b.dir * GOD.bladeSpeed, vy: 0, damage: 1, radius: 11, life: Math.ceil(((ARENA_X1 - ARENA_X0) / GOD.bladeSpeed) * 120), ghost: true, heavy: true });
       ctx.emit({ kind: 'cue', id: 'boss.god.blade', x, y: b.y });
       s.blade = null;
     }
@@ -217,7 +217,7 @@ function resolve(self: Actor<GodState>, id: string, t: number, ctx: ActorContext
       if (t % 8 === 0 && t / 8 < n) {
         const i = t / 8;
         const v = aim(ctx, h.x, h.y, 5.5, (i - (n - 1) / 2) * 0.3);
-        shot('god-orb', h.x, h.y, v.vx, v.vy, { homing: 1.1, life: 420, impactLight: { radius: 1.6, ticks: 60, color: '#b48cf0' } });
+        shot('god-orb', h.x, h.y, v.vx, v.vy, { radius: 5, homing: 1.1, life: 420, impactLight: { radius: 1.6, ticks: 60, color: '#b48cf0' } });
       }
       break;
     }
@@ -227,7 +227,7 @@ function resolve(self: Actor<GodState>, id: string, t: number, ctx: ActorContext
       const n = Math.ceil(r / 3);
       for (let i = 0; i < n; i++) {
         const v = aim(ctx, h.x, h.y, 10, (i - (n - 1) / 2) * 0.42);
-        shot('god-scythe', h.x, h.y, v.vx, v.vy, { radius: 6, life: 170, ghost: true, returnAfter: 64 });
+        shot('god-scythe', h.x, h.y, v.vx, v.vy, { radius: 8, life: 170, ghost: true, returnAfter: 64 });
       }
       break;
     }
@@ -236,7 +236,7 @@ function resolve(self: Actor<GodState>, id: string, t: number, ctx: ActorContext
         // ♦ 8–10: a spectral knight charges along Nil's floor from the far side.
         if (t !== 0) break;
         const fromRight = ctx.player.x < (ARENA_X0 + ARENA_X1) / 2;
-        shot('god-knight', fromRight ? ARENA_X1 - 1 : ARENA_X0 + 1, lane(s) - 0.2, fromRight ? -15 : 15, 0, { radius: 10, life: 360, ghost: true, heavy: true });
+        shot('god-knight', fromRight ? ARENA_X1 - 1 : ARENA_X0 + 1, lane(s) - 0.2, fromRight ? -15 : 15, 0, { radius: 12, life: 360, ghost: true, heavy: true });
         ctx.emit({ kind: 'shake', trauma: 0.2 });
         break;
       }
@@ -245,7 +245,7 @@ function resolve(self: Actor<GodState>, id: string, t: number, ctx: ActorContext
         const i = t / 4;
         const k = sky(s);
         const x = Math.max(ARENA_X0 + 0.5, Math.min(ARENA_X1 - 0.5, ctx.player.x + (i - (r - 1) / 2) * 1.4 + (ctx.rng.next() - 0.5) * 0.6));
-        shot('god-arrow', x, k.y, 0, k.dir * 15, { radius: 3, life: 220 });
+        shot('god-arrow', x, k.y, 0, k.dir * 15, { radius: 4, life: 220 });
       }
       break;
     }
@@ -258,14 +258,14 @@ function resolve(self: Actor<GodState>, id: string, t: number, ctx: ActorContext
         const x = i % 2 === 0 ? ARENA_X0 + 2 : ARENA_X1 - 2;
         const y = k.y + k.dir * 2;
         const v = aim(ctx, x, y, 9);
-        shot('god-harpy', x, y, v.vx, v.vy, { radius: 5, life: 300, homing: 0.9 });
+        shot('god-harpy', x, y, v.vx, v.vy, { radius: 6, life: 300, homing: 0.9 });
       }
       break;
     }
     case 'lunge': {
       // J♠ a mini Lunge: a spectral knave dashes along Nil's floor from under him.
       if (t !== 0) break;
-      shot('god-knave', self.x, lane(s) - 0.15, self.facing * 17, 0, { radius: 9, life: 300, ghost: true, heavy: true });
+      shot('god-knave', self.x, lane(s) - 0.15, self.facing * 17, 0, { radius: 10, life: 300, ghost: true, heavy: true });
       break;
     }
     case 'fan': {
@@ -274,14 +274,14 @@ function resolve(self: Actor<GodState>, id: string, t: number, ctx: ActorContext
       const off = t === 0 ? 0 : 0.16;
       for (let i = 0; i < 7; i++) {
         const v = aim(ctx, self.x, self.y - 4, 8.5, (i - 3) * 0.32 + off);
-        shot('god-bullet', self.x, self.y - 4, v.vx, v.vy, { radius: 3, life: 320 });
+        shot('god-bullet', self.x, self.y - 4, v.vx, v.vy, { radius: 4, life: 320 });
       }
       break;
     }
     case 'slam': {
       // K♠ a Ground Slam: two shockwaves along Nil's floor from under him.
       if (t !== 0) break;
-      for (const d of [-1, 1] as const) shot('god-wave', self.x, lane(s), d * 12, 0, { radius: 8, life: 330, ghost: true, heavy: true });
+      for (const d of [-1, 1] as const) shot('god-wave', self.x, lane(s), d * 12, 0, { radius: 10, life: 330, ghost: true, heavy: true });
       ctx.emit({ kind: 'shake', trauma: 0.45 });
       break;
     }
@@ -348,7 +348,7 @@ export const GOD_BRAIN: BossBrain<GodState> = {
       else glide(self, (c.x0 + c.x1) / 2, c.y - 0.35);
       face(self, ctx);
       s.open = stage === 'active';
-      self.anim = stage === 'recover' ? 'idle' : 'reach';
+      self.anim = stage === 'recover' ? 'settle' : 'reach';
       if (stage === 'recover' && t === a.recover - 1) s.reveal = -1;
       return;
     }
@@ -371,16 +371,16 @@ export const GOD_BRAIN: BossBrain<GodState> = {
         if (t === 0) ctx.emit({ kind: 'shake', trauma: 0.5 });
         if (!onCard(ctx, s.safe) && Math.abs(ctx.player.x - x) <= 2.2) ctx.attackBox(self, worldBox(self, x - 1.6, x + 1.6, CEILING, SLAB_TOP), a.damage);
       } else {
-        self.anim = 'idle';
+        self.anim = 'settle';
         s.ace = null;
         if (t === a.recover - 1) s.safe = -1;
       }
       return;
     }
     if (a.id === 'hellfire') {
-      self.anim = 'cast';
+      // Both arms raised (the summon), held channelling while the beams erupt, then lowered.
+      self.anim = stage === 'windup' ? 'summon' : stage === 'active' ? 'channel' : 'lower';
       if (stage === 'active' && t === 0) ctx.spawn(s.inverted ? 'god-hellfire-down' : 'god-hellfire', self.x, self.y - 4);
-      if (stage === 'recover') self.anim = 'idle';
       return;
     }
     // The Deal: the card floats face-up through the windup, then resolves.
@@ -390,7 +390,7 @@ export const GOD_BRAIN: BossBrain<GodState> = {
         self.anim = 'attack';
         resolve(self, a.id, t, ctx, a.damage);
       } else {
-        self.anim = 'idle';
+        self.anim = 'settle';
         s.drawn = null;
       }
     }
@@ -453,14 +453,20 @@ export const GOD_DEF: BossDef<GodState> = {
   brain: GOD_BRAIN,
   view: {
     sheet: 'void-god',
+    // Tweened clips (`assets/void/grids/void-god.grid.ts`): one-shot moves hold their last frame, which the next
+    // clip starts from (cast → attack → settle → idle; summon → channel → lower → idle).
     anims: {
-      idle: { frames: 4, fps: 5 },
-      cast: { frames: 2, fps: 6 },
-      attack: { frames: 2, fps: 8 },
-      hurt: { frames: 1, fps: 1 },
-      roar: { frames: 2, fps: 8 },
-      reach: { frames: 2, fps: 4 },
-      death: { frames: 4, fps: 6, loop: false },
+      idle: { frames: 12, fps: 8 },
+      cast: { frames: 10, fps: 12, loop: false },
+      attack: { frames: 6, fps: 14, loop: false },
+      settle: { frames: 6, fps: 10, loop: false },
+      summon: { frames: 6, fps: 12, loop: false },
+      channel: { frames: 8, fps: 10 },
+      lower: { frames: 6, fps: 10, loop: false },
+      hurt: { frames: 3, fps: 16, loop: false },
+      roar: { frames: 8, fps: 14, loop: false },
+      reach: { frames: 8, fps: 8 },
+      death: { frames: 8, fps: 8, loop: false },
     },
     origin: { x: 0, y: 7 },
     glow: { color: '#ffd9a0', radius: 4 },

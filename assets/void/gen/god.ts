@@ -1,13 +1,15 @@
 /**
  * The God of Spades (VOID stream): the Dealer revealed. A code-painted sheet (no source PNG): a tiny palette-indexed
- * painter (polygons, tapered strokes, discs, rotated cards, a rim pass and an outline pass), one `paintPose` that
- * draws a pose from parameters, and the clips as lists of poses. Deterministic: no randomness but `hash`.
+ * painter (polygons, tapered strokes, limbs with a muscle profile, a rim pass and an outline pass), one `paintPose`
+ * that draws a pose from parameters, and the clips as lists of poses (`grids/void-god.grid.ts`). Deterministic: no
+ * randomness but `hash`.
  *
- * The table's silhouette (`src/table/props.ts`, `dealerSilhouette`): a tall brimmed top hat, a narrow head, wide
- * shoulders. Here: a crooked top hat with a gold band and spade, a face of shadow with two ember eyes, a pale-gold
- * high collar, a near-black violet frock coat edged in gold with a spade sigil, fraying into void-fire wisps (he
- * floats), long bone-white hands, a fan of 5 gilt-backed cards in the left hand. Faces right; light from the upper
- * right. 128×144 frames; the hurtbox's foot line is y = 137, centred on x = 64.
+ * The look (the user, 2026-12-09: "the god looks too silly … make the god look more skinny, muscular, and
+ * menacing"): a gaunt, sinewy demigod. A crown of black spade blades edged in gilt over a long skull-mask face with
+ * slanted ember eyes and a jagged grin of void-fire; spiked pauldrons; a narrow, hard torso (pectorals, abdominals,
+ * ribs) with a spade burned into the sternum and void-fire veins; long arms on a two-joint rig (shoulder, elbow) with
+ * gilt bracers and bone talons; a sash with a spade buckle, then torn rags burning into void-fire (he floats). Faces
+ * right; light from the upper right. 128×144 frames; the hurtbox's foot line is y = 137, centred on x = 64.
  */
 import { UNIVERSAL, VOID } from '../../../src/content/palettes.ts';
 
@@ -38,7 +40,8 @@ const B2 = 14;
 const EMBER = 15;
 const GLINT = 16;
 
-const COAT = new Set([V1, V2, V3]);
+/** The skin and the dark metal: what the rim light catches. */
+const SKIN = new Set([V1, V2, V3]);
 const BONE = new Set([B0, B1, B2]);
 const FIRE = new Set([F0, F1]);
 
@@ -100,13 +103,14 @@ function poly(c: Canvas, pts: readonly Pt[], fill: Fill): void {
   c.each(x0, y0, x1, y1, (x, y) => (inPoly(pts, x, y) ? colourOf(fill, x, y) : 0));
 }
 
-/** Distance from (x, y) to segment ab, and the parameter t of the nearest point. */
-function seg(x: number, y: number, a: Pt, b: Pt): [number, number] {
+/** Distance from (x, y) to segment ab, the parameter t of the nearest point, and the side (cross product sign). */
+function seg(x: number, y: number, a: Pt, b: Pt): [number, number, number] {
   const dx = b[0] - a[0];
   const dy = b[1] - a[1];
   const l2 = dx * dx + dy * dy || 1;
   const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / l2));
-  return [Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy), t];
+  const cross = dx * (y - a[1]) - dy * (x - a[0]);
+  return [Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy), t, cross];
 }
 
 /** A tapered stroke along a polyline (radius r0 at the start to r1 at the end); `fill` gets (x, y, t along, d/r). */
@@ -136,29 +140,36 @@ function stroke(c: Canvas, pts: readonly Pt[], r0: number, r1: number, fill: num
   });
 }
 
-function disc(c: Canvas, cx: number, cy: number, r: number, fill: Fill): void {
-  c.each(cx - r, cy - r, cx + r, cy + r, (x, y) => (Math.hypot(x - cx, y - cy) <= r ? colourOf(fill, x, y) : 0));
-}
-
-/** Pastes a small bitmap: one string per row, '.' skipped, other chars are base-36 palette indices. */
-function stamp(c: Canvas, x: number, y: number, rows: readonly string[], flip = false): void {
-  rows.forEach((row, j) => {
-    for (let i = 0; i < row.length; i++) {
-      const ch = row[flip ? row.length - 1 - i : i]!;
-      if (ch !== '.') c.set(Math.round(x) + i, Math.round(y) + j, parseInt(ch, 36));
-    }
+/**
+ * A limb from a to b whose radius follows `r(t)`, shaded across its width: the side facing the light (up and right) a
+ * step lighter, the far side a step darker. `fill` may override (bracers, veins) by t and the signed width s ∈ [−1, 1].
+ */
+function limb(c: Canvas, a: Pt, b: Pt, r: (t: number) => number, fill?: (t: number, s: number) => number): void {
+  const rm = Math.max(r(0), r(0.5), r(1), r(0.3), r(0.7)) + 1;
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+  // The lit side: the normal pointing up (and right, for a vertical limb).
+  const nx = -(b[1] - a[1]) / len;
+  const ny = (b[0] - a[0]) / len;
+  const litSign = ny < 0 || (Math.abs(ny) < 0.2 && nx > 0) ? 1 : -1;
+  c.each(Math.min(a[0], b[0]) - rm, Math.min(a[1], b[1]) - rm, Math.max(a[0], b[0]) + rm, Math.max(a[1], b[1]) + rm, (x, y) => {
+    const [d, t, cross] = seg(x, y, a, b);
+    const rr = r(t);
+    if (d > rr) return 0;
+    const s = (Math.sign(cross) * d) / rr;
+    const own = fill?.(t, s * litSign) ?? 0;
+    if (own) return own;
+    const lit = s * litSign;
+    return lit > 0.4 ? V3 : lit < -0.45 ? V1 : V2;
   });
 }
 
-/** A small bitmap turned by `a` about its centre (nearest-pixel lookup), centred at `at`. */
-function stampRot(c: Canvas, at: Pt, rows: readonly string[], a: number): void {
-  const w = rows[0]!.length;
-  const h = rows.length;
-  const r = Math.hypot(w, h) / 2 + 1;
-  c.each(at[0] - r, at[1] - r, at[0] + r, at[1] + r, (x, y) => {
-    const [u, v] = rot([x - at[0], y - at[1]], -a);
-    const ch = rows[Math.floor(v + h / 2)]?.[Math.floor(u + w / 2)];
-    return ch && ch !== '.' ? parseInt(ch, 36) : 0;
+/** Pastes a small bitmap: one string per row, '.' skipped, other chars are base-36 palette indices. */
+function stamp(c: Canvas, x: number, y: number, rows: readonly string[]): void {
+  rows.forEach((row, j) => {
+    for (let i = 0; i < row.length; i++) {
+      const ch = row[i]!;
+      if (ch !== '.') c.set(Math.round(x) + i, Math.round(y) + j, parseInt(ch, 36));
+    }
   });
 }
 
@@ -167,7 +178,7 @@ const add = (a: Pt, b: Pt): Pt => [a[0] + b[0], a[1] + b[1]];
 const dirOf = (a: number): Pt => [Math.cos(a), Math.sin(a)];
 
 /** A card (w × h) centred at (cx, cy), turned by `a` radians: a gilt border, a black back, a small gold pip. */
-function card(c: Canvas, cx: number, cy: number, a: number, w = 9, h = 13, back = V1): void {
+function card(c: Canvas, cx: number, cy: number, a: number, w = 9, h = 13): void {
   const inside = (x: number, y: number): boolean => {
     const [u, v] = rot([x - cx, y - cy], -a);
     return Math.abs(u) <= w / 2 && Math.abs(v) <= h / 2;
@@ -179,7 +190,6 @@ function card(c: Canvas, cx: number, cy: number, a: number, w = 9, h = 13, back 
     return 0;
   });
   const has = (x: number, y: number): boolean => mask.has(y * W + x);
-  // A dark seam over whatever card lies behind, so overlapping borders don't merge.
   for (const k of mask) {
     const x = k % W;
     const y = (k - x) / W;
@@ -192,181 +202,165 @@ function card(c: Canvas, cx: number, cy: number, a: number, w = 9, h = 13, back 
     const y = (k - x) / W;
     const edge = !has(x + 1, y) || !has(x - 1, y) || !has(x, y + 1) || !has(x, y - 1);
     const [u, v] = rot([x + 0.5 - cx, y + 0.5 - cy], -a);
-    const lit = u - v > 0;
-    let col = back;
-    if (edge) col = lit ? G1 : G0;
-    c.set(x, y, col);
+    c.set(x, y, edge ? (u - v > 0 ? G1 : G0) : V1);
   }
-  // The pip: a 2×2 gold dot at the centre (square at any turn).
   if (w >= 8) for (const [dx, dy] of [[-1, -1], [0, -1], [-1, 0], [0, 0]] as const) c.set(Math.round(cx) + dx, Math.round(cy) + dy, dx === 0 && dy === -1 ? G2 : G1);
 }
 
 // ── Small bitmaps ──────────────────────────────────────────────────────────────────────────────────────────────
 
-/** The hat band's spade (5×6). */
+/** The buckle's spade (5×6). */
 const SPADE_S = ['..9..', '.989.', '88899', '88889', '..8..', '.888.'];
-/** The chest sigil (9×9). */
-const SPADE_L = [
-  '....9....',
-  '...899...',
-  '..88899..',
-  '.8888899.',
-  '788888889',
-  '788888889',
-  '.77.8.88.',
-  '....8....',
-  '..77888..',
-];
+/** The spade burned into the sternum (7×8): `x` its edge, `y` its core (coloured by how hot he burns). */
+const SIGIL = ['...x...', '..xyx..', '.xyyyx.', 'xyyyyyx', 'xyyyyyx', '.x.y.x.', '...y...', '..xxx..'];
 
 // ── The pose ───────────────────────────────────────────────────────────────────────────────────────────────────
 
-export type HandKind = 'relaxed' | 'pinch' | 'open' | 'splay' | 'fan';
+export type HandKind = 'relaxed' | 'claw' | 'open' | 'splay' | 'pinch';
 export type Eyes = 'steady' | 'bright' | 'narrow' | 'blaze' | 'dim' | 'none';
 
+/** An arm on the two-joint rig: the upper arm's angle (radians; 0 = right, π/2 = down), the elbow's bend, the hand's. */
 export interface Arm {
-  /** Elbow and wrist, relative to the shoulder. */
-  readonly el: Pt;
-  readonly wr: Pt;
+  readonly sa: number;
+  readonly ea: number;
+  readonly ha: number;
   readonly hand: HandKind;
-  /** Direction the fingers point (radians; 0 = right, π/2 = down). */
-  readonly ang: number;
 }
 
 export interface Pose {
   /** Whole-figure vertical offset (px; negative = up). */
   readonly bob: number;
-  /** Shear of the upper body about the foot line: px at the hat's height (+ = forward/right). */
+  /** Shear of the figure about the foot line: px at the crown's height (+ = forward/right). */
   readonly lean: number;
-  /** Head/hat offset (px) and the hat's tilt (radians; negative = tipped back, to the left). */
+  /** Head offset (px) and its tilt (radians; negative = tipped back). */
   readonly head?: Pt;
   readonly tilt?: number;
   readonly eyes: Eyes;
   readonly right: Arm;
   readonly left: Arm;
-  /** The fan's card angles (radians from up; negative leans left). */
-  readonly fan: readonly number[];
-  /** A single card in the right hand (cast), and its glint. */
+  /** A card in the right hand's talons (the Deal), and its glint. */
   readonly pinched?: boolean;
   readonly glint?: boolean;
-  /** Extra hem width (px) behind (left) and in front (right). */
+  /** The rags' spread behind (left) and in front (right), px. */
   readonly flare?: Pt;
-  /** Wisp animation phase (frame) and extra length. */
+  /** The flame and rag sway phase (frames) and extra flame length. */
   readonly wisp: number;
   readonly lift?: number;
+  /** How hot the veins and the sigil burn (0 dim … 1 blazing). */
+  readonly vein?: number;
   /** Death: void-fire cracks; then how much of him is left. */
   readonly cracks?: boolean;
-  readonly part?: 'whole' | 'shards' | 'upper' | 'hat';
+  readonly part?: 'whole' | 'shards' | 'upper' | 'crown';
 }
 
-const SH_R: Pt = [94, 70];
-const SH_L: Pt = [34, 70];
-/** The brim's centre (the hat's origin), before transforms. */
-const HAT: Pt = [66, 50];
+/** The shoulders (under the pauldrons), the head's centre, and the arm's two lengths. */
+const SH_R: Pt = [81, 61];
+const SH_L: Pt = [47, 61];
+const HEAD: Pt = [64, 43];
+const UPPER = 21;
+const FORE = 19;
+
+/** The elbow, the wrist and the hand's direction of an arm at shoulder `sh`. */
+export function armJoints(sh: Pt, a: Arm): { el: Pt; wr: Pt; fa: number } {
+  const el = add(sh, [Math.cos(a.sa) * UPPER, Math.sin(a.sa) * UPPER]);
+  const fore = a.sa + a.ea;
+  const wr = add(el, [Math.cos(fore) * FORE, Math.sin(fore) * FORE]);
+  return { el, wr, fa: fore + a.ha };
+}
 
 /** Paints one pose onto a fresh canvas. */
 export function paintPose(p: Pose): Canvas {
   const c = new Canvas();
-  const T = (q: Pt): Pt => [q[0] + (p.lean * (FEET - q[1])) / 108, q[1] + p.bob];
+  const T = (q: Pt): Pt => [q[0] + (p.lean * (FEET - q[1])) / 120, q[1] + p.bob];
   const Ts = (pts: readonly Pt[]): Pt[] => pts.map(T);
   const part = p.part ?? 'whole';
-  const [fl, fr] = p.flare ?? [0, 0];
-  const head = p.head ?? [0, 0];
-  const tilt = p.tilt ?? 0;
+  const flare = p.flare ?? [0, 0];
+  const heat = Math.max(0, Math.min(1, p.vein ?? 0.3));
+  const hc: Pt = add(T(HEAD), p.head ?? [0, 0]);
   let glintAt: Pt | null = null;
 
-  if (part !== 'hat') {
-    // ── Wisps under the hem (the coat overlaps their roots) ──
-    if (part === 'whole') wisps(c, T, 26 - fl, 102 + fr, p.wisp, p.lift ?? 0);
+  if (part !== 'crown') {
+    // ── Below the waist: void-fire tongues, then the far arm, then the torn rags ──
+    if (part === 'whole') flames(c, T, p.wisp, p.lift ?? 0, flare);
+    if (part === 'whole' || part === 'shards') arm(c, T(SH_L), p.left, true, heat);
+    if (part === 'whole') rags(c, T, p.wisp, flare);
 
-    // ── The coat ──
-    const hem: Pt[] = [];
-    const xl = 27 - fl;
-    const xr = 101 + fr;
-    const n = 12;
-    for (let i = 0; i <= n; i++) {
-      const x = xr - ((xr - xl) * i) / n;
-      const lift = fl * 0.8 * (i / n) ** 2 + fr * 0.8 * (1 - i / n) ** 2;
-      hem.push([x + (i % 2 ? 0 : (hash(i * 5) % 3) - 1), (i % 2 === 0 ? 128 + (hash(i * 11) % 4) : 136 + (hash(i * 3) % 2)) - lift]);
-    }
-    const body: Pt[] = Ts([
-      [56, 64], [44, 63.5], [32, 62], [24, 58.5], [28, 66], [36, 73], [39, 86], [40, 98], [37, 110], [32 - fl * 0.6, 122 - fl * 0.4], [27 - fl, 131 - fl * 0.7],
-      ...hem.slice().reverse().slice(1, -1),
-      [101 + fr, 131 - fr * 0.7], [96 + fr * 0.6, 122 - fr * 0.4], [91, 110], [88, 98], [89, 86], [92, 73], [100, 66], [104, 58.5], [96, 62], [84, 63.5], [72, 64],
+    // ── The torso: a hard V from the shoulders to a narrow waist ──
+    const torso = Ts([
+      [57, 54], [50, 56.5], [45, 59], [43.5, 64], [45.5, 72], [48.5, 80], [51.5, 88], [53.5, 95],
+      [74.5, 95], [76.5, 88], [79.5, 80], [82.5, 72], [84.5, 64], [83, 59], [78, 56.5], [71, 54],
     ]);
-    poly(c, body, V2);
-    const onCoat = (col: number) => (x: number, y: number): number => (COAT.has(c.get(Math.floor(x), Math.floor(y))) ? col : 0);
-    // Shading: the back (left) third in shadow, a lit band down the front (right).
-    const opening = Ts([[68, 94], [70, 112], [73, 137]]);
-    poly(c, Ts([[18, 58], [47, 64], [45, 90], [43, 110], [45, 140], [18, 140]]), onCoat(V1));
-    poly(c, Ts([[83, 62], [112, 60], [112, 140], [91, 140], [86, 122], [82, 104], [82, 84]]), onCoat(V3));
-    // Folds in the skirt.
-    for (const f of [[[50, 104], [47, 120], [45, 136]], [[58, 106], [58, 122], [60, 136]], [[78, 104], [80, 120], [82, 136]]] as const) {
-      stroke(c, Ts(f), 0.4, 0.9, onCoat(V1));
+    poly(c, torso, V2);
+    const onSkin = (col: number) => (x: number, y: number): number => (SKIN.has(c.get(Math.floor(x), Math.floor(y))) ? col : 0);
+    // The far (left) flank in shadow, a lit band down the near (right) flank.
+    poly(c, Ts([[40, 56], [52, 58], [55, 72], [56, 96], [40, 96]]), onSkin(V1));
+    poly(c, Ts([[76, 60], [90, 58], [90, 96], [74, 96], [75, 84], [78, 72]]), onSkin(V3));
+    // Pectorals: their lower edges in shadow, their tops lit.
+    stroke(c, Ts([[48, 69], [54, 73.5], [62, 72]]), 0.8, 0.6, onSkin(V1));
+    stroke(c, Ts([[66, 72], [73, 74], [80, 69.5]]), 0.8, 0.6, onSkin(V1));
+    stroke(c, Ts([[67, 61], [74, 60.5], [80, 63]]), 0.7, 0.6, onSkin(V3));
+    // The sternum, then the abdominals: three pairs of blocks, each lit along its top on the near side.
+    stroke(c, Ts([[64, 60], [64, 93]]), 0.6, 0.5, onSkin(V1));
+    for (const y of [78, 84, 90]) {
+      stroke(c, Ts([[58, y], [62.5, y + 0.6]]), 0.6, 0.5, onSkin(V1));
+      stroke(c, Ts([[65.5, y + 0.6], [70, y]]), 0.6, 0.5, onSkin(V1));
+      stroke(c, Ts([[66, y - 2.2], [69.5, y - 2.6]]), 0.5, 0.5, onSkin(V3));
     }
-    stroke(c, Ts([[86, 106], [88, 122], [92, 136]]), 0.4, 0.8, (x, y) => (c.get(Math.floor(x), Math.floor(y)) === V3 ? V2 : 0));
-    // A dark-gold trim above the hem, broken where the fray climbs; then the hem frays into violet.
-    for (let x = 0; x < W; x++) {
-      let y = H - 1;
-      while (y > 112 && !COAT.has(c.get(x, y))) y--;
-      const ty = Math.round(T([x, 124])[1] - (fl * 0.8 * Math.max(0, 1 - (x - 27 + fl) / 74) ** 2 + fr * 0.8 * Math.max(0, (x - 27) / 74) ** 2));
-      if (y - ty >= 6 && COAT.has(c.get(x, ty))) c.set(x, ty, x > opening[2]![0] ? G1 : G0);
+    // The ribs under the arms (he is gaunt), the collarbones lit.
+    for (const k of [0, 1, 2]) {
+      stroke(c, Ts([[49 + k, 73 + k * 4], [52.5 + k * 0.6, 75 + k * 4]]), 0.5, 0.5, onSkin(V1));
+      stroke(c, Ts([[79 - k, 73 + k * 4], [75.5 - k * 0.6, 75 + k * 4]]), 0.5, 0.5, onSkin(V1));
     }
-    fray(c);
-    // The front edge, gilt.
-    stroke(c, opening, 0.8, 0.9, (x, y) => (COAT.has(c.get(Math.floor(x), Math.floor(y))) ? (x > opening[0]![0] + (y - opening[0]![1]) * 0.16 ? G1 : G0) : 0));
-    // The vest in the lapels' V and the sigil.
-    const vee = Ts([[57, 64], [79, 64], [68, 96]]);
-    poly(c, vee, V1);
-    // Lapels: a gilt edge down each side of the V.
-    stroke(c, [vee[0]!, vee[2]!], 0.7, 0.7, G0);
-    stroke(c, [vee[1]!, vee[2]!], 0.7, 0.7, G1);
-    const sig = T([64, 71]);
-    stamp(c, sig[0], sig[1], SPADE_L);
+    stroke(c, Ts([[58, 57.5], [51, 59.5]]), 0.6, 0.5, onSkin(V3));
+    stroke(c, Ts([[70, 57.5], [77, 59.5]]), 0.6, 0.5, onSkin(V3));
+    // Veins of void-fire from the sigil across the chest and down the belly.
+    veins(c, T, heat);
+    // The sigil: a spade burned into the sternum.
+    const sg = T([64, 62]);
+    const edge = (heat > 0.25 ? F0 : V4).toString(36);
+    const core = (heat > 0.55 ? F1 : heat > 0.25 ? F0 : V4).toString(36);
+    stamp(c, sg[0] - 3, sg[1], SIGIL.map((r) => r.replaceAll('x', edge).replaceAll('y', core)));
 
-    // ── The collar: two pale-gold standing flaps framing the face ──
-    const hc: Pt = add(T(HAT), head);
-    const collarL: Pt[] = [add(hc, [-9, 15]), add(hc, [-14, 16]), add(hc, [-15, 3]), add(hc, [-12, 5]), add(hc, [-9, 10])];
-    const collarR: Pt[] = [add(hc, [9, 15]), add(hc, [16, 16]), add(hc, [17, 2]), add(hc, [13, 5]), add(hc, [10, 10])];
-    poly(c, collarL, (x) => (x < hc[0] - 12 ? G0 : G1));
-    poly(c, collarR, (x) => (x > hc[0] + 13 ? G2 : G1));
+    // ── The sash and its spade buckle ──
+    poly(c, Ts([[52.5, 93], [75.5, 93], [76.5, 98.5], [51.5, 98.5]]), V1);
+    stroke(c, Ts([[52.5, 93.4], [75.5, 93.4]]), 0.5, 0.5, G0);
+    const bk = T([64, 95.5]);
+    stamp(c, bk[0] - 2, bk[1] - 3, SPADE_S);
 
-    // ── The head: a narrow shadow under the brim ──
-    poly(c, [add(hc, [-8, 2]), add(hc, [9, 2]), add(hc, [9, 9]), add(hc, [5, 15]), add(hc, [-4, 15]), add(hc, [-8, 9])], INK);
-    eyes(c, add(hc, [-4, 6]), p.eyes);
+    // ── The near arm, in front of the body ──
+    if (part === 'whole' || part === 'shards') {
+      const sh = T(SH_R);
+      const { wr, fa } = arm(c, sh, p.right, false, heat);
+      if (p.pinched) {
+        const d = dirOf(fa);
+        const at = add(wr, [d[0] * 13, d[1] * 13]);
+        card(c, at[0], at[1], fa + Math.PI / 2 + 0.25);
+        if (p.glint) glintAt = add(at, rot([5.5, -7.5], fa + Math.PI / 2 + 0.25));
+      }
+    }
+
+    // ── Spiked pauldrons over both shoulders, black edged in gilt ──
+    pauldron(c, T, 1);
+    pauldron(c, T, -1);
+
+    // ── The neck and the head: a long skull mask, ember eyes, a jagged grin ──
+    poly(c, [add(hc, [-4, 6]), add(hc, [4, 6]), add(hc, [5, 15]), add(hc, [-5, 15])], V2);
+    stroke(c, [add(hc, [-3, 9]), add(hc, [-1, 15])], 0.6, 0.6, onSkin(V1));
+    stroke(c, [add(hc, [3, 9]), add(hc, [2, 15])], 0.6, 0.6, onSkin(V3));
+    face(c, hc, p.eyes);
   }
 
-  // ── Arms (sleeves, gilt cuffs, bone hands), the far arm first ──
-  if (part === 'whole' || part === 'shards') {
-    const shL = T(SH_L);
-    arm(c, shL, p.left);
-    const wrL = add(shL, p.left.wr);
-    fanOfCards(c, wrL, p.left.ang, p.fan);
-    const shR = T(SH_R);
-    arm(c, shR, p.right);
-    const wrR = add(shR, p.right.wr);
-    hand(c, wrR, p.right.ang, p.right.hand, false);
-    if (p.pinched) {
-      const d = dirOf(p.right.ang);
-      const at = add(wrR, [d[0] * 13, d[1] * 13]);
-      card(c, at[0], at[1], p.right.ang + Math.PI / 2 + 0.25);
-      if (p.glint) glintAt = add(at, rot([5.5, -7.5], p.right.ang + Math.PI / 2 + 0.25));
-    }
-  }
+  // ── The crown of spade blades ──
+  if (part === 'crown') crown(c, [58, 126], -0.55);
+  else crown(c, hc, p.tilt ?? 0);
 
-  // ── The hat ──
-  const hc: Pt = add(T(HAT), head);
-  if (part === 'hat') hatAt(c, add(hc, [-2, 58]), -0.5);
-  else hatAt(c, hc, tilt);
-
-  // ── Death: cracks, then the coat comes apart ──
+  // ── Death: cracks, then he comes apart ──
   if (p.cracks) cracks(c, T);
-  if (part === 'shards') breakBelow(c, (x) => 98 + p.bob + Math.sin(x * 0.7) * 3 + (hash(x) % 4));
-  if (part === 'upper') breakBelow(c, (x) => 76 + p.bob + Math.sin(x * 0.9) * 2 + (hash(x * 3) % 3));
-  if (part === 'shards') shards(c, 18, 96, 132, 1);
-  if (part === 'upper') shards(c, 10, 80, 140, 2);
-  if (part === 'hat') {
-    for (const [x, y, a] of [[30, 96, -0.7], [92, 112, 0.5], [52, 126, 1.2], [104, 84, -0.3]] as const) card(c, x, y, a);
-  }
+  if (part === 'shards') breakBelow(c, (x) => 97 + p.bob + Math.sin(x * 0.7) * 3 + (hash(x) % 4));
+  if (part === 'upper') breakBelow(c, (x) => 74 + p.bob + Math.sin(x * 0.9) * 2 + (hash(x * 3) % 3));
+  if (part === 'shards') shards(c, 18, 98, 134, 1);
+  if (part === 'upper') shards(c, 12, 80, 140, 2);
+  if (part === 'crown') for (const [x, y, a] of [[30, 100], [94, 112], [46, 132], [104, 86]].map(([x, y], i) => [x!, y!, (i - 1.5) * 0.7] as const)) card(c, x, y, a);
 
   rim(c);
   outline(c);
@@ -375,140 +369,60 @@ export function paintPose(p: Pose): Canvas {
   return c;
 }
 
-/** Void-fire tongues trailing from the hem: they curl and shift with the frame; a few motes drift free. */
-function wisps(c: Canvas, T: (q: Pt) => Pt, x0: number, x1: number, frame: number, lift: number): void {
-  const n = 7;
-  for (let i = 0; i < n; i++) {
-    const xr = x0 + 4 + ((i + 0.5) * (x1 - x0 - 8)) / n + ((hash(i * 7 + 3) % 5) - 2);
-    const ph = (frame * Math.PI) / 2 + i * 2.3;
-    const len = 5 + (hash(i * 13) % 3) + lift + Math.round(Math.sin(ph) * 1.5);
-    const curl = (2.5 + Math.sin(ph + 1.3) * 2.5) * (i % 2 ? 1 : -1);
-    const pts = [T([xr, 126]), T([xr - curl * 0.4, 133]), T([xr + curl * 0.3, 136 + len * 0.45]), T([xr + curl, 136 + len * 0.8]), T([xr + curl * 1.5, 136 + len])];
-    stroke(c, pts, 2.8, 0.5, (_x, _y, t, k) => (t > 0.82 ? V4 : t < 0.55 && k < 0.45 ? F1 : F0));
-  }
-  for (let i = 0; i < 4; i++) {
-    const x = x0 + 6 + (hash(i * 31 + 7) % Math.round(x1 - x0 - 12));
-    const y = 139 - ((frame + i * 2) % 4) * 2 + lift * 0;
-    const [mx, my] = T([x + Math.sin(frame + i) * 2, y]);
-    if (my < 144) stamp(c, mx, my, i % 2 ? ['a', 'b'] : ['ab']);
-  }
-}
-
-/** The coat's last pixels in each column, low on the skirt, burn into violet and void-fire. */
-function fray(c: Canvas): void {
-  for (let x = 0; x < W; x++) {
-    let y = H - 1;
-    while (y > 112 && !COAT.has(c.get(x, y))) y--;
-    if (y <= 112) continue;
-    const ramp = [F0, V4, V4, V3];
-    for (let k = 0; k < ramp.length && COAT.has(c.get(x, y - k)); k++) c.set(x, y - k, ramp[k]!);
-  }
-}
-
-function eyes(c: Canvas, at: Pt, kind: Eyes): void {
-  const [x, y] = [Math.round(at[0]), Math.round(at[1])];
-  const E = EMBER.toString(36);
-  const S = {
-    steady: [['ff.', 'f9f'], ['.ff', 'f9f']],
-    bright: [['ff..', 'f99f', '..ff'], ['..ff', 'f99f', 'ff..']],
-    narrow: [['f9f'], ['f9f']],
-    blaze: [['fff..', 'f999f', '..fff'], ['..fff', 'f999f', 'fff..']],
-    dim: [['ff'], ['ff']],
-    none: [[], []],
-  } as const;
-  const [far, near] = S[kind];
-  const off = kind === 'blaze' ? -1 : 0;
-  stamp(c, x + off, y + off, far.map((r) => r.replaceAll('f', E)));
-  stamp(c, x + 7 + off, y + off, near.map((r) => r.replaceAll('f', E)));
-}
-
-function hatAt(c: Canvas, o: Pt, tilt: number): void {
-  const P = (pts: readonly Pt[]): Pt[] => pts.map((q) => add(o, rot(q, tilt)));
-  const crown = P([[-11, 0], [-12, -13], [-15, -21], [-18, -26], [-10, -28.5], [0, -27], [5, -25.5], [8, -23], [10, -13], [12, 0]]);
-  // The crown: black, lit along the right.
-  poly(c, crown, (x, y) => {
-    const [u] = rot([x - o[0], y - o[1]], -tilt);
-    return u > 6 ? V2 : V1;
+/** An arm: the upper arm (deltoid, biceps), the forearm (a gilt bracer at the wrist), the hand. Returns its joints. */
+function arm(c: Canvas, sh: Pt, a: Arm, far: boolean, heat: number): { el: Pt; wr: Pt; fa: number } {
+  const j = armJoints(sh, a);
+  const vein = heat > 0.25 ? (heat > 0.75 ? F1 : F0) : V4;
+  // The forearm first (the upper arm's elbow overlaps it): thick below the elbow, thin at the wrist.
+  limb(c, j.el, j.wr, (t) => 3.6 + 0.8 * Math.sin(Math.min(1, t * 2.2) * Math.PI) - 1.5 * t, (t, s) => {
+    if (t > 0.8 && t < 0.93) return s > 0.1 ? G1 : G0;
+    if (!far && t > 0.15 && t < 0.72 && Math.abs(s - 0.1) < 0.18 && heat > 0.15) return vein;
+    return 0;
   });
-  // A dent across the bent top.
-  stroke(c, P([[-13, -19], [-5, -20], [3, -18.5]]), 0.5, 0.5, (x, y) => (c.get(Math.floor(x), Math.floor(y)) === V1 ? V2 : 0));
-  // The gold band and its spade.
-  poly(c, crown, (x, y) => {
-    const [u, v] = rot([x - o[0], y - o[1]], -tilt);
-    if (v < -6 || v > -3) return 0;
-    return v < -5 ? (u > 4 ? G2 : G1) : u < -6 ? G0 : G1;
+  limb(c, sh, j.el, (t) => 3.7 + 1.3 * (1 - t) ** 2 + 1.2 * Math.sin(t * Math.PI) ** 2, (t, s) => {
+    // The cleft between the biceps and the triceps.
+    if (t > 0.3 && t < 0.85 && s < -0.2 && s > -0.42) return V1;
+    return 0;
   });
-  stampRot(c, add(o, rot([1, -6], tilt)), SPADE_S, tilt);
-  // The brim: a lens with upturned tips.
-  // The brim: thick in the middle, upturned thin tips (strokes, so it stays 2 px thick at any tilt).
-  for (const side of [-1, 1]) {
-    const pts = P([[0, 1.6], [side * 12, 1.3], [side * 21, 0.2], [side * 25.5, -1.6], [side * 27, -3.4]]);
-    stroke(c, pts, 2.2, 1.0, (x, y) => {
-      const [u, v] = rot([x - o[0], y - o[1]], -tilt);
-      return v < 0.6 - Math.abs(u) * 0.09 && u > 2 ? V3 : V1;
-    });
-  }
+  hand(c, j.wr, j.fa, a.hand, far);
+  return j;
 }
 
-function arm(c: Canvas, sh: Pt, a: Arm): void {
-  const el = add(sh, a.el);
-  const wr = add(sh, a.wr);
-  const len2 = Math.hypot(a.wr[0] - a.el[0], a.wr[1] - a.el[1]);
-  stroke(c, [sh, el], 4.6, 3.6, V2);
-  stroke(c, [el, wr], 3.6, 3.1, (_x, _y, t) => ((1 - t) * len2 < 2.4 ? G1 : V2));
-  // A seam of shadow along the sleeve's under side, a lit band on its upper side.
-  const d = [wr[0] - sh[0], wr[1] - sh[1]] as const;
-  const nrm: Pt = [d[1], -d[0]];
-  const nl = Math.hypot(nrm[0], nrm[1]) || 1;
-  const up: Pt = nrm[1] < 0 ? [nrm[0] / nl, nrm[1] / nl] : [-nrm[0] / nl, -nrm[1] / nl];
-  stroke(c, [add(sh, [up[0] * 3.4, up[1] * 3.4]), add(el, [up[0] * 2.6, up[1] * 2.6])], 0.7, 0.6, (x, y) => (c.get(Math.floor(x), Math.floor(y)) === V2 ? V3 : 0));
-  stroke(c, [add(sh, [-up[0] * 3.6, -up[1] * 3.6]), add(el, [-up[0] * 2.8, -up[1] * 2.8]), add(wr, [-up[0] * 2.2, -up[1] * 2.2])], 0.7, 0.6, (x, y) => (c.get(Math.floor(x), Math.floor(y)) === V2 ? V1 : 0));
-}
+/** Long dark fingers ending in bone talons: [side offset, angle, length, curl] per finger. */
+const FINGERS: Readonly<Record<HandKind, readonly (readonly [number, number, number, number])[]>> = {
+  relaxed: [[-1.7, -0.16, 9, 0.5], [-0.55, -0.05, 10, 0.45], [0.55, 0.05, 10, 0.4], [1.7, 0.16, 8, 0.35]],
+  claw: [[-1.8, -0.25, 9, 1.05], [-0.6, -0.08, 10, 1.0], [0.6, 0.08, 10, 0.95], [1.8, 0.25, 8, 0.9]],
+  open: [[-1.9, -0.38, 9, 0.2], [-0.65, -0.13, 10, 0.15], [0.65, 0.13, 10, 0.15], [1.9, 0.38, 8, 0.2]],
+  splay: [[-2.0, -0.72, 10, 0.1], [-0.7, -0.25, 11, 0.05], [0.7, 0.25, 11, 0.05], [2.0, 0.72, 9, 0.1]],
+  pinch: [[-0.6, -0.04, 10, 0.05], [0.7, 0.05, 10, 0.05], [1.8, 0.7, 6, 0.95], [2.6, 0.9, 5, 0.95]],
+};
 
-/** A long-fingered bone hand at the wrist, fingers toward `ang`. */
 function hand(c: Canvas, wr: Pt, ang: number, kind: HandKind, far: boolean): void {
   const d = dirOf(ang);
   const n: Pt = [-d[1], d[0]];
   const at = (s: number, t: number): Pt => [wr[0] + d[0] * s + n[0] * t, wr[1] + d[1] * s + n[1] * t];
-  const fingers: [number, number, number, number][] = []; // [side offset, angle, length, curl]
-  let thumb: [number, number] = [-0.9, 4];
-  switch (kind) {
-    case 'relaxed':
-      fingers.push([-2.1, -0.12, 8, 0.45], [0, -0.04, 9, 0.4], [2.1, 0.06, 8, 0.35]);
-      thumb = [-1.1, 4];
-      break;
-    case 'pinch':
-      fingers.push([-0.7, -0.05, 8, 0], [0.9, 0.05, 8, 0], [2, 0.6, 4, 0.8]);
-      thumb = [-0.7, 5];
-      break;
-    case 'open':
-      fingers.push([-1.8, -0.35, 7, 0.1], [-0.6, -0.12, 8, 0.1], [0.6, 0.12, 8, 0.1], [1.8, 0.35, 7, 0.15]);
-      thumb = [-1.2, 5];
-      break;
-    case 'splay':
-      fingers.push([-1.9, -0.55, 8, 0], [-0.7, -0.18, 9, 0], [0.7, 0.18, 9, 0], [1.9, 0.55, 7, 0]);
-      thumb = [-1.6, 6];
-      break;
-  }
-  const palmLen = kind === 'fan' ? 3 : 5;
-  stroke(c, [wr, at(palmLen, 0)], 2.8, 2.6, B1);
-  for (const [side, a, len, curl] of fingers) {
-    const k = at(palmLen, side);
+  stroke(c, [wr, at(4, 0)], 2.6, 2.3, V2);
+  const sign = far ? -1 : 1;
+  for (const [side, a, len, curl] of FINGERS[kind]) {
+    const k = at(4, side);
     const fa = ang + a;
-    const mid = add(k, [Math.cos(fa) * len * 0.6, Math.sin(fa) * len * 0.6]);
-    const fb = fa + curl * (far ? -1 : 1);
-    const tip = add(mid, [Math.cos(fb) * len * 0.4, Math.sin(fb) * len * 0.4]);
-    stroke(c, [k, mid, tip], 1.05, 0.6, B1);
+    const mid = add(k, [Math.cos(fa) * len * 0.55, Math.sin(fa) * len * 0.55]);
+    const fb = fa + curl * sign;
+    const tip = add(mid, [Math.cos(fb) * len * 0.55, Math.sin(fb) * len * 0.55]);
+    stroke(c, [k, mid], 1.05, 0.85, V2);
+    stroke(c, [mid, tip], 0.85, 0.3, B1);
   }
-  const ta = ang + thumb[0] * (far ? -1 : 1);
-  const tb = at(1, far ? 2 : -2);
-  stroke(c, [tb, add(tb, [Math.cos(ta) * thumb[1], Math.sin(ta) * thumb[1]])], 1.05, 0.7, B1);
-  // Light from the upper right: lit edges pale, the under side grey.
-  const box: [number, number, number, number] = [wr[0] - 14, wr[1] - 14, wr[0] + 14, wr[1] + 14];
+  // The thumb, toward the body.
+  const ta = ang - 0.95 * sign;
+  const tb = at(1.5, -2.2 * sign);
+  const tm = add(tb, [Math.cos(ta) * 3.5, Math.sin(ta) * 3.5]);
+  stroke(c, [tb, tm], 1.0, 0.85, V2);
+  stroke(c, [tm, add(tm, [Math.cos(ta + 0.5 * sign) * 3.5, Math.sin(ta + 0.5 * sign) * 3.5])], 0.8, 0.3, B1);
+  // The talons lit from the upper right, grey underneath.
   const lit: [number, number][] = [];
   const dark: [number, number][] = [];
-  for (let y = Math.floor(box[1]); y <= box[3]; y++) {
-    for (let x = Math.floor(box[0]); x <= box[2]; x++) {
+  for (let y = Math.floor(wr[1] - 16); y <= wr[1] + 16; y++) {
+    for (let x = Math.floor(wr[0] - 16); x <= wr[0] + 16; x++) {
       if (c.get(x, y) !== B1) continue;
       const out = (dx: number, dy: number): boolean => !BONE.has(c.get(x + dx, y + dy));
       if (out(1, -1) || out(0, -1) || out(1, 0)) lit.push([x, y]);
@@ -519,27 +433,138 @@ function hand(c: Canvas, wr: Pt, ang: number, kind: HandKind, far: boolean): voi
   for (const [x, y] of dark) c.set(x, y, B0);
 }
 
-/** The fan of cards held in the left hand: back to front. */
-function fanOfCards(c: Canvas, wr: Pt, ang: number, angles: readonly number[]): void {
-  const d = dirOf(ang);
-  const pivot = add(wr, [d[0] * 3, d[1] * 3]);
-  const mean = angles.reduce((a, b) => a + b, 0) / Math.max(1, angles.length);
-  const u = rot([0, -1], mean);
-  const r: Pt = [-u[1], u[0]];
-  const at = (sr: number, su: number): Pt => [pivot[0] + r[0] * sr + u[0] * su, pivot[1] + r[1] * sr + u[1] * su];
-  // The palm behind the fan's foot.
-  disc(c, ...at(-1, -2), 2.4, B1);
-  for (const a of angles) {
-    const ctr = add(pivot, rot([0, -9], a));
-    card(c, ctr[0], ctr[1], a, 10, 14);
+/** A spiked pauldron: a black spade blade over the shoulder, its point flaring out and up; gilt along its top. */
+function pauldron(c: Canvas, T: (q: Pt) => Pt, side: 1 | -1): void {
+  const X = (dx: number): number => 64 + side * dx;
+  const pts: Pt[] = ([[X(13), 55.5], [X(21), 53.5], [X(28), 49.5], [X(32.5), 45.5], [X(29.5), 54], [X(26), 61], [X(19), 63], [X(14), 60]] as Pt[]).map(T);
+  poly(c, pts, side === 1 ? V2 : V1);
+  // The gilt edge along its upper side, brighter on the lit (near) pauldron.
+  stroke(c, [pts[0]!, pts[1]!, pts[2]!, pts[3]!], 0.75, 0.55, side === 1 ? G1 : G0);
+  c.set(Math.round(pts[3]![0]), Math.round(pts[3]![1]), side === 1 ? G2 : G1);
+  // A ridge down its middle.
+  stroke(c, [T([X(16), 58]), T([X(27), 52])], 0.5, 0.5, side === 1 ? V3 : V2);
+}
+
+/** The head: a long dark skull mask, deep sockets, slanted ember eyes, a jagged grin of void-fire. */
+function face(c: Canvas, hc: Pt, eyes: Eyes): void {
+  const P = (pts: readonly Pt[]): Pt[] => pts.map((q) => add(hc, q));
+  poly(c, P([[-6, -8], [6, -8], [7.2, -3], [6.6, 3], [4.2, 8], [1.2, 11], [-1.2, 11], [-4.2, 8], [-6.6, 3], [-7.2, -3]]), V1);
+  // The near cheekbone and brow catch the light.
+  stroke(c, P([[3.5, 2.5], [6, 0]]), 0.6, 0.6, V3);
+  stroke(c, P([[1, -4.5], [5.5, -5.5]]), 0.55, 0.55, V2);
+  // Sockets: angled down to the nose.
+  poly(c, P([[-6, -2.6], [-1, -0.6], [-1.2, 2.2], [-5.6, 1.2]]), INK);
+  poly(c, P([[1, -0.6], [6, -2.6], [5.6, 1.2], [1.2, 2.2]]), INK);
+  const [x, y] = [Math.round(hc[0]), Math.round(hc[1])];
+  const E = EMBER.toString(36);
+  const S: Record<Eyes, readonly [readonly string[], readonly string[]]> = {
+    steady: [['ff..', '.fff'], ['..ff', 'fff.']],
+    bright: [['ff...', 'ffff.', '..ff.'], ['...ff', '.ffff', '.ff..']],
+    narrow: [['ff..', '.ff.'], ['..ff', '.ff.']],
+    blaze: [['b....', 'fff..', 'ffff.', '..ff.'], ['....b', '..fff', '.ffff', '.ff..']],
+    dim: [['f.', '.f'], ['.f', 'f.']],
+    none: [[], []],
+  };
+  const [far, near] = S[eyes];
+  const off = eyes === 'blaze' ? -1 : 0;
+  const col = (r: string): string => r.replaceAll('f', E).replaceAll('b', F1.toString(36));
+  stamp(c, x - 6, y - 2 + off, far.map(col));
+  stamp(c, x + (eyes === 'bright' || eyes === 'blaze' ? 1 : 2), y - 2 + off, near.map(col));
+  // The grin: a jagged seam of void-fire, wider when he blazes.
+  if (eyes !== 'none' && eyes !== 'dim') {
+    const wide = eyes === 'blaze' ? 1 : 0;
+    for (let i = -3 - wide; i <= 3 + wide; i++) c.set(x + i, y + 6 + (Math.abs(i) % 2), i === 0 ? F1 : F0);
+    if (wide) for (let i = -2; i <= 2; i += 2) c.set(x + i, y + 8, F0);
   }
-  // Two long fingers wrapped across the foot of the fan, the knuckles on the left; light from the upper right.
-  for (let k = 1; k >= 0; k--) {
-    const pts = [at(-5, -1 + k * 2.4), at(-1.5, 0.3 + k * 2.4), at(2.5, -0.2 + k * 2.2), at(4, -2 + k * 2)];
-    stroke(c, pts, 1.05, 0.6, (x, y, t) => {
-      const [, v] = rot([x - pivot[0], y - pivot[1]], -mean);
-      return t > 0.82 ? B0 : v < -(0.3 + k * 2.4) - 0.2 ? B2 : B1;
+}
+
+/** The crown of spade blades on the brow, turned by `tilt` about the head's centre. */
+function crown(c: Canvas, o: Pt, tilt: number): void {
+  const P = (pts: readonly Pt[]): Pt[] => pts.map((q) => add(o, rot(q, tilt)));
+  const blades: Pt[][] = [
+    [[-8, -8.5], [-13.5, -15], [-5, -10]],
+    [[5, -10], [13.5, -15], [8, -8.5]],
+    [[-7, -9.5], [-9, -20], [-2.5, -9.5]],
+    [[2.5, -9.5], [9, -20], [7, -9.5]],
+    [[-3.3, -9.5], [0, -26], [3.3, -9.5]],
+  ];
+  for (const b of blades) {
+    const pts = P(b);
+    const [tip0, br] = [b[1]!, b[2]!];
+    poly(c, pts, (x, y) => {
+      const [u, v] = rot([x - o[0], y - o[1]], -tilt);
+      // Each blade black, lit along its right edge (the last px and a half before it).
+      const k = Math.max(0, Math.min(1, (v - tip0[1]) / (br[1] - tip0[1])));
+      return u > tip0[0] + (br[0] - tip0[0]) * k - 0.9 ? G1 : V1;
     });
+    // The point gilt.
+    const tip = pts[1]!;
+    c.set(Math.round(tip[0]), Math.round(tip[1]), G2);
+  }
+  // The band: gilt, an ember set in its middle.
+  const band = P([[-7.5, -10.4], [7.5, -10.4], [7.5, -8.2], [-7.5, -8.2]]);
+  poly(c, band, (x, y) => {
+    const [u, v] = rot([x - o[0], y - o[1]], -tilt);
+    return v < -9.4 ? (u > 2 ? G2 : G1) : u < -3 ? G0 : G1;
+  });
+  const gem = add(o, rot([0, -9.3], tilt));
+  c.set(Math.round(gem[0]), Math.round(gem[1]), EMBER);
+}
+
+/** Void-fire veins from the sigil: across the chest, up the throat, down the belly. Dim violet at rest; burning hot. */
+function veins(c: Canvas, T: (q: Pt) => Pt, heat: number): void {
+  const col = heat > 0.25 ? F0 : V4;
+  const hot = heat > 0.7;
+  const lines: Pt[][] = [
+    [[62, 63], [58.5, 60.5], [55, 60], [51.5, 58.5]],
+    [[66, 63], [70, 60.5], [74.5, 61], [78.5, 59]],
+    [[66, 69], [68, 73.5], [67.5, 78]],
+    [[64, 61], [63, 58.5]],
+  ];
+  for (const l of lines) {
+    stroke(c, l.map(T), 0.55, 0.45, (x, y, t) => {
+      if (!SKIN.has(c.get(Math.floor(x), Math.floor(y)))) return 0;
+      return hot && t < 0.4 ? F1 : col;
+    });
+  }
+}
+
+/** Torn rags hanging from the sash, swaying with the phase, their tips burning. */
+function rags(c: Canvas, T: (q: Pt) => Pt, wisp: number, flare: Pt): void {
+  const n = 9;
+  for (let i = 0; i < n; i++) {
+    const u = i / (n - 1);
+    const x0 = 54 + u * 20;
+    const spread = (u - 0.5) * (16 + (u < 0.5 ? flare[0] : flare[1]) * 1.8);
+    const len = 25 + (hash(i * 7 + 1) % 9) - Math.abs(u - 0.5) * 8;
+    const ph = (wisp * Math.PI) / 2 + i * 1.7;
+    const sway = Math.sin(ph) * 1.8;
+    const pts = [T([x0, 96]), T([x0 + spread * 0.35 + sway * 0.3, 96 + len * 0.42]), T([x0 + spread * 0.75 + sway, 96 + len * 0.78]), T([x0 + spread + sway * 1.5, 96 + len])];
+    stroke(c, pts, 3.1, 0.6, (_x, _y, t) => (t > 0.86 ? F0 : t > 0.78 ? V4 : i % 3 === 1 ? V1 : V2));
+  }
+  // The front fall of the sash: a longer strip down the middle, lit on its near edge.
+  const sway = Math.sin((wisp * Math.PI) / 2 + 0.6) * 1.2;
+  stroke(c, [T([64, 97]), T([64.5 + sway * 0.5, 112]), T([65 + sway, 128])], 3.6, 1.4, (x, _y, t) => (t > 0.9 ? F0 : x > T([65.5, 100])[0] + sway * t ? V3 : V2));
+}
+
+/** Void-fire tongues trailing below the rags: they curl and shift with the phase; a few motes drift free. */
+function flames(c: Canvas, T: (q: Pt) => Pt, frame: number, lift: number, flare: Pt): void {
+  const x0 = 46 - flare[0] * 0.8;
+  const x1 = 82 + flare[1] * 0.8;
+  const n = 7;
+  for (let i = 0; i < n; i++) {
+    const xr = x0 + 3 + ((i + 0.5) * (x1 - x0 - 6)) / n + ((hash(i * 7 + 3) % 5) - 2);
+    const ph = (frame * Math.PI) / 2 + i * 2.3;
+    const len = 6 + (hash(i * 13) % 3) + lift + Math.round(Math.sin(ph) * 1.5);
+    const curl = (2.5 + Math.sin(ph + 1.3) * 2.5) * (i % 2 ? 1 : -1);
+    const pts = [T([xr, 112]), T([xr - curl * 0.4, 124]), T([xr + curl * 0.3, 132 + len * 0.45]), T([xr + curl, 132 + len * 0.8]), T([xr + curl * 1.5, 132 + len])];
+    stroke(c, pts, 3.0, 0.5, (_x, _y, t, k) => (t > 0.7 ? V4 : t < 0.22 && k < 0.35 ? F1 : k < 0.5 ? F0 : V4));
+  }
+  for (let i = 0; i < 4; i++) {
+    const x = x0 + 4 + (hash(i * 31 + 7) % Math.round(x1 - x0 - 8));
+    const y = 140 - ((frame + i * 2) % 4) * 2;
+    const [mx, my] = T([x + Math.sin(frame + i) * 2, y]);
+    if (my < 144) stamp(c, mx, my, i % 2 ? ['a', 'b'] : ['ab']);
   }
 }
 
@@ -549,24 +574,25 @@ function glint(c: Canvas, at: Pt): void {
   for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]] as const) c.set(x + dx, y + dy, GLINT);
 }
 
-/** Jagged void-fire cracks through the coat. */
+/** Jagged void-fire cracks through the body. */
 function cracks(c: Canvas, T: (q: Pt) => Pt): void {
   const lines: Pt[][] = [
-    [[66, 80], [60, 90], [63, 100], [55, 112], [58, 124], [52, 134]],
-    [[63, 100], [72, 106], [70, 118], [80, 128]],
-    [[66, 80], [78, 86], [86, 84], [92, 96]],
-    [[60, 90], [48, 92], [42, 104]],
+    [[64, 64], [59, 72], [62, 80], [56, 88], [58, 96]],
+    [[62, 80], [70, 84], [68, 92]],
+    [[64, 64], [74, 68], [80, 66]],
+    [[59, 72], [50, 74], [47, 80]],
+    [[64, 48], [62, 40], [65, 34]],
   ];
   for (const l of lines) {
     stroke(c, l.map(T), 1.1, 0.7, (x, y, _t, k) => {
       const v = c.get(Math.floor(x), Math.floor(y));
-      if (!COAT.has(v) && v !== V4 && v !== G0 && v !== G1) return 0;
+      if (!SKIN.has(v) && v !== V4 && v !== G0 && v !== G1) return 0;
       return k < 0.5 ? F1 : F0;
     });
   }
 }
 
-/** Erases everything below a jagged line (the coat coming apart), leaving burning edges. */
+/** Erases everything below a jagged line (the body coming apart), leaving burning edges. */
 function breakBelow(c: Canvas, edge: (x: number) => number): void {
   c.map((x, y, v) => {
     if (!v) return 0;
@@ -578,39 +604,32 @@ function breakBelow(c: Canvas, edge: (x: number) => number): void {
   });
 }
 
-/** Card-shaped shards of coat and wisps of fire, scattered below. */
+/** Card-shaped shards of him and wisps of fire, scattered below. */
 function shards(c: Canvas, count: number, y0: number, y1: number, seed: number): void {
   for (let i = 0; i < count; i++) {
     const h1 = hash(i * 97 + seed * 1013);
-    const x = 22 + (h1 % 84);
+    const x = 28 + (h1 % 72);
     const y = y0 + (hash(h1) % (y1 - y0));
-    const a = ((hash(h1 + 5) % 628) / 100) - 3.14;
+    const a = (hash(h1 + 5) % 628) / 100 - 3.14;
     if (i % 3 === 2) stroke(c, [[x, y], [x + 1, y + 3], [x - 1, y + 6]], 1.5, 0.5, (_x, _y, t) => (t < 0.4 ? F1 : F0));
-    else shard(c, x, y, a, i % 4 === 0);
+    else if (i % 4 === 0) card(c, x, y, a, 5, 7);
+    else
+      c.each(x - 5, y - 5, x + 5, y + 5, (px, py) => {
+        const [u, v] = rot([px - x, py - y], -a);
+        if (Math.abs(u) > 2.5 || Math.abs(v) > 3.5) return 0;
+        return u > 1.4 || v < -2.4 ? V5 : v > 2.4 ? F0 : V3;
+      });
   }
 }
 
-/** A small card-shaped shard of him: coat violet with a burning edge, or (gilt) a tiny card. */
-function shard(c: Canvas, cx: number, cy: number, a: number, gilt: boolean): void {
-  if (gilt) {
-    card(c, cx, cy, a, 5, 7);
-    return;
-  }
-  c.each(cx - 5, cy - 5, cx + 5, cy + 5, (x, y) => {
-    const [u, v] = rot([x - cx, y - cy], -a);
-    if (Math.abs(u) > 2.5 || Math.abs(v) > 3.5) return 0;
-    return u > 1.4 || v < -2.4 ? V5 : v > 2.4 ? F0 : V3;
-  });
-}
-
-/** Rim light from the upper right on the coat, sleeves and hat; the upper-left edges a step up. */
+/** Rim light from the upper right on the skin and the dark metal; the upper-left edges a step up. */
 function rim(c: Canvas): void {
   c.map((x, y, v) => {
-    if (!COAT.has(v)) return v;
+    if (!SKIN.has(v)) return v;
     const right = c.get(x + 1, y) === 0;
     const top = c.get(x, y - 1) === 0;
     if (right && top) return V5;
-    if (right || (top && x >= 60)) return V4;
+    if (right || (top && x >= 62)) return V4;
     if (top) return V3;
     return v;
   });

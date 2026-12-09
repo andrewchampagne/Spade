@@ -5,8 +5,12 @@
  *   then its geyser, drawn with the same bands, streaks, hot cap and embers (the user: "with the same visuals").
  * - The Deal's card floating face-up over his hand; the blade lanes and the spade at their edge; the Flip's warning
  *   (the card's edge glows); The Last Hand's five cards, the revealed one, the Ace's blade and its safe card; the
- *   burning slab; his aura; the shots' sprites (`proj-god-*`) and their trails.
- * Whole pixels throughout; nothing is rotated or scaled.
+ *   burning slab; his aura; his shots (`shots.view.ts`) and their trails.
+ * - The glow (the user, 2026-12-09: "larger attacks that are glowing with shaders"; `glow.view.ts`): the fire behind
+ *   the actors (Hellfire, the pyre, the Ace's blade) and the God's afterimages glow in a layer under him; his shots and
+ *   tells glow in one over everything but the particles; a violet rim of light hugs his silhouette (gold while his
+ *   weak point is open, white as he is struck), swelling through his windups. Without WebGL the layers just draw.
+ * Whole pixels throughout; nothing is rotated or scaled (the glow is the VFX exception).
  */
 import Phaser from 'phaser';
 import type { LevelSim } from '../../../sim/level/sim.ts';
@@ -16,7 +20,9 @@ import { VOID } from '../../palettes.ts';
 import { GOD, platform, type DealtCard, type GodState } from '../god.ts';
 import { HELLFIRE, PYRE, type PyreState, type VolleyState } from '../hazards.ts';
 import { ARENA_X0, ARENA_X1, CEILING, full, SLAB_TOP, TABLE } from '../spec.ts';
-import { glowTexture, hex, Pix } from './paint.view.ts';
+import { glowLayer, type GlowLayer } from './glow.view.ts';
+import { glowTexture, hex } from './paint.view.ts';
+import { ShotView } from './shots.view.ts';
 
 type G = Phaser.GameObjects.Graphics;
 const TS = 16;
@@ -91,84 +97,7 @@ function cardBack(g: G, x: number, y: number, w: number, h: number, lit: number,
   for (let k = -3; k <= 3; k++) g.fillRect(cx - (3 - Math.abs(k)), cy + k, 2 * (3 - Math.abs(k)) + 1, 1);
 }
 
-// ---- shot sprites -----------------------------------------------------------------------------------------------
-
-/** The God's shot textures, `proj-<sprite>` (the actor view's key), painted once per scene; all symmetric (no flips). */
-export function makeShotTextures(scene: Phaser.Scene): void {
-  const make = (sprite: string, w: number, h: number, paint: (p: Pix) => void): void => {
-    const p = new Pix(w, h);
-    paint(p);
-    p.texture(scene, `proj-${sprite}`);
-  };
-  make('god-orb', 10, 10, (p) => {
-    p.oval(5, 5, 4, 4, V[4]!);
-    p.oval(5, 5, 3, 3, F[1]!);
-    p.oval(5, 5, 1, 1, F[2]!);
-    p.set(4, 4, WHITE);
-    p.set(5, 4, WHITE);
-  });
-  make('god-scythe', 16, 16, (p) => {
-    for (let a = 0; a < 26; a++) {
-      const t = a / 25;
-      const ang = -0.4 + t * 3.6;
-      const r = 6.5 - t * 1.5;
-      p.set(8 + Math.round(Math.cos(ang) * r), 8 + Math.round(Math.sin(ang) * r), t < 0.85 ? F[2]! : WHITE);
-      p.set(8 + Math.round(Math.cos(ang) * (r - 1)), 8 + Math.round(Math.sin(ang) * (r - 1)), F[1]!);
-    }
-    p.oval(8, 8, 1, 1, V[4]!);
-  });
-  make('god-arrow', 5, 14, (p) => {
-    p.rect(2, 2, 1, 10, GD[1]!);
-    p.poly([[2.5, 0], [5, 4], [0, 4]], WHITE);
-    p.poly([[2.5, 14], [5, 10], [0, 10]], GD[2]!);
-    p.set(2, 6, GD[2]!);
-  });
-  make('god-harpy', 15, 11, (p) => {
-    p.poly([[7.5, 3], [15, 0], [11, 6], [7.5, 9], [4, 6], [0, 0]], BLOOD[0]!);
-    p.poly([[7.5, 4], [13, 2], [10, 6], [7.5, 8], [5, 6], [2, 2]], BLOOD[1]!);
-    p.oval(7, 6, 1, 2, V[0]!);
-    p.set(6, 5, GD[2]!);
-    p.set(8, 5, GD[2]!);
-  });
-  make('god-bullet', 7, 7, (p) => {
-    p.poly([[3.5, 0], [7, 3.5], [3.5, 7], [0, 3.5]], GD[0]!);
-    p.poly([[3.5, 1], [6, 3.5], [3.5, 6], [1, 3.5]], GD[1]!);
-    p.set(3, 3, WHITE);
-  });
-  const ghost = (p: Pix, head: number, shield: boolean): void => {
-    p.oval(p.w / 2, head, 4, 4, F[1]!);
-    p.rect(p.w / 2 - 3, head - 1, 6, 2, V[0]!);
-    p.set(p.w / 2 - 2, head - 1, WHITE);
-    p.set(p.w / 2 + 1, head - 1, WHITE);
-    p.poly([[p.w / 2 - 6, head + 4], [p.w / 2 + 6, head + 4], [p.w / 2 + 8, p.h], [p.w / 2 - 8, p.h]], V[4]!);
-    for (let x = 0; x < p.w; x += 3) p.set(x, p.h - 1 - (x % 2), F[2]!);
-    if (shield) {
-      p.poly([[p.w / 2 - 5, head + 6], [p.w / 2 + 5, head + 6], [p.w / 2 + 5, head + 14], [p.w / 2, head + 18], [p.w / 2 - 5, head + 14]], GD[0]!);
-      p.poly([[p.w / 2 - 4, head + 7], [p.w / 2 + 4, head + 7], [p.w / 2 + 4, head + 13], [p.w / 2, head + 16], [p.w / 2 - 4, head + 13]], V[2]!);
-    }
-    p.rim(F[2]!);
-  };
-  make('god-knight', 22, 26, (p) => ghost(p, 6, true));
-  make('god-knave', 18, 22, (p) => {
-    ghost(p, 5, false);
-    p.rect(1, 6, 1, 14, BONE[2]!);
-    p.rect(16, 6, 1, 14, BONE[2]!);
-  });
-  make('god-wave', 18, 12, (p) => {
-    p.poly([[0, 12], [5, 4], [9, 0], [13, 4], [18, 12]], V[4]!);
-    p.poly([[3, 12], [7, 5], [9, 3], [11, 5], [15, 12]], F[1]!);
-    p.poly([[6, 12], [9, 6], [12, 12]], F[2]!);
-  });
-  make('god-blade', 22, 20, (p) => {
-    // A spade blade: the pip shape, white-hot edged.
-    p.oval(6, 10, 6, 5, V[0]!);
-    p.oval(15, 10, 6, 5, V[0]!);
-    p.poly([[11, 0], [22, 10], [11, 16], [0, 10]], V[0]!);
-    p.rect(9, 14, 4, 6, V[0]!);
-    p.rim(WHITE);
-    p.rim(F[2]!, 1, 1);
-  });
-}
+// ---- shot trails ------------------------------------------------------------------------------------------------
 
 /** Trails by sprite: how each shot leaves particles behind (called per shot per frame). */
 const TRAILS: Readonly<Record<string, (fx: Fx, x: number, y: number) => void>> = {
@@ -191,6 +120,16 @@ interface View {
   readonly right: number;
 }
 
+/** An afterimage of the God: his silhouette at a past pose, fading. */
+interface Ghost {
+  readonly img: Phaser.GameObjects.Sprite;
+  life: number;
+}
+
+const GHOSTS = 8;
+/** The God's sheet (`god.ts` view); his rim light and afterimages copy the actor view's sprite of it. */
+const GOD_SHEET = 'void-god';
+
 export class GodFightView {
   private readonly back: G;
   private readonly glow: G;
@@ -199,18 +138,44 @@ export class GodFightView {
   private readonly hud: G;
   private readonly hudGlow: G;
   private readonly aura: Phaser.GameObjects.Image;
+  /** The glow layers: under the actors (fire, afterimages), his rim light, over the actors (shots, tells). */
+  private readonly under: GlowLayer;
+  private readonly rim: GlowLayer;
+  private readonly over: GlowLayer;
+  private readonly shots: ShotView;
+  private readonly halo: Phaser.GameObjects.Sprite | null;
+  private readonly ghosts: Ghost[] = [];
+  private godSprite: Phaser.GameObjects.Sprite | null = null;
+  private last: { x: number; y: number; facing: number } | null = null;
+  private ghostClock = 0;
   private readonly erupted = new Set<string>();
   private t = 0;
   private frame = 0;
 
-  constructor(scene: Phaser.Scene, private readonly sim: LevelSim, private readonly fx: () => Fx | null, private readonly reduced: () => boolean) {
-    this.back = scene.add.graphics().setDepth(55);
+  constructor(private readonly scene: Phaser.Scene, private readonly sim: LevelSim, private readonly fx: () => Fx | null, private readonly reduced: () => boolean, fxOn: boolean) {
+    this.under = glowLayer(scene, 58, fxOn, { radius: 10, strength: 1.25 });
+    this.rim = glowLayer(scene, 95, fxOn, { radius: 7, strength: 1.8, haloOnly: true });
+    this.over = glowLayer(scene, 96, fxOn, { radius: 9, strength: 1.5 });
+    this.back = scene.add.graphics();
+    this.under.layer.add(this.back.setDepth(1));
     this.glow = scene.add.graphics().setDepth(100).setBlendMode(Phaser.BlendModes.ADD);
-    this.front = scene.add.graphics().setDepth(111);
+    this.front = scene.add.graphics();
+    this.over.layer.add(this.front.setDepth(1));
     this.hud = scene.add.graphics().setDepth(112).setScrollFactor(0);
     this.hudGlow = scene.add.graphics().setDepth(101).setScrollFactor(0).setBlendMode(Phaser.BlendModes.ADD);
     this.aura = scene.add.image(0, 0, glowTexture(scene)).setDepth(59).setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
-    makeShotTextures(scene);
+    this.shots = new ShotView(scene, sim, this.over.layer);
+    // His rim light and afterimages copy his sprite, so they need its sheet (and the rim, the glow pass).
+    const sheet = scene.textures.exists(GOD_SHEET);
+    this.halo = sheet && this.rim.pipe ? scene.add.sprite(0, 0, GOD_SHEET, 'idle/0').setVisible(false) : null;
+    if (this.halo) this.rim.layer.add(this.halo);
+    else this.rim.layer.setVisible(false);
+    if (sheet)
+      for (let i = 0; i < GHOSTS; i++) {
+        const img = scene.add.sprite(0, 0, GOD_SHEET, 'idle/0').setVisible(false).setTintFill(F[1]!);
+        this.under.layer.add(img.setDepth(0));
+        this.ghosts.push({ img, life: 0 });
+      }
   }
 
   private actors(id: string): ActorRecord[] {
@@ -233,7 +198,66 @@ export class GodFightView {
     for (const p of this.actors('god-pyre')) this.pyre(p.state as PyreState, T);
     if (god) this.god(god, T, vp);
     else this.aura.setVisible(false);
+    this.body(god, dt);
+    // The scene's interpolation (the actor view's): whole through hit-stop.
+    const alpha = this.sim.state.hitstop > 0 ? 1 : ((this.scene as unknown as { alpha?: number }).alpha ?? 1);
+    this.shots.update(alpha);
     this.trails();
+  }
+
+  /** The actor view's sprite of him (found by his sheet; found again if it was rebuilt). */
+  private sprite(): Phaser.GameObjects.Sprite | null {
+    const s = this.godSprite;
+    if (s && s.active && s.scene) return s;
+    const found = this.scene.children.list.find((o): o is Phaser.GameObjects.Sprite => o instanceof Phaser.GameObjects.Sprite && o.texture.key === GOD_SHEET);
+    this.godSprite = found ?? null;
+    return this.godSprite;
+  }
+
+  /**
+   * His body's light: the rim hugging his silhouette (violet; gold while the weak point is open; white as he is struck;
+   * swelling through a windup), afterimages while he moves fast, embers lifting off his flames, a gust as he turns.
+   */
+  private body(a: ActorRecord | undefined, dt: number): void {
+    const src = this.sprite();
+    const alive = !!a && !a.dead && a.dying === 0 && !!src && src.visible;
+    const calm = this.reduced();
+    for (const g of this.ghosts) {
+      if (g.life <= 0) continue;
+      g.life -= dt * 2.4;
+      g.img.setVisible(g.life > 0).setAlpha(Math.max(0, g.life) * 0.5);
+    }
+    if (!alive || !a || !src) {
+      this.halo?.setVisible(false);
+      this.last = null;
+      return;
+    }
+    const s = a.state as GodState;
+    if (this.halo && this.rim.pipe) {
+      const windup = a.stage === 'windup' ? clamp01(s.tick / 60) : 0;
+      const color = a.flash > 0 ? WHITE : s.open ? GD[1]! : windup > 0.85 ? F[2]! : F[1]!;
+      this.halo.setVisible(true).setTexture(src.texture.key, src.frame.name).setOrigin(src.originX, src.originY).setPosition(src.x, src.y).setFlip(src.flipX, src.flipY).setTintFill(color);
+      this.rim.pipe.strength = a.flash > 0 ? 2.8 : s.open ? 2.2 : 1.35 + windup * 1.1 + Math.sin(this.t * 2.2) * 0.12;
+      this.rim.pipe.radius = s.open || windup > 0.5 ? 9 : 7;
+    }
+    const fx = this.fx();
+    const moved = this.last ? Math.hypot(src.x - this.last.x, src.y - this.last.y) : 0;
+    this.ghostClock -= dt;
+    if (!calm && (moved > 1.6 || a.stage === 'roar') && this.ghostClock <= 0) {
+      this.ghostClock = 0.05;
+      const g = this.ghosts.find((k) => k.life <= 0) ?? this.ghosts.reduce((m, k) => (k.life < m.life ? k : m), this.ghosts[0]!);
+      if (g) {
+        g.life = 1;
+        g.img.setVisible(true).setTexture(src.texture.key, src.frame.name).setOrigin(src.originX, src.originY).setPosition(src.x, src.y).setFlip(src.flipX, src.flipY).setTintFill(s.open ? GD[1]! : F[1]!).setAlpha(0.5);
+      }
+    }
+    if (fx) {
+      // Embers lifting off his flames.
+      if (Math.random() < dt * (calm ? 5 : 12)) fx.burst(src.x + (Math.random() - 0.5) * 34, src.y - 8 - Math.random() * 18, { n: 1, ramp: VOIDFIRE, speed: [8, 26], angle: -Math.PI / 2, spread: 0.7, life: [0.5, 1.1], g: -30, shape: 'mote', glow: 1, flicker: 6 });
+      // A gust of void-fire as he turns.
+      if (this.last && this.last.facing !== a.facing) motes(fx, src.x, src.y - 70, 8, VOIDFIRE, 40, 30);
+    }
+    this.last = { x: src.x, y: src.y, facing: a.facing };
   }
 
   // ---- Hellfire
@@ -571,7 +595,11 @@ export class GodFightView {
   }
 
   destroy(): void {
+    this.shots.destroy();
     for (const g of [this.back, this.glow, this.front, this.hud, this.hudGlow]) g.destroy();
+    for (const g of this.ghosts) g.img.destroy();
+    this.halo?.destroy();
     this.aura.destroy();
+    for (const l of [this.under, this.rim, this.over]) l.layer.destroy();
   }
 }
