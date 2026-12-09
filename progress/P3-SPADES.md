@@ -6,9 +6,9 @@ The stream's living status (brief: `docs/phases/PHASE_3_SPADES.md`). **Start eve
 
 | Field | Value |
 |---|---|
-| **State** | Session 2 (2026-12-08). The user: "make the rest of the spade levels? also clean up the enemies so they look a little more human, or monstrous archangel type. finish up what else is needed in the spade levels, write up progress and commit. make sure the levels are more focused on fighting enemies and less on navigating messy jumps." Done so far: **5♠–10♠ built combat first** (edeb9db: flat floors, ladders, plain drops, mini-room locks, no jump in any route); B7 redrew the **Inkling** as a fallen cherub and the inklet as a winged cherub head (aec4dce) and the **Wraith** as a six-winged seraph wraith (a7385af). |
-| **Last completed** | T22a: B13 drew the kit skins (b31a67a): the Collapsing Cloudbank, the nest pod, the bearer's reliquary, `spades-skins` (oneway, spikes, crumble, liquid, updraft), wired in `biome.ts` (shown once Phase 4 reads them, Request #16). Before it: all seven ♠ foes and the two new roster foes (T12–T19, B9–B12), the look rework (T10), levels 5♠–10♠ and the 3♠ re-cut. |
-| **Next task** | **B14** (T22b): `firmament-*` props in `src/content/spades/props.ts` (as ♣/♦'s `props.ts`), the Ace sanctum skin `sanctum-S` (a cloud temple with pearl columns, warm pearl light, darkness ≤ 0.07) + the 48×32 `fountain-basin-S` prop. Then T23: smoke every level (5♠–10♠ with the real foes), Handoff, the gate (brief §7). Optional polish: the Gloom Totem, the Reaper's wings. |
+| **State** | Session 2 (2026-12-08) complete. The user: "make the rest of the spade levels? also clean up the enemies so they look a little more human, or monstrous archangel type. finish up what else is needed in the spade levels, write up progress and commit. make sure the levels are more focused on fighting enemies and less on navigating messy jumps." Done: 5♠–10♠ built combat first, 3♠ re-cut; every foe redrawn human or archangel (B7, B8); the five new foes (B9–B12); the kit skins, props and the Ace sanctum (B13, B14). The ♠ stream is complete but for the user's play-throughs. **Not merged into `main`** (the user's OK first). |
+| **Last completed** | T23: smoke (all nine levels load with the real foes, no errors), full checks green (typecheck, lint, 733 tests, levels:check 59/59), the gate met but for the play-throughs. Before it: T22b props + `sanctum-S` (B14), T22a skins (B13), T19/T16/T14/T12 the new foes (B12–B9), T10 the look (B7, B8), T21 + T11–T20 the levels. |
+| **Next task** | The user plays 2♠–10♠ (`?card=<id>&seed=1..2&skipShuffle`) and calls out fixes; on the user's OK, merge `p3/spades` into `main` with `--no-ff`. Then, if wanted: polish the Gloom Totem (its faces read as rows of eyes) and the Hollow Reaper's wings (one mass); tune the Reaper's HP 150 and the fight lengths from play. Phase 4 owns Requests #4–#17 (the skins, props, slow/stun, crumble). |
 | **How to verify** | `npm run typecheck`, `lint`, `test`, `levels:check`; `npm run levels:preview -- <id> --seed n`; dev: `npm run dev -- --port 5192 --strictPort`, `?card=5S&seed=1&skipShuffle`. |
 | **Gotchas** | ONE subagent at a time, effort **xhigh**, each wraps at ~50% context; light playtesting (the user plays). Builders commit with a pathspec (`git commit -m … -- <paths>`), never `-a`; the session owns `levels/**` and this file. Never import another stream's files (copy). Framework frozen (log Requests). Never stop 5173/5180/5187–5191/5193–5198; never push. No `rope`, no `|` vines, no gallows in ♠. SpriteCook has 4 credits (a pose sheet costs 12): hand-drawn grids unless the user tops up. `spades-acolyte.grid.ts` exports helpers `spades-scythe.grid.ts` imports. |
 
@@ -17,7 +17,7 @@ The stream's living status (brief: `docs/phases/PHASE_3_SPADES.md`). **Start eve
 **Biome kit**
 - [x] 47-blob tileset from your ramps (readable top edge, darker interior), backwall, the level's dark bound (deep rock or darkness, never gilt) read against it (T04: `spades-cloud-tiles`, violet ashlar backwall in `spades-cloud-mech`, a storm-violet bound)
 - [x] 3–4 parallax layers + foreground silhouettes (≈ 1.3× scroll), fogged toward your fog colour (T04: `spades-far/-mid/-near/-fg`)
-- [ ] Edge decor, ≥ 6 prop types (the named ones plus your own), ambient particles, background life (BIOME_KIT §3) (T04: decor 9 top / 7 bottom / 4 side, the lantern; props wait for Phase 4's prop renderer, ♦ Request #10)
+- [x] Edge decor, ≥ 6 prop types (the named ones plus your own), ambient particles, background life (BIOME_KIT §3) (T04: decor 9 top / 7 bottom / 4 side, the lantern; T22b, B14, c40b412: ten `firmament-*` props, drawn once Phase 4's prop renderer lands, CLUBS Request #10)
 - [x] Light setup (darkness, light colours, pools) per BIBLE §12.3 (T04: darkness 0.15, pearl candlelight, shadow-violet ambient)
 - [x] Skins (`BiomeDef.skins`, BIOME_KIT §2) for the framework pieces and every mechanic: dissolving clouds, updrafts, pogo bells (a `hazard` actor with `pogo`, never dies), ink mire (T22a, B13, b31a67a: `spades-skins` oneway, spikes, crumble, liquid, updraft; the bell is the T05 actor; drawn once Phase 4 reads the slots, Request #16)
 - [x] Hazard actor: the pogo `bell` (BIOME_KIT §4) (T05, B2)
@@ -49,8 +49,8 @@ The stream's living status (brief: `docs/phases/PHASE_3_SPADES.md`). **Start eve
 - [x] 10S (T20, combat first, edeb9db)
 - [ ] Each: `levels:check` green (bucket, seals, spread, shapes, rolled threat, mob share, base-kit reach), previews opened at 3 seeds (`levels:preview <id> --seed n`), played start to finish within its target time at 2 seeds (`?card=<id>&seed=n`) (2S–10S: `levels:check` green, previews reviewed; the play-throughs are the user's, the light-playtesting rule)
 
-- [ ] Ace sanctum skin (brief §5)
-- [ ] Gate (brief §7) passed
+- [x] Ace sanctum skin (brief §5) (T22b, B14, 841076e: `sanctum-S` "The Pearl Temple" + the 48×32 `fountain-basin-S`; checked in game at `?card=AS`)
+- [ ] Gate (brief §7): met but for the play-throughs (the user's, the light-playtesting rule): 9 levels `levels:check` green, the theme table filled, previews and snaps reviewed; the 7 bible foes plus the Gravedigger, the Archangel and the Mourning Angel with tests, sheets reviewed; typecheck, lint, test (733) green; Requests complete; Handoff written (T23)
 
 ## Plan (sessions 1–2; the user's asks in the Handoff)
 
@@ -78,8 +78,8 @@ The stream's living status (brief: `docs/phases/PHASE_3_SPADES.md`). **Start eve
 | T19 ✓ | **Hollow Reaper** (0e34edf: the fallen archangel, 176×120 frames, 16 colours; 12 tests; one phase); 10♠'s choir seals stepped out of its ink pools (the session) | builder B12 |
 | T20 ✓ | Level **10♠** The Hollow Choir (hub, the Crucible) | session (edeb9db) |
 | T21 ✓ | Re-cut **3♠** for combat: four flat 6-high floors up zig-zag ladders, a fight on each, the fall down the west face to the gate (28×34, air 625, threat 7.4 (6–9) / 7); 2♠ and 4♠ checked and kept (flat floors, ladders; 4♠'s one 3-tile hop onto the plinth is optional, the planks drop you there) | session |
-| T22 | Kit extras, split: ✓ **T22a** (B13, b31a67a) `spades-threat` (the Collapsing Cloudbank: 160×32 lip + tiling body, ink reapers' hands), `spades-nest` (an ink pod in a pearl cage), `spades-bearer` (a pearl reliquary), `spades-skins` (cut from `paintMech`), wired in `biome.ts`; **T22b** (B14) `firmament-*` props (`props.ts`), the Ace sanctum skin `sanctum-S` + `fountain-basin-S` | builders B13, B14 |
-| T23 | Smoke (each level loads, locks, clears), Handoff, the gate (brief §7) | session |
+| T22 ✓ | Kit extras: **T22a** (B13, b31a67a) `spades-threat` (the Collapsing Cloudbank), `spades-nest`, `spades-bearer`, `spades-skins`, wired in `biome.ts`; **T22b** (B14) ten `firmament-*` props in `props.ts` (c40b412), the Ace sanctum `sanctum-S` + `fountain-basin-S` (841076e) | builders B13, B14 |
+| T23 ✓ | Smoke: all nine levels load at seed 1 with the real foes (no errors, no placeholders left), snaps reviewed; full checks green; the gate met but for the user's play-throughs; Handoff | session |
 
 ## The reaping (♠'s combat identity; the user: "mostly heavy hitters", "fair course design")
 
@@ -143,11 +143,11 @@ Shapes: 8 kinds (`gallery`, `tower`, `hollow` 4 and 8, `terraces`, `islands`, `s
 | 7 | `spades-fg` (1.3) | A storm hem with four inverted cathedral spires and a bell (rising from below once flipped), dark grey-violet with a lit edge, never ink (the foes stay darkest), short so they never cover a threat | shadow | yes | every level |
 | 8 | `spades-decor` | Top: cloud tufts, pale feathers, a mourning candle stub; bottom: cloud drips and wisps; side: cloud curls | cloud, pearl | yes | every level |
 | 9 | `spades-props` (the `lantern` skin) | Mourning candles: a cluster on the floor, a hanging censer under a ceiling; warm pearl light | pearl, bronze, ink | yes | every level |
-| 10 | `spades-skins` | Phase-4 slots (CLUBS Request #2): oneway, spikes, crumble, liquid, updraft, vine | as row 3 | Phase 4 | — |
-| 11 | `spades-threat` | The Collapsing Cloudbank: a falling grey-violet front with ink reapers' hands clawing from its lip | cloud, shadow, ink | Phase 4 | 7 |
-| 12 | `spades-nest`, `spades-bearer` | An ink pod in a pearl cage (wobble, hatch, broken); the bearer's pearl reliquary with the ♠ | ink, pearl, violet | Phase 4 | 6, 9 |
-| 13 | Props (`firmament-*`) | Bells in belfry frames, broken statues, mourning candles, the funeral bier, gravestones, pearl columns, a reliquary, a weeping angel plinth | all | Phase 4 (Request #10) | all |
-| 14 | `sanctum-S` + `fountain-basin-S` | A cloud temple with pearl columns, warm pearl light (darkness ≤ 0.07); a 48×32 spade-shaped pearl basin | pearl, cloud | yes (BAZAAR's `A*`) | Aces |
+| 10 | `spades-skins` | Phase-4 slots (CLUBS Request #2): oneway, spikes, crumble, liquid, updraft (no vine: no ropes in ♠) | as row 3 | Phase 4 (Request #16); built T22a | — |
+| 11 | `spades-threat` | The Collapsing Cloudbank: a falling grey-violet front with ink reapers' hands clawing from its lip | cloud, shadow, ink | Phase 4 (Request #16); built T22a | 7 |
+| 12 | `spades-nest`, `spades-bearer` | An ink pod in a pearl cage (wobble, hatch, broken); the bearer's pearl reliquary with the ♠ | ink, pearl, violet | Phase 4 (Request #16); built T22a | 6, 9 |
+| 13 | Props (`firmament-*`) | Bells in belfry frames, broken statues, mourning candles, the funeral bier, gravestones, pearl columns, a reliquary, a weeping angel plinth | all | Phase 4 (Request #10); built T22b (ten props) | all |
+| 14 | `sanctum-S` + `fountain-basin-S` | A cloud temple with pearl columns, warm pearl light (darkness ≤ 0.07); a 48×32 spade-shaped pearl basin | pearl, cloud | yes (BAZAAR's `A*`); built T22b | Aces |
 
 ## Requests (framework changes for Phase 4)
 
@@ -169,6 +169,7 @@ Shapes: 8 kinds (`gallery`, `tower`, `hollow` 4 and 8, `terraces`, `islands`, `s
 | 14 | `ctx.crumble(tx, ty)` (start a cell's own dissolve: its shake, timing and body guard on return) and a read of a cell's glyph or type | B11: the actor ctx can't; the Scythebearer reads `-` cells from the current card's layout (`ctx.run.deck.current`, offset by the 2-tile bound), cuts them with `ctx.setTile(x, y, '.', 360)` and holds a returning cell open 12 ticks at a time while Nil is inside (the restore doesn't check bodies) | Medium | Open |
 | 15 | A persistent floor decal an actor can place (the Reaper's ink pools) | B12: the view redraws the pools as a flipbook every 120 ticks, so a hit-stop can leave a brief gap | Low | Open |
 | 16 | Wire the ♠ skins (with CLUBS Request #2): the threat comes **from above**: lip row 14 on the front's surface, `body` tiled above it to the level top, both on the same frame index (≈ 10 ticks a frame); the hands are visual only. `spades-skins`: `liquid` 0 the pool's top cell, 1 below; `spikes` in `spikeDir` order; `crumble` 1 while shaking; `updraft` ≈ 8 ticks a frame; a seeded `oneway` variant per cell. Nest 16×16 (origin bottom-centre) and bearer 12×16 (at the actor's top + 4 px; `cower` while cowering) as ♦'s; glow clips additive over the darkness | B13: the view reads only `decor*`/`lantern` today, so the ♠ skins show placeholders | Medium | Open |
+| 17 | Hide the framework's fountain placeholder (a 28×10 box) when a pack's `fountain-basin-<suit>` draws (as BAZAAR #1/#7) | B14: it showed through the ♠ basin's gaps; its dais covers it for now | Low | Open |
 
 ## Known bugs
 
@@ -206,6 +207,7 @@ Shapes: 8 kinds (`gallery`, `tower`, `hollow` 4 and 8, `terraces`, `islands`, `s
 | 2026-12-08 | The push-slow (`enemies/slow.ts`, B10): an enemy cancels part of Nil's own horizontal speed each tick, only the part above what this tick already took, so slows never stack; skipped while Nil has i-frames. The Gloom Totem's gloom (40%) and the Bell Warden's daze (100% for 60 ticks: he can jump, swing and pogo, not walk) use it until Request #13 | `enemies/slow.ts` |
 | 2026-12-08 | The Scythebearer's hitbox is 32×56, not the bible's 52×56 (B11): 32 px is his body, 52 the silhouette with the scythe; a 52-px contact box would hurt Nil in empty air. 8♠'s crossing brute is fixed to the `reaper` (its 4-tile sweep cuts the row-17 ledges; the headsman's chop reaches 2.5) | `enemies/scythebearer.ts`, 8S |
 | 2026-12-08 | The Hollow Reaper's hurtbox is 28×62 (the robe; 64×72 is the silhouette with wings and scythe), one phase, HP 150 untuned for the user's playtest. 10♠'s choir seals moved to x 66 and x 86 (was 68 and 84; the lock's seal is now 86) out of its ink pools at x 68.75 and 83.25. Polish candidates if time allows: its four wings read as one feathered mass; the Gloom Totem's faces | `enemies/hollowReaper.ts`, 10S |
+| 2026-12-08 | The Ace sanctum is "The Pearl Temple" (`sanctum-S`): the pearl masonry `spades-tiles`, three painted planes (a warm sun over the cloud sea, a domed rotunda, a portico; no foreground), darkness 0.06 under an old-gold ambient, the `fountain` song. BAZAAR's sanctum hall shows little sky, so the planes sit mostly behind its rose window | biome.ts, `backdrops.ts` |
 | 2026-12-07 | Crumble timing `{ delay: 96, gone: 360 }` ticks (§12.3: fades 0.8 s after the first step, gone 3 s); the foreground and decor never use ink (§12.3: the enemies are the darkest things on screen) | biome.ts |
 
 ## Session log
@@ -213,4 +215,4 @@ Shapes: 8 kinds (`gallery`, `tower`, `hollow` 4 and 8, `terraces`, `islands`, `s
 | # | Date | Summary |
 |---|---|---|
 | 1 | 2026-12-07 | T00–T09: branch from `main`; theme table (nine levels), roster (heavy hitters, the Archangel), texture plan; the ♠ biome kit (cloud terrain, mech, decor, candles) and the backdrops rebuilt on the sample packs; foes by builders B1–B6 (Inkling + inklet, Gravedigger, the pogo bell, Archangel, Wraith, Scythe Acolyte + its scythe; the crawlers' mystical pass); levels 2♠ gallery, 3♠ tower, 4♠ hollow (the Ambush); smoke green; merged into `main` (the user's ask). Ended at ~77% context. |
-| 2 | 2026-12-08 | (in progress) T10 parts 1–2: the Inkling a fallen cherub, the Wraith a seraph (B7); T11–T20 levels 5♠–10♠ built combat first (terraces, islands, shaft, hollow, loop, hub; levels:check 59/59); T21 3♠ re-cut for combat; T10 parts 3–5 by B8 (the Acolyte, the Gravedigger, the Archangel); T12 the sentinels by B9 (Mourning Angel, Gloom Totem); T14 the Bell Warden by B10; T16 the Scythebearer by B11; T19 the Hollow Reaper by B12; T22a the kit skins by B13. Next: B14 props and sanctum, T23 smoke. |
+| 2 | 2026-12-08 | T10 the look rework (B7, B8: fallen cherub, seraph wraith, human Acolyte/abbess/Gravedigger, eyed Archangel); T11–T20 levels 5♠–10♠ combat first and T21 the 3♠ re-cut (flat floors, ladders, plain drops, two-wave locks); T12–T19 the Mourning Angel, Gloom Totem, Bell Warden, Scythebearer, Hollow Reaper (B9–B12); T22 the kit skins, ten props, the Ace sanctum (B13, B14); T23 smoke. 733 tests, levels:check 59/59. Gate met but for the user's play-throughs; not merged into `main`. |
