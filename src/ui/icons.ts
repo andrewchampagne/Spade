@@ -101,6 +101,16 @@ const COIN = grid([
   '.gaaag.',
   '..ggg..',
 ]);
+/** A gem (the ♣ reward's placeholder currency, the user 2026-12-09): a cut ♣-cyan stone in a gilt setting, the coin's size. */
+const GEM = grid([
+  '..ggg..',
+  '.gwbcg.',
+  'gbbcccg',
+  'gcccccg',
+  '.gcccg.',
+  '..gcg..',
+  '...g...',
+]);
 const DEATH_DEFIANCE = grid([
   '.GGGGG.',
   'GrrrrrG',
@@ -669,6 +679,7 @@ export const ICONS: Readonly<Record<string, IconGrid>> = (() => {
     'heart-empty': HEART_EMPTY,
     'heart-break': HEART_BREAK,
     coin: COIN,
+    gem: GEM,
     'death-defiance': DEATH_DEFIANCE,
     potion: POTION,
     'wax-seal': WAX_SEAL,

@@ -25,13 +25,14 @@ import { applyClear } from '../sim/economy.ts';
 import { buildLevel, type BuiltLevel } from '../sim/level/build.ts';
 import { createLevelSim, type LevelSim } from '../sim/level/sim.ts';
 import { spawnRng } from '../sim/level/roll.ts';
+import { rollReward, takeReward, type RewardOffer, type RewardResult } from '../sim/rewards.ts';
 import { drawNext, runStreams, startVoid } from '../sim/run.ts';
 import { rollPrismReel } from '../sim/shop.ts';
 import { FLOW, TICK_HZ } from '../sim/tuning.ts';
 import { paintFace } from '../table/faces.ts';
 import type { TableView } from '../table/index.ts';
 import { hasSequence, playSequence } from '../table/sequences.ts';
-import { showBanner, store } from '../ui/store.ts';
+import { actions, showBanner, store } from '../ui/store.ts';
 import { playSimEvents } from './audioBridge.ts';
 import type { Flow } from './flow.ts';
 import { toPlayerInput } from './levelInput.ts';
@@ -41,6 +42,7 @@ import { revealTitle, type RunCtx, type TableFlow } from './tableFlow.ts';
 import { LevelFrame, Portal, setDissolve } from './transition.ts';
 import { VoidHand } from './voidHand.ts';
 import { InteractUi } from './interactUi.ts';
+import { clearLine, rewardData } from './rewardUi.ts';
 
 export type Mode = 'table' | 'level';
 
@@ -113,6 +115,10 @@ export class RunFlow {
   private won = false;
   /** P2-T08: the interactables' overlays, floaters and shop tooltip. */
   private readonly ui = new InteractUi();
+  /** The exit gate's reward waiting for its pick (LEVEL_CLEAR holds its tally until `actions.takeReward`). */
+  private offer: RewardOffer | null = null;
+  /** What the pick gave, for the "Cleared" banner. */
+  private taken: RewardResult | null = null;
 
   constructor(private readonly d: RunFlowDeps) {
     this.portal = new Portal(d.table.scene);
@@ -123,6 +129,30 @@ export class RunFlow {
       if (d.flow.current === 'AUTO_REVEAL') d.flow.go('REVEAL');
     });
     this.install();
+    actions.takeReward = (i) => this.pickReward(i);
+  }
+
+  /** The `reward` overlay's pick: applies it (gems bank into the profile), closes it and runs the clear tally. */
+  private pickReward(i: number): void {
+    const offer = this.offer;
+    if (!offer || this.d.flow.current !== 'LEVEL_CLEAR') return;
+    const r = takeReward(this.run, this.d.ctx.streams, offer, i);
+    if (r.gems) this.d.profile.gems = (this.d.profile.gems ?? 0) + r.gems;
+    this.offer = null;
+    this.taken = r;
+    if (store.overlay.value?.id === 'reward') store.overlay.value = null;
+    audio.play('ui.boon');
+    this.tally();
+  }
+
+  /** The clear tally (§11.1): gold and heals, the profile saved, the "Cleared" banner (with the reward taken). */
+  private tally(): void {
+    const p = this.prepared!;
+    const run = this.run;
+    const tally = applyClear(run, p.card);
+    if (parseCard(p.card).kind === 'rules') this.d.profile.seenRules = true;
+    this.d.saveProfile();
+    showBanner('Cleared', clearLine(this.taken, tally) || undefined, (FLOW.tally / TICK_HZ) * 1000);
   }
 
   private get run() {
@@ -229,6 +259,7 @@ export class RunFlow {
   /** Drops the level and the transition state (a new run, or a debug jump). */
   private reset(): void {
     this.ui.reset();
+    this.offer = null;
     this.sim = null;
     this.prepared = null;
     this.direct_ = null;
@@ -312,18 +343,19 @@ export class RunFlow {
       enter: () => {
         this.t = 0;
         this.stepping = false;
-        const p = this.prepared!;
         const run = this.run;
         run.stats.ticks += this.sim?.state.tick ?? 0;
-        const tally = applyClear(run, p.card);
-        if (parseCard(p.card).kind === 'rules') {
-          this.d.profile.seenRules = true;
-          this.d.saveProfile();
-        } else this.d.saveProfile();
-        const bits = [tally.gold ? `+${tally.gold} gold` : '', tally.healed ? `+${tally.healed} hearts` : ''].filter(Boolean);
-        showBanner('Cleared', bits.join('  ') || undefined, (FLOW.tally / TICK_HZ) * 1000);
+        // The exit gate's reward (the user, 2026-12-09; src/sim/rewards.ts): a number card or a court offers its
+        // suit's over the frozen level, and the tally waits for the pick. Other cards tally at once.
+        this.taken = null;
+        this.offer = rollReward(run, this.d.ctx.streams, this.prepared!.card);
+        if (this.offer) {
+          store.overlay.value = { id: 'reward', data: rewardData(run, this.offer) };
+          audio.play('ui.open');
+        } else this.tally();
       },
       tick: () => {
+        if (this.offer) return; // the reward is still being chosen
         const t = step();
         const ease = FLOW.cameraEase / TICK_HZ;
         const out = FLOW.tally / TICK_HZ - ease;

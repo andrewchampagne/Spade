@@ -37,6 +37,13 @@ export interface RunState {
   /** Owned boons, in purchase order. */
   boons: BoonId[];
   /**
+   * Boon levels past 1 (the ♦ reward, the user 2026-12-09: Hades's Pom of Power): absent means Lv 1. The tracks
+   * are `BOON_TRACKS` in src/sim/boons.ts.
+   */
+  boonLevels: Partial<Record<BoonId, number>>;
+  /** Gems won this run (the ♣ reward; a placeholder currency, the user 2026-12-09). They bank into `Profile.gems` as they are won. */
+  gems: number;
+  /**
    * The Q/E slots (the user, 2026-12-05): the Q/E actives (Valkyrie, Zeus, Fūjin) fill them in claim order; a third
    * one swaps out the one held longer (`claimSlot`, boons.ts). R is always Ra.
    */
@@ -91,6 +98,8 @@ export interface Profile {
   runs: number;
   /** Runs won (the God beaten). */
   wins: number;
+  /** Gems banked over every run (the ♣ reward; spent on nothing yet, the user 2026-12-09). Absent in older saves: 0. */
+  gems?: number;
   /** Settings. */
   settings: Settings;
 }

@@ -10,7 +10,7 @@
  * Q/E/R actives → `src/sim/level/abilities.ts`.
  */
 import type { BoonDef, BoonId, RunState } from '../schema/index.ts';
-import { secs } from './tuning.ts';
+import { FAFNIR, secs } from './tuning.ts';
 
 export const BOONS: readonly BoonDef[] = [
   { id: 'hermes', name: 'Boon of Hermes', csvCard: '2', csvText: 'Faster movement speed', price: 100, kind: 'passive',
@@ -151,15 +151,133 @@ export function slotPlan(run: Pick<RunState, 'boons' | 'slots'>, id: BoonId): { 
   return { key: older, replaces: run.slots[older] };
 }
 
-/** Gives `id` (not owned yet) its place in `run.boons` and, for a Q/E active, a slot; returns the boon it swapped out. */
-export function claimBoon(run: Pick<RunState, 'boons' | 'slots'>, id: BoonId): BoonId | null {
+/**
+ * Gives `id` (not owned yet) its place in `run.boons` and, for a Q/E active, a slot; returns the boon it swapped out
+ * (its level goes with it: won back later, it starts again at Lv 1).
+ */
+export function claimBoon(run: Pick<RunState, 'boons' | 'slots'> & { boonLevels?: RunState['boonLevels'] }, id: BoonId): BoonId | null {
   if (run.boons.includes(id)) return null;
   const plan = slotPlan(run, id);
-  if (plan?.replaces) run.boons.splice(run.boons.indexOf(plan.replaces), 1);
+  if (plan?.replaces) {
+    run.boons.splice(run.boons.indexOf(plan.replaces), 1);
+    if (run.boonLevels) delete run.boonLevels[plan.replaces];
+  }
   run.boons.push(id);
   if (plan) run.slots[plan.key] = id;
   return plan?.replaces ?? null;
 }
+
+// ── Upgrades (the ♦ reward) ─────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * One boon's upgrade track (the user, 2026-12-09: "do what hades does", its Pom of Power). `values[0]` is the boon
+ * as bought (Lv 1, the numbers above); each ♦ upgrade climbs one level, and every step is smaller than the last
+ * (diminishing returns), up to Lv 6. Values are in the code's units; `show` writes one for the reward card.
+ */
+export interface BoonTrack {
+  /** What grows, as the card names it ("Damage per strike"). */
+  readonly stat: string;
+  /** Lv 1 … Lv 6. */
+  readonly values: readonly number[];
+  readonly show: (v: number) => string;
+}
+
+const pct = (v: number): string => `${Math.round(v * 100)}%`;
+const plusPct = (v: number): string => `+${Math.round(v * 100)}%`;
+const plain = (v: number): string => String(v);
+const sec = (v: number): string => `${v} s`;
+
+/**
+ * The tracks (steps in brackets: each one smaller). Loki and the Norns act once, on the buy, so they have none
+ * (Hades has boons a Pom cannot touch too); a spent Ra cannot be upgraded (`canUpgrade`).
+ */
+export const BOON_TRACKS: Readonly<Partial<Record<BoonId, BoonTrack>>> = {
+  /** Run speed (+6, +5, +4, +3, +2 points); acceleration keeps 3/4 of the speed bonus (Lv 1: +15%). */
+  hermes: { stat: 'Run speed', values: [BOON.hermesSpeed, 1.26, 1.31, 1.35, 1.38, 1.4], show: (v) => plusPct(v - 1) },
+  /** The air jump's height, of a ground jump's (+7, +6, +5, +4, +3 points). */
+  iris: { stat: 'Air jump height', values: [0.85, 0.92, 0.98, 1.03, 1.07, 1.1], show: pct },
+  /** The thrust's damage (+6, +5, +4, +3, +2). */
+  fujin: { stat: 'Thrust damage', values: [BOON.fujin.damage, 26, 31, 35, 38, 40], show: plain },
+  /** The clear-gold multiplier, before the +5 (+0.15, +0.13, +0.10, +0.08, +0.06). */
+  fafnir: { stat: 'Clear gold', values: [FAFNIR.mult, 1.55, 1.68, 1.78, 1.86, 1.92], show: (v) => `×${v}` },
+  /** Crit chance (+5, +4, +3, +2, +1 points). */
+  beowulf: { stat: 'Crit chance', values: [BOON.beowulfCrit, 0.15, 0.19, 0.22, 0.24, 0.25], show: pct },
+  /** The damage bonus (+8, +6, +5, +4, +3 points); the swing speed stays ÷1.25. */
+  fenrir: { stat: 'Damage bonus', values: [BOON.fenrirBonus, 0.28, 0.34, 0.39, 0.43, 0.46], show: plusPct },
+  /** Seconds untouchable (+0.8, +0.6, +0.5, +0.4, +0.3). */
+  achilles: { stat: 'Invulnerability', values: [3, 3.8, 4.4, 4.9, 5.3, 5.6], show: sec },
+  /** The cap (+12, +10, +8, +6, +4 points); the climb per second grows with it, so it still tops out at 50 s. */
+  heracles: { stat: 'Damage cap', values: [BOON.heraclesCap, 0.62, 0.72, 0.8, 0.86, 0.9], show: plusPct },
+  /** Each of the five strikes (+5, +4, +3, +2, +1). */
+  valkyrie: { stat: 'Damage per strike', values: [BOON.valkyrie.damage, 20, 24, 27, 29, 30], show: plain },
+  /** Each of the bolt's two hits (+5, +4, +3, +2, +1). */
+  zeus: { stat: 'Damage per hit', values: [BOON.zeus.damage, 17, 21, 24, 26, 27], show: plain },
+  /** A court's share of max HP (+7, +5, +4, +3, +2 points); the Void and the God lose 4/7 of it (Lv 1: 20%). */
+  ra: { stat: 'Court damage', values: [BOON.ra.court, 0.42, 0.47, 0.51, 0.54, 0.56], show: pct },
+  /** Seconds for the bubble to re-form (−3, −2.5, −2, −1.5, −1). */
+  poseidon: { stat: 'Bubble re-forms in', values: [20, 17, 14.5, 12.5, 11, 10], show: sec },
+  /** The geyser's damage (+5, +4, +3, +2, +1). */
+  chaos: { stat: 'Geyser damage', values: [BOON.chaos.damage, 15, 19, 22, 24, 25], show: plain },
+  /** Seconds of stopped time (+0.6, +0.5, +0.4, +0.3, +0.2). */
+  chronos: { stat: 'Time stop', values: [3, 3.6, 4.1, 4.5, 4.8, 5], show: sec },
+};
+
+/** The highest level any boon reaches. */
+export const MAX_BOON_LEVEL = 6;
+
+type LevelRun = Pick<RunState, 'boons'> & { readonly boonLevels?: RunState['boonLevels'] };
+
+/** A boon's level: 0 when not owned, else 1 + its upgrades. */
+export function boonLevel(run: LevelRun, id: BoonId): number {
+  if (!run.boons.includes(id)) return 0;
+  return Math.max(1, Math.min(MAX_BOON_LEVEL, run.boonLevels?.[id] ?? 1));
+}
+
+/** The boon's growing number at its level (Lv 1 when not owned or it has no track: then 0). */
+export function boonValue(run: LevelRun, id: BoonId): number {
+  const t = BOON_TRACKS[id];
+  if (!t) return 0;
+  return t.values[Math.max(1, boonLevel(run, id)) - 1]!;
+}
+
+/** True when a ♦ upgrade can raise this boon: owned, on a track, under Lv 6, and not a spent Ra. */
+export function canUpgrade(run: LevelRun & Pick<RunState, 'raUsed'>, id: BoonId): boolean {
+  if (!BOON_TRACKS[id] || !run.boons.includes(id)) return false;
+  if (id === 'ra' && run.raUsed) return false;
+  return boonLevel(run, id) < MAX_BOON_LEVEL;
+}
+
+/** Raises a boon one level (the ♦ reward); false when it cannot. */
+export function upgradeBoon(run: Pick<RunState, 'boons' | 'boonLevels' | 'raUsed'>, id: BoonId): boolean {
+  if (!canUpgrade(run, id)) return false;
+  run.boonLevels[id] = boonLevel(run, id) + 1;
+  return true;
+}
+
+/** What an upgrade does, for the reward card: "Damage per strike", "15" → "20", Lv 1 → Lv 2. */
+export function upgradePreview(run: LevelRun, id: BoonId): { stat: string; from: string; to: string; level: number } | null {
+  const t = BOON_TRACKS[id];
+  const lv = boonLevel(run, id);
+  if (!t || lv < 1 || lv >= MAX_BOON_LEVEL) return null;
+  return { stat: t.stat, from: t.show(t.values[lv - 1]!), to: t.show(t.values[lv]!), level: lv };
+}
+
+// The live numbers the sim reads (the boon's level picks them; Lv 1 is the table up top).
+/** Hermes: run speed and acceleration multipliers. */
+export const hermesMods = (run: LevelRun): { speed: number; accel: number } => {
+  const v = boonValue(run, 'hermes');
+  return { speed: v, accel: 1 + ((v - 1) * (BOON.hermesAccel - 1)) / (BOON.hermesSpeed - 1) };
+};
+/** Heracles: the cap and the climb per whole second (it tops out after the same 50 s at every level). */
+export const heraclesRate = (run: LevelRun): { cap: number; perSec: number } => {
+  const cap = run.boons.includes('heracles') ? boonValue(run, 'heracles') : BOON.heraclesCap;
+  return { cap, perSec: (BOON.heraclesPerSec * cap) / BOON.heraclesCap };
+};
+/** Ra: the share of max HP a court loses, and the Void's and the God's (4/7 of it). */
+export const raShare = (run: LevelRun, card: 'court' | 'void'): number => {
+  const court = run.boons.includes('ra') ? boonValue(run, 'ra') : BOON.ra.court;
+  return card === 'court' ? court : (court * BOON.ra.void) / BOON.ra.court;
+};
 
 /** The average boon price: Fool's Fortune's price is computed from the data (§8.1, §9.3). */
 export const AVERAGE_BOON_PRICE = Math.round(BOONS.reduce((s, b) => s + b.price, 0) / BOONS.length);

@@ -20,7 +20,7 @@ import { boonTargets, createBoons, type BoonRuntime } from './abilities.ts';
 import { createWhirl, type SpecialInfo, type WhirlRuntime } from './whirl.ts';
 import { createGrenade, type GrenadeRuntime } from './grenade.ts';
 import { createLaser, type LaserRuntime } from './laser.ts';
-import { BOON } from '../boons.ts';
+import { BOON, boonValue, hermesMods } from '../boons.ts';
 import { COMBAT } from '../tuning.ts';
 import { ActorSystem, type ActorRecord, type BossBarState } from './actors.ts';
 import type { Projectile } from './projectiles.ts';
@@ -75,6 +75,8 @@ export interface LevelState {
   readonly laser: LaserRuntime['state'];
   /** Interactables on F and the focused one (P2-T08, `interact.ts`). */
   readonly interact: InteractState;
+  /** Nil stands in the open exit gate: W leaves (the user, 2026-12-09; the view floats a W cap over the gate). */
+  readonly atExit: boolean;
 }
 
 export interface LevelSim {
@@ -142,13 +144,18 @@ export interface LevelSim {
   readonly objectives: Objectives;
 }
 
-/** Movement mods from the run's boons (Hermes, Iris, Fenrir's swing speed; DESIGN_BIBLE §8.2). The dash is base. */
+/**
+ * Movement mods from the run's boons (Hermes, Iris, Fenrir's swing speed; DESIGN_BIBLE §8.2) at their levels (the ♦
+ * upgrades, `BOON_TRACKS`). The dash is base.
+ */
 export function moveModsFor(run: RunState): MoveMods {
+  const hermes = run.boons.includes('hermes') ? hermesMods(run) : null;
   return {
     ...BASE_MODS,
-    moveSpeed: run.boons.includes('hermes') ? BOON.hermesSpeed : 1,
-    accel: run.boons.includes('hermes') ? BOON.hermesAccel : 1,
+    moveSpeed: hermes ? hermes.speed : 1,
+    accel: hermes ? hermes.accel : 1,
     airJumps: run.boons.includes('iris') ? 1 : 0,
+    airJumpHeight: run.boons.includes('iris') ? boonValue(run, 'iris') : BASE_MODS.airJumpHeight,
     attackSpeed: run.boons.includes('fenrir') ? BOON.fenrirSpeed : 1,
   };
 }
@@ -163,6 +170,7 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
   const sealsStanding = level.seals.map(() => true);
   const prev = { x: player.x, y: player.y };
   let result: LevelSim['result'] = null;
+  let atExit = false;
   let tick = 0;
   /** Ticks Chronos has stopped time so far: the actors' clock is `tick - frozen`, so their timers do not run out in it. */
   let frozen = 0;
@@ -204,6 +212,9 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
   const state: LevelState = {
     get tick() {
       return tick;
+    },
+    get atExit() {
+      return atExit;
     },
     player,
     nil: nil.state,
@@ -393,7 +404,7 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
   });
 
   // Presses that land during hit-stop are delivered on the first tick after it (forgiving inputs, BIBLE §1.2).
-  const held = { jump: false, attack: false, dash: false };
+  const held = { jump: false, attack: false, dash: false, up: false };
 
   return {
     level,
@@ -408,6 +419,7 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
         held.jump ||= input.jumpPressed;
         held.attack ||= input.attackPressed;
         held.dash ||= input.dashPressed;
+        held.up ||= input.upPressed ?? false;
         boons.hold(input);
         whirl.hold(input);
         grenade.hold(input);
@@ -417,10 +429,13 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
         prev.y = player.y;
         return;
       }
-      const inp: PlayerInput = held.jump || held.attack || held.dash
-        ? { ...input, jumpPressed: input.jumpPressed || held.jump, attackPressed: input.attackPressed || held.attack, dashPressed: input.dashPressed || held.dash }
+      const inp: PlayerInput = held.jump || held.attack || held.dash || held.up
+        ? {
+            ...input, jumpPressed: input.jumpPressed || held.jump, attackPressed: input.attackPressed || held.attack, dashPressed: input.dashPressed || held.dash,
+            upPressed: (input.upPressed ?? false) || held.up,
+          }
         : input;
-      held.jump = held.attack = held.dash = false;
+      held.jump = held.attack = held.dash = held.up = false;
       prev.x = player.x;
       prev.y = player.y;
       boons.step(inp); // casts first, so the cast clip shows on the press tick
@@ -462,8 +477,11 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
       const e = level.exit;
       const x0 = player.x / SUB;
       const y0 = player.y / SUB;
-      if (!result && nil.state.phase === 'play' && state.objective.exitOpen && boxesOverlap(x0, y0, x0 + player.w / SUB, y0 + player.h / SUB, e.x, e.y, e.x + e.w, e.y + e.h)) {
+      // The exit gate (the user, 2026-12-09): standing in it is not enough any more; W (up) pressed inside it leaves.
+      atExit = !result && nil.state.phase === 'play' && state.objective.exitOpen && boxesOverlap(x0, y0, x0 + player.w / SUB, y0 + player.h / SUB, e.x, e.y, e.x + e.w, e.y + e.h);
+      if (atExit && inp.upPressed) {
         result = 'clear';
+        atExit = false;
         events.push({ kind: 'cue', id: 'level.clear' });
       }
       tick++;

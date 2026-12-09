@@ -8,10 +8,10 @@
  */
 import type { BoonId, CardId, PackId, ViewPack, WeaponId, WareId } from '../schema/index.ts';
 
-/** Every overlay id. UIAUDIO: hud … credits, tablet; BAZAAR: shop.tooltip, fortune, prism-reel. */
+/** Every overlay id. UIAUDIO: hud … credits, tablet; BAZAAR: shop.tooltip, fortune, prism-reel; core: reward (2026-12-09). */
 export const OVERLAY_IDS = [
   'hud', 'pause', 'settings', 'summary', 'title-card', 'rules-face', 'status', 'credits', 'tablet',
-  'shop.tooltip', 'fortune', 'prism-reel',
+  'shop.tooltip', 'fortune', 'prism-reel', 'reward',
 ] as const;
 export type OverlayId = (typeof OVERLAY_IDS)[number];
 
@@ -43,6 +43,8 @@ export interface SummaryData {
   /** Gold held at the end, and earned over the run. */
   readonly gold: number;
   readonly goldEarned: number;
+  /** Gems won this run (the ♣ reward; banked into the profile). Absent: none. */
+  readonly gems?: number;
   readonly kills: number;
   /** Run time in seconds. */
   readonly seconds: number;
@@ -116,6 +118,35 @@ export interface FortuneData {
   readonly replaced?: BoonId;
   /** Worth at least the price. */
   readonly jackpot: boolean;
+}
+
+/** One card on the `reward` overlay: a boon to take or upgrade, or the fixed reward. */
+export interface RewardChoiceData {
+  /** The boon (its card art), absent for the fixed rewards. */
+  readonly boon?: BoonId;
+  /** "Boon of Zeus", "Spoils of the Grove". */
+  readonly name: string;
+  /** A small line over the rule: "Lv 2 → Lv 3", "New boon · Q/E". */
+  readonly tag: string;
+  /** The body: the rule, or the upgrade's "Damage per hit 12 → 17"; an icon id leads a line (`heart-full`, `coin`, `gem`). */
+  readonly lines: readonly { readonly text: string; readonly icon?: string; readonly hot?: boolean }[];
+  /** "Replaces Boon of Zeus" (a third Q/E active). */
+  readonly warn?: string;
+  /** ♦: the boon's level track as pips (`level` lit, the next one marked, of `max`). */
+  readonly pips?: { readonly level: number; readonly max: number };
+}
+
+/**
+ * `reward`: the exit gate's reward (the user, 2026-12-09: Hades's room rewards, taken as Nil leaves by W). ♠ a new
+ * boon (2 to choose from), ♦ a boon upgraded (up to 3), ♣ spoils, ♥ a max heart. The overlay calls
+ * `actions.takeReward(i)` with the chosen card; the game closes it.
+ */
+export interface RewardData {
+  readonly suit: 'C' | 'S' | 'D' | 'H';
+  readonly title: string;
+  /** A line under the title (a fallback says why). */
+  readonly sub?: string;
+  readonly choices: readonly RewardChoiceData[];
 }
 
 /** `prism-reel`: a holo card's weapon swap (DESIGN_BIBLE §7.3). */

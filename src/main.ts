@@ -278,6 +278,7 @@ async function boot(): Promise<void> {
       },
       level: sim && p && lv ? {
         card: lv.card.id, tick: sim.state.tick, result: sim.result, sealsLeft: sim.state.objective.sealsLeft, exitOpen: sim.state.objective.exitOpen,
+        atExit: sim.state.atExit,
         // The exit nook in interior tiles (centre x, feet y), for `teleport` (ARCHITECTURE §5.3).
         exitAt: { x: lv.exit.x - 2 + lv.exit.w / 2, y: lv.exit.y + lv.exit.h - 2 },
         player: { x: (p.x + p.w / 2) / 32 - 2, feet: (p.y + p.h) / 32 - 2, vx: p.vx, vy: p.vy, grounded: p.grounded, facing: p.facing },

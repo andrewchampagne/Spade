@@ -105,6 +105,12 @@ export function Hud() {
           <Icon id="coin" />
           <span class="f-caps">{h.gold}</span>
         </div>
+        {h.gems > 0 ? (
+          <div class="hud-row hud-gems" title="Gems">
+            <Icon id="gem" />
+            <span class="f-caps">{h.gems}</span>
+          </div>
+        ) : null}
       </div>
 
       <div class="hud-tr">

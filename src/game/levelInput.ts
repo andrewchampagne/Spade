@@ -13,6 +13,7 @@ export function toPlayerInput(snap: InputSnapshot, cameraX: number, cameraY: num
     left: a.left.held,
     right: a.right.held,
     up: a.up.held,
+    upPressed: a.up.pressed,
     down: a.down.held,
     jumpPressed: a.jump.pressed,
     jumpHeld: a.jump.held,

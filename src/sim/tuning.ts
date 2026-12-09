@@ -133,10 +133,26 @@ export const DECK = {
   nornsCards: 3,
 } as const;
 
-/** §2.1, §3.3: Nil's hearts. */
+/**
+ * §2.1, §3.3: Nil's hearts. The cap was 14; the ♥ reward (+1 max heart per ♥ room, the user 2026-12-09) raised it to
+ * 24, room for all twelve ♥ rooms, so the reward always gives (the HUD wraps the hearts at 12 a row).
+ */
 export const HEARTS = {
   start: 10,
-  cap: 14,
+  cap: 24,
+} as const;
+
+/**
+ * The level-exit rewards (src/sim/rewards.ts; the user, 2026-12-09: Hades's room rewards, taken at the exit gate with W).
+ * ♣ spoils: hearts healed, gold, gems. ♥: max hearts (the new heart comes full; at the cap it heals `capHeal` instead).
+ * ♠: new boons to choose between. ♦: owned boons to choose one to upgrade. Neither ♠ nor ♦ possible: `fallbackGold`.
+ */
+export const REWARD = {
+  clubs: { hearts: 3, gold: 20, gems: 10 },
+  hearts: { maxHearts: 1, capHeal: 3 },
+  spadesChoices: 2,
+  diamondsChoices: 3,
+  fallbackGold: 50,
 } as const;
 
 /**
