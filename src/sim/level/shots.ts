@@ -5,8 +5,9 @@
  * of it at a limited turn rate (a missile: it pulls away slowly and gathers speed), dies on stone, and on the first
  * hittable it meets: one hit through the §7.1 pipeline (crits, the bonus bucket, the target's defense), with a beat
  * (`ShotDef.hitstop`) and the weapon's own impact effect. The state is what the view draws; effects are `vfx` events
- * (`<weapon>.shot|hit|stick|fizzle`) and cues (`weapon.<weapon>.throw|hit|stick`). Pure: no randomness beyond the
- * crit roll the pipeline already uses.
+ * (`<weapon>.shot|hit|stick|fizzle`) and cues (`weapon.<weapon>.throw|hit|stick`). A shot with a `blast` bursts
+ * where it ends, however it ends (`<weapon>.blast`, `<weapon>.blasthit`). Pure: no randomness beyond the crit roll
+ * the pipeline already uses.
  */
 import type { HitInfo, Rng, RunState, ShotDef, SimEvent } from '../../schema/index.ts';
 import { DT } from '../platformer/controller.ts';
@@ -124,11 +125,50 @@ export function createShots(host: ShotsHost): ShotsRuntime {
     return best;
   };
 
+  /** The shot's blast where it ends (x, y): every hittable in the radius but the one it struck (`spared`). */
+  const explode = (s: Shot, x: number, y: number, spared: number): void => {
+    const bl = s.def.blast;
+    if (!bl) return;
+    const r = bl.radius * s.scale;
+    box.x0 = x - r;
+    box.y0 = y - r;
+    box.x1 = x + r;
+    box.y1 = y + r;
+    hits.overlapping(box, found);
+    let stop = 0;
+    for (const h of [...found]) {
+      if (h.uid === spared) continue;
+      const hb = h.box();
+      if (Math.hypot(Math.max(hb.x0 - x, 0, x - hb.x1), Math.max(hb.y0 - y, 0, y - hb.y1)) > r) continue;
+      const mods = damageMods({ run, levelTick: host.tick() });
+      const roll = mods.critChance > 0 ? host.rng.next() : 1;
+      const out = resolveDamage(bl.damage, mods, roll, { boss: h.boss ?? false, hp: h.hp?.(), maxHp: h.maxHp?.() });
+      const res = h.onHit({ damage: out.damage, source: 'ability', fromX: x, crit: out.crit, stagger: false, breaksShield: false, knockback: bl.knockback });
+      if (res.blocked) continue;
+      host.landed(res.taken);
+      const cxh = (hb.x0 + hb.x1) / 2;
+      const cyh = (hb.y0 + hb.y1) / 2;
+      ev({ kind: 'cue', id: `weapon.${s.weapon}.blasthit`, x: cxh, y: cyh });
+      if (res.killed) ev({ kind: 'cue', id: 'player.kill', x: cxh, y: cyh });
+      ev({ kind: 'vfx', id: `${s.weapon}.blasthit`, x: cxh, y: cyh, dir: cxh >= x ? 1 : -1 });
+      if (out.crit) ev({ kind: 'vfx', id: 'hit.crit', x: cxh, y: cyh });
+      stop = Math.max(stop, res.killed ? COMBAT.killHitstop : 2);
+    }
+    ev({ kind: 'cue', id: `weapon.${s.weapon}.blast`, x, y });
+    // `dir` carries the blast's radius in tiles: the view draws it to that.
+    ev({ kind: 'vfx', id: `${s.weapon}.blast`, x, y, dir: r });
+    ev({ kind: 'shake', trauma: COMBAT.hitTrauma * 0.5 });
+    if (stop > 0) ev({ kind: 'hitstop', ticks: stop });
+  };
+
   const die = (s: Shot, how: 'hit' | 'stick' | 'fizzle'): void => {
     s.alive = false;
     if (how === 'hit') return;
     ev({ kind: 'cue', id: `weapon.${s.weapon}.${how}`, x: s.x, y: s.y });
     ev({ kind: 'vfx', id: `${s.weapon}.${how}`, x: s.x, y: s.y, dir: Math.cos(s.a) >= 0 ? 1 : -1 });
+    // In stone it bursts just short of the wall's face, so the blast reaches the room and not the rock.
+    if (how === 'stick') explode(s, s.x - Math.cos(s.a) * 0.3, s.y - Math.sin(s.a) * 0.3, 0);
+    else explode(s, s.x, s.y, 0);
   };
 
   /** The shot meets `h`: one hit through the pipeline. Returns true when it is spent. */
@@ -149,6 +189,7 @@ export function createShots(host: ShotsHost): ShotsRuntime {
       ev({ kind: 'cue', id: `weapon.${s.weapon}.clang`, x: px, y: py });
       ev({ kind: 'vfx', id: 'hit.clang', x: px, y: py, dir: s.dir });
       ev({ kind: 'hitstop', ticks: s.def.hitstop });
+      explode(s, px, py, h.uid);
       return true;
     }
     host.landed(r.taken);
@@ -158,6 +199,7 @@ export function createShots(host: ShotsHost): ShotsRuntime {
     if (out.crit) ev({ kind: 'vfx', id: 'hit.crit', x: px, y: py });
     ev({ kind: 'hitstop', ticks: r.killed ? COMBAT.killHitstop : s.def.hitstop });
     ev({ kind: 'shake', trauma: r.killed ? COMBAT.killTrauma : COMBAT.hitTrauma * 0.6 * Math.min(1, s.def.hitstop / 2) });
+    explode(s, px, py, h.uid);
     return true;
   };
 

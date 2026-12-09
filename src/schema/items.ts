@@ -49,6 +49,8 @@ export interface ShotDef {
   readonly curve?: number;
   /** A semi-homing shot bends toward the nearest enemy inside a cone ahead of it: turn rate rad/s, reach in tiles, cone half-angle in degrees; with `cursor` it bends toward the cursor instead (the nearest enemy only when there is no cursor). */
   readonly homing?: { readonly turn: number; readonly range: number; readonly cone: number; readonly cursor?: boolean };
+  /** A small explosion where it ends (on a hit, in stone or at the end of its flight): `damage` to everything in `radius` tiles it did not strike itself (the Staff's). */
+  readonly blast?: { readonly radius: number; readonly damage: number; readonly knockback: number };
 }
 
 /** One swing (or throw) of a weapon. */

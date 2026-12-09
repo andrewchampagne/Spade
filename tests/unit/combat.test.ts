@@ -192,7 +192,8 @@ describe('hits (P2-T06)', () => {
   it('misses a target out of reach and pushes Nil back on a side hit', () => {
     const { sim } = makeSim();
     const at = nilAt(sim);
-    sim.spawnDummy(at.x + 3.5, at.feet);
+    // The Edge reaches about 4.2 tiles ahead (EDGE_SIZE, the user 2026-12-09).
+    sim.spawnDummy(at.x + 5.5, at.feet);
     sim.step(input({ attackPressed: true }));
     for (let t = 0; t < 10; t++) sim.step(NO_INPUT);
     expect(sim.state.dummies[0]!.hits).toBe(0);
@@ -218,16 +219,17 @@ describe('hits (P2-T06)', () => {
 
 describe('seals and pogo (DESIGN_BIBLE §5.4, §3.4)', () => {
   it('one hit breaks a seal; the last one opens the exit', () => {
-    const { sim, events } = makeSim({ seals: [5, 7] });
+    // Far apart: the Edge reaches about 4.2 tiles (EDGE_SIZE).
+    const { sim, events } = makeSim({ seals: [2, 9] });
     expect(sim.state.objective.sealsLeft).toBe(2);
-    sim.teleport(4.2, 10);
+    sim.teleport(1.2, 10);
     sim.step(input({ attackPressed: true, right: true }));
     thaw(sim);
     expect(sim.state.objective.sealsLeft).toBe(1);
     expect(sim.state.sealsStanding).toEqual([false, true]);
     expect(events.some((e) => e.kind === 'cue' && e.id === 'level.seal')).toBe(true);
     expect(sim.state.objective.exitOpen).toBe(false);
-    sim.teleport(6.2, 10);
+    sim.teleport(8.2, 10);
     for (let t = 0; t < 40; t++) sim.step(input({ attackPressed: t === 0, right: t === 0 }));
     expect(sim.state.objective.sealsLeft).toBe(0);
     expect(sim.state.objective.exitOpen).toBe(true);

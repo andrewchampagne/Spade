@@ -2,7 +2,7 @@
  * The Hammer's special, the Red Laser (the user, 2026-12-08: "the hammer can shoot a laser out of it every 10 seconds
  * thats red (the same red as the diamond world), and it deals 2 damage"). `L` raises the hammer (Nil's cast pose), the
  * head charges for 0.14 s, and a beam leaves it toward the cursor (no cursor: ahead of him): it runs the full 18 tiles, through stone and
- * every enemy on its line and hits each once for 2 through the §7.1 pipeline (crits, the
+ * every enemy on its line and hits each once for `LASER.damage` (24, the user 2026-12-09: "80 percent of the attack") through the §7.1 pipeline (crits, the
  * bonus bucket), shoves it, and cuts light hostile shots it crosses. The beam stays on screen for 0.4 s while it fades.
  * The cooldown (10 s) counts from the shot; a level opens with it ready. Only a weapon with `special: 'laser'` has it.
  * The view reads `state`; effects are `vfx` events (`laser.*`) and cues (`weapon.hammer.laser.*`). Pure: no randomness.

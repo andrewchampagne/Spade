@@ -1,7 +1,7 @@
 /**
  * The Staff's special, the Stun Grenade (the user, 2026-12-08: "a greenish stun grenade that stuns all nearby enemies
- * for 1 second"): L lobs a canister toward the cursor; it bursts when it settles or touches an enemy, and freezes every
- * living enemy in its radius for a second (harmless meanwhile; bosses are not stunned); 6 s cooldown from the burst.
+ * for 1 second"; 2026-12-09: a fireball, 2 seconds): L flings it toward the cursor; it bursts on stone or an enemy, and
+ * freezes every living enemy in its radius for 2 seconds (harmless meanwhile; bosses are not stunned); 6 s cooldown from the burst.
  */
 import { describe, expect, it } from 'vitest';
 import core from '../../src/content/core/index.ts';
@@ -69,12 +69,12 @@ describe('the Stun Grenade (the Staff\'s special)', () => {
     expect(sim.state.grenade.grenade!.x - FRAME).toBeGreaterThan(n.x + 1);
   });
 
-  it('lands toward the cursor, bursts when it settles, and does no damage', () => {
+  it('flies to the cursor, bursts where it strikes the floor, and does no damage', () => {
     const { sim, events } = makeSim();
     const n = nilAt(sim);
     const monk = sim.spawn('lantern-monk', n.x + 9, n.feet)!;
     const hp = monk.hp;
-    sim.step(input({ special: true, aimX: n.x + FRAME + 5, aimY: n.feet + FRAME - 0.5 }));
+    sim.step(input({ special: true, aimX: n.x + FRAME + 5, aimY: n.feet + FRAME }));
     until(sim, () => !sim.state.grenade.grenade);
     expect(sim.state.grenade.bursts).toBe(1);
     const b = sim.state.grenade.burst!;
@@ -84,8 +84,8 @@ describe('the Stun Grenade (the Staff\'s special)', () => {
     expect(monk.hp).toBe(hp);
   });
 
-  it('stuns every living enemy in its radius for exactly 1 second, and nothing outside it', () => {
-    expect(GRENADE.stun).toBe(TICK_HZ);
+  it('stuns every living enemy in its radius for exactly 2 seconds, and nothing outside it', () => {
+    expect(GRENADE.stun).toBe(2 * TICK_HZ);
     const { sim, events } = makeSim();
     const n = nilAt(sim);
     const a = sim.spawn('lantern-monk', n.x + 4.5, n.feet)!;
