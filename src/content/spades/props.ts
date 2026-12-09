@@ -11,6 +11,7 @@ import { SPADES } from '../palettes.ts';
 
 const candle = SPADES.ramps['pearl']![2]!;
 const violet = SPADES.ramps['violet']![1]!;
+const water = SPADES.ramps['sky']![2]!;
 
 export const SPADES_PROPS: readonly PropDef[] = [
   // The sky temples' ruins (P3-SP-T22b; BIBLE §12.3 "pearl ruins, bell towers"). The belfry's bell swings
@@ -28,4 +29,7 @@ export const SPADES_PROPS: readonly PropDef[] = [
   { id: 'firmament-bier', sheet: 'spades-prop-firmament-bier', w: 48, h: 24, layer: 'back', glow: { color: candle, radius: 2 } },
   { id: 'firmament-mourning-candles', sheet: 'spades-prop-firmament-mourning-candles', w: 24, h: 32, layer: 'back', glow: { color: candle, radius: 3 } },
   { id: 'firmament-reliquary', sheet: 'spades-prop-firmament-reliquary', w: 24, h: 32, layer: 'back', glow: { color: violet, radius: 3 } },
+  // The Ace sanctum's fountain (BIOME_KIT §7, texture plan row 14): a basin shaped like the ♠ pip in pearl stone,
+  // `idle` 4 (the light-water shimmers) while full, `drained` after the gulp; bottom-centred on the fountain cell.
+  { id: 'fountain-basin-S', sheet: 'spades-prop-fountain-basin-S', w: 48, h: 32, layer: 'actor', glow: { color: water, radius: 4 } },
 ];

@@ -68,3 +68,34 @@ export const SPADES_BIOME: BiomeDef = {
   },
   songs: { explore: 'spades.explore', combat: 'spades.combat' },
 };
+
+const pe = r['pearl']!;
+const s = SPADES_BIOME.skins!;
+
+/**
+ * ♠ Ace sanctum skin (DESIGN_BIBLE §10, docs/BIOME_KIT.md §7; texture plan row 14): a cloud temple with pearl columns.
+ * BAZAAR's `A*` layout picks it by id (falling back to biome `S`). The pearl masonry the shared painter makes
+ * (`spades-tiles`: a cream lip over pale violet ashlar) instead of the cloud terrain, under three calm planes
+ * (`spades-sanctum-*`: a warm sun over the cloud sea, a domed rotunda and colonnades on cloud isles, a portico of
+ * pearl columns; no foreground spires), darkness 0.06 (≤ half of ♠'s 0.15) pulled toward the pearl's old gold
+ * instead of violet, and pearl lights. Its fountain is the prop `fountain-basin-S`.
+ */
+export const SPADES_SANCTUM_BIOME: BiomeDef = {
+  id: 'sanctum-S',
+  name: 'The Pearl Temple',
+  ramps,
+  fog: SPADES.fog ?? r['sky']![2]!,
+  tileset: 'spades-tiles',
+  backdrops: [
+    { id: 'spades-sanctum-far', scroll: 0.1 },
+    { id: 'spades-sanctum-mid', scroll: 0.3 },
+    { id: 'spades-sanctum-near', scroll: 0.6 },
+  ],
+  // Pale feathers drifting down once the framework renders the preset (as biome `S`).
+  particles: ['feathers'],
+  // Warm pearl light: [0] cream, [1] gold, [2] white.
+  light: { ambient: pe[0]!, darkness: 0.06, colors: [pe[2]!, pe[1]!, r['cloud']![4]!] },
+  skins: { lantern: s.lantern!, decorTop: s.decorTop!, decorBottom: s.decorBottom!, decorSide: s.decorSide! },
+  // The sanctum's own song (BIBLE §16.2: `fountain`), as `songFor` picks for an Ace.
+  songs: { explore: 'fountain' },
+};

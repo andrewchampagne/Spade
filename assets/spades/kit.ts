@@ -6,7 +6,8 @@
  *   `-near`, `-fg`) are painted by `tiles.ts` and `backdrops.ts` (below): the shared painter draws rock, and the
  *   Firmament is cloud under an overcast sky.
  * - The spec here feeds the shared painter: `spades-tiles` (+ `spades-mech`), a pearl-stone masonry set with a
- *   cream lip, kept for the cloud temple of the Ace sanctum (`sanctum-S`, BIOME_KIT §7).
+ *   cream lip, kept for the cloud temple of the Ace sanctum (`sanctum-S`, BIOME_KIT §7), whose three calm planes
+ *   (`spades-sanctum-far`, `-mid`, `-near`) `backdrops.ts` paints too.
  *
  * Provenance: the terrain, decor and lantern are painted from the ramps; the backdrops remap sample-pack art
  * (`backdrops.ts`; docs/ART_SOURCES.md §3).
@@ -14,7 +15,7 @@
 import { fileURLToPath } from 'node:url';
 import { SPADES } from '../../src/content/palettes.ts';
 import type { BiomeArtSpec } from '../../src/schema/art.ts';
-import { paintFirmamentBackdrops } from './backdrops.ts';
+import { paintFirmamentBackdrops, paintSanctumBackdrops } from './backdrops.ts';
 import { paintCloudTerrain } from './tiles.ts';
 
 const r = SPADES.ramps;
@@ -49,7 +50,7 @@ const kit: BiomeArtSpec = {
 // then, so a test importing the kit writes nothing).
 if (process.argv.some((a) => /art-build/.test(a))) {
   const out = fileURLToPath(new URL('./atlas', import.meta.url));
-  for (const f of [...paintCloudTerrain(out), ...paintFirmamentBackdrops(out)]) console.log(`art:build: ${f}`);
+  for (const f of [...paintCloudTerrain(out), ...paintFirmamentBackdrops(out), ...paintSanctumBackdrops(out)]) console.log(`art:build: ${f}`);
 }
 
 export default kit;
