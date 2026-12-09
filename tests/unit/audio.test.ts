@@ -39,8 +39,8 @@ describe('audio registry: family fallback (ARCH §4.3)', () => {
     const r = audioReg();
     expect(r.cue('enemy.lantern-monk.tell')?.id).toBe('enemy.lantern-monk.tell');
     expect(r.cue('enemy.lantern-monk.hurt')?.id).toBe('enemy.hurt');
-    expect(r.cue('enemy.ember-wyvern.attack')?.id).toBe('enemy.ranged.attack'); // a roster ranged enemy
-    expect(r.cue('enemy.harpy.tell')?.id).toBe('enemy.tell'); // a flitter: no flitter family yet
+    expect(r.cue('enemy.cinderback.attack')?.id).toBe('enemy.ranged.attack'); // a roster ranged enemy
+    expect(r.cue('enemy.hornowl.tell')?.id).toBe('enemy.tell'); // a flitter: no flitter family yet
     expect(r.cue('player.slash.side')?.id).toBe('player.slash');
     expect(r.cue('player.airJump')?.id).toBe('player.air-jump');
     expect(r.cue('weapon.cards.hit')?.id).toBe('weapon.edge.hit');

@@ -1,0 +1,34 @@
+{
+ "frames": {
+  "layer": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 1120,
+    "h": 460
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 1120,
+    "h": 460
+   },
+   "sourceSize": {
+    "w": 1120,
+    "h": 460
+   }
+  }
+ },
+ "meta": {
+  "app": "spade art:build (hearts backdrops)",
+  "image": "hearts-deep.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 1120,
+   "h": 460
+  },
+  "scale": "1"
+ }
+}

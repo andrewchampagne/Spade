@@ -19,7 +19,7 @@ const row = (suit: Suit | 'void', role: EnemyRole, size: SizeClass, id: string, 
 /**
  * The suit enemies (the bible's 28, plus the Sporeling, P3-AN-T08; the Tallow Pilgrim, ♣ Request #20; the Brigand, ♦ Request
  * #16; the Gravedigger and the Mourning Angel, ♠ Requests #1–#2, the user: "mostly heavy hitters"; the Archangel, ♠ Request
- * #3, the user: "one of them should have an archangel style feel") plus summons, splits and hazard actors.
+ * #3, the user: "one of them should have an archangel style feel"; the ♥ Heartwood beasts, ♥ Request #1) plus summons, splits and hazard actors.
  */
 export const ENEMY_ROSTER: readonly RosterEntry[] = [
   row('C', 'crawler', 'S', 'glowmite', 'Glowmite'),
@@ -49,13 +49,16 @@ export const ENEMY_ROSTER: readonly RosterEntry[] = [
   row('D', 'warden', 'M', 'shieldbearer', 'Shieldbearer'),
   row('D', 'brute', 'L', 'lancer-knight', 'Lancer Knight'),
   row('D', 'elite', 'L', 'knight-errant', 'Knight-Errant'),
-  row('H', 'crawler', 'S', 'cragling', 'Cragling'),
-  row('H', 'flitter', 'S', 'harpy', 'Harpy'),
-  row('H', 'ranged', 'M', 'ember-wyvern', 'Ember Wyvern'),
-  row('H', 'sentinel', 'M', 'bellows-totem', 'Bellows Totem'),
-  row('H', 'warden', 'M', 'griffin-guard', 'Griffin Guard'),
-  row('H', 'brute', 'L', 'thunder-roc', 'Thunder Roc'),
-  row('H', 'elite', 'XL', 'storm-roc', 'Storm Roc'),
+  // ♥ The Heartwood's beasts (P3-HE-T01, the user, 2026-12-09: "mostly beast focused ... they move quick and are large,
+  // and not many flyers"): they replace Ember Peaks' flyers; one flyer, the Hornowl.
+  row('H', 'crawler', 'M', 'duskwolf', 'Duskwolf'),
+  row('H', 'crawler', 'L', 'tuskboar', 'Tuskboar'),
+  row('H', 'flitter', 'L', 'hornowl', 'Hornowl'),
+  row('H', 'ranged', 'L', 'cinderback', 'Cinderback'),
+  row('H', 'sentinel', 'L', 'bellows-toad', 'Bellows Toad'),
+  row('H', 'warden', 'L', 'ironhorn-ram', 'Ironhorn Ram'),
+  row('H', 'brute', 'L', 'ember-bear', 'Ember Bear'),
+  row('H', 'elite', 'XL', 'elder-hart', 'The Elder Hart'),
   // Summons and splits (no gold, no threat).
   row('S', 'minion', 'S', 'inklet', 'Inklet'),
   row('void', 'minion', 'S', 'choir-wisp', 'Choir Wisp'),

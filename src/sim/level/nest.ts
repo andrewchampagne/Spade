@@ -39,7 +39,7 @@ export interface NestHost {
   breakSeal(i: number): void;
 }
 
-/** The suit's Crawler id (§13: glowmite, inkling, squire, cragling); suitless cards borrow the ♣ one. */
+/** The suit's Crawler id (§13: glowmite, inkling, squire, duskwolf); suitless cards borrow the ♣ one. */
 export function crawlerFor(suit: Suit | null): string {
   return ENEMY_ROSTER.find((r) => r.suit === (suit ?? 'C') && r.role === 'crawler')?.id ?? 'glowmite';
 }
