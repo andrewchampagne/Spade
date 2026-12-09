@@ -25,6 +25,9 @@ export function objectiveChip(total: number, left: number, open: boolean, arena?
   return open ? { text: 'The way is open', open: true } : { text: `Seals ${total - left}/${total}`, open: false };
 }
 
+/** The chip while Nil stands in the open gate. */
+export const EXIT_CHIP: NonNullable<HudState['objective']> = { text: 'Press W to leave', open: true };
+
 /** Direction (radians, y down) from Nil to the nearest standing seal when 1–2 remain, snapped to 45°; else null. */
 export function sealArrow(sim: LevelSim): number | null {
   const o = sim.state.objective;
@@ -55,6 +58,7 @@ export function hudFromRun(run: RunState, sim: LevelSim | null): HudState {
     hearts: run.hearts,
     maxHearts: run.maxHearts,
     gold: run.gold,
+    gems: run.gems,
     card,
     voidIndex: c?.kind === 'void' ? run.voidIndex : null,
     n: run.n,
@@ -65,7 +69,9 @@ export function hudFromRun(run: RunState, sim: LevelSim | null): HudState {
     boons: run.boons,
     cooldowns: { q: slotFor(run, sim, 'q'), e: slotFor(run, sim, 'e'), r: slotFor(run, sim, 'r') },
     special: sim ? sim.special() : idleSpecial(run.weapon),
-    objective: sim ? objectiveChip(sim.level.seals.length, sim.state.objective.sealsLeft, sim.state.objective.exitOpen, sim.state.objective.arena) : null,
+    // In the open gate the chip says how to leave (the user, 2026-12-09: W, not a touch), even where there are no seals.
+    objective: !sim ? null : sim.state.atExit ? EXIT_CHIP
+      : objectiveChip(sim.level.seals.length, sim.state.objective.sealsLeft, sim.state.objective.exitOpen, sim.state.objective.arena),
     sealArrow: sim ? sealArrow(sim) : null,
   };
 }
@@ -74,12 +80,15 @@ const sameSlot = (a: AbilitySlot, b: AbilitySlot): boolean => a.state === b.stat
 
 /** True when two HUD states draw the same. */
 export function sameHud(a: HudState, b: HudState): boolean {
-  return a.hearts === b.hearts && a.maxHearts === b.maxHearts && a.gold === b.gold && a.card === b.card && a.voidIndex === b.voidIndex &&
+  return a.hearts === b.hearts && a.maxHearts === b.maxHearts && a.gold === b.gold && a.gems === b.gems && a.card === b.card && a.voidIndex === b.voidIndex &&
     a.n === b.n && a.tier === b.tier && a.potions === b.potions && a.deathDefiance === b.deathDefiance && a.weapon === b.weapon &&
     a.boons.length === b.boons.length && a.boons.every((x, i) => x === b.boons[i]) &&
     sameSlot(a.cooldowns.q, b.cooldowns.q) && sameSlot(a.cooldowns.e, b.cooldowns.e) && sameSlot(a.cooldowns.r, b.cooldowns.r) && sameSlot(a.special, b.special) &&
     a.objective?.text === b.objective?.text && a.objective?.open === b.objective?.open && a.sealArrow === b.sealArrow;
 }
+
+/** Hearts per HUD row (`.hud-hearts` wraps at 119 px: 12 hearts of 9 px, 1 px apart). */
+export const HEART_ROW = 12;
 
 let last: HudState | null = null;
 
@@ -97,8 +106,12 @@ export function syncHud(run: RunState | null, sim: LevelSim | null): void {
   const next = hudFromRun(run, sim);
   if (last && sameHud(last, next)) return;
   if (last) {
-    if (next.gold > last.gold) floater('gold', `+${next.gold - last.gold}`, 8 + 7 + 3 + 6 * String(next.gold).length + 4, 20);
-    if (next.hearts > last.hearts) floater('heal', `+${next.hearts - last.hearts}`, 8 + 10 * next.maxHearts + (next.deathDefiance ? 11 : 0) + 3, 8);
+    // The hearts wrap at HEART_ROW a row, pushing the purse down a row.
+    const rows = Math.ceil(next.maxHearts / HEART_ROW);
+    const goldY = 20 + 9 * (rows - 1);
+    if (next.gold > last.gold) floater('gold', `+${next.gold - last.gold}`, 8 + 7 + 3 + 6 * String(next.gold).length + 4, goldY);
+    if (next.gems > last.gems) floater('gold', `+${next.gems - last.gems}`, 8 + 7 + 3 + 6 * String(next.gems).length + 4, goldY + 11);
+    if (next.hearts > last.hearts) floater('heal', `+${next.hearts - last.hearts}`, 8 + 10 * Math.min(HEART_ROW, next.maxHearts) + (next.deathDefiance ? 11 : 0) + 3, 8);
   }
   last = next;
   store.hud.value = next;

@@ -81,6 +81,8 @@ export class ObjectiveView {
   private readonly urns: Phaser.GameObjects.Image[];
   private readonly exit: Phaser.GameObjects.Graphics;
   private readonly front: Phaser.GameObjects.Graphics;
+  /** The W key cap over the open gate while Nil stands in it (above the light layer, so it reads in the dark). */
+  private readonly cap: Phaser.GameObjects.Graphics;
   /** 1 where terrain is drawn now (the refresh compares against it). */
   private readonly drawn: Uint8Array;
   private readonly watch: [number, number][] = [];
@@ -104,6 +106,7 @@ export class ObjectiveView {
     this.urns = o.breakables.urns.map((u) => scene.add.image(u.x * TS + TS / 2, (u.y + 1) * TS, 'ph-urn').setOrigin(0.5, 1).setDepth(49));
     this.exit = scene.add.graphics().setDepth(45);
     this.front = scene.add.graphics().setDepth(92);
+    this.cap = scene.add.graphics().setDepth(95);
     this.drawn = new Uint8Array(level.w * level.h);
     for (let i = 0; i < level.blob.length; i++) this.drawn[i] = level.blob[i] !== 255 ? 1 : 0;
     for (const w of o.breakables.walls) for (const c of w.cells) this.watch.push([c[0], c[1]]);
@@ -225,6 +228,10 @@ export class ObjectiveView {
       const since = frames - this.openAt;
       if (since < 40) g.lineStyle(2, 0xfff4c8, 1 - since / 40).strokeRect(ex - since / 2, ey - since / 2, ew + since, eh + since);
     }
+    // Nil in the open gate: a bobbing W cap in the gate, over his head (the user, 2026-12-09: W leaves, touching no
+    // longer does). Anchored to the gate, not to Nil, so it never jitters; his hood tip is at most 30 px over the floor.
+    const c = this.cap.clear();
+    if (st.atExit) drawKeyCap(c, Math.round(ex + ew / 2) - 6, ey + eh - 46 - (Math.floor(frames / 30) % 2), W_GLYPH);
 
     // The rank-7 front: a body from its surface to the card's edge, a ragged lit rim, flecks (eyes, hands, embers).
     const f = this.front.clear();
@@ -258,6 +265,21 @@ export class ObjectiveView {
       }
     }
   }
+}
+
+/** A 5×7 "W" for the gate's key cap. */
+const W_GLYPH = ['X...X', 'X...X', 'X...X', 'X.X.X', 'X.X.X', 'XX.XX', 'X...X'];
+
+/** A 13×11 gilt key cap with a glyph (the interactables' F cap's look, one px wider for the W). */
+function drawKeyCap(g: Phaser.GameObjects.Graphics, x: number, y: number, glyph: readonly string[]): void {
+  g.fillStyle(0x0d0a10, 1).fillRect(x - 1, y - 1, 15, 13);
+  g.fillStyle(0xc9a352, 1).fillRect(x, y, 13, 11);
+  g.fillStyle(0x0d0a10, 1).fillRect(x + 1, y + 1, 11, 9);
+  g.fillStyle(0x8a6a2a, 1).fillRect(x + 1, y + 10, 11, 1);
+  g.fillStyle(0xfff4c8, 1);
+  glyph.forEach((row, dy) => [...row].forEach((ch, dx) => {
+    if (ch === 'X') g.fillRect(x + 4 + dx, y + 2 + dy, 1, 1);
+  }));
 }
 
 // ---- The kit's VFX (sim `vfx` events; view-only randomness is fine here).

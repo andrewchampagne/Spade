@@ -297,13 +297,17 @@ describe('urns and breakable walls (BIBLE §5.3, §11.1)', () => {
 });
 
 describe('every graybox clears (P2-T08 done check)', () => {
-  it('clearLevel() opens the exit (felling a boss, if any) and touching it clears', () => {
+  it('clearLevel() opens the exit (felling a boss, if any) and W in it clears', () => {
     for (const id of ALL) {
       const { sim } = simWithRun(id);
       sim.clearSeals();
       expect(sim.state.objective.exitOpen, id).toBe(true);
       const e = sim.level.exit;
       sim.teleport(e.x - FRAME + 1.5, e.y - FRAME + e.h);
+      for (let t = 0; t < 60 && !sim.state.atExit; t++) sim.step(NO_INPUT);
+      expect(sim.state.atExit, id).toBe(true);
+      // A press during a hit-stop (a court's defeat beat) is held until the sim runs again.
+      sim.step({ ...NO_INPUT, up: true, upPressed: true });
       for (let t = 0; t < 60 && !sim.result; t++) sim.step(NO_INPUT);
       expect(sim.result, id).toBe('clear');
     }

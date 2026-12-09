@@ -55,6 +55,8 @@ export interface PlayerInput {
   attackHeld?: boolean;
   /** level-sim only (the controller ignores these) */
   interactPressed?: boolean;
+  /** W (up) pressed this tick: inside the open exit gate it leaves the level (the user, 2026-12-09). */
+  upPressed?: boolean;
   abilityQ?: boolean;
   abilityE?: boolean;
   abilityR?: boolean;

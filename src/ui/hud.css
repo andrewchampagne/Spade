@@ -9,10 +9,13 @@
 
 /* Top-left: hearts, Death Defiance, gold. */
 .hud-tl { position: absolute; left: 8px; top: 8px; }
-.hud-hearts { display: flex; gap: 1px; }
+/* 12 hearts a row (9 px, 1 px apart): the ♥ rooms raise the cap to 24 (the user, 2026-12-09). */
+.hud-hearts { display: flex; flex-wrap: wrap; gap: 1px; max-width: 119px; }
 .hud-dd { margin: -1px 0 0 4px; }
 .hud-gold { margin-top: 4px; gap: 3px; align-items: center; }
 .hud-gold .f-caps { color: var(--gilt-bright); }
+.hud-gems { margin-top: 3px; gap: 3px; align-items: center; }
+.hud-gems .f-caps { color: var(--gem); }
 .heart-shake { animation: heart-shake 0.26s steps(4); }
 @keyframes heart-shake {
   0% { transform: translate(0, 0); }

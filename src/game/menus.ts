@@ -6,7 +6,7 @@
 import { audio } from '../audio/api.ts';
 import type { InputSnapshot } from '../core/input.ts';
 import type { CardId, RunState, Settings, WeaponId } from '../schema/index.ts';
-import { boon } from '../sim/boons.ts';
+import { BOON_TRACKS, boon, boonLevel, boonValue } from '../sim/boons.ts';
 import { cardLabel, parseCard } from '../sim/cards.ts';
 import type { LevelSim } from '../sim/level/sim.ts';
 import { tier } from '../sim/run.ts';
@@ -55,7 +55,11 @@ export function buildStatus(run: RunState, sim: LevelSim | null): StatusData {
       const k = slotOf(id);
       const s = k ? hud.cooldowns[k] : null;
       const state = !s ? '' : s.state === 'cooling' ? `${s.secs} s` : s.state;
-      return { id, name: def.name, rule: def.rule, state };
+      // An upgraded boon (the ♦ reward) names its level, and its rule ends on the number it has grown to.
+      const lv = boonLevel(run, id);
+      const t = BOON_TRACKS[id];
+      const rule = lv > 1 && t ? `${def.rule} Lv ${lv}: ${t.stat} ${t.show(boonValue(run, id))}.` : def.rule;
+      return { id, name: lv > 1 ? `${def.name} Lv ${lv}` : def.name, rule, state };
     }),
     // Norns' moved cards are not kept on the run yet (P2-T10 records them); the panel lists them once it does.
     norns: [],
@@ -84,6 +88,7 @@ export function buildSummary(run: RunState, opts: SummaryOpts): SummaryData {
     boons: [...run.boons],
     gold: run.gold,
     goldEarned: run.stats.goldEarned,
+    ...(run.gems ? { gems: run.gems } : {}),
     kills: run.stats.kills,
     seconds: Math.floor((run.stats.ticks + (opts.levelTicks ?? 0)) / TICK_HZ),
     seed: run.seed,

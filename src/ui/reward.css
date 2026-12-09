@@ -1,0 +1,51 @@
+/* The exit gate's reward (src/ui/reward.tsx): a title, a row of cards, the keys. Whole grid px throughout. */
+.screen.reward { flex-direction: column; gap: 14px; }
+.reward-head { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.reward-sub { color: var(--parch-dim); text-shadow: 1px 1px 0 var(--ink); }
+
+/* Cards in a row share one height (the longest rule sets it). */
+.reward-row { display: flex; align-items: stretch; gap: 10px; }
+.reward-slot { position: relative; width: 124px; display: flex; pointer-events: auto; cursor: pointer; }
+.reward-slot.hot { transform: translateY(-3px); }
+.reward-slot:not(.hot) .reward-card { filter: brightness(0.78); }
+/* A gilt diamond over the chosen card (only when there is a choice). */
+.reward-mark {
+  position: absolute;
+  left: 59px;
+  top: -8px;
+  width: 6px;
+  height: 6px;
+  background: var(--gilt-bright);
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+
+.reward-card { width: 124px; min-height: 148px; flex: 1; display: flex; flex-direction: column; align-items: center; padding: 6px 7px 8px; }
+.reward-art {
+  width: 104px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--gilt-dark);
+}
+.reward-slot.hot .reward-art { box-shadow: inset 0 0 0 1px var(--gilt); }
+.reward-fixed { display: flex; gap: 6px; align-items: center; }
+.reward-name { margin-top: 5px; text-align: center; color: var(--gilt-bright); text-shadow: 1px 1px 0 var(--ink); }
+.reward-tag { margin-top: 2px; text-align: center; color: var(--gilt); }
+
+.reward-pips { margin-top: 4px; display: flex; gap: 2px; }
+.reward-pip { width: 5px; height: 3px; background: var(--plum); box-shadow: inset 0 0 0 1px var(--mauve); }
+.reward-pip.on { background: var(--gilt); box-shadow: none; }
+.reward-pip.next { background: var(--gilt-bright); box-shadow: 0 1px 0 var(--gilt-dark); }
+
+.reward-lines { margin-top: 5px; display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; }
+.reward-line { color: var(--parch); line-height: 11px; }
+.reward-line.hot { color: var(--gilt-bright); }
+.reward-line.iconed { display: flex; align-items: center; gap: 4px; }
+.reward-warn { margin-top: 4px; text-align: center; color: var(--danger); }
+.reward-key { position: absolute; right: 6px; bottom: 5px; }
+
+.reward-foot { display: flex; gap: 12px; }
+.reward-foot .prompt-hint { display: inline-flex; align-items: center; gap: 2px; }
+.reward-foot .prompt-hint .f-caps { margin-left: 2px; color: var(--parch); text-shadow: 1px 1px 0 var(--ink); }

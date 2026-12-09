@@ -39,6 +39,8 @@ export function newRun(seed: number, streams: RngStreams, opts: NewRunOptions = 
     maxHearts,
     gold: Math.max(0, opts.gold ?? 0),
     boons: [],
+    boonLevels: {},
+    gems: 0,
     slots: { q: null, e: null },
     weapon: opts.weapon ?? 'edge',
     potions: 0,

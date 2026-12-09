@@ -4,6 +4,7 @@ import { RngStreams } from '../../src/core/rng.ts';
 import { AVERAGE_BOON_PRICE, BOONS, boon } from '../../src/sim/boons.ts';
 import { applyClear, clearGold, drinkFountain, openChest } from '../../src/sim/economy.ts';
 import { newRun } from '../../src/sim/run.ts';
+import { HEARTS } from '../../src/sim/tuning.ts';
 import { FORTUNE_PRICE, buyBoon, buyWare, eligibleBoons, grantBoon, openShop, pullFortune, rollPrismReel } from '../../src/sim/shop.ts';
 
 const fresh = (seed = 1, gold = 0) => {
@@ -132,7 +133,7 @@ describe('economy (§10, §11)', () => {
     expect(r.gold).toBe(120);
     expect(r.ware).not.toBe('heart-tonic'); // full hearts
     const { run: maxed, streams: s2 } = fresh(9);
-    Object.assign(maxed, { n: 1, potions: 2, maxHearts: 14, hearts: 14 });
+    Object.assign(maxed, { n: 1, potions: 2, maxHearts: HEARTS.cap, hearts: HEARTS.cap });
     expect(openChest(maxed, s2)).toEqual({ gold: 80, ware: 'size-charm' });
     expect(maxed.charms).toBe(1);
   });

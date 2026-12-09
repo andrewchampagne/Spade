@@ -7,7 +7,7 @@
  * `MoveMods.attackSpeed` (the weapon runtime scales swings by it). Pure.
  */
 import type { RunState } from '../../schema/index.ts';
-import { BOON } from '../boons.ts';
+import { BOON, boonValue, heraclesRate } from '../boons.ts';
 import { TICK_HZ } from '../tuning.ts';
 
 /** Nil's damage multipliers right now. */
@@ -25,19 +25,26 @@ export interface DamageContext {
   readonly levelTick: number;
 }
 
-/** §7.1 steps 2–3 inputs: Fenrir (+0.2), Heracles (+0.01 per second, cap +0.5), Beowulf (0.1). */
+/**
+ * §7.1 steps 2–3 inputs: Fenrir (+0.2), Heracles (+0.01 per second, cap +0.5), Beowulf (0.1), at Lv 1; the ♦
+ * upgrades raise them along `BOON_TRACKS` (src/sim/boons.ts).
+ */
 export function damageMods(ctx: DamageContext): DamageMods {
-  const boons = ctx.run.boons;
+  const run = ctx.run;
+  const boons = run.boons;
   let bonus = 0;
-  if (boons.includes('fenrir')) bonus += BOON.fenrirBonus;
-  if (boons.includes('heracles')) bonus += heraclesBonus(ctx.levelTick);
-  const critChance = boons.includes('beowulf') ? BOON.beowulfCrit : 0;
+  if (boons.includes('fenrir')) bonus += boonValue(run, 'fenrir');
+  if (boons.includes('heracles')) bonus += heraclesBonus(ctx.levelTick, heraclesRate(run));
+  const critChance = boons.includes('beowulf') ? boonValue(run, 'beowulf') : 0;
   return { bonus, critChance };
 }
 
-/** §8.2 Heracles: +1% per whole second in the level (hit-stop excluded: it is not a level tick), capped at +50%. */
-export const heraclesBonus = (levelTick: number): number =>
-  Math.min(BOON.heraclesCap, BOON.heraclesPerSec * Math.floor(levelTick / TICK_HZ));
+/**
+ * §8.2 Heracles: +1% per whole second in the level (hit-stop excluded: it is not a level tick), capped at +50%; an
+ * upgraded Heracles climbs faster to a higher cap (`heraclesRate`).
+ */
+export const heraclesBonus = (levelTick: number, rate: { cap: number; perSec: number } = { cap: BOON.heraclesCap, perSec: BOON.heraclesPerSec }): number =>
+  Math.min(rate.cap, rate.perSec * Math.floor(levelTick / TICK_HZ));
 
 /** Seconds Nil has spent in this level (Heracles). */
 export const levelSeconds = (ctx: DamageContext): number => Math.floor(ctx.levelTick / TICK_HZ);

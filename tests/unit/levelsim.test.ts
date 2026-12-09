@@ -25,7 +25,7 @@ describe('level sim (ARCHITECTURE §4.2)', () => {
     expect(play(7, s)).not.toBe(play(7, (t) => ({ left: t % 200 < 150 })));
   });
 
-  it('opens the exit when the seals are gone and clears on touching it', () => {
+  it('opens the exit when the seals are gone; standing in it is not enough, W in it clears', () => {
     const card = parseCard('2C');
     const sim = createLevelSim(buildLevel(reg.level('2C'), card), newRun(1, new RngStreams(1)), reg, 1);
     expect(sim.state.objective.exitOpen).toBe(false);
@@ -35,7 +35,21 @@ describe('level sim (ARCHITECTURE §4.2)', () => {
     const e = sim.level.exit;
     sim.teleport(e.x - FRAME + 1.5, e.y - FRAME + e.h);
     for (let t = 0; t < 120 && !sim.result; t++) sim.step(NO_INPUT);
+    // The user, 2026-12-09: the gate waits for W; held W (no fresh press) does not leave either.
+    expect(sim.result).toBeNull();
+    expect(sim.state.atExit).toBe(true);
+    sim.step({ ...NO_INPUT, up: true });
+    expect(sim.result).toBeNull();
+    sim.step({ ...NO_INPUT, up: true, upPressed: true });
     expect(sim.result).toBe('clear');
+  });
+
+  it('W outside the gate does nothing', () => {
+    const sim = createLevelSim(buildLevel(reg.level('2C'), parseCard('2C')), newRun(1, new RngStreams(1)), reg, 1);
+    sim.clearSeals();
+    for (let t = 0; t < 30; t++) sim.step({ ...NO_INPUT, up: true, upPressed: t % 2 === 0 });
+    expect(sim.state.atExit).toBe(false);
+    expect(sim.result).toBeNull();
   });
 });
 

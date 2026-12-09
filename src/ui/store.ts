@@ -59,6 +59,8 @@ export interface HudState {
   hearts: number;
   maxHearts: number;
   gold: number;
+  /** Gems won this run (the ♣ reward, a placeholder currency); the HUD shows them once there are any. */
+  gems: number;
   /** The card being played (its badge), or null between cards. */
   card: CardId | null;
   /** The Void card's place in the hand (0–2) for its badge ("Void II"), else null. */
@@ -133,6 +135,8 @@ export interface UiActions {
   openSettings(): void;
   setSettings(partial: Partial<Settings>): void;
   buy(id: string): void;
+  /** Take card `index` of the open `reward` overlay (the exit gate's reward). */
+  takeReward(index: number): void;
   /** Close the open overlay (settings returns to pause). */
   closeOverlay(): void;
 }
@@ -141,14 +145,14 @@ const noop = (): void => {};
 
 export const actions: UiActions = {
   riffle: noop, wash: noop, gather: noop, draw: noop, pause: noop, resume: noop, abandon: noop,
-  continue: noop, toggleStatus: noop, openSettings: noop, setSettings: noop, buy: noop, closeOverlay: noop,
+  continue: noop, toggleStatus: noop, openSettings: noop, setSettings: noop, buy: noop, takeReward: noop, closeOverlay: noop,
 };
 
 const UNCLAIMED: AbilitySlot = { state: 'unclaimed', cooldown: 0, secs: 0 };
 
 export function blankHud(): HudState {
   return {
-    hearts: 10, maxHearts: 10, gold: 0, card: null, voidIndex: null, n: 0, tier: 1, potions: 0, deathDefiance: false,
+    hearts: 10, maxHearts: 10, gold: 0, gems: 0, card: null, voidIndex: null, n: 0, tier: 1, potions: 0, deathDefiance: false,
     weapon: 'edge', boons: [], cooldowns: { q: UNCLAIMED, e: UNCLAIMED, r: UNCLAIMED }, special: UNCLAIMED, objective: null, sealArrow: null,
   };
 }

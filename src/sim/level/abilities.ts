@@ -11,10 +11,10 @@
  * Valkyrie's sword strikes everything hittable in its area, seals and urns included, like a weapon. Pure.
  */
 import type { BoonId, CardInfo, HitInfo, Rng, RunState, SimEvent } from '../../schema/index.ts';
-import { BOON, boon, type SlotKey } from '../boons.ts';
+import { BOON, boon, boonValue, raShare, type SlotKey } from '../boons.ts';
 import { SUB } from '../platformer/collide.ts';
 import type { MoveMods, PlayerInput, PlayerState } from '../platformer/controller.ts';
-import { COMBAT } from '../tuning.ts';
+import { COMBAT, secs } from '../tuning.ts';
 import type { ActorRecord } from './actors.ts';
 import { damageMods, resolveDamage } from './damage.ts';
 import type { DummyState } from './dummy.ts';
@@ -299,7 +299,7 @@ export function createBoons(host: BoonHost): BoonRuntime {
       hits.overlapping(w.box, found);
       let killed = false;
       for (const h of [...found]) {
-        const r = strike(h, V.damage, w.x, first ? 9 : 4);
+        const r = strike(h, boonValue(run, 'valkyrie'), w.x, first ? 9 : 4);
         killed ||= r.killed;
         if (r.taken > 0) {
           const c = centre(h.box());
@@ -353,7 +353,7 @@ export function createBoons(host: BoonHost): BoonRuntime {
     const c = centre(h.box());
     b.x = c.x;
     b.y = c.y;
-    const r = strike(h, Z.damage, nilX());
+    const r = strike(h, boonValue(run, 'zeus'), nilX());
     b.hits++;
     ev({ kind: 'vfx', id: 'boon.zeus.hit', x: c.x, y: c.y, dir: b.hits });
     ev({ kind: 'light', x: c.x, y: c.y, radius: 3, ticks: 30, color: LIGHT.bolt });
@@ -446,7 +446,7 @@ export function createBoons(host: BoonHost): BoonRuntime {
     for (const h of [...found]) {
       if (t.hit.includes(h.uid)) continue;
       t.hit.push(h.uid);
-      const r = strike(h, F.damage, x - t.dir, F.knockback);
+      const r = strike(h, boonValue(run, 'fujin'), x - t.dir, F.knockback);
       if (r.taken > 0 || r.killed) {
         landed = true;
         killed ||= r.killed;
@@ -477,7 +477,7 @@ export function createBoons(host: BoonHost): BoonRuntime {
   };
 
   const raBlast = (): void => {
-    const pct = host.card.kind === 'void' || host.card.kind === 'god' ? BOON.ra.void : BOON.ra.court;
+    const pct = raShare(run, host.card.kind === 'void' || host.card.kind === 'god' ? 'void' : 'court');
     const x = nilX();
     ev({ kind: 'vfx', id: 'boon.ra.blast', x, y: feet() - 1 });
     ev({ kind: 'light', x, y: feet() - 2, radius: 16, ticks: 120, color: LIGHT.gilt });
@@ -498,7 +498,7 @@ export function createBoons(host: BoonHost): BoonRuntime {
   const absorb = (): number => {
     if (!owned('poseidon') || !s.shield.up) return 0;
     s.shield.up = false;
-    s.shield.cd = P.reform;
+    s.shield.cd = secs(boonValue(run, 'poseidon'));
     s.shield.popped = 0;
     s.shield.pops++;
     ev({ kind: 'cue', id: 'boon.poseidon.pop', x: nilX(), y: feet() });
@@ -557,7 +557,7 @@ export function createBoons(host: BoonHost): BoonRuntime {
     for (const t of [...found]) {
       if (c.hit.includes(t.uid)) continue;
       c.hit.push(t.uid);
-      const r = strike(t, X.damage, c.x, X.knockback);
+      const r = strike(t, boonValue(run, 'chaos'), c.x, X.knockback);
       if (r.taken > 0 || r.killed) {
         landed = true;
         killed ||= r.killed;
@@ -574,14 +574,15 @@ export function createBoons(host: BoonHost): BoonRuntime {
 
   // ---- Q/E · Chronos: time stops. Every hostile shot is destroyed; the sim freezes the level and Nil cannot attack.
   const castChronos = (key: SlotKey): void => {
-    s.chronos = { left: C.ticks, total: C.ticks };
+    const stop = secs(boonValue(run, 'chronos'));
+    s.chronos = { left: stop, total: stop };
     host.cancelSwing();
     host.pose(key === 'q' ? 'castQ' : 'castE', 40);
-    host.invuln(C.ticks + C.grace);
+    host.invuln(stop + C.grace);
     const gone = host.clearShots();
     ev({ kind: 'cue', id: 'ability.chronos', x: nilX(), y: feet() });
     ev({ kind: 'vfx', id: 'boon.chronos.cast', x: nilX(), y: feet() - 1 });
-    ev({ kind: 'light', x: nilX(), y: feet() - 1, radius: 9, ticks: C.ticks, color: LIGHT.clock });
+    ev({ kind: 'light', x: nilX(), y: feet() - 1, radius: 9, ticks: stop, color: LIGHT.clock });
     for (const g of gone.slice(0, 24)) ev({ kind: 'vfx', id: 'boon.chronos.shot', x: g.x, y: g.y });
     ev({ kind: 'shake', trauma: 0.45 });
   };
@@ -669,8 +670,8 @@ export function createBoons(host: BoonHost): BoonRuntime {
       if (s.achilles > 0) s.achilles--;
       if (run.hearts < lastHearts && run.hearts > 0 && !s.achillesUsed && owned('achilles') && run.hearts < BOON.achillesFrac * run.maxHearts) {
         s.achillesUsed = true;
-        s.achilles = BOON.achillesTicks;
-        host.invuln(BOON.achillesTicks);
+        s.achilles = secs(boonValue(run, 'achilles'));
+        host.invuln(s.achilles);
         ev({ kind: 'cue', id: 'boon.achilles', x: nilX(), y: feet() });
         ev({ kind: 'vfx', id: 'boon.achilles', x: nilX(), y: feet() });
       }

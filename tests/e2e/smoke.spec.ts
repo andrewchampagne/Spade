@@ -1,6 +1,6 @@
 /**
  * The Phase 2 smoke (ARCHITECTURE §11): boot → table; `?card=4C` → level; the flow (P2-T12): shuffle → draw →
- * reveal → dive → `clearLevel()` + the exit → pull-out → discard → the next card; death → summary → table; the
+ * reveal → dive → `clearLevel()` + W in the exit (+ the reward) → pull-out → discard → the next card; death → summary → table; the
  * Void stub. Runs on `SPADE_PORT` (default 5190) through `playwright.config.ts`; drives the game through
  * `window.__SPADE__`.
  */
@@ -16,7 +16,7 @@ interface Snapshot {
   deck: { draw: number; top: string[]; discard: string[]; current: string | null };
   run: null | { n: number; voidOrder: string[]; voidIndex: number; levelsCleared: number };
   level: null | {
-    card: string; result: null | 'clear' | 'dead'; sealsLeft: number; exitOpen: boolean;
+    card: string; result: null | 'clear' | 'dead'; sealsLeft: number; exitOpen: boolean; atExit: boolean;
     exitAt: { x: number; y: number }; player: { x: number; feet: number }; camera: { zoom: number };
   };
 }
@@ -41,19 +41,21 @@ const state = (page: Page): Promise<Snapshot> => page.evaluate(() => window.__SP
 /** Runs `fn(window.__SPADE__)` in the page (passed as source, so no bundler helpers leak in). */
 const api = <T>(page: Page, fn: (a: SpadeDebugApi) => T): Promise<T> => page.evaluate(`(${fn.toString()})(window.__SPADE__)`) as Promise<T>;
 
-/** Waits for a flow state; a holo card's Prism Reel on the way is closed with Space. */
+/** Waits for a flow state; a holo card's Prism Reel on the way is closed with Space, an exit reward taken with Enter. */
 async function reach(page: Page, flow: string, timeout = 30_000): Promise<Snapshot> {
   const end = Date.now() + timeout;
   for (;;) {
     const s = await state(page);
     if (s.flow === flow) return s;
     if (s.flow === 'PRISM_REEL' && s.overlay === 'prism-reel') await page.keyboard.press('Space');
+    // The reward ignores keys for its first 350 ms (a mashed key never picks by accident): keep pressing until it closes.
+    if (s.flow === 'LEVEL_CLEAR' && s.overlay === 'reward') await page.keyboard.press('Enter');
     if (Date.now() > end) throw new Error(`flow stuck in ${s.flow}, waiting for ${flow}`);
     await page.waitForTimeout(100);
   }
 }
 
-/** In LEVEL_PLAY: kills every enemy, breaks every seal and walks into the open exit. */
+/** In LEVEL_PLAY: kills every enemy, breaks every seal, stands in the open exit and presses W (the user, 2026-12-09). */
 async function clearHere(page: Page): Promise<void> {
   await api(page, (a) => a.clearLevel());
   // A boss arena opens its exit at the end of the boss's defeat (a short slow-mo), not on the same tick.
@@ -61,6 +63,8 @@ async function clearHere(page: Page): Promise<void> {
   const s = await state(page);
   const at = s.level!.exitAt;
   await page.evaluate(([x, y]) => window.__SPADE__!.teleport(x, y), [at.x, at.y] as const);
+  await expect.poll(async () => (await state(page)).level?.atExit, { timeout: 5_000 }).toBe(true);
+  await page.keyboard.press('KeyW');
 }
 
 test('boots to the table with no page errors', async ({ page }) => {
@@ -90,8 +94,23 @@ test('?card=4C loads the level; clearLevel() then the exit clears it', async ({ 
   expect(s1.level?.exitOpen).toBe(false);
   expect(s1.level?.result).toBeNull();
 
+  // Open, standing in it is not enough: W leaves, and the ♣ gate offers its spoils before the pull-out.
+  await api(page, (a) => a.clearLevel());
+  await expect.poll(async () => (await state(page)).level?.exitOpen, { timeout: 10_000 }).toBe(true);
+  await page.evaluate(([x, y]) => window.__SPADE__!.teleport(x, y), [at.x, at.y] as const);
+  await page.waitForTimeout(300);
+  expect((await state(page)).level?.result).toBeNull();
   await clearHere(page);
-  await reach(page, 'LEVEL_CLEAR');
+  const cleared = await reach(page, 'LEVEL_CLEAR');
+  await expect.poll(async () => (await state(page)).overlay).toBe('reward');
+  expect(cleared.level?.result).toBe('clear');
+  expect(cleared.run?.levelsCleared).toBe(0); // the tally waits for the pick
+  // Take it (keys are ignored for its first 350 ms); the tally then counts the level. `?card` passes PULL_OUT in a tick.
+  await expect.poll(async () => {
+    const s = await state(page);
+    if (s.overlay === 'reward') await page.keyboard.press('Enter');
+    return s.run?.levelsCleared;
+  }, { timeout: 10_000 }).toBe(1);
   expect(errors).toEqual([]);
 });
 

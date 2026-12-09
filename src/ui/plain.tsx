@@ -13,6 +13,7 @@ import type {
   FortuneData, OverlayId, OverlayProps, PrismReelData, ShopTooltipData, StatusData, SummaryData, TabletData, TitleCardData,
 } from './registry.ts';
 import { Hud } from './hud.tsx';
+import { Reward } from './reward.tsx';
 import { actions, store } from './store.ts';
 import './screens.css';
 
@@ -229,6 +230,7 @@ function Summary(props: OverlayProps<SummaryData>) {
           ['Void', `${d.voidCleared}/4`],
           ['Gold', String(d.gold)],
           ['Earned', String(d.goldEarned)],
+          ...(d.gems ? [['Gems', String(d.gems)]] : []),
           ['Kills', String(d.kills)],
           ['Time', clock(d.seconds)],
           ['Seed', String(d.seed)],
@@ -280,7 +282,7 @@ function TitleCard(props: OverlayProps<TitleCardData>) {
 }
 
 const RULES_LINES: readonly string[] = [
-  'Every card is a level. Break its pip seals, then leave by the bottom-right corner.',
+  'Every card is a level. Break its pip seals, then press W in the corner gate to leave.',
   'Faces are duels. Aces hold a fountain. Jokers keep a shop.',
   'Clear the deck, then the Void hand, then the God of Spades.',
 ];
@@ -494,4 +496,5 @@ export const PLAIN: Readonly<Record<OverlayId, (p: OverlayProps<never>) => unkno
   'shop.tooltip': ShopTooltip,
   fortune: Fortune,
   'prism-reel': PrismReel,
+  reward: Reward,
 };

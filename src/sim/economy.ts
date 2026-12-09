@@ -4,6 +4,7 @@
  */
 import type { RngStreams } from '../core/rng.ts';
 import type { CardId, RunState, WareId } from '../schema/index.ts';
+import { boonValue } from './boons.ts';
 import { parseCard } from './cards.ts';
 import { tierOf } from './deck/deck.ts';
 import { earnGold, hasBoon, heal } from './run.ts';
@@ -18,10 +19,10 @@ export function baseClearGold(id: CardId): number {
   return 0;
 }
 
-/** Applies Fafnir (×1.4, then +5) when owned and there is gold to multiply. */
+/** Applies Fafnir (×1.4 at Lv 1, more as it is upgraded; then +5) when owned and there is gold to multiply. */
 export function clearGold(run: RunState, id: CardId): number {
   const base = baseClearGold(id);
-  if (base > 0 && hasBoon(run, 'fafnir')) return Math.round(base * FAFNIR.mult) + FAFNIR.add;
+  if (base > 0 && hasBoon(run, 'fafnir')) return Math.round(base * boonValue(run, 'fafnir')) + FAFNIR.add;
   return base;
 }
 
