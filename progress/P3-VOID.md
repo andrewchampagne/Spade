@@ -6,11 +6,11 @@ The stream's living status (brief: `docs/phases/PHASE_3_VOID.md`). **Start every
 
 | Field | Value |
 |---|---|
-| **State** | P3-VO-T01 done (the user's ask, 2026-12-08): the Void kit, the four arenas (three flat, as asked), the God of Spades (the Deal, the Flip, the Last Hand, the fall) with his Hellfire (five Chaos-boon geysers near Nil, 0.7 s apart, each outlined first), and the arena view (painted skies per card, the post shader, particles, the fight's effects). Checks green; looked at in game. Not yet played by the user. |
-| **Last completed** | P3-VO-T01. |
-| **Next task** | P3-VO-T02: the user plays `?card=GOD&skipShuffle` (and `?void=bishop`); fold in their notes. Then, on their word: the faces `V-*`/`GOD` and the table sequence `void.deal`, or the three Void bosses (the user said "don't worry about the other enemies for now"). |
-| **How to verify** | `npm run typecheck`, `lint`, `test` (`tests/void/god.test.ts`), `levels:check V-BISHOP V-CULTIST V-HORROR GOD`; dev on 5196. In dev, `__VOID__.sim` is the live sim: `__SPADE__.freeze(true)`, then `step(n)` to a beat. `?nofx` turns the post shader off. |
-| **Gotchas** | A hidden Browser pane stops the game loop (tick 0, no room). The room installs on the stage actor's `void.arena.install` (tick 1, then every 120). Hellfire's geyser draw is copied from `src/phaser/godBoons.ts` (not exported: Request 1). The God's hover rows are camera-framed (`spec.ts` TABLE.god). |
+| **State** | P3-VO-T02 done (the user's notes, 2026-12-09): the God redrawn skinny, muscular and menacing, with 11 tweened clips; the sky is now a fiery endless void (a shader tunnel of fire, watcher eyes that follow Nil and react to the fight, the deck spiralling in); his attacks glow (a post pass per layer: Hellfire and afterimages under him, a rim light on him, shots and tells over everything) and his shots are redrawn larger with frames. Checks green; looked at in game. Not yet played by the user. |
+| **Last completed** | P3-VO-T02. |
+| **Next task** | P3-VO-T03: the user plays `?card=GOD&skipShuffle` and judges the new God, sky and glow; fold in their notes. Then, on their word: the faces `V-*`/`GOD` and the table sequence `void.deal`, or the three Void bosses. |
+| **How to verify** | `npm run typecheck`, `lint`, `test` (`tests/void/god.test.ts`), `levels:check V-BISHOP V-CULTIST V-HORROR GOD`, `art:build` (the God's atlas from `assets/void/gen/god.ts`); dev on 5196. In dev, `__VOID__.sim` is the live sim and `__VOID__.room.fight` the fight view. `?nofx` shows the fallback (no shaders: a still inferno, no glow). |
+| **Gotchas** | A hidden Browser pane throttles the loop. The room installs on the stage actor's `void.arena.install` (tick 1, then every 120). The inferno sits under the biome's darkness layer (0.42): its brightness is tuned against it. The rim light and afterimages copy the actor view's God sprite (found by the `void-god` sheet). The framework's `proj-god-*` images are blanked; `shots.view.ts` draws the shots. Hellfire's geyser draw is a copy of `src/phaser/godBoons.ts` (Request 1). |
 
 ## Checklist (from the brief's §5)
 
@@ -33,6 +33,7 @@ The stream's living status (brief: `docs/phases/PHASE_3_VOID.md`). **Start every
 | 1 | Export the Chaos geyser and sigil drawers from `src/phaser/godBoons.ts` | Hellfire must look the same (the user); `arena/god.view.ts` carries a copy | Low | Open |
 | 2 | A pack hook for steady light pools in the darkness layer | The beams relight the dark by restamping `Fx.light` every 6 frames | Low | Open |
 | 3 | `__SPADE__.sim` (the live LevelSim) in dev | Stepping a boss to a beat; the room sets `__VOID__` meanwhile | Low | Open |
+| 4 | A per-level light override (`LevelDef.light`) | The GOD arena's fire burns under the Void's darkness 0.42; the inferno is tuned brighter to read through it | Low | Open |
 
 ## Known bugs
 
@@ -51,9 +52,14 @@ The stream's living status (brief: `docs/phases/PHASE_3_VOID.md`). **Start every
 | 2026-12-08 | Phase 3: one-way card platforms plus a pyre (scorch and hop) instead of crumbling the slab (a respawn loop risk); warded except while the revealed card is open | `god.ts`, `hazards.ts` |
 | 2026-12-08 | Hover rows lowered for the camera: upY 15, highY 12 (his hat clears the boss bar; a jump reaches his hem); the Deal card floats at the sim's hand (2.1, 5.2 tiles) | `spec.ts`, `god.ts` |
 | 2026-12-08 | Off-screen cues: the Flip warning is screen-edge gold with chevrons; edge arrows point at the safe card and the open reveal | `arena/god.view.ts` |
+| 2026-12-09 | The God redrawn (the user: "too silly … more skinny, muscular, and menacing"): gaunt and corded, a crown of black blades, a skull mask with slanted ember eyes and a fire grin, spade pauldrons, a sigil on the chest; same 16 colours, painted by code | `assets/void/gen/god.ts` |
+| 2026-12-09 | Smoother animation (the user): 11 tweened clips, 81 frames (idle 12, cast 10, attack 6, settle 6, summon 6, channel 8, lower 6, hurt 3, roar 8, reach 8, death 8), past the boss frame budget at the user's ask; the brain plays settle after the Deal, Ace and reveal, and summon, channel, lower through Hellfire | `assets/void/grids/void-god.grid.ts`, `god.ts` |
+| 2026-12-09 | The sky (the user: "a fiery endless void of infinity instead of the god in the background … still have the glowing eyes and have interactions"): the Dealer colossus is gone; a shader tunnel of fire dithered to the palette, six pairs of watcher eyes (follow Nil, blaze while he casts, wince when he is struck, all open on his roar, close after his fall), the swallowed deck, comets; the fire surges with his casts, Hellfire and each phase. A still of it paints the far plane without WebGL | `arena/inferno.view.ts`, `sky.view.ts`, `room.view.ts` |
+| 2026-12-09 | The glow (the user: "larger attacks that are glowing with shaders"): a halo post pass per Layer (four dithered steps, mostly light, a little cover); shots redrawn ~1.5× with frames and ink outlines; hit radii up ~25% (orb 5, scythe 8, arrow 4, harpy 6, bullet 4, knight 12, knave 10, wave 10, blade 11 px) | `arena/glow.view.ts`, `arena/shots.view.ts`, `god.ts` |
 
 ## Session log
 
 | # | Date | Summary |
 |---|---|---|
 | 1 | 2026-12-08 | P3-VO-T01: the Void kit, the four arenas, the God of Spades and Hellfire, the arena view (skies, shader, particles, fight effects), 17 tests |
+| 2 | 2026-12-09 | P3-VO-T02 (the user's notes): the God redrawn and re-animated, the fiery endless void with its watchers, the glow pass, larger shots; merged to main before it (a6fcec2) |

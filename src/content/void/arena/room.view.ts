@@ -3,7 +3,8 @@
  * `installVoidRoom`: it reads the level from the scene's start data (`scene.sys.settings.data.sim`), paints the card's
  * sky (`sky.view.ts`: far, mid and near planes, light shafts), lights its eyes, candles and stars, attaches the post
  * shader (`pipeline.view.ts`; off with `?nofx`), drifts small cards through the air, keeps motes and embers rising, and
- * for GOD runs the fight's view (`god.view.ts`). It ticks on POST_UPDATE until the scene's SHUTDOWN. It reads the sim;
+ * for GOD runs the fiery void (`inferno.view.ts`: the endless fire, its watchers, the swallowed deck) and the fight's view
+ * (`god.view.ts`). It ticks on POST_UPDATE until the scene's SHUTDOWN. It reads the sim;
  * it never writes it. Influences: Hollow Knight's faint colossi, Terraria's layered starry skies, Hades' rim light.
  */
 import Phaser from 'phaser';
@@ -12,7 +13,9 @@ import { store } from '../../../ui/store.ts';
 import { motes, type Fx } from '../../../phaser/vfx.ts';
 import { VOID } from '../../palettes.ts';
 import type { GodState } from '../god.ts';
+import { SUB } from '../../../sim/platformer/collide.ts';
 import { GodFightView } from './god.view.ts';
+import { Inferno } from './inferno.view.ts';
 import { glowTexture, hex, Pix } from './paint.view.ts';
 import { attachVoidPass, detachVoidPass, type VoidPipeline } from './pipeline.view.ts';
 import { paintFar, paintMid, paintNear, paintRays, type Plane, type SkyKind, type SkyLight } from './sky.view.ts';
@@ -113,6 +116,9 @@ class VoidRoom {
   private readonly rays: Phaser.GameObjects.Image;
   private readonly ripples: { x: number; y: number; age: number; life: number; amp: number }[] = [];
   readonly fight: GodFightView | null;
+  /** GOD: the fiery void behind everything (replaces the far plane and the shafts while its shader runs). */
+  private readonly inferno: Inferno | null;
+  private lastStage = '';
   private t = 0;
   private moteDebt = 0;
   private chroma = 0;
@@ -131,7 +137,11 @@ class VoidRoom {
     const worldH = sim.level.h * 16;
     const mid = { x: (worldW - 640) / 2, y: (worldH - 360) / 2 };
     const glowKey = glowTexture(scene);
+    this.inferno = kind === 'god' ? new Inferno(scene, !NOFX, reduced, { w: worldW, h: worldH }) : null;
+    const fire = !!this.inferno?.pipe;
     PLANES.forEach((pl, i) => {
+      // The fire takes the far plane's place.
+      if (fire && i === 0) return;
       const plane = pl.paint(kind, pl.w, pl.h);
       const key = `void-sky-${i}`;
       plane.pix.texture(scene, key);
@@ -151,7 +161,7 @@ class VoidRoom {
     });
     const rays = paintRays(kind, 736, 448);
     rays.texture(scene, 'void-sky-rays');
-    this.rays = scene.add.image(Math.round(320 + mid.x * 0.08), Math.round(180 + mid.y * 0.08), 'void-sky-rays').setOrigin(0.5).setScrollFactor(0.08).setDepth(5).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.5);
+    this.rays = scene.add.image(Math.round(320 + mid.x * 0.08), Math.round(180 + mid.y * 0.08), 'void-sky-rays').setOrigin(0.5).setScrollFactor(0.08).setDepth(5).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.5).setVisible(!fire);
     this.objs.push(this.rays);
     // Small cards drifting down through the air between the sky and the terrain, turning over as they fall.
     const frames = driftFrames(scene, kind);
@@ -170,7 +180,7 @@ class VoidRoom {
       p.vigColor = [0.02, 0.008, 0.04];
       p.bloom = this.look.bloom;
     }
-    this.fight = kind === 'god' ? new GodFightView(scene, sim, () => (this.dead ? null : this.fx), reduced) : null;
+    this.fight = kind === 'god' ? new GodFightView(scene, sim, () => (this.dead ? null : this.fx), reduced, !NOFX) : null;
   }
 
   /** The God, if he is here. */
@@ -239,6 +249,22 @@ class VoidRoom {
         p.ripples[i] = r ? [(r.x - cam.scrollX) / 640, (r.y - cam.scrollY) / 360, (r.age / r.life) * 1.4, r.amp * (1 - r.age / r.life) * (calm ? 0.4 : 1)] : [0, 0, 0, 0];
       }
     }
+    if (this.inferno) {
+      const p = this.sim.state.player;
+      const roarNow = god?.a.stage === 'roar';
+      if (roarNow && this.lastStage !== 'roar') this.inferno.beat('roar');
+      this.lastStage = god?.a.stage ?? '';
+      const erupting = this.sim.state.actors.some((x) => (x.defId === 'god-hellfire' || x.defId === 'god-hellfire-down') && !x.dead);
+      this.inferno.update(dt, cam, {
+        casting: !!god && god.a.stage === 'windup',
+        roaring: erupting || !!god?.s.open,
+        struck: !!god && god.a.flash > 0,
+        phase: god?.s.phase ?? 1,
+        fallen: this.fallen,
+        nilX: ((p.x + p.w / 2) / SUB) * 16 - cam.scrollX,
+        nilY: ((p.y + p.h / 2) / SUB) * 16 - cam.scrollY,
+      });
+    }
     this.fight?.update(this.t, dt, cam);
   }
 
@@ -263,12 +289,14 @@ class VoidRoom {
       this.flash = 0.5;
       this.fallen = 0.001;
     }
+    this.inferno?.beat(kind);
     this.fight?.beat(kind, x, y);
   }
 
   destroy(): void {
     this.dead = true;
     this.fight?.destroy();
+    this.inferno?.destroy();
     for (const o of this.objs) o.destroy();
   }
 }

@@ -1,63 +1,176 @@
 /**
  * The God of Spades (VOID stream): the final boss, the Dealer revealed. Code-painted by `assets/void/gen/god.ts`;
- * this file lists each clip's poses. 128×144 frames, facing right, the hurtbox's foot line at y = 137 on x = 64
- * (72×108 hurtbox); wisps trail up to 6 px below. 16 colours: the void ramp, gold, void-fire, bone, the ember eyes,
- * the telegraph glint.
+ * this file lists each clip's poses. 128×144 frames, facing right, the hurtbox's foot line at y = 137 on x = 64;
+ * flames trail up to 6 px below. 16 colours: the void ramp, gold, void-fire, bone, the ember eyes, the glint.
+ *
+ * Smooth motion (the user, 2026-12-09: "give him smoother animations"): each clip is tweened between key poses
+ * (`mix`), so a move eases in and out over many frames instead of snapping between two. The arms are a two-joint rig
+ * (shoulder and elbow angles), so a tween swings them in arcs. A breathing idle whose head trails the body and whose
+ * veins pulse; the Deal's dip and rise; the throw's follow-through and a settle that lands exactly on the idle's first
+ * frame; Hellfire's summon, its channelling loop and the lowering of his arms; the roar's crouch and burst. The figure
+ * moves by whole pixels (bob, lean, head); limbs, talons, rags and flames move freely.
  */
 import type { GridSheet } from '../../../src/schema/art.ts';
 import { encode, GOD_PALETTE, H, paintPose, W, type Arm, type Pose } from '../gen/god.ts';
 
+type P2 = readonly [number, number];
 const PI = Math.PI;
-const FAN = [-0.785, -0.464, -0.165, 0.165, 0.464];
-const restR: Arm = { el: [6, 16], wr: [8, 30], hand: 'relaxed', ang: PI / 2 - 0.1 };
-const holdL: Arm = { el: [-6, 14], wr: [-9, 26], hand: 'fan', ang: -PI / 2 - 0.3 };
 
-const idle = (bob: number, wisp: number): Pose => ({ bob, lean: 0, eyes: 'steady', right: restR, left: holdL, fan: FAN, wisp });
+const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
+const lp = (a: P2, b: P2, t: number): P2 => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)];
+/** Ease in and out; ease out. */
+const smooth = (t: number): number => t * t * (3 - 2 * t);
+const out = (t: number): number => 1 - (1 - t) * (1 - t);
 
-const cast = (f: number): Pose => ({
-  bob: -1, lean: -1, eyes: f ? 'bright' : 'steady', fan: FAN, wisp: f + 1,
-  right: { el: [10, -14], wr: [7, -30], hand: 'pinch', ang: -PI / 2 + 0.15 },
-  left: { el: [-6, 12], wr: [-10, 23], hand: 'fan', ang: -PI / 2 - 0.5 },
-  pinched: true, glint: f === 1,
-});
+/** The elbows fold mid-swing (by sin πt), so an arm passing level keeps its talons inside the frame. */
+const fold = (p: Pose, t: number, k = 0.9): Pose => ({ ...p, right: { ...p.right, ea: p.right.ea + Math.sin(PI * t) * k }, left: { ...p.left, ea: p.left.ea - Math.sin(PI * t) * k } });
+const mixArm = (a: Arm, b: Arm, t: number): Arm => ({ sa: lerp(a.sa, b.sa, t), ea: lerp(a.ea, b.ea, t), ha: lerp(a.ha, b.ha, t), hand: t < 0.5 ? a.hand : b.hand });
 
-const attack = (f: number): Pose => ({
-  bob: 0, lean: 2 + f, eyes: 'steady', fan: FAN, wisp: f + 2, flare: [7 + f * 4, 0],
-  right: f ? { el: [12, 14], wr: [17, 28], hand: 'open', ang: 1.15 } : { el: [13, 8], wr: [19, 18], hand: 'open', ang: 0.7 },
-  left: { el: [-7, 12], wr: [-12, 22], hand: 'fan', ang: -PI / 2 - 0.6 },
-});
+/** A pose between a and b: the figure to whole pixels, the limbs, rags and flames free; the rest switches halfway. */
+function mix(a: Pose, b: Pose, t: number): Pose {
+  const h = lp(a.head ?? [0, 0], b.head ?? [0, 0], t);
+  return {
+    ...(t < 0.5 ? a : b),
+    bob: Math.round(lerp(a.bob, b.bob, t)),
+    lean: Math.round(lerp(a.lean, b.lean, t)),
+    head: [Math.round(h[0]), Math.round(h[1])],
+    tilt: lerp(a.tilt ?? 0, b.tilt ?? 0, t),
+    right: mixArm(a.right, b.right, t),
+    left: mixArm(a.left, b.left, t),
+    flare: lp(a.flare ?? [0, 0], b.flare ?? [0, 0], t),
+    wisp: lerp(a.wisp, b.wisp, t),
+    lift: lerp(a.lift ?? 0, b.lift ?? 0, t),
+    vein: lerp(a.vein ?? 0.3, b.vein ?? 0.3, t),
+  };
+}
 
-const hurt: Pose = {
-  bob: 0, lean: -5, head: [-1, 0], tilt: -0.28, eyes: 'narrow', fan: [-1.0, -0.75, -0.5, -0.25, 0], wisp: 1, flare: [0, 3],
-  right: { el: [9, 9], wr: [15, 18], hand: 'open', ang: 0.15 },
-  left: { el: [-7, 13], wr: [-11, 25], hand: 'fan', ang: -PI / 2 - 0.4 },
+// ── idle: 12 frames, a slow breath (the body rises 2 px, the head trails it a frame, the talons sway, the veins pulse) ──
+const IDLE_N = 12;
+const breath = (k: number): number => -Math.round(1 - Math.cos((2 * PI * k) / IDLE_N));
+function idle(f: number): Pose {
+  const th = (2 * PI * f) / IDLE_N;
+  const bob = breath(f);
+  return {
+    bob,
+    lean: 0,
+    head: [0, Math.max(-1, Math.min(1, breath(f - 1) - bob))],
+    tilt: Math.sin(th + 0.8) * 0.03,
+    eyes: 'steady',
+    right: { sa: 1.05 + Math.sin(th) * 0.04, ea: 0.55 + Math.sin(th - 0.7) * 0.07, ha: 0.15 + Math.sin(th - 1.2) * 0.12, hand: 'claw' },
+    left: { sa: 2.09 - Math.sin(th + 0.5) * 0.035, ea: -0.55 - Math.sin(th + 0.2) * 0.06, ha: -0.15 - Math.sin(th - 0.4) * 0.1, hand: 'claw' },
+    flare: [Math.round(1 + Math.sin(th) * 1.2), Math.round(1 + Math.sin(th + 1.5) * 1.2)],
+    wisp: f / 3,
+    vein: 0.22 + 0.12 * (1 - Math.cos(th)),
+  };
+}
+const REST = idle(0);
+
+// ── the Deal: a dip, the card drawn up in his talons, a held glint; the throw, its follow-through, the settle ──
+const DIP: Pose = { ...REST, bob: 1, lean: -1, head: [0, 1], flare: [2, 0], vein: 0.4, right: { sa: 1.45, ea: 0.35, ha: 0.3, hand: 'claw' } };
+const HIGH: Pose = {
+  bob: -1, lean: -1, eyes: 'bright', wisp: 2, pinched: true, vein: 0.6, flare: [1, 1],
+  right: { sa: -1.15, ea: 0.55, ha: -0.25, hand: 'pinch' },
+  left: { sa: 1.95, ea: -0.25, ha: -0.3, hand: 'claw' },
 };
+const cast: Pose[] = [
+  mix(REST, DIP, 0.5),
+  DIP,
+  fold(mix(DIP, HIGH, out(0.35)), out(0.35)),
+  fold(mix(DIP, HIGH, out(0.7)), out(0.7)),
+  { ...HIGH, bob: -2, wisp: 2.5 },
+  { ...HIGH, bob: -2, wisp: 3 },
+  { ...HIGH, wisp: 3.5 },
+  { ...HIGH, wisp: 4, glint: true },
+  { ...HIGH, wisp: 4.5, glint: true },
+  { ...HIGH, wisp: 5 },
+];
 
-const roar = (f: number): Pose => ({
-  bob: -1, lean: -1, head: [0, -2], tilt: -0.08, eyes: f ? 'blaze' : 'bright', wisp: f + 3, lift: f * 2, flare: [4, 4],
-  fan: [-0.8, -0.4, 0, 0.4, 0.8],
-  right: { el: [12, -6], wr: [20, -16], hand: 'splay', ang: -0.75 },
-  left: { el: [-11, -6], wr: [-15, -15], hand: 'fan', ang: -PI / 2 - 0.6 },
-});
+const WHIP: Pose = { bob: 0, lean: 2, eyes: 'bright', wisp: 5, flare: [7, 0], vein: 0.8, right: { sa: 0.45, ea: 0.35, ha: 0, hand: 'open' }, left: { sa: 2.2, ea: -0.2, ha: -0.2, hand: 'open' } };
+const REACHED: Pose = { ...WHIP, lean: 3, eyes: 'steady', wisp: 5.5, flare: [10, 0], vein: 0.6, right: { sa: 0.7, ea: 0.35, ha: 0.1, hand: 'open' } };
+const THROWN = mix(REACHED, REST, 0.3);
+const attack: Pose[] = [WHIP, REACHED, { ...REACHED, wisp: 6 }, { ...REACHED, lean: 2, wisp: 6.5 }, { ...mix(REACHED, REST, 0.15), wisp: 7 }, { ...THROWN, wisp: 7.5 }];
+/** The recovery: from the throw's last frame to the idle's first, easing. */
+const settle: Pose[] = Array.from({ length: 6 }, (_, k) => ({ ...mix(THROWN, REST, smooth((k + 1) / 6)), wisp: (k + 1) * 0.5 }));
 
-const reach = (f: number): Pose => ({
-  bob: 0, lean: 4 + f, head: [1, 1], eyes: 'bright', fan: FAN, wisp: f, flare: [5 + f * 2, 0],
-  right: { el: [9, 4], wr: [12 + f * 2, 7], hand: 'splay', ang: 0.12 },
-  left: { el: [-7, 12], wr: [-11, 22], hand: 'fan', ang: -PI / 2 - 0.6 },
-});
+// ── Hellfire: both arms rise (the summon), the channelling loop while the beams erupt, the arms lowered ──
+const SUMMON: Pose = {
+  bob: -2, lean: -1, head: [0, -1], tilt: -0.06, eyes: 'blaze', wisp: 0, lift: 3, flare: [4, 4], vein: 1,
+  right: { sa: -1.0, ea: -0.35, ha: -0.1, hand: 'splay' },
+  left: { sa: 4.14, ea: 0.35, ha: 0.1, hand: 'splay' },
+};
+/** Halfway up: elbows out and high, forearms upright (the arms are too long to pass level inside the frame). */
+const MIDUP: Pose = { ...SUMMON, bob: -1, eyes: 'bright', lift: 1.5, vein: 0.75, right: { sa: 0.1, ea: -1.6, ha: -0.1, hand: 'open' }, left: { sa: 3.04, ea: 1.6, ha: 0.1, hand: 'open' } };
+/** a → MIDUP → b over the frames (eased into the middle, out of it). */
+function viaMid(a: Pose, b: Pose, t: number): Pose {
+  if (t < 0.5) return mix(a, MIDUP, smooth(t * 2));
+  // Out of the middle the elbows open late (eased in), so the forearms stay up while the upper arms swing.
+  const u = (t - 0.5) * 2;
+  const m = mix(MIDUP, b, out(u));
+  const k = u * u;
+  return { ...m, right: { ...m.right, ea: lerp(MIDUP.right.ea, b.right.ea, k) }, left: { ...m.left, ea: lerp(MIDUP.left.ea, b.left.ea, k) } };
+}
+const summon: Pose[] = Array.from({ length: 6 }, (_, k) => ({ ...viaMid(REST, SUMMON, (k + 1) / 6), wisp: k * 0.5 }));
+function channel(f: number): Pose {
+  const th = (2 * PI * f) / 8;
+  return {
+    ...SUMMON,
+    bob: f % 4 < 2 ? -2 : -3,
+    lift: 3 + Math.round(1 + Math.sin(th)),
+    flare: [4 + Math.sin(th) * 1.5, 4 + Math.cos(th) * 1.5],
+    right: { ...SUMMON.right, sa: -1.0 + Math.sin(th) * 0.05, ea: -0.35 + Math.sin(th * 2) * 0.08 },
+    left: { ...SUMMON.left, sa: 4.14 - Math.sin(th + 1) * 0.05, ea: 0.35 - Math.sin(th * 2 + 1) * 0.08 },
+    wisp: f / 2,
+  };
+}
+const lower: Pose[] = Array.from({ length: 6 }, (_, k) => ({ ...viaMid(channel(0), REST, (k + 1) / 6), wisp: (k + 1) * 0.5 }));
 
-const death = (f: number): Pose => ({
-  ...hurt, eyes: (['bright', 'steady', 'dim', 'none'] as const)[f]!, cracks: f < 3, wisp: f, part: (['whole', 'shards', 'upper', 'hat'] as const)[f]!,
+// ── the roar (phase change, 0.6 s): a crouch, the burst outward, a shudder ──
+const CROUCH: Pose = {
+  ...REST, bob: 2, lean: -2, head: [0, 2], tilt: 0.1, eyes: 'bright', flare: [0, 0], vein: 0.7,
+  right: { sa: 1.9, ea: -0.9, ha: -0.3, hand: 'claw' },
+  left: { sa: 1.24, ea: 0.9, ha: 0.3, hand: 'claw' },
+};
+const ROAR: Pose = {
+  bob: -2, lean: -1, head: [0, -2], tilt: -0.08, eyes: 'blaze', wisp: 0, lift: 4, flare: [5, 5], vein: 1,
+  right: { sa: -0.4, ea: -0.45, ha: -0.15, hand: 'splay' },
+  left: { sa: 3.54, ea: 0.45, ha: 0.15, hand: 'splay' },
+};
+const roar: Pose[] = [CROUCH, mix(MIDUP, ROAR, 0.35), { ...ROAR, wisp: 1 }, { ...ROAR, lean: -2, wisp: 1.5 }, { ...ROAR, lean: 0, wisp: 2 }, { ...ROAR, lean: -2, lift: 3, wisp: 2.5 }, { ...ROAR, lean: 0, lift: 3, wisp: 3 }, { ...ROAR, lift: 2, wisp: 3.5 }];
+
+// ── The Last Hand: reaching through the revealed card, the talons flexing ──
+function reach(f: number): Pose {
+  const th = (2 * PI * f) / 8;
+  return {
+    bob: 0, lean: 4 + Math.round(Math.sin(th)), head: [1, 1], eyes: 'bright', wisp: f / 2, flare: [5 + Math.sin(th) * 2, 0], vein: 0.7,
+    right: { sa: 0.55 + Math.sin(th) * 0.06, ea: 0.25 + Math.cos(th) * 0.08, ha: 0.05 + Math.sin(th) * 0.12, hand: 'splay' },
+    left: { sa: 2.0, ea: -0.2, ha: -0.2, hand: 'claw' },
+  };
+}
+
+// ── hurt and death ──
+const HURT: Pose = {
+  bob: 0, lean: -5, head: [-1, 0], tilt: -0.28, eyes: 'narrow', wisp: 1, flare: [0, 3], vein: 0.2,
+  right: { sa: 0.9, ea: 0.6, ha: 0.4, hand: 'open' },
+  left: { sa: 2.3, ea: -0.4, ha: -0.4, hand: 'open' },
+};
+const hurt: Pose[] = [mix(REST, HURT, 0.6), HURT, { ...HURT, lean: -4, wisp: 1.5 }];
+const dying = (f: number): Pose => ({
+  ...HURT, vein: 1, eyes: (['bright', 'steady', 'dim', 'none'] as const)[f]!, cracks: f < 3, wisp: f, part: (['whole', 'shards', 'upper', 'crown'] as const)[f]!,
 });
+const death: Pose[] = [dying(0), { ...dying(0), lean: -7, bob: 1 }, { ...dying(0), lean: -4 }, dying(1), { ...dying(1), bob: 1 }, dying(2), { ...dying(2), bob: 2 }, dying(3)];
 
 const clips: Record<string, Pose[]> = {
-  idle: [idle(0, 0), idle(-1, 1), idle(-2, 2), idle(-1, 3)],
-  cast: [cast(0), cast(1)],
-  attack: [attack(0), attack(1)],
-  hurt: [hurt],
-  roar: [roar(0), roar(1)],
-  reach: [reach(0), reach(1)],
-  death: [death(0), death(1), death(2), death(3)],
+  idle: Array.from({ length: IDLE_N }, (_, f) => idle(f)),
+  cast,
+  attack,
+  settle,
+  summon,
+  channel: Array.from({ length: 8 }, (_, f) => channel(f)),
+  lower,
+  hurt,
+  roar,
+  reach: Array.from({ length: 8 }, (_, f) => reach(f)),
+  death,
 };
 
 const sheet: GridSheet = {

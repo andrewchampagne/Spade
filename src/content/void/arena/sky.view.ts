@@ -2,13 +2,16 @@
  * The Void's skies (VOID stream; §12.6 "starfield parallax", §15.2 "across the table, the silhouette was him"),
  * painted once per scene with `Pix` from the `VOID` ramps. Influences: Hollow Knight's colossal faint silhouettes and
  * Terraria's layered starry skies, Hades' rim light. Three planes per card:
- * - far (scroll 0.04): a dithered nebula river over deep ink, a starfield, the Void's vortex behind the God;
- * - mid (0.12): the card's colossus: the Dealer himself for GOD (his ember eyes glow and blink in the room view), a
- *   drowned cathedral of black cards (V-BISHOP), a ring of blood candles (V-CULTIST), tentacles and teal eyes (V-HORROR);
+ * - far (scroll 0.04): a dithered nebula river over deep ink and a starfield; for GOD a still of the inferno, the endless
+ *   fire (`inferno.view.ts` draws it live with its shader and replaces this plane; this is the fallback without WebGL);
+ * - mid (0.12): giant black cards tumbling at the fire's edge, rim-lit by it (GOD; the user, 2026-12-09: the fiery void
+ *   "instead of the god in the background"), a drowned cathedral of black cards (V-BISHOP), a ring of blood candles
+ *   (V-CULTIST), tentacles and teal eyes (V-HORROR);
  * - near (0.32): drifting black cards edged in gilt;
  * plus light shafts (additive). Each plane returns its glowing points (eyes, candles, stars) for the room's lights.
  */
 import { VOID } from '../../palettes.ts';
+import { INFERNO_RAMP } from './inferno.view.ts';
 import { bayer, fbm2, hex, noise2, Pix, rng } from './paint.view.ts';
 
 export type SkyKind = 'god' | 'bishop' | 'cultist' | 'horror';
@@ -52,31 +55,62 @@ function step(ramp: readonly number[], v: number, x: number, y: number): number 
   return t - i > bayer(x, y) ? ramp[Math.min(ramp.length - 1, i + 1)]! : ramp[i]!;
 }
 
-/** The far plane: ink deepening down, a diagonal nebula river, the vortex (GOD), stars. */
+const smooth = (a: number, b: number, v: number): number => {
+  const t = Math.max(0, Math.min(1, (v - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+
+/**
+ * GOD's far plane: a still of the inferno (the shader's tunnel at time 0): flames and rings rushing out of a white-gold
+ * point a little above the view's centre, the corners falling away into violet-black. Two-fold round the tunnel, the
+ * noise wrapping every 32 cells, so there is no seam.
+ */
+function paintInferno(w: number, h: number): Plane {
+  const p = new Pix(w, h);
+  const f1 = fbm2(1301, 4, 32);
+  const f2 = fbm2(1319, 3, 32);
+  const cx = w / 2;
+  const cy = h / 2 - 30;
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const dx = x + 0.5 - cx;
+      const dy = y + 0.5 - cy;
+      const r = Math.hypot(dx * 0.82, dy) + 0.5;
+      const z = 96 / r;
+      const twist = (Math.atan2(dy, dx) / (Math.PI * 2)) * 2 + z * 0.09;
+      const flame = f1(twist * 16, z * 1.25) * 0.65 + f2(twist * 16 + 3, z * 3) * 0.35;
+      const ring = 0.5 + 0.5 * Math.sin(z * Math.PI + flame * 5);
+      const core = Math.exp(-r / 26) * 1.3;
+      const walls = smooth(0.3, 0.68, flame) * (0.55 + 0.45 * ring) * (0.35 + 0.65 * Math.exp(-r / 220));
+      p.set(x, y, step(INFERNO_RAMP, (core + Math.min(0.8, walls * 1.05)) * (1 - 0.55 * smooth(170, 380, r)), x, y));
+    }
+  return { pix: p, lights: [] };
+}
+
+/** Lights every edge pixel that faces (cx, cy): silhouettes rim-lit by a fire behind and between them. */
+function rimToward(p: Pix, c: number, cx: number, cy: number): void {
+  const hits: number[] = [];
+  for (let y = 0; y < p.h; y++)
+    for (let x = 0; x < p.w; x++) if (p.solid(x, y) && !p.solid(x + Math.sign(Math.round(cx - x)), y + Math.sign(Math.round(cy - y)))) hits.push(x, y);
+  for (let i = 0; i < hits.length; i += 2) p.set(hits[i]!, hits[i + 1]!, c);
+}
+
+/** The far plane: ink deepening down, a diagonal nebula river, stars (GOD: the inferno). */
 export function paintFar(kind: SkyKind, w: number, h: number): Plane {
+  if (kind === 'god') return paintInferno(w, h);
   const a = ACCENT[kind];
   const p = new Pix(w, h);
   const neb = fbm2(a.seed, 5, 48);
   const wisp = noise2(a.seed + 5, 32);
   const sky = [V[0]!, V[0]!, V[1]!, V[1]!, V[2]!];
   const cx = w / 2;
-  const cy = h * 0.34;
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {
       let c = step(sky, (y / h) * 0.55 + 0.05, x, y);
       // The river: a broad band falling left to right, its density from the noise.
       const band = Math.exp(-(((y - h * 0.3 - (x - cx) * 0.22) / (h * 0.24)) ** 2));
       const n = neb(x / 70, y / 55) * 0.85 + wisp(x / 18, y / 14) * 0.15;
-      let d = Math.max(0, (n - 0.42) * 2.6) * band;
-      if (kind === 'god') {
-        // The vortex: a slow spiral of light behind the Dealer.
-        const dx = (x - cx) / 1.6;
-        const dy = y - cy;
-        const r = Math.sqrt(dx * dx + dy * dy);
-        const ang = Math.atan2(dy, dx);
-        const arm = 0.5 + 0.5 * Math.cos(ang * 2 - r * 0.055);
-        d = Math.max(d, Math.exp(-r / 70) * (0.35 + 0.65 * arm) * 1.1 - 0.12);
-      }
+      const d = Math.max(0, (n - 0.42) * 2.6) * band;
       if (d > 0.08) c = step(a.neb, d * 0.95, x, y);
       p.set(x, y, c);
     }
@@ -124,31 +158,10 @@ export function paintMid(kind: SkyKind, w: number, h: number): Plane {
   const r = rng(ACCENT[kind].seed + 23);
   const cx = Math.round(w / 2);
   if (kind === 'god') {
-    // Far giant cards drifting round him.
-    for (const [x, y, s, ang] of [[0.12, 0.3, 46, -0.35], [0.86, 0.22, 52, 0.4], [0.2, 0.72, 38, 0.25], [0.8, 0.7, 42, -0.2], [0.5, 0.88, 30, 0.1]] as const)
-      card(p, w * x, h * y, s, s * 1.4, ang, V[1]!, V[3]!, V[2]!);
-    // The Dealer: hat, brim, head, collar, shoulders spreading to the bottom edge; dealer ink lit by a violet rim.
-    const top = Math.round(h * 0.08);
-    const body = DEALER[0]!;
-    p.poly([[cx - 34, top], [cx + 30, top - 6], [cx + 34, top + 74], [cx - 36, top + 76]], body); // the bent crown
-    p.oval(cx, top + 78, 92, 12, body); // the brim
-    p.oval(cx, top + 104, 40, 32, body); // the head
-    p.poly([[cx - 60, top + 118], [cx + 60, top + 118], [cx + 210, h], [cx - 210, h]], body); // the shoulders
-    p.poly([[cx - 210, top + 160], [cx - 150, top + 128], [cx - 120, h], [cx - 250, h]], body); // the left arm
-    p.poly([[cx + 210, top + 160], [cx + 150, top + 128], [cx + 120, h], [cx + 250, h]], body);
-    p.rim(V[3]!);
-    p.rim(V[2]!, 1, -1);
-    // The gold band and the collar, dim with distance.
-    p.rect(cx - 33, top + 60, 66, 5, G[0]!);
-    p.poly([[cx - 26, top + 122], [cx, top + 160], [cx + 26, top + 122], [cx + 40, top + 126], [cx, top + 176], [cx - 40, top + 126]], G[0]!);
-    // His fan of cards in the left hand, his right hand open.
-    for (let k = 0; k < 5; k++) card(p, cx - 168 + k * 9, top + 148 - Math.abs(k - 2) * 4, 22, 32, -0.5 + k * 0.25, V[1]!, G[0]!, V[3]!);
-    // The eyes: two ember slits (the room lights and blinks them).
-    for (const s of [-1, 1]) {
-      p.rect(cx + s * 15 - 5, top + 100, 10, 3, DEALER[2]!);
-      p.rect(cx + s * 15 - 3, top + 99, 6, 1, DEALER[2]!);
-      lights.push({ x: cx + s * 15, y: top + 101, color: DEALER[2]!, size: 42, kind: 'eye' });
-    }
+    // Giant black cards tumbling at the fire's edge, edged in dark crimson, their fire-facing edges lit bright.
+    for (const [x, y, s, ang] of [[0.1, 0.25, 50, -0.35], [0.9, 0.21, 56, 0.4], [0.13, 0.8, 42, 0.25], [0.87, 0.78, 46, -0.2]] as const)
+      card(p, w * x, h * y, s, s * 1.4, ang, V[0]!, BLOOD[0]!, V[1]!);
+    rimToward(p, BLOOD[1]!, cx, h / 2 - 30);
   } else if (kind === 'bishop') {
     // A drowned cathedral of black cards: spires and arches, lit windows.
     for (let i = 0; i < 9; i++) {
@@ -207,8 +220,17 @@ export function paintNear(kind: SkyKind, w: number, h: number): Plane {
   const r = rng(ACCENT[kind].seed + 41);
   for (let i = 0; i < 9; i++) {
     const s = 18 + Math.floor(r() * 26);
-    card(p, 30 + r() * (w - 60), 30 + r() * (h - 60), s, Math.round(s * 1.4), (r() - 0.5) * 1.4, V[0]!, r() < 0.5 ? G[0]! : V[3]!, V[2]!);
+    let x = 30 + r() * (w - 60);
+    let y = 30 + r() * (h - 60);
+    // GOD: keep the fire's throat clear (a black card there reads as a hole in the sky).
+    for (let k = 0; k < 8 && kind === 'god' && ((x - w / 2) / (w * 0.32)) ** 2 + ((y - h / 2) / (h * 0.34)) ** 2 < 1; k++) {
+      x = 30 + r() * (w - 60);
+      y = 30 + r() * (h - 60);
+    }
+    card(p, x, y, s, Math.round(s * 1.4), (r() - 0.5) * 1.4, V[0]!, r() < 0.5 ? G[0]! : V[3]!, V[2]!);
   }
+  // GOD: the fire behind lights their edges that face it.
+  if (kind === 'god') rimToward(p, BLOOD[1]!, w / 2, h / 2 - 30);
   return { pix: p, lights: [] };
 }
 
