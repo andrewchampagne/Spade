@@ -1,0 +1,469 @@
+/**
+ * The God of Spades (`god`, DESIGN_BIBLE §15.2; the `boss-design` skill), on the shared boss machine: 2,700 HP fixed
+ * (no tier), three phases, the wide bar. He floats over his table (`levels.ts` GOD), facing Nil, leaning after him.
+ *
+ * - **The Deal** (phase 1): every beat (≈ 3 s) he draws from his own seeded 39-card deck (2–10 of every suit + J♠ Q♠ K♠);
+ *   the card floats face-up 0.8 s (the windup, the view draws it from `state.drawn`), then resolves by suit, scaled by
+ *   rank: ♣ light orbs × ⌈r/2⌉; ♠ wraith scythes × ⌈r/3⌉; ♦ a volley of r arrows (8–10: a knight charge); ♥ harpy
+ *   dive-bombers × ⌈r/3⌉; J♠ / Q♠ / K♠ a mini Lunge / a Bullet fan / a Ground Slam. Every third beat is Hellfire.
+ * - **Hellfire** (the user, 2026-12-08): five Chaos geysers 0.7 s apart near Nil, each outlined first (`hazards.ts`).
+ * - **The Flip** (phase 2): gravity inverts every 12 s after a 1.5 s warning; spade blades sweep Nil's floor every 4 s
+ *   after a 0.6 s tell; the Deal goes on at half rate (it alternates with Hellfire). He hovers nearer the ceiling then.
+ * - **The Last Hand** (phase 3): five card platforms over the slab, which burns (`god-pyre`); five face-down cards, one
+ *   revealed per cycle: he reaches through it for 3 s, the only time he can be hurt; every fourth beat the **Ace of
+ *   Spades** sweeps the whole arena after a 1.5 s tell, one safe platform marked by a glowing card back.
+ * - Defeat: gravity is restored and the exit chute's gates open (the arena view shatters his deck). Pure.
+ */
+import type { Actor, ActorContext, AttackDef, BossBrain, BossDef } from '../../schema/index.ts';
+import { BOSS, secs } from '../../sim/tuning.ts';
+import { HELLFIRE, worldBox } from './hazards.ts';
+import { ARENA_X0, ARENA_X1, CEILING, full, SLAB_TOP, TABLE } from './spec.ts';
+
+export type DealSuit = 'C' | 'S' | 'D' | 'H';
+/** A card of his deck: rank 2–10, J♠ = 11, Q♠ = 12, K♠ = 13. */
+export interface DealtCard {
+  readonly suit: DealSuit;
+  readonly rank: number;
+}
+
+/** His 39 cards (§15.2), in a fixed order; `shuffle` deals them out with the level's seeded stream. */
+export const GOD_DECK: readonly DealtCard[] = [
+  ...(['C', 'S', 'D', 'H'] as const).flatMap((suit) => Array.from({ length: 9 }, (_, i) => ({ suit, rank: i + 2 }))),
+  { suit: 'S', rank: 11 },
+  { suit: 'S', rank: 12 },
+  { suit: 'S', rank: 13 },
+];
+
+/** Starting values (§15.2); the code owns them from here. */
+export const GOD = {
+  /** The Deal's telegraph: the card floats face-up 0.8 s. */
+  dealTell: secs(0.8),
+  /** Idle between beats: with a Deal's windup, active and recover, a beat lands every ≈ 3 s. */
+  gap: secs(1.2),
+  /** The Flip: every 12 s after a 1.5 s warning (the first 4 s into phase 2). */
+  flipEvery: secs(12),
+  flipWarn: secs(1.5),
+  firstFlip: secs(4),
+  /** Spade blades: every 4 s, a 0.6 s tell, sweeping Nil's floor. */
+  bladeEvery: secs(4),
+  bladeTell: secs(0.6),
+  bladeSpeed: 13,
+  /** The Last Hand: the weak point opens 3 s; the Ace's tell 1.5 s, its sweep 0.75 s. */
+  reveal: secs(3),
+  aceTell: secs(1.5),
+  aceSweep: secs(0.75),
+  /** How far he leans after Nil (0 = never, 1 = right over him), and his easing rate (1/s). */
+  follow: 0.35,
+  ease: 2.4,
+} as const;
+
+/** Phase 3's beats in order: reveal, Hellfire, reveal, the Ace. */
+export const LAST_HAND: readonly string[] = ['reveal', 'hellfire', 'reveal', 'ace'];
+
+const atk = (id: string, windup: number, active: number, recover: number, damage = 1, minPhase = 1): AttackDef => ({ id, weight: 1, windup, active, recover, damage, minPhase });
+
+export const GOD_ATTACKS: Readonly<Record<string, AttackDef>> = {
+  clubs: atk('clubs', GOD.dealTell, 48, 60),
+  spades: atk('spades', GOD.dealTell, 30, 60),
+  diamonds: atk('diamonds', GOD.dealTell, 60, 60),
+  hearts: atk('hearts', GOD.dealTell, 48, 60),
+  lunge: atk('lunge', GOD.dealTell, 24, 72),
+  fan: atk('fan', GOD.dealTell, 40, 60),
+  slam: atk('slam', GOD.dealTell, 24, 72),
+  // He holds the cast while the volley plays, until the last beam erupts.
+  hellfire: atk('hellfire', secs(0.6), (HELLFIRE.count - 1) * HELLFIRE.every + HELLFIRE.tele + HELLFIRE.rise, 48),
+  reveal: atk('reveal', secs(0.6), GOD.reveal, 60, 1, 3),
+  ace: atk('ace', GOD.aceTell, GOD.aceSweep, 72, 2, 3),
+};
+
+const DEAL = ['clubs', 'spades', 'diamonds', 'hearts', 'lunge', 'fan', 'slam'];
+
+export interface GodState {
+  /** The draw pile (reshuffled when empty) and the card floating face-up (null between Deals). */
+  deck: DealtCard[];
+  drawn: DealtCard | null;
+  /** Beats chosen so far (the cadence), and the phase. */
+  beats: number;
+  phase: number;
+  /** The Flip: inverted now, ticks to the next warning, ticks left of the warning. */
+  inverted: boolean;
+  flipIn: number;
+  warn: number;
+  /** Spade blades: ticks to the next tell; the tell under way (its tick, direction and lane). */
+  bladeIn: number;
+  blade: { t: number; dir: 1 | -1; y: number } | null;
+  /** The Last Hand: beats taken, the revealed card (−1 none), the weak point open, the Ace's safe card and blade. */
+  cycle: number;
+  reveal: number;
+  /** The card revealed last (the next reveal picks another). */
+  last: number;
+  open: boolean;
+  safe: number;
+  ace: { x: number; dir: 1 | -1 } | null;
+  /** The cards are dealt (phase 3). */
+  dealt: boolean;
+  /** Ticks into the current attack stage (the view's tells read it). */
+  tick: number;
+}
+
+/** A Fisher–Yates shuffle with the level's stream. */
+function shuffle(ctx: ActorContext): DealtCard[] {
+  const d = [...GOD_DECK];
+  for (let i = d.length - 1; i > 0; i--) {
+    const j = ctx.rng.int(0, i);
+    [d[i], d[j]] = [d[j]!, d[i]!];
+  }
+  return d;
+}
+
+/** The attack a card resolves into. */
+export function dealAttack(c: DealtCard): string {
+  if (c.suit === 'S' && c.rank >= 11) return c.rank === 11 ? 'lunge' : c.rank === 12 ? 'fan' : 'slam';
+  return c.suit === 'C' ? 'clubs' : c.suit === 'S' ? 'spades' : c.suit === 'D' ? 'diamonds' : 'hearts';
+}
+
+/** The card platform spans in full-grid x (inclusive left, exclusive right) and their top row. */
+export const platform = (k: number): { x0: number; x1: number; y: number } => {
+  const [a, b] = TABLE.cards.spans[k]!;
+  return { x0: full(a), x1: full(b) + 1, y: full(TABLE.cards.row) };
+};
+
+/** Nil stands on (or hops just over) card k: the Ace's safe place. */
+export function onCard(ctx: ActorContext, k: number): boolean {
+  if (k < 0) return false;
+  const c = platform(k);
+  const p = ctx.player;
+  return p.x >= c.x0 - 0.25 && p.x <= c.x1 + 0.25 && p.y <= c.y + 0.05 && p.y >= c.y - 3.5;
+}
+
+/** Nil's floor line for floor-sweeping shots (the slab, or the ceiling while the Flip holds). */
+const lane = (s: GodState): number => (s.inverted ? CEILING + 0.62 : SLAB_TOP - 0.62);
+/** Where shots from the sky start (above Nil: the ceiling, or the slab while flipped) and which way they fall. */
+const sky = (s: GodState): { y: number; dir: 1 | -1 } => (s.inverted ? { y: SLAB_TOP - 0.4, dir: -1 } : { y: CEILING + 0.4, dir: 1 });
+
+/** Velocity toward Nil's middle from (x, y) at `speed`, turned by `spread` radians. */
+function aim(ctx: ActorContext, x: number, y: number, speed: number, spread = 0): { vx: number; vy: number } {
+  const p = ctx.player;
+  const a = Math.atan2(p.y - 0.66 - y, p.x - x) + spread;
+  return { vx: Math.cos(a) * speed, vy: Math.sin(a) * speed };
+}
+
+/** Where the dealt card floats (beside him, on Nil's side, at his chest; the view draws it there), in tiles. */
+const hand = (self: Actor<GodState>): { x: number; y: number } => ({ x: self.x + self.facing * 2.1, y: self.y - 5.2 });
+
+/** Eases him toward (tx, ty). */
+function glide(self: Actor<GodState>, tx: number, ty: number): void {
+  self.vx = (tx - self.x) * GOD.ease;
+  self.vy = (ty - self.y) * GOD.ease;
+}
+
+/** Where he hovers between beats: over the table, leaning after Nil; high at the back in The Last Hand. */
+function hover(self: Actor<GodState>, ctx: ActorContext): void {
+  const s = self.state;
+  const home = full(TABLE.god.x) + 0.5;
+  const lean = home + (ctx.player.x - home) * GOD.follow;
+  const tx = Math.max(ARENA_X0 + 8, Math.min(ARENA_X1 - 8, s.phase >= 3 ? home : lean));
+  const ty = full(s.phase >= 3 ? TABLE.god.highY : s.inverted ? TABLE.god.downY : TABLE.god.upY) + Math.sin(ctx.tick / 70) * 0.25;
+  glide(self, tx, ty);
+}
+
+const face = (self: Actor<GodState>, ctx: ActorContext): void => {
+  const dx = ctx.player.x - self.x;
+  if (Math.abs(dx) > 0.5) self.facing = dx > 0 ? 1 : -1;
+};
+
+/** The Flip's warning and turn, and the spade blades (phase 2), run every tick he acts. */
+function world(self: Actor<GodState>, ctx: ActorContext): void {
+  const s = self.state;
+  if (s.phase !== 2) return;
+  if (s.warn > 0) {
+    if (--s.warn === 0) {
+      s.inverted = !s.inverted;
+      ctx.flipGravity(s.inverted);
+      ctx.emit({ kind: 'vfx', id: 'void.god.flip', x: self.x, y: self.y, dir: s.inverted ? -1 : 1 });
+    }
+  } else if (--s.flipIn <= 0) {
+    s.warn = GOD.flipWarn;
+    s.flipIn = GOD.flipEvery;
+    ctx.emit({ kind: 'cue', id: 'boss.god.flip.warn', x: self.x, y: self.y });
+  }
+  if (s.blade) {
+    if (++s.blade.t >= GOD.bladeTell) {
+      const b = s.blade;
+      const x = b.dir === 1 ? ARENA_X0 + 0.6 : ARENA_X1 - 0.6;
+      ctx.shoot({ sprite: 'god-blade', x, y: b.y, vx: b.dir * GOD.bladeSpeed, vy: 0, damage: 1, radius: 9, life: Math.ceil(((ARENA_X1 - ARENA_X0) / GOD.bladeSpeed) * 120), ghost: true, heavy: true });
+      ctx.emit({ kind: 'cue', id: 'boss.god.blade', x, y: b.y });
+      s.blade = null;
+    }
+  } else if (--s.bladeIn <= 0 && s.warn === 0) {
+    s.bladeIn = GOD.bladeEvery;
+    const dir: 1 | -1 = ctx.player.x > (ARENA_X0 + ARENA_X1) / 2 ? 1 : -1;
+    s.blade = { t: 0, dir, y: lane(s) };
+    ctx.emit({ kind: 'cue', id: 'boss.god.blade.tell', x: dir === 1 ? ARENA_X0 : ARENA_X1, y: s.blade.y });
+  }
+}
+
+/** One Deal resolving (the first active tick; some keep firing on later ticks). */
+function resolve(self: Actor<GodState>, id: string, t: number, ctx: ActorContext, damage: number): void {
+  const s = self.state;
+  const r = s.drawn?.rank ?? 6;
+  const h = hand(self);
+  const shot = (sprite: string, x: number, y: number, vx: number, vy: number, o: Partial<Parameters<ActorContext['shoot']>[0]> = {}): void =>
+    ctx.shoot({ sprite, x, y, vx, vy, damage, radius: 4, life: 360, ...o });
+  switch (id) {
+    case 'clubs': {
+      // ♣ light orbs × ⌈r/2⌉, one every 8 ticks in a fan, drifting after Nil; each leaves a light pool.
+      const n = Math.ceil(r / 2);
+      if (t % 8 === 0 && t / 8 < n) {
+        const i = t / 8;
+        const v = aim(ctx, h.x, h.y, 5.5, (i - (n - 1) / 2) * 0.3);
+        shot('god-orb', h.x, h.y, v.vx, v.vy, { homing: 1.1, life: 420, impactLight: { radius: 1.6, ticks: 60, color: '#b48cf0' } });
+      }
+      break;
+    }
+    case 'spades': {
+      // ♠ wraith scythes × ⌈r/3⌉, thrown in a fan through walls, coming back to him.
+      if (t !== 0) break;
+      const n = Math.ceil(r / 3);
+      for (let i = 0; i < n; i++) {
+        const v = aim(ctx, h.x, h.y, 10, (i - (n - 1) / 2) * 0.42);
+        shot('god-scythe', h.x, h.y, v.vx, v.vy, { radius: 6, life: 170, ghost: true, returnAfter: 64 });
+      }
+      break;
+    }
+    case 'diamonds': {
+      if (r >= 8) {
+        // ♦ 8–10: a spectral knight charges along Nil's floor from the far side.
+        if (t !== 0) break;
+        const fromRight = ctx.player.x < (ARENA_X0 + ARENA_X1) / 2;
+        shot('god-knight', fromRight ? ARENA_X1 - 1 : ARENA_X0 + 1, lane(s) - 0.2, fromRight ? -15 : 15, 0, { radius: 10, life: 360, ghost: true, heavy: true });
+        ctx.emit({ kind: 'shake', trauma: 0.2 });
+        break;
+      }
+      // ♦ a volley of r arrows raining round Nil, one every 4 ticks.
+      if (t % 4 === 0 && t / 4 < r) {
+        const i = t / 4;
+        const k = sky(s);
+        const x = Math.max(ARENA_X0 + 0.5, Math.min(ARENA_X1 - 0.5, ctx.player.x + (i - (r - 1) / 2) * 1.4 + (ctx.rng.next() - 0.5) * 0.6));
+        shot('god-arrow', x, k.y, 0, k.dir * 15, { radius: 3, life: 220 });
+      }
+      break;
+    }
+    case 'hearts': {
+      // ♥ harpy dive-bombers × ⌈r/3⌉ from the high corners, one every 14 ticks, diving at Nil.
+      const n = Math.ceil(r / 3);
+      if (t % 14 === 0 && t / 14 < n) {
+        const i = t / 14;
+        const k = sky(s);
+        const x = i % 2 === 0 ? ARENA_X0 + 2 : ARENA_X1 - 2;
+        const y = k.y + k.dir * 2;
+        const v = aim(ctx, x, y, 9);
+        shot('god-harpy', x, y, v.vx, v.vy, { radius: 5, life: 300, homing: 0.9 });
+      }
+      break;
+    }
+    case 'lunge': {
+      // J♠ a mini Lunge: a spectral knave dashes along Nil's floor from under him.
+      if (t !== 0) break;
+      shot('god-knave', self.x, lane(s) - 0.15, self.facing * 17, 0, { radius: 9, life: 300, ghost: true, heavy: true });
+      break;
+    }
+    case 'fan': {
+      // Q♠ a Bullet fan: seven bullets at Nil, twice.
+      if (t !== 0 && t !== 20) break;
+      const off = t === 0 ? 0 : 0.16;
+      for (let i = 0; i < 7; i++) {
+        const v = aim(ctx, self.x, self.y - 4, 8.5, (i - 3) * 0.32 + off);
+        shot('god-bullet', self.x, self.y - 4, v.vx, v.vy, { radius: 3, life: 320 });
+      }
+      break;
+    }
+    case 'slam': {
+      // K♠ a Ground Slam: two shockwaves along Nil's floor from under him.
+      if (t !== 0) break;
+      for (const d of [-1, 1] as const) shot('god-wave', self.x, lane(s), d * 12, 0, { radius: 8, life: 330, ghost: true, heavy: true });
+      ctx.emit({ kind: 'shake', trauma: 0.45 });
+      break;
+    }
+  }
+}
+
+/** His fall: gravity back, the exit chute's gates gone (the pyre sees it and goes out). */
+function fall(self: Actor<GodState>, ctx: ActorContext): void {
+  if (self.state.inverted) ctx.flipGravity(false);
+  self.state.inverted = false;
+  self.state.warn = 0;
+  const c = TABLE.chute;
+  for (let x = c.x0; x <= c.x1; x++) ctx.setTile(full(x), full(c.gateRow), ':');
+  ctx.emit({ kind: 'vfx', id: 'void.god.fall', x: self.x, y: self.y });
+}
+
+export const GOD_BRAIN: BossBrain<GodState> = {
+  init(self, ctx) {
+    self.gravity = 0;
+    self.collides = false;
+    return {
+      deck: shuffle(ctx), drawn: null, beats: 0, phase: 1,
+      inverted: false, flipIn: GOD.firstFlip, warn: 0, bladeIn: GOD.bladeEvery, blade: null,
+      cycle: 0, reveal: -1, last: -1, open: false, safe: -1, ace: null, dealt: false, tick: 0,
+    };
+  },
+
+  idle(self, ctx) {
+    self.gravity = 0;
+    self.anim = 'idle';
+    face(self, ctx);
+    hover(self, ctx);
+    world(self, ctx);
+  },
+
+  choose(self, phase, ctx) {
+    const s = self.state;
+    const beat = s.beats++;
+    if (phase >= 3) return LAST_HAND[s.cycle++ % LAST_HAND.length]!;
+    if (phase === 1 ? beat % 3 === 2 : beat % 2 === 1) return 'hellfire';
+    if (!s.deck.length) s.deck = shuffle(ctx);
+    const card = s.deck.pop()!;
+    s.drawn = card;
+    ctx.emit({ kind: 'cue', id: 'boss.god.draw', x: self.x, y: self.y - 7 });
+    return dealAttack(card);
+  },
+
+  attack(self, a, stage, t, ctx) {
+    const s = self.state;
+    s.tick = t;
+    self.gravity = 0;
+    world(self, ctx);
+    if (a.id === 'reveal') {
+      // He reaches through the revealed card: hovers just over its platform, hurtable only while it is open.
+      if (stage === 'windup' && t === 0) {
+        let k = ctx.rng.int(0, s.last >= 0 ? 3 : 4);
+        if (s.last >= 0 && k >= s.last) k++;
+        s.reveal = k;
+        s.last = k;
+        ctx.emit({ kind: 'cue', id: 'boss.god.reveal.flip', x: self.x, y: self.y });
+      }
+      const c = platform(Math.max(0, s.reveal));
+      if (stage === 'recover') hover(self, ctx);
+      else glide(self, (c.x0 + c.x1) / 2, c.y - 0.35);
+      face(self, ctx);
+      s.open = stage === 'active';
+      self.anim = stage === 'recover' ? 'idle' : 'reach';
+      if (stage === 'recover' && t === a.recover - 1) s.reveal = -1;
+      return;
+    }
+    face(self, ctx);
+    hover(self, ctx);
+    if (a.id === 'ace') {
+      // The Ace of Spades: a blade over the whole arena; one card back glows: the only safe place.
+      if (stage === 'windup') {
+        self.anim = 'cast';
+        if (t === 0) {
+          s.safe = ctx.rng.int(0, 4);
+          s.ace = null;
+        }
+      } else if (stage === 'active') {
+        self.anim = 'attack';
+        const dir: 1 | -1 = platform(s.safe).x0 < (ARENA_X0 + ARENA_X1) / 2 ? -1 : 1;
+        const u = (t + 1) / a.active;
+        const x = dir === 1 ? ARENA_X0 + (ARENA_X1 - ARENA_X0) * u : ARENA_X1 - (ARENA_X1 - ARENA_X0) * u;
+        s.ace = { x, dir };
+        if (t === 0) ctx.emit({ kind: 'shake', trauma: 0.5 });
+        if (!onCard(ctx, s.safe) && Math.abs(ctx.player.x - x) <= 2.2) ctx.attackBox(self, worldBox(self, x - 1.6, x + 1.6, CEILING, SLAB_TOP), a.damage);
+      } else {
+        self.anim = 'idle';
+        s.ace = null;
+        if (t === a.recover - 1) s.safe = -1;
+      }
+      return;
+    }
+    if (a.id === 'hellfire') {
+      self.anim = 'cast';
+      if (stage === 'active' && t === 0) ctx.spawn(s.inverted ? 'god-hellfire-down' : 'god-hellfire', self.x, self.y - 4);
+      if (stage === 'recover') self.anim = 'idle';
+      return;
+    }
+    // The Deal: the card floats face-up through the windup, then resolves.
+    if (DEAL.includes(a.id)) {
+      if (stage === 'windup') self.anim = 'cast';
+      else if (stage === 'active') {
+        self.anim = 'attack';
+        resolve(self, a.id, t, ctx, a.damage);
+      } else {
+        self.anim = 'idle';
+        s.drawn = null;
+      }
+    }
+  },
+
+  onPhase(self, phase, ctx) {
+    const s = self.state;
+    s.phase = phase;
+    s.drawn = null;
+    s.blade = null;
+    if (phase === 2) {
+      s.flipIn = GOD.firstFlip;
+      s.bladeIn = GOD.bladeEvery;
+    }
+    if (phase >= 3) {
+      // The Last Hand: gravity back, five card platforms over the slab, the slab set burning, five cards dealt.
+      if (s.inverted) ctx.flipGravity(false);
+      s.inverted = false;
+      s.warn = 0;
+      for (let k = 0; k < TABLE.cards.spans.length; k++) {
+        const c = platform(k);
+        for (let x = c.x0; x < c.x1; x++) ctx.setTile(x, c.y, '=');
+      }
+      ctx.spawn('god-pyre', full(TABLE.god.x) + 0.5, SLAB_TOP + 3);
+      s.dealt = true;
+      ctx.emit({ kind: 'vfx', id: 'void.god.deal', x: self.x, y: self.y });
+    }
+  },
+
+  onHit(self, hit, ctx) {
+    const s = self.state;
+    if (s.phase >= 3 && !s.open) {
+      ctx.emit({ kind: 'vfx', id: 'void.god.ward', x: self.x, y: self.y - 4 });
+      ctx.emit({ kind: 'cue', id: 'boss.god.ward', x: self.x, y: self.y - 4 });
+      return 0;
+    }
+    if (self.hp - hit.damage <= 0) fall(self, ctx);
+    return hit.damage;
+  },
+};
+
+export const GOD_DEF: BossDef<GodState> = {
+  id: 'god',
+  name: 'The God of Spades',
+  kind: 'god',
+  hp: BOSS.hp['god'] ?? 2700,
+  bar: 'wide',
+  phases: [
+    { at: 1, attacks: [...DEAL, 'hellfire'] },
+    { at: 0.66, attacks: [...DEAL, 'hellfire'] },
+    { at: 0.33, attacks: [...LAST_HAND] },
+  ],
+  attacks: GOD_ATTACKS,
+  // A phantom: his body never hurts; his cards, blades and fire do.
+  contactDamage: 0,
+  hitbox: { x: -26, y: -112, w: 52, h: 108 },
+  gold: 0,
+  heal: 0,
+  gap: GOD.gap,
+  brain: GOD_BRAIN,
+  view: {
+    sheet: 'void-god',
+    anims: {
+      idle: { frames: 4, fps: 5 },
+      cast: { frames: 2, fps: 6 },
+      attack: { frames: 2, fps: 8 },
+      hurt: { frames: 1, fps: 1 },
+      roar: { frames: 2, fps: 8 },
+      reach: { frames: 2, fps: 4 },
+      death: { frames: 4, fps: 6, loop: false },
+    },
+    origin: { x: 0, y: 7 },
+    glow: { color: '#ffd9a0', radius: 4 },
+    light: { color: '#a35cf0', radius: 6 },
+  },
+};
