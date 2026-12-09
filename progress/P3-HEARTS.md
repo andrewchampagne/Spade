@@ -6,11 +6,11 @@ The stream's living status (brief: `docs/phases/PHASE_3_HEARTS.md`; **the user's
 
 | Field | Value |
 |---|---|
-| **State** | Session 1 (2026-12-09). The user: "design the stages, backgrounds, and enemies for the hearts cards, but only worry about stages 2-4 for now. i just want to use those to test the enemies. make sure the enemies have clean visuals and are mostly beast focused. they move quick and are large, and not many flyers. the terrain is mostly flat and trees are in the background in an overwhelming masterpiece." T01 (the design below) done. |
-| **Last completed** | T01: the Heartwood design (look, roster, theme table 2–4, texture plan) and the roster rows. |
-| **Next task** | T02: the pack skeleton and biome kit (tileset, the four tree planes + fg, decor, light) on the 2♥ graybox; snap and judge it. |
-| **How to verify** | `npm run typecheck`, `lint`, `test`, `levels:check`; `npm run art:build`; dev: `npm run dev -- --port 5194 --strictPort`, `?card=2H&seed=1&skipShuffle`. |
-| **Gotchas** | ONE subagent at a time, effort **xhigh**, each wraps at ~50% context; light playtesting (the user plays). Builders commit with a pathspec, never `-a`. Never import another stream's files (copy). Never stop 5173/5180/5187–5193/5195–5198; never push. Props (`PropDef`) and particles other than `spores` are not drawn by the view yet (CLUBS Request #10). |
+| **State** | Session 1 (2026-12-09). The user: "design the stages, backgrounds, and enemies for the hearts cards, but only worry about stages 2-4 for now. i just want to use those to test the enemies. make sure the enemies have clean visuals and are mostly beast focused. they move quick and are large, and not many flyers. the terrain is mostly flat and trees are in the background in an overwhelming masterpiece." Done: T01 design, T02 biome kit + the four tree planes, T03 Duskwolf and T04 Tuskboar (a builder, 301302b), T07 2H. A builder is on T05 Hornowl + T06 Cinderback (its own commit). |
+| **Last completed** | T02 + T07: the Heartwood kit (`assets/hearts/kit.ts`, `backdrops.ts`, `grids/hearts-decor.grid.ts`), `biome.ts`, and 2♥ "The Wolf Run" (46×17, snapped in game). |
+| **Next task** | T08: 3♥ "The Root Stair" (`terraces`, ≈ 44×28, 3 seals, owl + crawler slots ≈ 7; theme table); `levels:check`, previews at 3 seeds, an in-game snap. Then T09 4♥ (`hollow`, the glade's 2 waves, Cinderback). Review the builder's T05/T06 report and sheets when it lands; log its numbers. |
+| **How to verify** | `npm run typecheck`, `lint`, `test`, `levels:check`; `npm run art:build`; dev on **5194**: `?card=2H&seed=1&skipShuffle`. Backdrop composites: `artifacts/scratch/preview-hearts.ts` (gitignored; args out ox oy floorTop scale rows). |
+| **Gotchas** | ONE subagent at a time, effort **xhigh**, each wraps at ~50% context; light playtesting (the user plays). Builders commit with a pathspec, never `-a`. Never import another stream's files (copy). Never stop 5173/5180/5187–5193/5195–5198; never push. The rank 2–4 air cap (650) keeps the ♥ floors near screen row 252 (camera centred): the backdrops' feet and horizon sit there (Decisions). Props (`PropDef`) and particles other than `spores` are not drawn by the view yet (CLUBS Request #10). |
 
 ## The user's direction (2026-12-09) and what it changes
 
@@ -61,7 +61,7 @@ Combat first, as ♠ and ♦ learned: long flat floors where the beasts run (wal
 | 3 | `hearts-deep` | A rank of colossal trunks in rose haze, their crowns lost in a sunlit canopy, light falling between them | 0.18 |
 | 4 | `hearts-mid` | Giant plum trunks with coral rims, heavy ember-and-gold autumn canopy, hanging moss, dithered light shafts | 0.35 |
 | 5 | `hearts-near` | Titanic violet trunks (wider than the screen is tall) with ridged bark, buttress roots and ember rims; ferns at their feet; the dark canopy ceiling with lit leaf edges | 0.6 |
-| 6 | `hearts-fg` | Dark fern and leaf silhouettes, short so they never hide a threat | 1.3 |
+| 6 | ~~`hearts-fg`~~ | Dropped (T02): the view lays the strip along a level's floor and ceiling, and on the ♥ floors it only scratched the ground | — |
 | 7 | `hearts-decor` | Edge decor: grass, ferns, mushrooms and fallen leaves on top; hanging roots below; moss on the sides | — |
 | 8 | `hearts-<beast>` | The four beasts on the animation kit (`assets/core/animkit.ts`), ≤ 12 colours each | — |
 
@@ -69,21 +69,21 @@ Combat first, as ♠ and ♦ learned: long flat floors where the beasts run (wal
 
 **Biome kit**
 - [x] T01 the design (this file) and the roster rows (the user's ask)
-- [ ] T02 tileset, backwall, bound; the four tree planes + fg; decor; light (`H` registered)
+- [x] T02 tileset, backwall, bound; the four tree planes (no fg); decor; light (`H` registered)
 - [ ] Skins for the framework pieces and mechanics; the `rockfall` Branchfall; rank-7 threat, nest, bearer (later)
 
 **Enemies** (one file each in `src/content/hearts/enemies/`, brain + view; sheet + glow; cues `enemy.<id>.*`; tests with `tests/helpers/actor.ts`: every windup ≥ 54 ticks with a glint, the twist, determinism; sheet reviewed)
-- [ ] Duskwolf (crawler, 2)
-- [ ] Tuskboar (crawler, 2)
-- [ ] Hornowl (flitter, 3)
-- [ ] Cinderback (ranged, 4)
+- [x] T03 Duskwolf (crawler, 2)
+- [x] T04 Tuskboar (crawler, 2)
+- [ ] T05 Hornowl (flitter, 3)
+- [ ] T06 Cinderback (ranged, 4)
 - [ ] Later: Bellows Toad, Ironhorn Ram, Ember Bear, the Elder Hart
 
 **Levels** (each: `levels:check` green, previews at 3 seeds, an in-game snap; the user plays them)
 - [x] Theme table (2–4 above)
-- [ ] 2H
-- [ ] 3H
-- [ ] 4H
+- [x] T07 2H "The Wolf Run"
+- [ ] T08 3H
+- [ ] T09 4H
 - [ ] Later: 5H–10H, the Ace sanctum skin, the gate (brief §7)
 
 ## Requests (framework changes for Phase 4)
@@ -104,9 +104,14 @@ Combat first, as ♠ and ♦ learned: long flat floors where the beasts run (wal
 | 2026-12-09 | ♥ is **The Heartwood**: colossal trees at sunset, flat floors, beasts (the user's ask); `HEARTS` palette unchanged | This file |
 | 2026-12-09 | Cool teal beasts with ember accents against the warm forest (readability by hue) | Look, roster |
 | 2026-12-09 | All ♥ foes M or larger; one flyer (the Hornowl) | Roster |
+| 2026-12-09 | Backdrops composed around their middle (the camera-centred view of small levels): the sun at the screen's centre (row 190), the horizon 222, the trunks' feet 234/250/266, the canopy opening above the sun; trunks shaded as one silhouette per plane, rims toward the sun scaled by its glow | `assets/hearts/backdrops.ts` |
+| 2026-12-09 | No foreground strip (it scratched the thick floors); clean visuals first | `biome.ts` |
+| 2026-12-09 | Duskwolf as built (T03): HP 24, gold 1, threat 1, hitbox 30×20; prowl 2.5, sees 9, lopes 7 to 4.5 tiles; a 60-tick crouch (glint at 57), a leap onto the floor under Nil's mark 1.5–6 tiles (≥ 0.7 tiles high, ≈ 14 tiles/s), up to 3.2 tiles onto ledges; jaws live in the air; a 72-tick skid (turns at 46); a hit in the crouch cancels it (0.6 s cooldown) | `enemies/duskwolf.ts` |
+| 2026-12-09 | Tuskboar as built (T04): HP 32, gold 2, threat 1.25, hitbox 44×28, knockback 0.4; wanders 1.5, trots 3.5 to level with Nil; a 66-tick windup (scrapes 16/32, glint 63), a 15 tiles/s charge through the mark + 4 (4–12 tiles), 26 px high (a jump clears it); pulls up 0.5 short of ledges; an 84-tick recovery; a wall dazes it 144 ticks (no contact, shake 0.45) | `enemies/tuskboar.ts` |
+| 2026-12-09 | 2H at 46×17 (624 air): the hollow is 2 deep (Nil is 21 px: a 1-deep space under the logs left seal 1 unreachable) | `levels/2H.ts` |
 
 ## Session log
 
 | # | Date | Summary |
 |---|---|---|
-| 1 | 2026-12-09 | T01 design and roster |
+| 1 | 2026-12-09 | T01 design and roster; T02 the Heartwood kit and backdrops; T03–T04 the crawlers (builder); T07 2H |
