@@ -90,8 +90,11 @@ function paint(p: QPose): Canvas {
     const bot = chain(p, bx, by, 7, 4.1, { stiff: 0.25, droop: -6, offset: 0.7, ripple: 1.2 });
     const e0 = top[top.length - 1]!;
     const e1 = bot[bot.length - 1]!;
-    const hem = tatters(e0, e1, 5, 1.6, [(e0[0] + e1[0]) / 2 > ax ? -1 : 1, 0].map((v) => v * 0) as unknown as Pt, 3);
-    cv.part(ribbon(top, bot, hem.length ? hem : []), veil, { depth: 2.2 });
+    // A scalloped hem: its points cut back toward the head.
+    const mx = (e0[0] + e1[0]) / 2 - ax;
+    const my = (e0[1] + e1[1]) / 2 - ay;
+    const ml = Math.hypot(mx, my) || 1;
+    cv.part(ribbon(top, bot, tatters(e0, e1, 5, 1.6, [-mx / ml, -my / ml], 3)), veil, { depth: 2.2 });
   }
 
   // ---- The far leg, the far arm (a pale hand, no blade of its own unless she grips the hilt with it).
