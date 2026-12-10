@@ -7,6 +7,9 @@
  *   air round the real sprite without covering it: the God's rim glow).
  * The halo is mostly light (alpha 0 adds under the renderer's premultiplied blend) with a little cover (`cover`), so it
  * still tints what is behind it where that is bright (the fire).
+ * - **ink ring** (`ink` > 0): a 1-px ring of void ink hugs everything the layer draws, under the halo, so a shot or a
+ *   tell is cut out of the sky whatever is behind it (the user, 2026-12-09: "make sure that the final boss sprite and
+ *   attacks are distinguishable from the background").
  */
 import Phaser from 'phaser';
 
@@ -19,6 +22,7 @@ uniform float uRadius;
 uniform float uStrength;
 uniform float uHaloOnly;
 uniform float uCover;
+uniform float uInk;
 varying vec2 outTexCoord;
 
 float bayer2(vec2 a) { a = floor(a); return fract(dot(a, vec2(0.5, a.y * 0.75))); }
@@ -49,8 +53,21 @@ void main() {
   float k = 1.0 - src.a;
   glow *= k;
   float cover = min(1.0, q * uCover) * k;
-  if (uHaloOnly > 0.5) gl_FragColor = vec4(glow, cover);
-  else gl_FragColor = vec4(src.rgb + glow, src.a + cover);
+  // The ink ring: in the air right next to anything drawn (even faintly), void ink under the halo.
+  float ink = 0.0;
+  if (uInk > 0.0 && src.a < 0.5) {
+    float near = 0.0;
+    for (int j = 0; j < 8; j++) {
+      float a = float(j) * 0.7853982;
+      near = max(near, texture2D(uMainSampler, uv + vec2(cos(a), sin(a)) * 1.2 * texel).a);
+    }
+    ink = near > 0.3 ? uInk * (1.0 - src.a) : 0.0;
+  }
+  glow *= 1.0 - ink;
+  cover *= 1.0 - ink;
+  vec3 inkRgb = vec3(0.0196, 0.0118, 0.0314) * ink;
+  if (uHaloOnly > 0.5) gl_FragColor = vec4(glow + inkRgb, cover + ink);
+  else gl_FragColor = vec4(src.rgb + glow + inkRgb, src.a + cover + ink);
 }
 `;
 
@@ -61,6 +78,7 @@ export class GlowPipeline extends Phaser.Renderer.WebGL.Pipelines.PostFXPipeline
   strength = 1.4;
   haloOnly = false;
   cover = 0.45;
+  ink = 0;
 
   constructor(game: Phaser.Game) {
     super({ game, name: GLOW_PIPELINE, fragShader: FRAG });
@@ -72,6 +90,7 @@ export class GlowPipeline extends Phaser.Renderer.WebGL.Pipelines.PostFXPipeline
     this.set1f('uStrength', this.strength);
     this.set1f('uHaloOnly', this.haloOnly ? 1 : 0);
     this.set1f('uCover', this.cover);
+    this.set1f('uInk', this.ink);
   }
 
   override onDraw(target: Phaser.Renderer.WebGL.RenderTarget): void {
@@ -87,7 +106,7 @@ export interface GlowLayer {
 }
 
 /** A layer at `depth` whose contents glow (`null` pipe: WebGL post passes unavailable; the layer just draws). */
-export function glowLayer(scene: Phaser.Scene, depth: number, useShader: boolean, o: { radius: number; strength: number; haloOnly?: boolean }): GlowLayer {
+export function glowLayer(scene: Phaser.Scene, depth: number, useShader: boolean, o: { radius: number; strength: number; haloOnly?: boolean; ink?: number }): GlowLayer {
   const layer = scene.add.layer().setDepth(depth);
   let pipe: GlowPipeline | null = null;
   const r = scene.game.renderer;
@@ -101,6 +120,7 @@ export function glowLayer(scene: Phaser.Scene, depth: number, useShader: boolean
         pipe.radius = o.radius;
         pipe.strength = o.strength;
         pipe.haloOnly = !!o.haloOnly;
+        pipe.ink = o.ink ?? 0;
       }
     } catch (e) {
       console.warn('[void] glow pass unavailable:', e);

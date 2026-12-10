@@ -15,7 +15,8 @@
  * - Defeat: gravity is restored and the exit chute's gates open (the arena view shatters his deck). Pure.
  */
 import type { Actor, ActorContext, AttackDef, BossBrain, BossDef } from '../../schema/index.ts';
-import { BOSS, secs } from '../../sim/tuning.ts';
+import { SUB } from '../../sim/platformer/collide.ts';
+import { BOSS, secs, TICK_HZ } from '../../sim/tuning.ts';
 import { HELLFIRE, worldBox } from './hazards.ts';
 import { ARENA_X0, ARENA_X1, CEILING, full, SLAB_TOP, TABLE } from './spec.ts';
 
@@ -104,6 +105,8 @@ export interface GodState {
   dealt: boolean;
   /** Ticks into the current attack stage (the view's tells read it). */
   tick: number;
+  /** Ticks of the unveil played (The Last Hand's start: the hood burns away). */
+  unveil: number;
 }
 
 /** A Fisher–Yates shuffle with the level's stream. */
@@ -151,10 +154,22 @@ function aim(ctx: ActorContext, x: number, y: number, speed: number, spread = 0)
 /** Where the dealt card floats (beside him, on Nil's side, at his chest; the view draws it there), in tiles. */
 const hand = (self: Actor<GodState>): { x: number; y: number } => ({ x: self.x + self.facing * 2.1, y: self.y - 5.2 });
 
+/**
+ * His speed (tiles/s) toward a target `d` tiles off: eased, but never under one sub-unit a tick while he is off it. The
+ * framework rounds each tick's free flight to whole sub-units, so the bare easing stalled up to 0.8 tiles short of his
+ * hover (and his drift never moved him).
+ */
+const MIN_V = (0.51 / SUB) * TICK_HZ;
+function easeTo(d: number): number {
+  if (Math.abs(d) < 1 / SUB) return 0;
+  const v = d * GOD.ease;
+  return Math.abs(v) < MIN_V ? Math.sign(d) * MIN_V : v;
+}
+
 /** Eases him toward (tx, ty). */
 function glide(self: Actor<GodState>, tx: number, ty: number): void {
-  self.vx = (tx - self.x) * GOD.ease;
-  self.vy = (ty - self.y) * GOD.ease;
+  self.vx = easeTo(tx - self.x);
+  self.vy = easeTo(ty - self.y);
 }
 
 /** Where he hovers between beats: over the table, leaning after Nil; high at the back in The Last Hand. */
@@ -163,9 +178,19 @@ function hover(self: Actor<GodState>, ctx: ActorContext): void {
   const home = full(TABLE.god.x) + 0.5;
   const lean = home + (ctx.player.x - home) * GOD.follow;
   const tx = Math.max(ARENA_X0 + 8, Math.min(ARENA_X1 - 8, s.phase >= 3 ? home : lean));
-  const ty = full(s.phase >= 3 ? TABLE.god.highY : s.inverted ? TABLE.god.downY : TABLE.god.upY) + Math.sin(ctx.tick / 70) * 0.25;
+  const ty = full(s.phase >= 3 ? TABLE.god.highY : s.inverted ? TABLE.god.downY : TABLE.god.upY) + Math.sin(ctx.tick / 70) * TABLE.god.bob;
   glide(self, tx, ty);
 }
+
+/** The unveil's length (its clip: 10 frames at 10 fps), played in the idle after the roar into The Last Hand. */
+export const UNVEIL_TICKS = secs(1);
+
+/**
+ * The hood (the user, 2026-12-09: "give the final boss a hood so you cant see his true face until the final stage"):
+ * phases 1 and 2 play the hooded clips (the plain names, which the framework's intro and roar also use); The Last
+ * Hand plays the bare ones (`<name>Bare`; `reach` only comes bare).
+ */
+const clip = (s: GodState, name: string): string => (s.phase >= 3 && name !== 'reach' ? `${name}Bare` : name);
 
 const face = (self: Actor<GodState>, ctx: ActorContext): void => {
   const dx = ctx.player.x - self.x;
@@ -305,13 +330,18 @@ export const GOD_BRAIN: BossBrain<GodState> = {
     return {
       deck: shuffle(ctx), drawn: null, beats: 0, phase: 1,
       inverted: false, flipIn: GOD.firstFlip, warn: 0, bladeIn: GOD.bladeEvery, blade: null,
-      cycle: 0, reveal: -1, last: -1, open: false, safe: -1, ace: null, dealt: false, tick: 0,
+      cycle: 0, reveal: -1, last: -1, open: false, safe: -1, ace: null, dealt: false, tick: 0, unveil: 0,
     };
   },
 
   idle(self, ctx) {
     self.gravity = 0;
-    self.anim = 'idle';
+    // After the roar into The Last Hand, the hood burns away (the unveil), then his true face.
+    const s = self.state;
+    if (s.phase >= 3 && s.unveil < UNVEIL_TICKS) {
+      if (s.unveil++ === 0) ctx.emit({ kind: 'vfx', id: 'void.god.unveil', x: self.x, y: self.y });
+      self.anim = 'unveil';
+    } else self.anim = clip(s, 'idle');
     face(self, ctx);
     hover(self, ctx);
     world(self, ctx);
@@ -348,7 +378,7 @@ export const GOD_BRAIN: BossBrain<GodState> = {
       else glide(self, (c.x0 + c.x1) / 2, c.y - 0.35);
       face(self, ctx);
       s.open = stage === 'active';
-      self.anim = stage === 'recover' ? 'settle' : 'reach';
+      self.anim = clip(s, stage === 'recover' ? 'settle' : 'reach');
       if (stage === 'recover' && t === a.recover - 1) s.reveal = -1;
       return;
     }
@@ -357,13 +387,13 @@ export const GOD_BRAIN: BossBrain<GodState> = {
     if (a.id === 'ace') {
       // The Ace of Spades: a blade over the whole arena; one card back glows: the only safe place.
       if (stage === 'windup') {
-        self.anim = 'cast';
+        self.anim = clip(s, 'cast');
         if (t === 0) {
           s.safe = ctx.rng.int(0, 4);
           s.ace = null;
         }
       } else if (stage === 'active') {
-        self.anim = 'attack';
+        self.anim = clip(s, 'attack');
         const dir: 1 | -1 = platform(s.safe).x0 < (ARENA_X0 + ARENA_X1) / 2 ? -1 : 1;
         const u = (t + 1) / a.active;
         const x = dir === 1 ? ARENA_X0 + (ARENA_X1 - ARENA_X0) * u : ARENA_X1 - (ARENA_X1 - ARENA_X0) * u;
@@ -371,7 +401,7 @@ export const GOD_BRAIN: BossBrain<GodState> = {
         if (t === 0) ctx.emit({ kind: 'shake', trauma: 0.5 });
         if (!onCard(ctx, s.safe) && Math.abs(ctx.player.x - x) <= 2.2) ctx.attackBox(self, worldBox(self, x - 1.6, x + 1.6, CEILING, SLAB_TOP), a.damage);
       } else {
-        self.anim = 'settle';
+        self.anim = clip(s, 'settle');
         s.ace = null;
         if (t === a.recover - 1) s.safe = -1;
       }
@@ -379,18 +409,18 @@ export const GOD_BRAIN: BossBrain<GodState> = {
     }
     if (a.id === 'hellfire') {
       // Both arms raised (the summon), held channelling while the beams erupt, then lowered.
-      self.anim = stage === 'windup' ? 'summon' : stage === 'active' ? 'channel' : 'lower';
+      self.anim = clip(s, stage === 'windup' ? 'summon' : stage === 'active' ? 'channel' : 'lower');
       if (stage === 'active' && t === 0) ctx.spawn(s.inverted ? 'god-hellfire-down' : 'god-hellfire', self.x, self.y - 4);
       return;
     }
     // The Deal: the card floats face-up through the windup, then resolves.
     if (DEAL.includes(a.id)) {
-      if (stage === 'windup') self.anim = 'cast';
+      if (stage === 'windup') self.anim = clip(s, 'cast');
       else if (stage === 'active') {
-        self.anim = 'attack';
+        self.anim = clip(s, 'attack');
         resolve(self, a.id, t, ctx, a.damage);
       } else {
-        self.anim = 'settle';
+        self.anim = clip(s, 'settle');
         s.drawn = null;
       }
     }
@@ -432,6 +462,17 @@ export const GOD_BRAIN: BossBrain<GodState> = {
   },
 };
 
+/** His clips that come both hooded and bare. */
+const MOVES = {
+  idle: { frames: 12, fps: 8 },
+  cast: { frames: 10, fps: 12, loop: false },
+  attack: { frames: 6, fps: 14, loop: false },
+  settle: { frames: 6, fps: 10, loop: false },
+  summon: { frames: 6, fps: 12, loop: false },
+  channel: { frames: 8, fps: 10 },
+  lower: { frames: 6, fps: 10, loop: false },
+} as const;
+
 export const GOD_DEF: BossDef<GodState> = {
   id: 'god',
   name: 'The God of Spades',
@@ -455,16 +496,14 @@ export const GOD_DEF: BossDef<GodState> = {
     sheet: 'void-god',
     // Tweened clips (`assets/void/grids/void-god.grid.ts`): one-shot moves hold their last frame, which the next
     // clip starts from (cast → attack → settle → idle; summon → channel → lower → idle).
+    // Hooded under the plain names (phases 1–2, the intro, both roars), bare as `<name>Bare` (The Last Hand).
     anims: {
-      idle: { frames: 12, fps: 8 },
-      cast: { frames: 10, fps: 12, loop: false },
-      attack: { frames: 6, fps: 14, loop: false },
-      settle: { frames: 6, fps: 10, loop: false },
-      summon: { frames: 6, fps: 12, loop: false },
-      channel: { frames: 8, fps: 10 },
-      lower: { frames: 6, fps: 10, loop: false },
+      ...Object.fromEntries(
+        Object.entries(MOVES).flatMap(([k, v]) => [[k, v], [`${k}Bare`, v]]),
+      ),
       hurt: { frames: 3, fps: 16, loop: false },
       roar: { frames: 8, fps: 14, loop: false },
+      unveil: { frames: 10, fps: 10, loop: false },
       reach: { frames: 8, fps: 8 },
       death: { frames: 8, fps: 8, loop: false },
     },

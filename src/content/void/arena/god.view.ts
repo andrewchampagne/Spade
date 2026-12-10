@@ -8,8 +8,12 @@
  *   burning slab; his aura; his shots (`shots.view.ts`) and their trails.
  * - The glow (the user, 2026-12-09: "larger attacks that are glowing with shaders"; `glow.view.ts`): the fire behind
  *   the actors (Hellfire, the pyre, the Ace's blade) and the God's afterimages glow in a layer under him; his shots and
- *   tells glow in one over everything but the particles; a violet rim of light hugs his silhouette (gold while his
- *   weak point is open, white as he is struck), swelling through his windups. Without WebGL the layers just draw.
+ *   tells glow in one over everything but the particles; a rim of light hugs his silhouette, swelling through his
+ *   windups. Without WebGL the layers just draw.
+ * - Readable against the void (the user, 2026-12-09: "make sure that the final boss sprite and attacks are
+ *   distinguishable from the background"): a dark umbra parts the sky behind him; his rim is pale bone (ember in a
+ *   windup, gold while his weak point is open, white as he is struck), never the sky's violet; the glow layers cut a
+ *   1-px ink ring round every shot, beam and tell; Hellfire's columns are edged in ink and burn light violet.
  * Whole pixels throughout; nothing is rotated or scaled (the glow is the VFX exception).
  */
 import Phaser from 'phaser';
@@ -34,6 +38,8 @@ const BONE = R['bone']!.map(hex);
 const BLOOD = R['blood']!.map(hex);
 const WHITE = 0xffffff;
 const VOIDFIRE = [WHITE, F[2]!, F[1]!, V[4]!, V[3]!] as const;
+const INK = V[0]!;
+const EMBER = hex(R['dealer']![2]!);
 
 const hash = (i: number, salt: number): number => (Math.imul(i + 1, 2654435761) ^ Math.imul(salt + 7, 40503)) >>> 0;
 const clamp01 = (v: number): number => Math.max(0, Math.min(1, v));
@@ -137,7 +143,9 @@ export class GodFightView {
   /** Screen-space: the Flip's warning round the view's edge (the card's edge glows), and its additive halo. */
   private readonly hud: G;
   private readonly hudGlow: G;
+  /** A gold aura while his weak point is open (additive), and the dark umbra that parts the sky behind him. */
   private readonly aura: Phaser.GameObjects.Image;
+  private readonly umbra: Phaser.GameObjects.Image;
   /** The glow layers: under the actors (fire, afterimages), his rim light, over the actors (shots, tells). */
   private readonly under: GlowLayer;
   private readonly rim: GlowLayer;
@@ -153,9 +161,9 @@ export class GodFightView {
   private frame = 0;
 
   constructor(private readonly scene: Phaser.Scene, private readonly sim: LevelSim, private readonly fx: () => Fx | null, private readonly reduced: () => boolean, fxOn: boolean) {
-    this.under = glowLayer(scene, 58, fxOn, { radius: 10, strength: 1.25 });
+    this.under = glowLayer(scene, 58, fxOn, { radius: 10, strength: 1.25, ink: 0.75 });
     this.rim = glowLayer(scene, 95, fxOn, { radius: 7, strength: 1.8, haloOnly: true });
-    this.over = glowLayer(scene, 96, fxOn, { radius: 9, strength: 1.5 });
+    this.over = glowLayer(scene, 96, fxOn, { radius: 9, strength: 1.5, ink: 0.85 });
     this.back = scene.add.graphics();
     this.under.layer.add(this.back.setDepth(1));
     this.glow = scene.add.graphics().setDepth(100).setBlendMode(Phaser.BlendModes.ADD);
@@ -164,6 +172,8 @@ export class GodFightView {
     this.hud = scene.add.graphics().setDepth(112).setScrollFactor(0);
     this.hudGlow = scene.add.graphics().setDepth(101).setScrollFactor(0).setBlendMode(Phaser.BlendModes.ADD);
     this.aura = scene.add.image(0, 0, glowTexture(scene)).setDepth(59).setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
+    // Over the sky's planes (≤ 24), under the backwall and the slab (30, 40): it darkens only the void behind him.
+    this.umbra = scene.add.image(0, 0, glowTexture(scene)).setDepth(25).setTint(INK).setVisible(false);
     this.shots = new ShotView(scene, sim, this.over.layer);
     // His rim light and afterimages copy his sprite, so they need its sheet (and the rim, the glow pass).
     const sheet = scene.textures.exists(GOD_SHEET);
@@ -197,7 +207,10 @@ export class GodFightView {
     for (const v of [...this.actors('god-hellfire'), ...this.actors('god-hellfire-down')]) this.volley(v, T, vp);
     for (const p of this.actors('god-pyre')) this.pyre(p.state as PyreState, T);
     if (god) this.god(god, T, vp);
-    else this.aura.setVisible(false);
+    else {
+      this.aura.setVisible(false);
+      this.umbra.setVisible(false);
+    }
     this.body(god, dt);
     // The scene's interpolation (the actor view's): whole through hit-stop.
     const alpha = this.sim.state.hitstop > 0 ? 1 : ((this.scene as unknown as { alpha?: number }).alpha ?? 1);
@@ -225,7 +238,8 @@ export class GodFightView {
     for (const g of this.ghosts) {
       if (g.life <= 0) continue;
       g.life -= dt * 2.4;
-      g.img.setVisible(g.life > 0).setAlpha(Math.max(0, g.life) * 0.5);
+      // Under the ink ring's threshold (0.3), so the afterimages stay soft.
+      g.img.setVisible(g.life > 0).setAlpha(Math.max(0, g.life) * 0.28);
     }
     if (!alive || !a || !src) {
       this.halo?.setVisible(false);
@@ -235,9 +249,9 @@ export class GodFightView {
     const s = a.state as GodState;
     if (this.halo && this.rim.pipe) {
       const windup = a.stage === 'windup' ? clamp01(s.tick / 60) : 0;
-      const color = a.flash > 0 ? WHITE : s.open ? GD[1]! : windup > 0.85 ? F[2]! : F[1]!;
+      const color = a.flash > 0 ? WHITE : s.open ? GD[1]! : windup > 0.5 ? EMBER : BONE[1]!;
       this.halo.setVisible(true).setTexture(src.texture.key, src.frame.name).setOrigin(src.originX, src.originY).setPosition(src.x, src.y).setFlip(src.flipX, src.flipY).setTintFill(color);
-      this.rim.pipe.strength = a.flash > 0 ? 2.8 : s.open ? 2.2 : 1.35 + windup * 1.1 + Math.sin(this.t * 2.2) * 0.12;
+      this.rim.pipe.strength = a.flash > 0 ? 2.8 : s.open ? 2.2 : 1.4 + windup * 1.0 + Math.sin(this.t * 2.2) * 0.1;
       this.rim.pipe.radius = s.open || windup > 0.5 ? 9 : 7;
     }
     const fx = this.fx();
@@ -248,7 +262,7 @@ export class GodFightView {
       const g = this.ghosts.find((k) => k.life <= 0) ?? this.ghosts.reduce((m, k) => (k.life < m.life ? k : m), this.ghosts[0]!);
       if (g) {
         g.life = 1;
-        g.img.setVisible(true).setTexture(src.texture.key, src.frame.name).setOrigin(src.originX, src.originY).setPosition(src.x, src.y).setFlip(src.flipX, src.flipY).setTintFill(s.open ? GD[1]! : F[1]!).setAlpha(0.5);
+        g.img.setVisible(true).setTexture(src.texture.key, src.frame.name).setOrigin(src.originX, src.originY).setPosition(src.x, src.y).setFlip(src.flipX, src.flipY).setTintFill(s.open ? GD[1]! : F[1]!).setAlpha(0.28);
       }
     }
     if (fx) {
@@ -310,7 +324,7 @@ export class GodFightView {
     for (let i = 0; i < N; i++) {
       const a = -Math.PI / 2 + (i / N) * Math.PI * 2;
       const lit = i / N < p;
-      g.fillStyle(lit ? F[2]! : V[4]!, lit ? 1 : 0.7);
+      g.fillStyle(lit ? WHITE : F[1]!, lit ? 1 : 0.8);
       g.fillRect(cx + Math.round((hw + 6) * Math.cos(a)), by + Math.round(4.5 * Math.sin(a)), 2, 1);
     }
     const spin = T * 1.6;
@@ -320,7 +334,7 @@ export class GodFightView {
       g.fillRect(cx + Math.round(hw * 0.6 * Math.cos(a)), by + Math.round(3 * Math.sin(a)), 2, 1);
     }
     // The dotted edges of the coming geyser, brightening as it fills; the last fifth flickers at the core.
-    g.fillStyle(V[5]!, 0.14 + 0.5 * p);
+    g.fillStyle(p > 0.5 ? WHITE : F[2]!, 0.35 + 0.6 * p);
     const y0 = Math.max(top, vp.top - 8);
     const y1 = Math.min(base, vp.bottom + 8);
     const phase = Math.floor(T * 24) % 8;
@@ -357,10 +371,11 @@ export class GodFightView {
       const half = Math.max(4, Math.round(hw * sc + tongue));
       const mid = Math.max(2, Math.round(half * 0.68 + Math.sin(y * 0.17 - T * 19) * 2));
       const core = Math.max(1, Math.round(half * 0.34 + Math.sin(y * 0.31 + T * 27)));
-      b.fillStyle(V[3]!, 0.5 * A).fillRect(cx - half - 5, y, 2 * (half + 5), 4);
-      b.fillStyle(V[4]!, A).fillRect(cx - half, y, 2 * half, 4);
-      b.fillStyle(F[1]!, A).fillRect(cx - mid, y, 2 * mid, 4);
-      b.fillStyle(F[2]!, A).fillRect(cx - core, y, 2 * core, 4);
+      // Edged in ink, then light violet to a white seam: a column of light cut out of the violet sky.
+      b.fillStyle(INK, 0.8 * A).fillRect(cx - half - 3, y, 2 * (half + 3), 4);
+      b.fillStyle(F[1]!, A).fillRect(cx - half, y, 2 * half, 4);
+      b.fillStyle(F[2]!, A).fillRect(cx - mid, y, 2 * mid, 4);
+      b.fillStyle(WHITE, 0.55 * A).fillRect(cx - core, y, 2 * core, 4);
       if (((y >> 2) + Math.floor(T * 20)) % 3 !== 0) b.fillStyle(WHITE, A).fillRect(cx - 1, y, 2, 4);
       gl.fillStyle(V[5]!, 0.17 * A).fillRect(cx - half - 9, y, 2 * (half + 9), 4);
     }
@@ -399,14 +414,19 @@ export class GodFightView {
     const x = Math.round(a.x * TS);
     const feet = Math.round(a.y * TS);
     const stage = a.stage;
-    // The aura: violet, swelling in windups; gold while the weak point is open.
-    const swell = stage === 'windup' ? 0.18 : 0;
-    this.aura
+    // The umbra: the void darkens behind him, so his silhouette and its pale rim stand off the fire; the gold aura only
+    // while his weak point is open.
+    this.umbra
       .setVisible(a.dying === 0)
+      .setPosition(x, feet - 62)
+      .setDisplaySize(250, 270)
+      .setAlpha(0.62 + Math.sin(T * 1.7) * 0.04);
+    this.aura
+      .setVisible(a.dying === 0 && s.open)
       .setPosition(x, feet - 58)
       .setDisplaySize(230, 230)
-      .setTint(s.open ? GD[1]! : V[4]!)
-      .setAlpha((s.open ? 0.55 : 0.32) + swell + Math.sin(T * 1.7) * 0.05);
+      .setTint(GD[1]!)
+      .setAlpha(0.5 + Math.sin(T * 1.7) * 0.05);
 
     // The Deal: the card floating face-up over his raised hand, bobbing; it flashes as it resolves.
     if (s.drawn && (stage === 'windup' || stage === 'active')) {
@@ -600,6 +620,7 @@ export class GodFightView {
     for (const g of this.ghosts) g.img.destroy();
     this.halo?.destroy();
     this.aura.destroy();
+    this.umbra.destroy();
     for (const l of [this.under, this.rim, this.over]) l.layer.destroy();
   }
 }
