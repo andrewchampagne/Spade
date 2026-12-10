@@ -3,7 +3,7 @@
  * assassin type of each level all must be human or humanoid ... make them very slashy type enemies"; this replaces the
  * bible's Matriarch kit, §14.4, for the Queens). Pure.
  *
- * Every Queen: a lithe duellist (a 22×50 px hurtbox in 96×72 frames), 360 HP (× tier by the framework), a short idle
+ * Every Queen: a lithe duellist (an 18×49 px hurtbox in 96×72 frames), 360 HP (× tier by the framework), a short idle
  * gap in which she stalks (keeps 3.5–6.5 tiles from Nil: runs in when he backs off, hops back when he crowds her), no
  * contact damage (only her blades hurt), phase 2 at 50%. Four moves, each ending with her guard open (the punish window):
  * - **Dash Slash** (60-tick tell; a streak line on the floor locks 16 ticks before she goes): she streaks along the
@@ -31,10 +31,10 @@ import { base, clampX } from './kingKit.ts';
 /** The shared numbers (ticks at 120 Hz, tiles, tiles/s). The code owns them; progress/P3-COURT.md logs changes. */
 export const QUEEN = {
   hp: BOSS.hp['matriarch']!,
-  /** The body (px from her feet, facing right): the art's ~22×50 figure. */
-  hitbox: { x: -11, y: -50, w: 22, h: 50 } as PxBox,
+  /** The body (px from her feet, facing right): the art's figures are ~16 px wide and 48–50 tall (blades, cloth, ears and tails left out). */
+  hitbox: { x: -9, y: -49, w: 18, h: 49 } as PxBox,
   gap: 42,
-  halfW: 0.7,
+  halfW: 0.6,
   /** Between moves she keeps `keep` tiles from Nil, running in at `run`; inside the band's near edge she hops back once. */
   stalk: { run: 7.5, keep: [3.5, 6.5] as const, hop: { vx: 8, vy: -10 } },
   /** The streak: tracks Nil until `lock`, then a line shows where she will go (`min`–`max` tiles, `past` beyond Nil). */
