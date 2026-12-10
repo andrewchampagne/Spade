@@ -223,7 +223,7 @@ describe('phase 2: the same moves, harder (all three Kings)', () => {
     const t0 = r.tick;
     until(r, atStage(boss, 'slam2', 'active', KING.slam2.again + KING.slam.impact + 1), 200);
     expect(boss.facing).toBe(-face);
-    expect(r.of('vfx').filter((e) => e.tick >= t0 && /^court\.(beneath|pale|oak)\.slam$/.test(e.id)).length).toBe(1);
+    expect(r.of('vfx').filter((e) => e.tick >= t0 && /^court\.(beneath|pale|oak|heartwood)\.slam$/.test(e.id)).length).toBe(1);
     expect(r.of('vfx').some((e) => e.tick >= t0 && e.id.endsWith('.turn.slam'))).toBe(true);
     expect(boss.anim).toBe('reslam2');
   });

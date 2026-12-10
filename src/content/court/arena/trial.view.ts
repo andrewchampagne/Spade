@@ -66,7 +66,7 @@ const THEMES: Readonly<Record<Suit, Theme>> = {
   C: {
     key: 'jc',
     sky: [c(C, 'void', 0), c(C, 'void', 1), c(C, 'void', 2), c(C, 'void', 3), c(C, 'stone', 0), c(C, 'crystal', 0), c(C, 'moss', 0)],
-    sun: { x: 600, y: 120, r: 40, disc: c(C, 'crystal', 2), halo: [c(C, 'crystal', 1), c(C, 'crystal', 0), c(C, 'void', 3), c(C, 'void', 2)], tint: 0xb48cf0 },
+    sun: { x: 210, y: 214, r: 36, disc: c(C, 'crystal', 2), halo: [c(C, 'crystal', 1), c(C, 'crystal', 0), c(C, 'void', 3), c(C, 'void', 2)], tint: 0xb48cf0 },
     stars: 260,
     far: [c(C, 'void', 2), c(C, 'void', 3), c(C, 'stone', 0), c(C, 'stone', 1)],
     near: [c(C, 'void', 0), c(C, 'void', 1), c(C, 'stone', 0), c(C, 'stone', 2), c(C, 'moss', 2)],
@@ -85,11 +85,11 @@ const THEMES: Readonly<Record<Suit, Theme>> = {
   },
   S: {
     key: 'js',
-    sky: [c(S, 'shadow', 1), c(S, 'shadow', 2), c(S, 'sky', 0), c(S, 'sky', 1), c(S, 'sky', 2), c(S, 'cloud', 3), c(S, 'pearl', 2)],
-    sun: { x: 250, y: 230, r: 34, disc: 0xffffff, halo: [c(S, 'pearl', 2), c(S, 'cloud', 3), c(S, 'sky', 2), c(S, 'sky', 1)], tint: 0xfff0c8 },
+    sky: [c(S, 'shadow', 0), c(S, 'shadow', 1), c(S, 'shadow', 2), c(S, 'sky', 0), c(S, 'sky', 1), c(S, 'sky', 2), c(S, 'pearl', 2)],
+    sun: { x: 240, y: 236, r: 26, disc: 0xffffff, halo: [c(S, 'pearl', 2), c(S, 'pearl', 1), c(S, 'sky', 1), c(S, 'sky', 0)], tint: 0xffe8b8 },
     stars: 0,
     far: [c(S, 'cloud', 0), c(S, 'cloud', 1), c(S, 'sky', 0), c(S, 'sky', 1)],
-    near: [c(S, 'ink', 2), c(S, 'shadow', 0), c(S, 'shadow', 1), c(S, 'shadow', 2), c(S, 'cloud', 2)],
+    near: [c(S, 'shadow', 0), c(S, 'shadow', 1), c(S, 'shadow', 2), c(S, 'cloud', 1), c(S, 'cloud', 3)],
     sea: [c(S, 'cloud', 0), c(S, 'cloud', 1), c(S, 'cloud', 2), c(S, 'cloud', 3)],
     seaKind: 'clouds',
     fall: c(S, 'cloud', 3),
@@ -99,14 +99,14 @@ const THEMES: Readonly<Record<Suit, Theme>> = {
     motes: 'feathers',
     moteColors: [c(S, 'cloud', 4), c(S, 'pearl', 2), c(S, 'sky', 2)],
     strips: [[c(S, 'cloud', 1), c(S, 'cloud', 2), c(S, 'cloud', 3)], [c(S, 'cloud', 2), c(S, 'cloud', 3), 0xffffff]],
-    grade: { tint: [1.02, 1.0, 1.02], sat: 1.12, contrast: 1.04, vig: 0.26, bloom: 0.36 },
+    grade: { tint: [0.99, 1.0, 1.04], sat: 1.1, contrast: 1.08, vig: 0.3, bloom: 0.2 },
     ray: 0xfff0c8,
     rayAlpha: 0.07,
   },
   D: {
     key: 'jd',
     sky: [c(D, 'shadow', 2), c(D, 'foliage', 0), c(D, 'foliage', 1), c(D, 'foliage', 2), c(D, 'foliage', 3), c(D, 'roseGold', 0), c(D, 'roseGold', 1)],
-    sun: { x: 560, y: 250, r: 46, disc: 0xfff4dc, halo: [c(D, 'roseGold', 1), c(D, 'torch', 0), c(D, 'roseGold', 0), c(D, 'foliage', 3)], tint: 0xffc890 },
+    sun: { x: 560, y: 252, r: 40, disc: 0xfff4dc, halo: [c(D, 'roseGold', 1), c(D, 'torch', 0), c(D, 'roseGold', 0), c(D, 'foliage', 3)], tint: 0xffc890 },
     stars: 0,
     far: [c(D, 'foliage', 1), c(D, 'foliage', 2), c(D, 'foliage', 3), c(D, 'roseGold', 0)],
     near: [c(D, 'shadow', 0), c(D, 'shadow', 1), c(D, 'bark', 1), c(D, 'bark', 3), c(D, 'heraldGold', 1)],
@@ -119,14 +119,14 @@ const THEMES: Readonly<Record<Suit, Theme>> = {
     motes: 'embers',
     moteColors: [c(D, 'torch', 0), c(D, 'heraldGold', 1), c(D, 'roseGold', 1)],
     strips: [[c(D, 'foliage', 2), c(D, 'foliage', 3), c(D, 'roseGold', 0)], [c(D, 'roseGold', 0), c(D, 'roseGold', 1), c(D, 'roseGold', 2)]],
-    grade: { tint: [1.05, 1.0, 0.95], sat: 1.14, contrast: 1.06, vig: 0.34, bloom: 0.4 },
+    grade: { tint: [1.04, 1.0, 0.96], sat: 1.1, contrast: 1.08, vig: 0.36, bloom: 0.3 },
     ray: 0xffd8a0,
     rayAlpha: 0.07,
   },
   H: {
     key: 'jh',
     sky: [c(Hh, 'sky', 0), c(Hh, 'sky', 1), c(Hh, 'sky', 2), c(Hh, 'sky', 3), c(Hh, 'sky', 4), c(Hh, 'sky', 5)],
-    sun: { x: 420, y: 250, r: 44, disc: 0xfff6dc, halo: [c(Hh, 'sky', 5), c(Hh, 'sky', 4), c(Hh, 'sky', 3), c(Hh, 'sky', 2)], tint: 0xffc070 },
+    sun: { x: 430, y: 252, r: 40, disc: 0xfff6dc, halo: [c(Hh, 'sky', 5), c(Hh, 'sky', 4), c(Hh, 'sky', 3), c(Hh, 'sky', 2)], tint: 0xffc070 },
     stars: 0,
     far: [c(Hh, 'violet', 1), c(Hh, 'rock', 1), c(Hh, 'rock', 2), c(Hh, 'sky', 2)],
     near: [c(Hh, 'violet', 0), c(Hh, 'rock', 0), c(Hh, 'rock', 1), c(Hh, 'rock', 3), c(Hh, 'teal', 2)],
@@ -139,7 +139,7 @@ const THEMES: Readonly<Record<Suit, Theme>> = {
     motes: 'petals',
     moteColors: [c(Hh, 'blush', 0), c(Hh, 'snow', 0), c(Hh, 'ember', 1)],
     strips: [[c(Hh, 'sky', 2), c(Hh, 'sky', 3), c(Hh, 'sky', 4)], [c(Hh, 'sky', 3), c(Hh, 'sky', 4), c(Hh, 'snow', 0)]],
-    grade: { tint: [1.04, 0.99, 0.96], sat: 1.12, contrast: 1.06, vig: 0.34, bloom: 0.4 },
+    grade: { tint: [1.03, 0.99, 0.97], sat: 1.1, contrast: 1.08, vig: 0.36, bloom: 0.3 },
     ray: 0xffd07a,
     rayAlpha: 0.08,
   },
@@ -156,7 +156,7 @@ function paintSky(t: Theme): Pix {
   p.rect(0, 360, W, H - 360, t.sky[t.sky.length - 1]!);
   const rnd = rng(11);
   if (t.stars) p.specks(t.stars, [0xffffff, t.sun.halo[0]!, t.far[3]!], rnd, (x, y) => y < 250 && Math.hypot(x - t.sun.x, y - t.sun.y) > t.sun.r + 50);
-  p.glow(t.sun.x, t.sun.y, t.sun.r * 4.2, t.sun.halo, 1.4);
+  p.glow(t.sun.x, t.sun.y, t.sun.r * 3, t.sun.halo, 1.5);
   p.disc(t.sun.x, t.sun.y, t.sun.r, t.sun.disc);
   if (t.key === 'jc') {
     // The crystal moon is a geode: facets in two tones.
@@ -229,16 +229,22 @@ function paintFar(t: Theme): Pix {
   return p;
 }
 
-/** Clouds as clusters of discs shaded from below (the K♠ room's puffs). */
-function puffs(p: Pix, cx: number, cy: number, w: number, rnd: () => number, ramp: readonly number[]): void {
+/** A filled ellipse. */
+function oval(p: Pix, cx: number, cy: number, rx: number, ry: number, col: number): void {
+  for (let y = Math.floor(cy - ry); y <= cy + ry; y++)
+    for (let x = Math.floor(cx - rx); x <= cx + rx; x++) if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1) p.set(x, y, col);
+}
+
+/** Clouds as clusters of flattened puffs shaded from below (`flat` 1 = round). */
+function puffs(p: Pix, cx: number, cy: number, w: number, rnd: () => number, ramp: readonly number[], flat = 0.6): void {
   const n = Math.round(w / 9);
   for (let i = 0; i < n; i++) {
     const x = cx + (rnd() - 0.5) * w;
-    const y = cy + (rnd() - 0.5) * w * 0.12;
+    const y = cy + (rnd() - 0.5) * w * 0.1;
     const rr = 6 + rnd() * 11;
-    p.disc(x, y + 3, rr, ramp[0]!);
-    p.disc(x, y, rr - 1, ramp[1]!);
-    p.disc(x - 2, y - 3, Math.max(3, rr - 6), ramp[2]!);
+    oval(p, x, y + 3, rr * 1.3, rr * flat, ramp[0]!);
+    oval(p, x, y, (rr - 1) * 1.3, (rr - 1) * flat, ramp[1]!);
+    oval(p, x - 2, y - 2, Math.max(3, rr - 6) * 1.3, Math.max(2, (rr - 6) * flat), ramp[2]!);
   }
 }
 
@@ -249,7 +255,7 @@ function paintSea(t: Theme): Pix {
   const [s0, s1, s2, s3] = t.sea as [number, number, number, number];
   if (t.seaKind === 'clouds') {
     p.ridge(H, 318, (x) => n(x * 0.015) * 30, s0);
-    for (let i = 0; i < 18; i++) puffs(p, i * 50 + rnd() * 30, 312 + rnd() * 30, 110, rnd, [s1, s2, s3]);
+    for (let i = 0; i < 18; i++) puffs(p, i * 50 + rnd() * 30, 314 + rnd() * 26, 110, rnd, [s1, s2, s3], 0.75);
   } else if (t.seaKind === 'lights') {
     // The abyss: a dark floor of mist with a thousand far lantern-lights and cyan glow pools.
     p.ridge(H, 316, (x) => n(x * 0.02) * 18, s0);
@@ -267,13 +273,22 @@ function paintSea(t: Theme): Pix {
     for (let i = 0; i < 6; i++) puffs(p, rnd() * W, 300 + rnd() * 20, 90, rnd, [t.strips[0]![0]!, t.strips[0]![1]!, t.strips[0]![2]!]);
   } else {
     // The canopy: the crowns of the colossal trees below, a sea of teal leaves catching the gold.
-    for (let i = 0; i < 16; i++) {
-      const x = i * 56 + rnd() * 30;
-      const y = 300 + rnd() * 26;
-      p.disc(x, y + 6, 34 + rnd() * 14, s0);
-      p.disc(x - 4, y, 26 + rnd() * 10, s1);
-      p.disc(x - 9, y - 6, 12 + rnd() * 6, s2);
-      for (let k = 0; k < 6; k++) p.set(Math.round(x - 14 + rnd() * 20), Math.round(y - 14 + rnd() * 10), s3);
+    p.ridge(H, 318, (x) => n(x * 0.02) * 16, s0);
+    for (let i = 0; i < 26; i++) {
+      const x = i * 34 + rnd() * 20;
+      const y = 300 + rnd() * 24;
+      const r0 = 18 + rnd() * 14;
+      // A crown: many small leaf clumps, dark under, lit on top, a few gold glints where the sun catches it.
+      for (let k = 0; k < 14; k++) {
+        const a = rnd() * Math.PI * 2;
+        const d = rnd() * r0;
+        const cx = x + Math.cos(a) * d;
+        const cy = y + Math.sin(a) * d * 0.5;
+        const rr = 4 + rnd() * 6;
+        p.disc(cx, cy + 2, rr, s0);
+        p.disc(cx, cy, rr - 1, cy < y - 2 ? s2 : s1);
+      }
+      for (let k = 0; k < 8; k++) p.set(Math.round(x - r0 * 0.6 + rnd() * r0 * 1.2), Math.round(y - r0 * 0.45 + rnd() * 6), s3);
     }
   }
   return p;
@@ -284,28 +299,30 @@ function paintNear(t: Theme): Pix {
   const p = new Pix(W, H);
   const [o, dark, mid, lit, lip] = t.near as [number, number, number, number, number];
   const rnd = rng(61);
-  for (const [cx, top, w, d, seed] of [[70, 150, 170, 130, 3], [770, 120, 190, 150, 9]] as const) {
-    island(p, cx, top, w, d, dark, lip, seed);
+  for (const [cx, top, w, d, seed] of [[56, 104, 124, 86, 3], [792, 88, 136, 96, 9]] as const) {
+    island(p, cx, top, w, d, mid, lip, seed);
+    // The underside in shadow.
+    for (let y = Math.round(top + d * 0.35); y < top + d + 8; y++) for (let x = Math.round(cx - w / 2 - 4); x < cx + w / 2 + 4; x++) if (p.solid(x, y)) p.set(x, y, dark);
     // A broken arch: two columns and the half-ring between them.
     const a0 = cx - w * 0.25;
     const a1 = cx + w * 0.18;
-    for (const ax of [a0, a1]) p.rect(ax - 5, top - 52, 10, 52, mid);
+    for (const ax of [a0, a1]) p.rect(ax - 4, top - 40, 8, 40, mid);
     for (let k = 0; k <= 20; k++) {
       const u = k / 20;
       if (u > 0.7) break;
       const ang = Math.PI * (1 - u);
       const x = (a0 + a1) / 2 + Math.cos(ang) * ((a1 - a0) / 2);
-      const y = top - 52 - Math.sin(ang) * 22;
-      p.rect(x - 4, y - 3, 8, 7, mid);
+      const y = top - 40 - Math.sin(ang) * 16;
+      p.rect(x - 3, y - 3, 7, 6, mid);
     }
     // Hanging roots.
-    for (let k = 0; k < 9; k++) {
-      const rx = Math.round(cx - w * 0.35 + rnd() * w * 0.7);
-      let ry = top + 10 + rnd() * 30;
-      const len = 20 + rnd() * 50;
-      for (let j = 0; j < len; j++) p.set(rx + Math.round(Math.sin((ry + j) * 0.15) * 1.5), Math.round(ry++), j % 7 === 0 ? lip : o);
+    for (let k = 0; k < 6; k++) {
+      const rx = Math.round(cx - w * 0.3 + rnd() * w * 0.6);
+      const ry = top + d * 0.5 + rnd() * d * 0.3;
+      const len = 14 + rnd() * 30;
+      for (let j = 0; j < len; j++) p.set(rx + Math.round(Math.sin((ry + j) * 0.15) * 1.5), Math.round(ry + j), o);
     }
-    waterfall(p, Math.round(cx + w * 0.3), top, 220, 3, t.fall);
+    waterfall(p, Math.round(cx + w * 0.28), top, 110, 3, t.fall);
   }
   p.rim(lit, -1, -1);
   p.outline(o);
@@ -385,6 +402,32 @@ function paintPillar(t: Theme, broken: number): { stone: Pix; runes: Pix } {
   return { stone: p, runes: g };
 }
 
+/** A floating perch slab over a one-way: a lit lip flush with the tile's top, a carved face with a rune line, a tapering underside. */
+function paintSlab(t: Theme, tiles: number): { stone: Pix; runes: Pix } {
+  const w = tiles * 16;
+  const h = 16;
+  const p = new Pix(w, h);
+  const g = new Pix(w, h);
+  const [o, dark, mid, light, lip] = t.stone as [number, number, number, number, number];
+  p.rect(0, 0, w, 8, mid);
+  p.rect(0, 0, w, 1, lip);
+  p.rect(0, 1, w, 1, light);
+  p.rect(0, 7, w, 1, dark);
+  for (let x = 16; x < w; x += 16) p.rect(x, 2, 1, 5, dark);
+  // The underside tapers to the middle in two steps.
+  p.rect(3, 8, w - 6, 3, dark);
+  p.rect(Math.round(w * 0.22), 11, Math.round(w * 0.56), 2, dark);
+  p.rect(Math.round(w * 0.38), 13, Math.round(w * 0.24), 1, dark);
+  for (let x = 4; x < w - 4; x++) if (x % 4 !== 1) g.set(x, 4, t.rune);
+  for (let x = 8; x < w; x += 16) {
+    g.set(x, 3, t.runeHot);
+    g.set(x, 4, t.runeHot);
+    g.set(x, 5, t.runeHot);
+  }
+  p.outline(o);
+  return { stone: p, runes: g };
+}
+
 // ---- Live bits.
 
 interface Mote {
@@ -436,8 +479,8 @@ export function buildTrial(suit: Suit): RoomBuilder {
     env.layer(`court-${t.key}-far`, paintFar(t), 0.08, 8);
     env.layer(`court-${t.key}-sea`, paintSea(t), 0.12, 9);
     const strips = [
-      { key: `court-${t.key}-strip-a`, pix: paintStrip(5, 150, t.strips[0]!), f: 0.16, y: 250, speed: 4, alpha: suit === 'C' ? 0.22 : 0.32 },
-      { key: `court-${t.key}-strip-b`, pix: paintStrip(9, 130, t.strips[1]!), f: 0.3, y: 330, speed: 8, alpha: suit === 'C' ? 0.26 : 0.38 },
+      { key: `court-${t.key}-strip-a`, pix: paintStrip(5, 150, t.strips[0]!), f: 0.16, y: 250, speed: 4, alpha: suit === 'C' ? 0.18 : 0.22 },
+      { key: `court-${t.key}-strip-b`, pix: paintStrip(9, 130, t.strips[1]!), f: 0.3, y: 330, speed: 8, alpha: suit === 'C' ? 0.2 : 0.28 },
     ].map((s) => {
       s.pix.texture(scene, s.key);
       const spr = scene.add.tileSprite(320 + env.mid.x * s.f, 0, W, s.key.endsWith('a') ? 150 : 130, s.key).setScrollFactor(s.f).setDepth(s.f < 0.2 ? 9.5 : 11).setAlpha(s.alpha);
@@ -456,6 +499,18 @@ export function buildTrial(suit: Suit): RoomBuilder {
     const runeGlow = scene.add.image(fx0, fy0, `court-${t.key}-floor-runes`).setOrigin(0).setDepth(41.6).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.35);
     live.push(runeGlow);
     const pillarGlows: Phaser.GameObjects.Image[] = [];
+    TRIAL.perches.forEach(([row, x0, x1], i) => {
+      const sl = paintSlab(t, x1 - x0 + 1);
+      const k = `court-${t.key}-slab-${i}`;
+      sl.stone.texture(scene, k);
+      sl.runes.texture(scene, `${k}-runes`);
+      const x = (FRAME + x0) * 16;
+      const y = (FRAME + row) * 16;
+      live.push(scene.add.image(x, y, k).setOrigin(0).setDepth(41.5));
+      const gl = scene.add.image(x, y, `${k}-runes`).setOrigin(0).setDepth(41.6).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.4);
+      pillarGlows.push(gl);
+      live.push(gl);
+    });
     [[TRIAL.ring.x + 1, 0], [TRIAL.ring.x + 13, 30], [TRIAL.w - 12, 18], [TRIAL.w - 7, 4]].forEach(([tx, broken], i) => {
       const pl = paintPillar(t, broken!);
       const k = `court-${t.key}-pillar-${i}`;
@@ -482,8 +537,8 @@ export function buildTrial(suit: Suit): RoomBuilder {
 
     // ---- Lights: the great light's halo and rays, the floor's glow, the Seal's halo and its beam.
     const sp = at(0.03, t.sun.x, t.sun.y);
-    const halo = env.light(t.sun.tint, t.sun.r * 9, sp.x, sp.y, 0.3).setScrollFactor(0.03).setDepth(98);
-    const core = env.light(0xffffff, t.sun.r * 3.5, sp.x, sp.y, 0.18).setScrollFactor(0.03).setDepth(98);
+    const halo = env.light(t.sun.tint, t.sun.r * 6, sp.x, sp.y, 0.22).setScrollFactor(0.03).setDepth(98);
+    const core = env.light(0xffffff, t.sun.r * 2.6, sp.x, sp.y, 0.12).setScrollFactor(0.03).setDepth(98);
     const rays = [-0.62, -0.36, -0.12, 0.14].map((rot, i) =>
       scene.add.image(sp.x, sp.y, shaftTexture(scene, 'court-shaft')).setOrigin(0.5, 0).setDisplaySize(110 + i * 34, 640).setRotation(rot + (t.sun.x > 416 ? 0.5 : -0.2)).setTint(t.ray).setAlpha(t.rayAlpha).setBlendMode(Phaser.BlendModes.ADD).setScrollFactor(0.03).setDepth(97),
     );
@@ -555,8 +610,8 @@ export function buildTrial(suit: Suit): RoomBuilder {
         const reduced = store.settings.value.reducedMotion;
         scroll(dt, won ? 0.6 : 1);
         // The great light breathes; the rays sway.
-        halo.setAlpha((0.28 + 0.04 * Math.sin(time * 0.5) + m.energy * 0.08) * (1 + m.fallen * 0.4));
-        core.setAlpha(0.16 + 0.03 * Math.sin(time * 0.7));
+        halo.setAlpha((0.2 + 0.03 * Math.sin(time * 0.5) + m.energy * 0.06) * (1 + m.fallen * 0.4));
+        core.setAlpha(0.11 + 0.02 * Math.sin(time * 0.7));
         rays.forEach((r, i) => r.setAlpha(t.rayAlpha * (0.75 + 0.35 * Math.sin(time * 0.35 + i * 1.9)) * (1 + m.fallen)));
         // The runes: a slow pulse; a flare when the trial begins; blazing once it is won.
         runeBoost = Math.max(0, runeBoost - dt * 0.8);
