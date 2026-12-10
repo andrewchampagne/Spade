@@ -18,7 +18,7 @@ import { registry } from '../content/packs.ts';
 import type { Flags } from '../debug/flags.ts';
 import { levelLook, type LevelLook } from '../phaser/levelLook.ts';
 import type { LevelView } from '../phaser/game.ts';
-import type { CardId, Profile, SimEvent, VoidCardId } from '../schema/index.ts';
+import type { CardId, Profile, SimEvent, VoidCardId, WeaponId } from '../schema/index.ts';
 import { cardLabel, parseCard } from '../sim/cards.ts';
 import { discardCurrent, isHolo, newDeck } from '../sim/deck/deck.ts';
 import { applyClear } from '../sim/economy.ts';
@@ -105,6 +105,8 @@ export class RunFlow {
   private phase = '';
   private revealed = false;
   private holo = false;
+  /** The weapon a holo card's Prism Reel swapped away from (rolled in REVEAL, shown in PRISM_REEL). */
+  private reelFrom: WeaponId | null = null;
   private first = false;
   private done = false;
   private miniStep = -1;
@@ -295,6 +297,10 @@ export class RunFlow {
         if (!this.revealed) return;
         if (!this.prepared) {
           const card = this.run.deck.current!;
+          // DESIGN_BIBLE §7.3: a holo card's Prism Reel picks the new weapon (`reel` stream) before the level is
+          // built, so the sim plays it (the reel only shows the result); built first, the level kept the old one.
+          this.reelFrom = this.holo ? this.run.weapon : null;
+          if (this.holo) this.run.weapon = rollPrismReel(this.run.weapon, this.d.ctx.streams);
           this.prepare(card, true); // the title banner is the table's (`revealTitle`, on 'revealed')
         }
         const t = step();
@@ -305,10 +311,10 @@ export class RunFlow {
 
     flow.on('PRISM_REEL', {
       enter: () => {
-        // DESIGN_BIBLE §7.3: always one of the other three weapons (`reel` stream); BAZAAR's overlay shows it.
+        // DESIGN_BIBLE §7.3: always one of the other three weapons, rolled in REVEAL before the level was built;
+        // BAZAAR's overlay shows it.
         const run = this.run;
-        const from = run.weapon;
-        run.weapon = rollPrismReel(from, this.d.ctx.streams);
+        const from = this.reelFrom ?? run.weapon;
         store.overlay.value = { id: 'prism-reel', data: { from, to: run.weapon, toName: WEAPON_NAMES[run.weapon] } };
         audio.play('ui.open');
       },

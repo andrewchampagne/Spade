@@ -312,8 +312,12 @@ export function createWeapon(host: WeaponHost): WeaponRuntime {
       const sw = s.swing;
       if (sw && ++sw.tick >= sw.total) end();
       // A held attack throws again the moment the weapon is ready (the Cards), as a fresh press would.
-      if (input.attackPressed || (def.autoFire && input.attackHeld)) s.buffer = COMBAT.bufferTicks;
-      else if (s.buffer > 0) s.buffer--;
+      // A press in a swing's recovery waits for it to end, however long it is (the Hammer's 72 ticks outlast the
+      // buffer: an early press was dropped and the next smash felt late, 2026-12-10).
+      if (input.attackPressed || (def.autoFire && input.attackHeld)) {
+        const left = s.swing && s.swing.tick >= s.swing.def.startup + s.swing.def.active ? s.swing.total - s.swing.tick + 1 : 0;
+        s.buffer = Math.max(COMBAT.bufferTicks, left);
+      } else if (s.buffer > 0) s.buffer--;
       if (s.buffer > 0 && canAct && !s.swing) {
         s.buffer = 0;
         start(input);

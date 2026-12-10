@@ -103,16 +103,18 @@ describe('deck build & shuffle', () => {
 });
 
 describe('holo (§4.5)', () => {
-  it('only 2–10 roll holo, ≈ 20% over 10k seeds', () => {
+  it('every card can roll holo, ≈ 25% over 10k seeds', () => {
     let holo = 0;
+    const kinds = new Set<string>();
     for (let seed = 0; seed < 10000; seed++) {
       const d = newDeck(new RngStreams(seed));
-      for (const h of d.holo) expect(parseCard(h).kind).toBe('number');
+      for (const h of d.holo) kinds.add(parseCard(h).kind);
       holo += d.holo.length;
     }
-    const rate = holo / (10000 * 36);
-    expect(rate).toBeGreaterThan(0.19);
-    expect(rate).toBeLessThan(0.21);
+    const rate = holo / (10000 * 54);
+    expect([...kinds].sort()).toEqual(['ace', 'face', 'joker', 'number'].sort());
+    expect(rate).toBeGreaterThan(0.24);
+    expect(rate).toBeLessThan(0.26);
   });
 });
 

@@ -18,11 +18,11 @@ export interface RiffleResult {
   readonly drops: readonly ('T' | 'B')[];
 }
 
-/** 54 cards with each 2–10's holo rolled, in a seeded Fisher–Yates order. */
+/** 54 cards with each one's holo rolled (every card, the user 2026-12-10), in a seeded Fisher–Yates order. */
 export function newDeck(streams: RngStreams): DeckState {
   const rng = streams.get('deck');
   const draw: CardId[] = [...allSuitedCards(), 'JK1', 'JK2'];
-  const holo = draw.filter((id) => parseCard(id).kind === 'number' && rng.chance(DECK.holoChance));
+  const holo = draw.filter(() => rng.chance(DECK.holoChance));
   rng.shuffle(draw);
   return { draw, discard: [], current: null, holo, nextLoki: 1, shuffles: 0 };
 }
