@@ -47,6 +47,6 @@ export interface CardInfo {
   readonly rank: Rank | null;
   /** Ordering value for Norns: 2–10, J 11, Q 12, K 13, A 14, Jokers 15, RULES 0, Void/God 16. */
   readonly value: number;
-  /** True when this card was rolled holo when the deck was built (2–10 only, DESIGN_BIBLE §4). */
+  /** True when this card was rolled holo when the deck was built (every card at 25%, the user 2026-12-10; DESIGN_BIBLE §4 said 2–10). */
   readonly holo?: boolean;
 }

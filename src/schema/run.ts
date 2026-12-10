@@ -12,7 +12,7 @@ export interface DeckState {
   discard: CardId[];
   /** The card being played, if any. */
   current: CardId | null;
-  /** Cards rolled holo when the deck was built (25% of 2–10, `DECK.holoChance`). */
+  /** Cards rolled holo when the deck was built (25% of every card, `DECK.holoChance`). */
   holo: CardId[];
   /** Next Loki Joker number (JKL1, JKL2…). */
   nextLoki: number;
