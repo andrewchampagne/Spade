@@ -8,6 +8,7 @@ import type { ContentPack } from '../../schema/index.ts';
 import { BIOMES } from './biomes.ts';
 import { BOSS_CONTENT } from './bosses/index.ts';
 import { COURT_STAGE } from './arena/stage.ts';
+import { CHAMBER_PROPS } from './chamberSpec.ts';
 import { LEVELS } from './levels/index.ts';
 
 const court: ContentPack = {
@@ -17,6 +18,8 @@ const court: ContentPack = {
   bosses: BOSS_CONTENT.bosses,
   enemies: [...BOSS_CONTENT.enemies, COURT_STAGE as never],
   cues: BOSS_CONTENT.cues,
+  // The 8–10 chambers' rune pillars (painted by the chamber room, `arena/chamber.view.ts`).
+  props: CHAMBER_PROPS,
 };
 
 export default court;
