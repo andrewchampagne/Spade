@@ -22,7 +22,7 @@ import { actorRig, type ActorRig } from '../helpers/actor.ts';
 
 /** The King room: walls 3 thick, a roof 3 thick (air from row 3), the floor from row 23. */
 const GRID = Array.from({ length: 28 }, (_, y) => (y <= 2 || y >= ARENA.floorY ? '#'.repeat(52) : `###${'.'.repeat(46)}###`));
-const KINGS: readonly BossDef<never>[] = BOSS_CONTENT.bosses;
+const KINGS: readonly BossDef<never>[] = BOSS_CONTENT.bosses.filter((b) => b.face === 'K');
 const machine = (a: ActorRecord): BossRun => (a as unknown as { boss: BossRun }).boss;
 const st = (a: ActorRecord): KingState => a.state as KingState;
 /** A King's third move: the Royal Decree, or the Iron Oak King's charge. */
