@@ -21,7 +21,7 @@ const QC: BiomeDef = {
   tileset: 'clubs-tiles',
   backdrops: [{ id: 'clubs-far', scroll: 0.1 }, { id: 'clubs-mid', scroll: 0.3 }, { id: 'clubs-near', scroll: 0.6 }],
   particles: ['spores', 'drips'],
-  light: { ambient: c['void']![0]!, darkness: 0.66, colors: CLUBS.lights ?? ['#5fe3d2', '#f0a33a'] },
+  light: { ambient: c['void']![1]!, darkness: 0.5, colors: CLUBS.lights ?? ['#5fe3d2', '#f0a33a'] },
   skins: { glowbloom: 'clubs-props', decorTop: 'clubs-decor', decorBottom: 'clubs-decor', decorSide: 'clubs-decor', oneway: 'clubs-skins', spikes: 'clubs-skins', crumble: 'clubs-skins' },
   songs: { explore: 'clubs.explore', combat: 'clubs.combat' },
 };
@@ -54,10 +54,10 @@ const QD: BiomeDef = {
   songs: { explore: 'diamonds.explore', combat: 'diamonds.combat' },
 };
 
-/** ♥ The Moonlit Hollow: a glade among the Heartwood's great trees after dusk, a huge moon over the canopy. */
+/** ♥ The Twilight Hollow: a glade among the Heartwood's great trees at twilight, the moon rising through the canopy. */
 const QH: BiomeDef = {
   id: 'court-qh',
-  name: 'The Moonlit Hollow',
+  name: 'The Twilight Hollow',
   ramps: { dusk: [h['violet']![0]!, h['rock']![0]!, h['violet']![1]!], bedrock: [h['violet']![0]!, h['rock']![0]!, h['rock']![1]!], ...h },
   fog: h['violet']![1]!,
   tileset: 'hearts-tiles',

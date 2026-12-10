@@ -53,8 +53,8 @@ function thornGarden(): string[] {
   return rows(g);
 }
 
-/** Q♥ The Moonlit Hollow: a snowy glade under the moon; root perches low at the ends, one high bough off-centre. */
-function moonlitHollow(): string[] {
+/** Q♥ The Twilight Hollow: a glade among great trees at twilight; root perches low at the ends, one high bough off-centre. */
+function twilightHollow(): string[] {
   const g = hall();
   perch(g, 16, 6, 11);
   perch(g, 12, 25, 30);
@@ -68,7 +68,7 @@ export const QS = room('QS', 'The Mourning Chapel', 'court-qs', mourningChapel()
   'Q♠, the Queen of Mourning. Landmark: a ruined chapel above the clouds under a pale moon, black veils in the wind. Her Crescent Requiem runs low and high along the floor: the long low perch in the middle is a trap.');
 export const QD = room('QD', 'The Thorn Garden', 'court-qd', thornGarden(),
   'Q♦, the Queen of Thorns. Landmark: a walled rose garden at dusk, petals on the wind. Her Thousand Thorns erupt floor to ceiling, so perches give no shelter from them.');
-export const QH = room('QH', 'The Moonlit Hollow', 'court-qh', moonlitHollow(),
-  'Q♥, the Queen of Wolves. Landmark: a snowy glade among great trees under a huge moon. Her Moonlit Pounce lands where Nil stands, perch or floor.');
+export const QH = room('QH', 'The Twilight Hollow', 'court-qh', twilightHollow(),
+  'Q♥, the Queen of Wolves. Landmark: a glade among the Heartwood\'s great trees at twilight, the moon rising through the canopy. Her Moonlit Pounce lands where Nil stands, perch or floor.');
 
 export const QUEEN_LEVELS: readonly LevelDef[] = [QC, QS, QD, QH];
