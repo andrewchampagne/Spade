@@ -439,12 +439,12 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
       prev.x = player.x;
       prev.y = player.y;
       boons.step(inp); // casts first, so the cast clip shows on the press tick
-      // Chaos's channel roots Nil (no walking, no attacking; a jump or dash still breaks it); Chronos's stopped time
-      // takes his weapon and its special (he is untouchable instead, `boons.step` gave him the i-frames).
+      // Chaos's channel roots Nil (no walking, no attacking; a jump or dash still breaks it). In Chronos's stopped time
+      // he keeps his weapon and its special (the user, 2026-12-10): his own shots fly on while the world holds still.
       const stopped = boons.state.chronos !== null;
       const rooted = boons.rooted();
-      const nilInp: PlayerInput = stopped || rooted
-        ? { ...inp, attackPressed: false, attackHeld: false, special: false, ...(rooted ? { left: false, right: false } : {}) }
+      const nilInp: PlayerInput = rooted
+        ? { ...inp, attackPressed: false, attackHeld: false, special: false, left: false, right: false }
         : inp;
       whirl.step(nilInp);
       grenade.step(nilInp);

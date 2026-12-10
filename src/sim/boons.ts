@@ -108,10 +108,10 @@ export const BOON = {
   chaos: { channel: secs(2), rise: secs(0.3), hold: secs(0.5), fade: secs(0.4), halfWidth: 1.5, damage: 10, knockback: 3 },
   /**
    * Chronos (Q/E, the user 2026-12-08): time stops for `ticks`: enemies, bosses, their shots and the level's threat
-   * freeze, every hostile shot is destroyed, Nil is untouchable and cannot attack; `grace` more ticks of i-frames
-   * after it lifts. Recharge 20 s from the cast (the def's `cooldown`).
+   * freeze, every hostile shot is destroyed, Nil is untouchable and still swings and shoots (the user, 2026-12-10: his
+   * new shots fly through the stopped world); `grace` more ticks of i-frames after it lifts. Recharge 20 s from the cast (the def's `cooldown`).
    */
-  chronos: { ticks: secs(3), grace: secs(0.4) },
+  chronos: { ticks: secs(2), grace: secs(0.4) },
   /** Ra (R): once per run; a 0.6 s windup, then non-bosses die, courts lose 35% max HP, the Void and the God 20%. */
   ra: { windup: secs(0.6), court: 0.35, void: 0.2 },
   /** Excommunicate (the Void Bishop): 8 s. */
@@ -218,8 +218,8 @@ export const BOON_TRACKS: Readonly<Partial<Record<BoonId, BoonTrack>>> = {
   poseidon: { stat: 'Bubble re-forms in', values: [20, 17, 14.5, 12.5, 11, 10], show: sec },
   /** The geyser's damage (+5, +4, +3, +2, +1). */
   chaos: { stat: 'Geyser damage', values: [BOON.chaos.damage, 15, 19, 22, 24, 25], show: plain },
-  /** Seconds of stopped time (+0.6, +0.5, +0.4, +0.3, +0.2). */
-  chronos: { stat: 'Time stop', values: [3, 3.6, 4.1, 4.5, 4.8, 5], show: sec },
+  /** Seconds of stopped time, from 2 s (the user, 2026-12-10) (+0.6, +0.5, +0.4, +0.3, +0.2). */
+  chronos: { stat: 'Time stop', values: [2, 2.6, 3.1, 3.5, 3.8, 4], show: sec },
 };
 
 /** The highest level any boon reaches. */

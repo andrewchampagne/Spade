@@ -458,7 +458,7 @@ describe('Q/E · Boon of Chaos (the user, 2026-12-08)', () => {
 });
 
 describe('Q/E · Boon of Chronos (the user, 2026-12-08)', () => {
-  it('destroys every hostile shot, freezes enemies, takes his weapon and makes him untouchable for 3 s; 20 s recharge', () => {
+  it('destroys every hostile shot, freezes enemies, makes him untouchable for 2 s, and he still attacks (the user, 2026-12-10); 20 s recharge', () => {
     const r = rig(['chronos']);
     const x = nilX(r.sim) - FRAME;
     const monk = r.sim.spawn('lantern-monk', x + 6, 10)!;
@@ -475,23 +475,22 @@ describe('Q/E · Boon of Chronos (the user, 2026-12-08)', () => {
     // Untouchable, and the monk's clock stands still.
     const anim = monk.animTick;
     const hearts = r.run.hearts;
-    play(r, 100);
+    play(r, 20);
     expect(r.sim.hurt(1, 0)).toBe(false);
     expect(r.run.hearts).toBe(hearts);
     expect(monk.animTick).toBe(anim);
-    // No attacking: the swing and the weapon's special do nothing.
-    r.step(1, { attackPressed: true, special: true });
+    // He still swings in stopped time, and the world stays stopped around it.
+    r.step(1, { attackPressed: true });
     play(r, 40);
-    expect(dummy.hits).toBe(0);
-    // Three seconds later time runs again: he can swing, the monk moves on.
+    expect(dummy.hits).toBe(1);
+    expect(monk.animTick).toBe(anim);
+    expect(r.sim.boons.state.chronos).not.toBeNull();
+    // Two seconds after the cast time runs again: the monk moves on.
     play(r, BOON.chronos.ticks);
     expect(r.sim.boons.state.chronos).toBeNull();
     expect(r.events.some((e) => e.kind === 'cue' && e.id === 'ability.chronos.end')).toBe(true);
     play(r, BOON.chronos.grace + 4);
     expect(monk.animTick).not.toBe(anim);
-    r.step(1, { attackPressed: true });
-    play(r, 40);
-    expect(dummy.hits).toBe(1);
     // The 20 s recharge counts from the cast.
     expect(r.sim.boons.slot('e').state).toBe('cooling');
     play(r, secs(20));

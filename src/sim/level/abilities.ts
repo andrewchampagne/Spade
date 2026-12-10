@@ -572,7 +572,7 @@ export function createBoons(host: BoonHost): BoonRuntime {
     return c.tick < X.rise + X.hold + X.fade;
   };
 
-  // ---- Q/E · Chronos: time stops. Every hostile shot is destroyed; the sim freezes the level and Nil cannot attack.
+  // ---- Q/E · Chronos: time stops. Every hostile shot is destroyed; the sim freezes the level, and Nil still attacks.
   const castChronos = (key: SlotKey): void => {
     const stop = secs(boonValue(run, 'chronos'));
     s.chronos = { left: stop, total: stop };
@@ -590,7 +590,7 @@ export function createBoons(host: BoonHost): BoonRuntime {
   const tryCast = (key: AbilityKey, input: PlayerInput): boolean => {
     const id = slotBoon(run, key);
     if (!id || !usable(id) || !host.canAct()) return false;
-    // Rooted in Chaos's channel, or time stopped: no other cast (the sim also blocks his weapon and its special).
+    // Rooted in Chaos's channel, or time stopped: no other cast (the channel also blocks his weapon and its special).
     if (s.chronos || s.chaos?.phase === 'channel') return false;
     if (key === 'r') {
       if (run.raUsed || s.ra) return false;
@@ -643,7 +643,7 @@ export function createBoons(host: BoonHost): BoonRuntime {
       }
       if (s.shield.popped < 1e6) s.shield.popped++;
       s.shield.up = owned('poseidon') && s.shield.cd === 0;
-      // Chronos: time runs back in when the 3 s are up.
+      // Chronos: time runs back in when its seconds are up.
       if (s.chronos && --s.chronos.left <= 0) {
         s.chronos = null;
         ev({ kind: 'cue', id: 'ability.chronos.end', x: nilX(), y: feet() });
