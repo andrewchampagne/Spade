@@ -1,22 +1,17 @@
 /**
  * The audio engine (ARCHITECTURE §9): one AudioContext, buses master → music, sfx, ui (`mixer.ts`), cue
- * playback (`sfx.ts`, or a decoded override file), songs (`sequencer.ts`) with crossfades and the combat layer,
- * ducking. The context is created and resumed on the first gesture (pointerdown / keydown); until then cues are
+ * playback (`sfx.ts`, or a decoded override file), the music loop (`playlist.ts`), ducking. The context is created and resumed on the first gesture (pointerdown / keydown); until then cues are
  * dropped and the wanted song waits. `installAudioEngine()` runs once at boot and installs it behind `audio`.
  */
 import { PACKS, registry as content } from '../content/packs.ts';
 import { installAudio, type AudioApi, type PlayOpts, type Volumes } from './api.ts';
 import { createMixer, DEFAULT_VOLUMES, duck, setVolumes, type DuckState, type Mixer } from './mixer.ts';
 import { AudioRegistry, overrideFiles, type FamilyOf } from './registry.ts';
-import { Sequencer } from './sequencer.ts';
+import { Playlist } from './playlist.ts';
 import { playBuffer, playCue } from './sfx.ts';
 
-/** Scheduler look-ahead (s) and timer period (ms); a hidden tab's timers run ~1 Hz, so it looks further ahead. */
-const LOOKAHEAD = 0.1;
-const LOOKAHEAD_HIDDEN = 1.5;
-const TICK_MS = 25;
-/** Song crossfade (s). */
-const CROSSFADE = 1.2;
+/** Timer period (ms) for the music pump; a hidden tab's timers run ~1 Hz, which the playlist allows for. */
+const TICK_MS = 250;
 /** The same cue within this many seconds plays once (stacked sim events). */
 const RETRIGGER = 0.03;
 /** Cap on overlapping cues. */
@@ -30,8 +25,9 @@ export class AudioEngine implements AudioApi {
   private ctx: AudioContext | null = null;
   private mix: Mixer | null = null;
   private vols: Volumes = DEFAULT_VOLUMES;
+  /** The last song id asked for (kept for status; the playlist plays regardless). */
   private wanted: string | null = null;
-  private seq: Sequencer | null = null;
+  private playlist: Playlist | null = null;
   private combat = false;
   private readonly duckState: DuckState = { until: 0, db: 0 };
   private readonly lastPlayed = new Map<string, number>();
@@ -39,7 +35,6 @@ export class AudioEngine implements AudioApi {
   private listener: { x: number; y: number } | null = null;
   private readonly files = new Map<string, AudioBuffer | 'loading' | 'failed'>();
   private readonly warned = new Set<string>();
-  private lookahead = LOOKAHEAD;
 
   constructor(readonly registry: AudioRegistry) {}
 
@@ -48,10 +43,7 @@ export class AudioEngine implements AudioApi {
     const gesture = (): void => this.unlock();
     window.addEventListener('pointerdown', gesture, true);
     window.addEventListener('keydown', gesture, true);
-    document.addEventListener('visibilitychange', () => {
-      this.lookahead = document.hidden ? LOOKAHEAD_HIDDEN : LOOKAHEAD;
-      this.pump();
-    });
+    document.addEventListener('visibilitychange', () => this.pump());
   }
 
   /** The live context, if it exists and runs. */
@@ -140,8 +132,11 @@ export class AudioEngine implements AudioApi {
     this.listener = { x, y };
   }
 
+  /**
+   * The whole game loops the two recorded tracks (`playlist.ts`; the user, 2026-12-10), so a song id no longer
+   * picks the music: the first call (or the first gesture) starts the loop and it never stops.
+   */
   music(songId: string | null): void {
-    // A new song starts calm: the level re-signals combat when an aware enemy is near (BIBLE §16.2).
     if (songId !== this.wanted) this.combat = false;
     this.wanted = songId;
     if (this.context) this.startWanted();
@@ -150,42 +145,22 @@ export class AudioEngine implements AudioApi {
   private startWanted(): void {
     const ctx = this.context;
     const mix = this.mix;
-    if (!ctx || !mix) return;
-    const id = this.wanted;
-    if ((this.seq?.song.id ?? null) === id) return;
-    const now = ctx.currentTime;
-    const had = this.seq !== null;
-    if (this.seq) {
-      const old = this.seq;
-      const silent = old.stop(now, CROSSFADE);
-      setTimeout(() => old.dispose(), (silent - now) * 1000 + 250);
-      this.seq = null;
-    }
-    if (id === null) return;
-    const song = this.registry.song(id);
-    if (!song) {
-      this.warn(`song:${id}`, `[audio] no song '${id}' (silence)`);
-      return;
-    }
+    if (!ctx || !mix || this.playlist) return;
     try {
-      const seq = new Sequencer(ctx, mix.music, song, this.registry.combatOf(id), this.combat);
-      seq.begin(now + 0.05, had ? CROSSFADE : 0.4);
-      seq.schedule(now + this.lookahead);
-      this.seq = seq;
+      this.playlist = new Playlist(ctx, mix.music, undefined, (m) => this.warn(m, m));
+      this.playlist.start();
     } catch (e) {
-      this.warn(`song-err:${id}`, `[audio] song '${id}' failed: ${String(e)}`);
+      this.warn('playlist', `[audio] music failed: ${String(e)}`);
     }
   }
 
   private pump(): void {
-    const ctx = this.context;
-    if (ctx) this.seq?.schedule(ctx.currentTime + this.lookahead);
+    if (this.context) this.playlist?.pump();
   }
 
   layer(_name: 'combat', on: boolean): void {
     if (on === this.combat) return;
     this.combat = on;
-    if (this.context) this.seq?.setCombat(on);
   }
 
   duck(db: number, seconds: number): void {
@@ -199,7 +174,7 @@ export class AudioEngine implements AudioApi {
 
   /** The current song id and combat state (debug). */
   status(): { song: string | null; combat: boolean; state: string } {
-    return { song: this.seq?.song.id ?? null, combat: this.combat, state: this.ctx?.state ?? 'none' };
+    return { song: this.playlist?.current ?? null, combat: this.combat, state: this.ctx?.state ?? 'none' };
   }
 
   private warn(key: string, msg: string): void {
