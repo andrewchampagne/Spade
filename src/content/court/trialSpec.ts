@@ -7,8 +7,9 @@
  *
  * One footprint for all four (interior tiles, x right, y DOWN):
  *   64 × 24 · no walls, no ceiling (the card's bound is the edge: open sky) · a 3-row floor (rows 21–23) · one-way
- *   perches in four tiers (rows 17, 14, 11, 8) · `S` at the far left, outside the trial ring · the Seal placed at the
- *   centre (it floats up to watch) · `E` at the right end (its 3×4 doorway, x 60–62, rows 17–20, stays clear).
+ *   perches in three tiers (rows 17, 14, 11) climbing toward the centre from both sides · `S` at the far left, outside
+ *   the trial ring · the Seal placed at the centre (it floats up to watch, between the top perches, low enough that the
+ *   camera keeps it in view from the floor) · `E` at the right end (its 3×4 doorway, x 60–62, rows 17–20, stays clear).
  * The ring (the arena rect) starts 4 tiles in: step into it and the trial begins. Four waves, each when the last is dead.
  * The watch gate: one '!' cell sealed inside the floor on the ring's bottom edge (closed while the trial runs, open before
  * and after); the Seal reads it with `ctx.solid` to know the trial is won. The stage manager's pocket is sealed in the
@@ -34,7 +35,6 @@ export const TRIAL = {
     [17, 6, 11], [17, 27, 36], [17, 52, 57],
     [14, 13, 18], [14, 45, 50],
     [11, 21, 26], [11, 37, 42],
-    [8, 29, 34],
   ] as readonly (readonly [number, number, number])[],
 } as const;
 
@@ -44,7 +44,7 @@ export const TRIAL_GRID = {
   floorY: FRAME + TRIAL.floorRow,
   gate: { x: FRAME + TRIAL.gate.x, y: FRAME + TRIAL.gate.y },
   /** The Seal's watch: feet this many tiles above the floor line while the trial runs; just above it once won. */
-  watch: 15.5,
+  watch: 12,
   rest: 0.75,
 } as const;
 
@@ -90,16 +90,16 @@ export const TRIALS: readonly TrialDef[] = [
       [F('glowmite', 12, OPEN), F('glowmite', 52, OPEN + 10), F('sporeling', 20, OPEN + 30), F('sporeling', 44, OPEN + 40), F('tallow-pilgrim', 28, OPEN + 70), F('glowmite', 38, OPEN + 80)],
       [A('wisp', 14, 9, NEXT), A('wisp', 50, 9, NEXT + 20), F('glowmite', 8, NEXT + 30), F('glowmite', 56, NEXT + 30), F('tallow-pilgrim', 22, NEXT + 60), F('tallow-pilgrim', 42, NEXT + 70), A('wisp', 32, 12, NEXT + 90)],
       [P('lantern-monk', 3, NEXT), P('lantern-monk', 4, NEXT + 20), F('candlewarden', 32, NEXT + 50), F('sporeling', 14, NEXT + 70), F('sporeling', 50, NEXT + 80), A('wisp', 22, 6, NEXT + 100), A('wisp', 42, 6, NEXT + 110)],
-      [F('glowmite', 10, NEXT), F('glowmite', 54, NEXT + 10), A('wisp', 18, 8, NEXT + 30), A('wisp', 46, 8, NEXT + 40), P('lantern-monk', 7, NEXT + 60), F('lantern-revenant', 32, NEXT + 110)],
+      [F('glowmite', 10, NEXT), F('glowmite', 54, NEXT + 10), A('wisp', 18, 8, NEXT + 30), A('wisp', 46, 8, NEXT + 40), P('lantern-monk', 5, NEXT + 60), F('lantern-revenant', 32, NEXT + 110)],
     ],
   },
   {
     card: 'JS', suit: 'S', boss: 'trial-of-clouds', title: 'The Trial of Clouds', room: 'The Cloudspire Ring',
     waves: [
       [F('inkling', 12, OPEN), F('inkling', 52, OPEN + 10), F('gravedigger', 20, OPEN + 30), F('gravedigger', 44, OPEN + 40), F('inkling', 28, OPEN + 70), F('gravedigger', 38, OPEN + 80)],
-      [A('wraith', 14, 9, NEXT), A('wraith', 50, 9, NEXT + 20), F('inkling', 8, NEXT + 30), F('inkling', 56, NEXT + 30), F('gravedigger', 22, NEXT + 60), F('gravedigger', 42, NEXT + 70), A('archangel', 32, 6, NEXT + 90)],
+      [A('wraith', 14, 9, NEXT), A('wraith', 50, 9, NEXT + 20), F('inkling', 8, NEXT + 30), F('inkling', 56, NEXT + 30), F('gravedigger', 22, NEXT + 60), F('gravedigger', 42, NEXT + 70), A('archangel', 32, 13, NEXT + 90)],
       [P('scythe-acolyte', 3, NEXT), P('scythe-acolyte', 4, NEXT + 20), F('bell-warden', 32, NEXT + 50), F('inkling', 14, NEXT + 70), F('inkling', 50, NEXT + 80), A('wraith', 22, 6, NEXT + 100), A('wraith', 42, 6, NEXT + 110)],
-      [F('inkling', 10, NEXT), F('inkling', 54, NEXT + 10), A('archangel', 18, 7, NEXT + 30), A('wraith', 46, 8, NEXT + 40), P('scythe-acolyte', 7, NEXT + 60), F('hollow-reaper', 32, NEXT + 110)],
+      [F('inkling', 10, NEXT), F('inkling', 54, NEXT + 10), A('archangel', 18, 7, NEXT + 30), A('wraith', 46, 8, NEXT + 40), P('scythe-acolyte', 6, NEXT + 60), F('hollow-reaper', 32, NEXT + 110)],
     ],
   },
   {
@@ -108,7 +108,7 @@ export const TRIALS: readonly TrialDef[] = [
       [F('squire', 12, OPEN), F('squire', 52, OPEN + 10), F('brigand', 20, OPEN + 30), F('brigand', 44, OPEN + 40), F('squire', 28, OPEN + 70), F('brigand', 38, OPEN + 80)],
       [A('war-hawk', 14, 9, NEXT), A('war-hawk', 50, 9, NEXT + 20), F('squire', 8, NEXT + 30), F('squire', 56, NEXT + 30), F('brigand', 22, NEXT + 60), F('brigand', 42, NEXT + 70), A('war-hawk', 32, 12, NEXT + 90)],
       [P('longbow-archer', 3, NEXT), P('longbow-archer', 4, NEXT + 20), F('shieldbearer', 32, NEXT + 50), F('squire', 14, NEXT + 70), F('squire', 50, NEXT + 80), A('war-hawk', 22, 6, NEXT + 100), A('war-hawk', 42, 6, NEXT + 110)],
-      [F('brigand', 10, NEXT), F('brigand', 54, NEXT + 10), A('war-hawk', 18, 8, NEXT + 30), A('war-hawk', 46, 8, NEXT + 40), P('longbow-archer', 7, NEXT + 60), F('knight-errant', 32, NEXT + 110)],
+      [F('brigand', 10, NEXT), F('brigand', 54, NEXT + 10), A('war-hawk', 18, 8, NEXT + 30), A('war-hawk', 46, 8, NEXT + 40), P('longbow-archer', 5, NEXT + 60), F('knight-errant', 32, NEXT + 110)],
     ],
   },
   {
@@ -117,7 +117,7 @@ export const TRIALS: readonly TrialDef[] = [
       [F('duskwolf', 12, OPEN), F('duskwolf', 52, OPEN + 10), F('duskwolf', 22, OPEN + 40), F('duskwolf', 42, OPEN + 50), F('duskwolf', 32, OPEN + 90)],
       [F('tuskboar', 8, NEXT), F('tuskboar', 56, NEXT + 20), A('hornowl', 18, 8, NEXT + 40), A('hornowl', 46, 8, NEXT + 50), F('duskwolf', 24, NEXT + 70), F('duskwolf', 40, NEXT + 80)],
       [P('cinderback', 3, NEXT), P('cinderback', 4, NEXT + 20), F('tuskboar', 14, NEXT + 50), F('tuskboar', 50, NEXT + 60), F('duskwolf', 26, NEXT + 80), F('duskwolf', 38, NEXT + 90)],
-      [F('tuskboar', 10, NEXT), F('tuskboar', 54, NEXT + 10), F('duskwolf', 20, NEXT + 40), F('duskwolf', 44, NEXT + 50), A('hornowl', 32, 9, NEXT + 70), P('cinderback', 7, NEXT + 80), F('duskwolf', 32, NEXT + 110)],
+      [F('tuskboar', 10, NEXT), F('tuskboar', 54, NEXT + 10), F('duskwolf', 20, NEXT + 40), F('duskwolf', 44, NEXT + 50), A('hornowl', 32, 13, NEXT + 70), P('cinderback', 6, NEXT + 80), F('duskwolf', 32, NEXT + 110)],
     ],
   },
 ];

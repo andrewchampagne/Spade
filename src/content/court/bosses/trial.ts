@@ -20,7 +20,8 @@ import { TRIAL_GRID, TRIALS, trialTotal, type TrialDef } from '../trialSpec.ts';
 
 /** The Seal's numbers (ticks, tiles, tiles/s, px). The code owns them; progress/P3-COURT.md logs changes. */
 export const SEAL = {
-  hitbox: { x: -15, y: -46, w: 30, h: 44 },
+  /** The halo (the 64×64 sheet's ring spans 6–60 px down the frame; the feet are its bottom edge). */
+  hitbox: { x: -20, y: -56, w: 40, h: 52 },
   /** Idle ticks between pulses. */
   gap: 150,
   pulse: { windup: 54, active: 12, recover: 30 },
@@ -59,6 +60,9 @@ const ATTACKS: Record<string, AttackDef> = {
   pulse: { id: 'pulse', weight: 1, windup: SEAL.pulse.windup, active: SEAL.pulse.active, recover: SEAL.pulse.recover, damage: 0 },
 };
 
+/** The trial's VFX ids: `court.trial.<suit>.<pulse|won|ward>` (`arena/trial.fx.view.ts`). */
+const fxId = (trial: TrialDef): string => `court.trial.${trial.suit.toLowerCase()}`;
+
 /** Kills since it was born, clamped to the trial. */
 const killed = (s: SealState, ctx: ActorContext): number => Math.max(0, Math.min(s.total, ctx.run.stats.kills - s.k0));
 
@@ -80,7 +84,7 @@ function watch(self: Actor<SealState>, ctx: ActorContext, trial: TrialDef): void
   const k = killed(s, ctx);
   if (s.stage === 'wait' && (shut || k > 0)) {
     enter(s, 'trial');
-    beat(ctx, 'decree', self.x, self.y - 1.5, 1.2);
+    beat(ctx, 'decree', self.x, self.y - 1.9, 1.2);
     ctx.emit({ kind: 'toast', text: `${trial.title} begins` });
     ctx.emit({ kind: 'cue', id: `boss.${trial.boss}.begin`, x: self.x, y: self.y - 1 });
   }
@@ -88,11 +92,11 @@ function watch(self: Actor<SealState>, ctx: ActorContext, trial: TrialDef): void
     s.held = k >= s.total ? s.held + 1 : 0;
     if ((s.shut && !shut) || s.held >= SEAL.failsafe) {
       enter(s, 'won');
-      beat(ctx, 'beam', self.x, self.y - 1.5, 2);
+      beat(ctx, 'beam', self.x, self.y - 1.9, 2);
       ctx.emit({ kind: 'toast', text: 'Trial won: strike the Seal' });
       ctx.emit({ kind: 'cue', id: `boss.${trial.boss}.won`, x: self.x, y: self.y - 1 });
-      ctx.emit({ kind: 'vfx', id: `court.trial.won`, x: self.x, y: self.y - 1.4, dir: 1 });
-      ctx.emit({ kind: 'light', x: self.x, y: self.y - 1.4, radius: 9, ticks: 90, color: '#fff4c8' });
+      ctx.emit({ kind: 'vfx', id: `${fxId(trial)}.won`, x: self.x, y: self.y - 1.9, dir: 1 });
+      ctx.emit({ kind: 'light', x: self.x, y: self.y - 1.9, radius: 9, ticks: 90, color: '#fff4c8' });
     }
   }
   // The bar: full while waiting, draining by kills while the trial runs, one strike's worth once won.
@@ -109,7 +113,8 @@ function watch(self: Actor<SealState>, ctx: ActorContext, trial: TrialDef): void
   const clamp = (v: number): number => Math.max(-top, Math.min(top, v));
   self.vx = clamp((TRIAL_GRID.centerX - self.x) * SEAL.rate);
   self.vy = clamp((ty - self.y) * SEAL.rate);
-  if (Math.abs(ctx.player.x - self.x) > 0.5) self.facing = ctx.player.x >= self.x ? 1 : -1;
+  // Never turned: the crest's J would read mirrored.
+  self.facing = 1;
 }
 
 function sealBrain(trial: TrialDef): BossBrain<SealState> {
@@ -131,22 +136,22 @@ function sealBrain(trial: TrialDef): BossBrain<SealState> {
       const won = self.state.stage === 'won';
       if (stage === 'windup') {
         self.anim = 'pulse';
-        if (t === 0) beat(ctx, 'tell', self.x, self.y - 1.4, won ? 1 : 0.5);
+        if (t === 0) beat(ctx, 'tell', self.x, self.y - 1.9, won ? 1 : 0.5);
       } else if (stage === 'active') {
         self.anim = 'pulse';
         if (t === 0) {
-          ctx.emit({ kind: 'vfx', id: 'court.trial.pulse', x: self.x, y: self.y - 1.4, dir: won ? 2 : 1 });
-          ctx.emit({ kind: 'light', x: self.x, y: self.y - 1.4, radius: won ? 7 : 5, ticks: 30, color: '#fff4c8' });
+          ctx.emit({ kind: 'vfx', id: `${fxId(trial)}.pulse`, x: self.x, y: self.y - 1.9, dir: won ? 2 : 1 });
+          ctx.emit({ kind: 'light', x: self.x, y: self.y - 1.9, radius: won ? 7 : 5, ticks: 30, color: '#fff4c8' });
         }
       } else self.anim = won ? 'awake' : 'idle';
     },
     onHit(self, hit: HitInfo, ctx) {
       if (self.state.stage !== 'won') {
         // Not yet: the ward rings (blocked; the framework plays the clank).
-        ctx.emit({ kind: 'vfx', id: 'court.trial.ward', x: self.x, y: self.y - 1.4, dir: hit.fromX >= self.x ? 1 : -1 });
+        ctx.emit({ kind: 'vfx', id: `${fxId(trial)}.ward`, x: self.x, y: self.y - 1.9, dir: hit.fromX >= self.x ? 1 : -1 });
         return 0;
       }
-      beat(ctx, 'defeat', self.x, self.y - 1.4, 2);
+      beat(ctx, 'defeat', self.x, self.y - 1.9, 2);
       return Math.max(1, hit.damage);
     },
   };
