@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import core from '../../src/content/core/index.ts';
 import { EDGE } from '../../src/content/core/weapons.ts';
+import { HAMMER } from '../../src/content/bazaar/weapons/hammer.ts';
 import { createRegistry } from '../../src/content/registry.ts';
 import { RngStreams } from '../../src/core/rng.ts';
 import type { ContentPack, HitInfo, SimEvent, WeaponDef } from '../../src/schema/index.ts';
@@ -93,6 +94,18 @@ describe('the Edge (DESIGN_BIBLE §7.2)', () => {
     expect(sim.state.weapon.swings).toBe(2);
     expect(sim.state.tick - t0).toBe(34);
     expect(sim.state.weapon.swing?.index).toBe(1);
+  });
+
+  it('holds a press made early in a long recovery until the swing ends (the Hammer, 2026-12-10)', () => {
+    const { sim } = makeSim({ weapon: HAMMER });
+    sim.step(input({ attackPressed: true }));
+    const t0 = sim.state.tick;
+    const total = swingTicks(HAMMER.chain[0]!);
+    for (let t = 1; t < total; t++) sim.step(input({ attackPressed: t === 20 })); // 70 ticks before it ends
+    expect(sim.state.weapon.swings).toBe(1);
+    sim.step(NO_INPUT);
+    expect(sim.state.weapon.swings).toBe(2);
+    expect(sim.state.tick - t0).toBe(total);
   });
 
   it('continues the chain 0.35 s (42 ticks) after a swing ends, and restarts at 43', () => {

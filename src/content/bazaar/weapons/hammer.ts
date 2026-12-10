@@ -9,14 +9,17 @@
  * laser every 10 s through everything on its line (`sim/level/laser.ts`). 2026-12-09 (the user: "make the hammer a
  * smoother animation and bigger as well", "make the hammer special do as much as 80 percent of the attack"): every box
  * and blast is `HAMMER_SIZE` (1.3×) the old, the blast 2 tiles; the head in his hand is bigger and the swing has eight
- * frames (`assets/bazaar/nilkit.ts`, `weapons.view.ts`); the laser hits for 24 (`LASER.damage`, 80% of 30). Pure data.
+ * frames (`assets/bazaar/nilkit.ts`, `weapons.view.ts`); the laser hits for 24 (`LASER.damage`, 80% of 30). 2026-12-10 (the
+ * user: "the hammer lags sometimes right as you are about to swing it"): the hit-stop is 6 ticks, the Edge's (14 froze
+ * the game for 0.12 s on the swing's first active tick, the head barely past its windup, whenever the smash connected);
+ * the weight is in the blast's thud, rumble and camera drop. Pure data.
  */
 import type { BlastDef, SwingDef, WeaponDef } from '../../../schema/index.ts';
 import { secs } from '../../../sim/tuning.ts';
 
 /** The Edge's 10 hit, three times over; startup 6, active 12, recovery 72: a 90-tick cycle. */
 export const HAMMER_DAMAGE = 30;
-const SMASH: Omit<SwingDef, 'box'> = { damage: HAMMER_DAMAGE, startup: 6, active: 12, recovery: 72, knockback: 11, hitstop: 14, stagger: true, breaksShield: true };
+const SMASH: Omit<SwingDef, 'box'> = { damage: HAMMER_DAMAGE, startup: 6, active: 12, recovery: 72, knockback: 11, hitstop: 6, stagger: true, breaksShield: true };
 
 /** The Hammer's size against its first cut (the user, 2026-12-09: "bigger"): the boxes, the blast and the slash arcs. */
 export const HAMMER_SIZE = 1.3;

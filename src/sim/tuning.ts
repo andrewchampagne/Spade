@@ -127,8 +127,8 @@ export const DECK = {
   tierSize: 18,
   /** Enemy and court HP multiplier per tier. */
   hpMults: [1.0, 1.5, 2.0] as const,
-  /** Each 2–10 rolls holo at build (≈ 7 per run). */
-  holoChance: 0.2,
+  /** Each 2–10 rolls holo at build, opening the Prism Reel when drawn (the user, 2026-12-10: 25%; ≈ 9 per run). */
+  holoChance: 0.25,
   /** Norns moves this many cards to the top. */
   nornsCards: 3,
 } as const;
