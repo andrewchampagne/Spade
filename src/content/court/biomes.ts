@@ -6,6 +6,7 @@
  */
 import type { BiomeDef } from '../../schema/index.ts';
 import { CLUBS, DIAMONDS, SPADES } from '../palettes.ts';
+import { KH_BIOME } from './biomes.kh.ts';
 
 const c = CLUBS.ramps;
 const s = SPADES.ramps;
@@ -56,4 +57,4 @@ const KD: BiomeDef = {
   songs: { explore: 'diamonds.explore', combat: 'diamonds.combat' },
 };
 
-export const BIOMES: readonly BiomeDef[] = [KC, KS, KD];
+export const BIOMES: readonly BiomeDef[] = [KC, KS, KD, KH_BIOME];

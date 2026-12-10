@@ -7,12 +7,14 @@ import { registerVfx } from '../../../phaser/vfx.ts';
 import type { BeatKind } from '../beats.ts';
 import { buildKC } from './kc.view.ts';
 import { buildKD } from './kd.view.ts';
+import { buildKH } from './kh.view.ts';
 import { buildKS } from './ks.view.ts';
 import { registerRoom, roomBeat } from './room.view.ts';
 
 registerRoom('KC', buildKC);
 registerRoom('KS', buildKS);
 registerRoom('KD', buildKD);
+registerRoom('KH', buildKH);
 
 const KINDS: readonly BeatKind[] = ['install', 'init', 'tell', 'strike', 'slam', 'decree', 'beam', 'roar', 'armor', 'defeat'];
 for (const k of KINDS) registerVfx(`court.arena.${k}`, (fx, x, y, dir) => roomBeat(fx.gfx.scene, k, x, y, dir));

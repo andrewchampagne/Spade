@@ -20,8 +20,8 @@ const reg = createRegistry([core, court]);
 const IDS = Object.keys(ROOMS) as RoomId[];
 
 describe('the King rooms', () => {
-  it('registers exactly KC, KS and KD, each on its own court biome', () => {
-    expect(LEVELS.map((l) => l.id)).toEqual(IDS);
+  it('registers KC, KS and KD, each on its own court biome', () => {
+    expect(LEVELS.map((l) => l.id)).toEqual(expect.arrayContaining(IDS));
     for (const id of IDS) {
       const def = reg.level(id);
       expect(def.test).toBeUndefined();

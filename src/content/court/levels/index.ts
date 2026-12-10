@@ -6,6 +6,7 @@
 import type { LevelDef } from '../../../schema/index.ts';
 import { INTERIOR, ROOMS } from '../arenaSpec.ts';
 import { buriedThrone, ironOakHall, paleThrone, STAGE_X } from './rooms.ts';
+import { KH } from './kh.ts';
 
 const place = (boss: string) => [{ id: boss, x: INTERIOR.boss.x, y: INTERIOR.boss.y }, { id: 'court-stage', x: STAGE_X, y: 0 }] as const;
 
@@ -46,4 +47,4 @@ const KD: LevelDef = {
     'lane for the cavalry charge (its glow telegraphs the lane), balconies at both ends, a gallery overhead.',
 };
 
-export const LEVELS: readonly LevelDef[] = [KC, KS, KD];
+export const LEVELS: readonly LevelDef[] = [KC, KS, KD, KH];

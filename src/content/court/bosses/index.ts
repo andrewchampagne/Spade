@@ -9,15 +9,17 @@ import { IRON_OAK_DEF } from './ironoak.ts';
 import { KING_PALE_DEF } from './pale.ts';
 import { CRYSTAL_DEF } from './crystal.ts';
 import { kingCues } from './cues.ts';
+import { KH_CONTENT } from './kh.ts';
 
 export const BOSS_CONTENT: {
   readonly bosses: readonly BossDef<never>[];
   readonly enemies: readonly EnemyDef<never>[];
   readonly cues: readonly CueDef[];
 } = {
-  bosses: [KING_BENEATH_DEF as unknown as BossDef<never>, KING_PALE_DEF as unknown as BossDef<never>, IRON_OAK_DEF as unknown as BossDef<never>],
-  enemies: [CRYSTAL_DEF as unknown as EnemyDef<never>],
+  bosses: [KING_BENEATH_DEF as unknown as BossDef<never>, KING_PALE_DEF as unknown as BossDef<never>, IRON_OAK_DEF as unknown as BossDef<never>, ...KH_CONTENT.bosses],
+  enemies: [CRYSTAL_DEF as unknown as EnemyDef<never>, ...KH_CONTENT.enemies],
   cues: [
+    ...KH_CONTENT.cues,
     ...kingCues('king-beneath', { low: 55, bright: 1568, growl: 'triangle' }, []),
     ...kingCues('king-of-the-pale-throne', { low: 82, bright: 1319, growl: 'sine' }, []),
     ...kingCues('iron-oak-king', { low: 62, bright: 1175, growl: 'saw' }, ['charge']),

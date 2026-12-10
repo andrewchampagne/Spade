@@ -6,7 +6,7 @@
  */
 import { INTERIOR } from '../arenaSpec.ts';
 
-type Grid = string[][];
+export type Grid = string[][];
 
 const { w: W, h: H, floorRow } = INTERIOR;
 
@@ -14,7 +14,7 @@ const { w: W, h: H, floorRow } = INTERIOR;
 export const STAGE_X = 24;
 
 /** An empty hall: solid cap row 0, walls at x 0 and 47, ':' air to the floor, a 3-row solid floor, `S` and `E`. */
-function hall(): Grid {
+export function hall(): Grid {
   const g: Grid = Array.from({ length: H }, (_, y) => Array.from({ length: W }, (_, x) => (y === 0 || y >= floorRow || x === 0 || x === W - 1 ? '#' : ':')));
   g[INTERIOR.start.y]![INTERIOR.start.x] = 'S';
   g[INTERIOR.exit.y]![INTERIOR.exit.x] = 'E';
@@ -24,24 +24,24 @@ function hall(): Grid {
 }
 
 /** Sets `ch` over x0..x1 (inclusive) on row y. */
-const row = (g: Grid, y: number, x0: number, x1: number, ch: string): void => {
+export const row = (g: Grid, y: number, x0: number, x1: number, ch: string): void => {
   for (let x = x0; x <= x1; x++) g[y]![x] = ch;
 };
 
 /** A one-way perch. */
-const perch = (g: Grid, y: number, x0: number, x1: number): void => row(g, y, x0, x1, '=');
+export const perch = (g: Grid, y: number, x0: number, x1: number): void => row(g, y, x0, x1, '=');
 
 /** Teeth hanging from the ceiling cap: [x, length] pairs (never below row 4). */
-function teeth(g: Grid, list: readonly (readonly [number, number])[]): void {
+export function teeth(g: Grid, list: readonly (readonly [number, number])[]): void {
   for (const [x, len] of list) for (let y = 1; y <= Math.min(3, len); y++) g[y]![x] = '#';
 }
 
 /** A lantern (the framework light entity) in the air cell under the ceiling, if it is clear. */
-const lamp = (g: Grid, x: number, y = 1): void => {
+export const lamp = (g: Grid, x: number, y = 1): void => {
   if (g[y]![x] === ':') g[y]![x] = 'l';
 };
 
-const rows = (g: Grid): string[] => g.map((r) => r.join(''));
+export const rows = (g: Grid): string[] => g.map((r) => r.join(''));
 
 /** K♣ The Buried Throne: a cave hall under a jagged ceiling, perches stepping up the left, a high shelf on the right. */
 export function buriedThrone(): string[] {
