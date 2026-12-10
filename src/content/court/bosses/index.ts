@@ -1,7 +1,8 @@
 /**
  * BOSSES stream entry: everything the court bosses register (BossDefs, their minions, cues). Owned by the BOSSES stream.
  * The three Kings (`king-beneath`, `king-of-the-pale-throne`, `iron-oak-king`) are three `BossDef`s placed by their own
- * rooms (`KC`, `KS`, `KD`); the framework ignores `BossDef.variants`.
+ * rooms (`KC`, `KS`, `KD`); the framework ignores `BossDef.variants`. The Jacks' trials each place a Trial Seal (`trial.ts`);
+ * the four Queens (the assassins, `queens.ts` on `queenKit.ts`) are placed by their rooms (`QC`, `QS`, `QD`, `QH`).
  */
 import type { BossDef, CueDef, EnemyDef } from '../../../schema/index.ts';
 import { KING_BENEATH_DEF } from './beneath.ts';
@@ -9,15 +10,21 @@ import { IRON_OAK_DEF } from './ironoak.ts';
 import { KING_PALE_DEF } from './pale.ts';
 import { CRYSTAL_DEF } from './crystal.ts';
 import { kingCues } from './cues.ts';
+import { KH_CONTENT } from './kh.ts';
+import { QUEEN_CONTENT } from './queens.ts';
+import { TRIAL_CUES, TRIAL_SEALS } from './trial.ts';
 
 export const BOSS_CONTENT: {
   readonly bosses: readonly BossDef<never>[];
   readonly enemies: readonly EnemyDef<never>[];
   readonly cues: readonly CueDef[];
 } = {
-  bosses: [KING_BENEATH_DEF as unknown as BossDef<never>, KING_PALE_DEF as unknown as BossDef<never>, IRON_OAK_DEF as unknown as BossDef<never>],
-  enemies: [CRYSTAL_DEF as unknown as EnemyDef<never>],
+  bosses: [KING_BENEATH_DEF as unknown as BossDef<never>, KING_PALE_DEF as unknown as BossDef<never>, IRON_OAK_DEF as unknown as BossDef<never>, ...KH_CONTENT.bosses, ...(TRIAL_SEALS as unknown as BossDef<never>[]), ...QUEEN_CONTENT.bosses],
+  enemies: [CRYSTAL_DEF as unknown as EnemyDef<never>, ...KH_CONTENT.enemies],
   cues: [
+    ...KH_CONTENT.cues,
+    ...TRIAL_CUES,
+    ...QUEEN_CONTENT.cues,
     ...kingCues('king-beneath', { low: 55, bright: 1568, growl: 'triangle' }, []),
     ...kingCues('king-of-the-pale-throne', { low: 82, bright: 1319, growl: 'sine' }, []),
     ...kingCues('iron-oak-king', { low: 62, bright: 1175, growl: 'saw' }, ['charge']),

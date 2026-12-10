@@ -22,7 +22,7 @@ import { actorRig, type ActorRig } from '../helpers/actor.ts';
 
 /** The King room: walls 3 thick, a roof 3 thick (air from row 3), the floor from row 23. */
 const GRID = Array.from({ length: 28 }, (_, y) => (y <= 2 || y >= ARENA.floorY ? '#'.repeat(52) : `###${'.'.repeat(46)}###`));
-const KINGS: readonly BossDef<never>[] = BOSS_CONTENT.bosses;
+const KINGS: readonly BossDef<never>[] = BOSS_CONTENT.bosses.filter((b) => b.face === 'K');
 const machine = (a: ActorRecord): BossRun => (a as unknown as { boss: BossRun }).boss;
 const st = (a: ActorRecord): KingState => a.state as KingState;
 /** A King's third move: the Royal Decree, or the Iron Oak King's charge. */
@@ -223,7 +223,7 @@ describe('phase 2: the same moves, harder (all three Kings)', () => {
     const t0 = r.tick;
     until(r, atStage(boss, 'slam2', 'active', KING.slam2.again + KING.slam.impact + 1), 200);
     expect(boss.facing).toBe(-face);
-    expect(r.of('vfx').filter((e) => e.tick >= t0 && /^court\.(beneath|pale|oak)\.slam$/.test(e.id)).length).toBe(1);
+    expect(r.of('vfx').filter((e) => e.tick >= t0 && /^court\.(beneath|pale|oak|heartwood)\.slam$/.test(e.id)).length).toBe(1);
     expect(r.of('vfx').some((e) => e.tick >= t0 && e.id.endsWith('.turn.slam'))).toBe(true);
     expect(boss.anim).toBe('reslam2');
   });

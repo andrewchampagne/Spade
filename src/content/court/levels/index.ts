@@ -1,11 +1,15 @@
 /**
- * ARENAS stream entry: the three King rooms, one per suit built so far (`KC`, `KS`, `KD`). Each is a free level in the
+ * ARENAS stream entry: the King rooms (`KC`, `KS`, `KD`, `KH`), the Jacks' swarm trials (`JC`, `JS`, `JD`, `JH`) and the Queens'
+ * duelling halls (`QC`, `QS`, `QD`, `QH`). Each is a free level in the
  * court bucket with its own boss placed by id (`ROOMS` in `arenaSpec.ts`), its own biome (`court-k*`, `biomes.ts`) and
  * an arena view (`arena/`) that paints its backdrop and light. A level's own id wins over the `K*` template.
  */
 import type { LevelDef } from '../../../schema/index.ts';
 import { INTERIOR, ROOMS } from '../arenaSpec.ts';
 import { buriedThrone, ironOakHall, paleThrone, STAGE_X } from './rooms.ts';
+import { KH } from './kh.ts';
+import { JC, JD, JH, JS } from './trials.ts';
+import { QC, QD, QH, QS } from './queens.ts';
 
 const place = (boss: string) => [{ id: boss, x: INTERIOR.boss.x, y: INTERIOR.boss.y }, { id: 'court-stage', x: STAGE_X, y: 0 }] as const;
 
@@ -46,4 +50,5 @@ const KD: LevelDef = {
     'lane for the cavalry charge (its glow telegraphs the lane), balconies at both ends, a gallery overhead.',
 };
 
-export const LEVELS: readonly LevelDef[] = [KC, KS, KD];
+/** The Kings, the Jacks' swarm trials (`trials.ts`), the Queens' halls (`queens.ts`). */
+export const LEVELS: readonly LevelDef[] = [KC, KS, KD, KH, JC, JS, JD, JH, QC, QS, QD, QH];
