@@ -128,9 +128,9 @@ describe('every weapon (§7.2, §3.4)', () => {
     for (const id of need) expect(reg.cue(id), id).toBeDefined();
   });
 
-  it('the Hammer (Red Laser), the Staff (Stun Grenade) and the Shotgun (Cannonball) have specials; the Cards have none', () => {
+  it('the Hammer (Red Laser), the Staff (Stun Grenade), the Shotgun (Cannonball) and the Cards (Trump Card) have specials', () => {
     expect(STAFF.special).toBe('grenade');
-    expect(CARDS.special).toBeUndefined();
+    expect(CARDS.special).toBe('trump');
     expect(HAMMER.special).toBe('laser');
     expect(SHOTGUN.special).toBe('cannon');
     expect(EDGE.special).toBe('whirl');

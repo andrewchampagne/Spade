@@ -17,6 +17,7 @@ import { MechanicsView } from './mechanicsView.ts';
 import { NilView } from './nilView.ts';
 import { SlashView } from './slashView.ts';
 import { WhirlView } from './whirlView.ts';
+import { voidAmount, VoidRageView } from './voidRage.ts';
 import { cueVfx, Fx, playVfx } from './vfx.ts';
 import { Juice } from './juice.ts';
 import { attachJuicePass } from './post.ts';
@@ -35,6 +36,9 @@ type Player = LevelSim['state']['player'];
 
 /** DESIGN_BIBLE §2.1: Nil's self-light radius, 4 tiles, centred on the mask (px above the feet). */
 const NIL_LIGHT = 4 * TS;
+/** The void unleashed (2026-12-11): he burns, lighting the dark round him violet (radius, px; the tint it multiplies by). */
+const VOID_LIGHT = 6 * TS;
+const VOID_LIGHT_TINT = 0xc8a2ff;
 const MASK_Y = 23;
 
 export interface LevelSceneData {
@@ -85,6 +89,8 @@ export class LevelScene extends Phaser.Scene {
   private dummies!: DummyView;
   private actors!: ActorView;
   private boons!: BoonView;
+  /** The void bar unleashed: Nil's flames, horns and eyes, the claws and the beam. */
+  private voidView!: VoidRageView;
   private whirl!: WhirlView;
   private tileVersion = 0;
   private mechanics!: MechanicsView;
@@ -181,6 +187,7 @@ export class LevelScene extends Phaser.Scene {
     this.dummies = new DummyView(this);
     this.actors = new ActorView(this, this.fx);
     this.boons = new BoonView(this);
+    this.voidView = new VoidRageView(this);
     this.whirl = new WhirlView(this, this.fx);
     this.tileVersion = 0;
     this.mechanics = new MechanicsView(this, sim, pal);
@@ -334,15 +341,23 @@ export class LevelScene extends Phaser.Scene {
       }
     }
 
-    // Nil: interpolate, then snap.
+    // Nil: interpolate, then snap. Unleashed, the void takes him (his tint, rim and halo).
     const pos = this.nilPos();
+    this.nil.voidK = voidAmount(sim.state.rage);
     this.nil.update(sim.state.nil, p, Math.round(pos.x), Math.round(pos.feet), dt, sim.state.hitstop);
     this.slash.update(sim.state.weapon, p, Math.round(pos.x), Math.round(pos.feet), sim.state.hitstop);
     this.dummies.update(sim.state.dummies);
     this.actors.update(sim.state.actors, sim.state.projectiles, sim.state.hitstop > 0 ? 1 : this.alpha, dt);
-    this.boons.update(sim.boons.state, Math.round(pos.x), Math.round(pos.feet), dt, sim.level.map.h * TS);
+    const lerpA = sim.state.hitstop > 0 ? 1 : this.alpha;
+    this.boons.update(sim.boons.state, Math.round(pos.x), Math.round(pos.feet), dt, sim.level.map.h * TS, sim.state.weapon.empower, p.facing, lerpA);
     // Chronos: the whole screen goes black and white while time is stopped (eased in and out).
     this.juice?.mono(sim.boons.state.chronos ? 1 : 0);
+    // The void bar unleashed: Nil burns, and the screen sinks toward violet-black while it lasts (eased in and out).
+    const rage = sim.state.rage;
+    const cam0 = this.cameras.main;
+    this.voidView.update(rage, this.nil, Math.round(pos.x), Math.round(pos.feet), p.vx, p.grounded, sim.state.hitstop, dt,
+      { x0: cam0.scrollX - 32, y0: cam0.scrollY - 32, x1: cam0.scrollX + VIEW_W + 32, y1: cam0.scrollY + VIEW_H + 32 }, store.settings.value.reducedMotion);
+    this.juice?.voidSight(rage.left > 0 ? Math.min(1, rage.left / 90) : 0);
     this.whirl.update(sim.state.whirl.whirl, sim.state.hitstop, sim.state.hitstop > 0 ? 1 : this.alpha, dt);
     this.mechanics.update(this.frames);
     this.fxTarget.x = pos.x;
@@ -395,6 +410,14 @@ export class LevelScene extends Phaser.Scene {
       this.light.fill(this.fill);
       for (const l of this.biome?.pools(this.frames) ?? []) this.light.draw(l.key, Math.round(l.x - cam.scrollX - l.r), Math.round(l.y - cam.scrollY - l.r), 1, l.tint);
       this.light.draw(this.nilLight ? makeLightDisc(this, nr) : this.lightKey, lx, ly);
+      // Unleashed, the void fire is a light of its own (it eases with the void's hold on him, in quarter steps).
+      const vk = voidAmount(sim.state.rage);
+      if (vk > 0) {
+        const vr = VOID_LIGHT;
+        const vx = Math.round((pos.x - cam.scrollX - VIEW_W / 2) * z + VIEW_W / 2 - vr);
+        const vy = Math.round((pos.feet - MASK_Y - cam.scrollY - VIEW_H / 2) * z + VIEW_H / 2 - vr);
+        this.light.draw(makeLightDisc(this, vr), vx, vy, Math.ceil(vk * 4) / 4, VOID_LIGHT_TINT);
+      }
       this.actors.drawLights(this.light, cam, (r) => makeLightDisc(this, r));
       this.objectives.drawLights(this.light, cam, (r) => makeLightDisc(this, r));
       this.fx.drawLights(this.light, cam, (r) => makeLightDisc(this, r));

@@ -1,8 +1,8 @@
 /**
  * The `reward` overlay (the user, 2026-12-09: Hades's room rewards, taken at the exit gate with W): the suit's
  * reward as a row of cards over the frozen level. ♠ two new boons, ♦ up to three boons to upgrade (with their
- * level pips), ♣ the spoils, ♥ a max heart. A/D (or the arrows, or the mouse) choose, F/Enter/Space take, 1–3
- * take a card at once. Keys are ignored for a beat after it opens, so the W that opened it (or a mashed key) never
+ * level pips), ♣ the spoils, ♥ a max heart, and a won court's four trophies before its suit's reward. A/D (or the
+ * arrows, or the mouse) choose, F/Enter/Space take, 1–4 take a card at once. Keys are ignored for a beat after it opens, so the W that opened it (or a mashed key) never
  * picks by accident. UI → game only through `actions.takeReward`.
  */
 import { useEffect, useRef, useState } from 'preact/hooks';
@@ -24,6 +24,12 @@ export function Reward(props: OverlayProps<RewardData>) {
   selRef.current = sel;
   const opened = useRef(performance.now());
   const taken = useRef(false);
+  // A new offer in the same overlay (a court's trophy, then its suit's reward): a fresh pick, armed again.
+  useEffect(() => {
+    taken.current = false;
+    opened.current = performance.now();
+    setSel(0);
+  }, [d]);
 
   const take = (i: number): void => {
     if (taken.current || i < 0 || i >= n) return;
@@ -57,6 +63,7 @@ export function Reward(props: OverlayProps<RewardData>) {
         case 'Digit1':
         case 'Digit2':
         case 'Digit3':
+        case 'Digit4':
           e.preventDefault();
           return take(Number(e.code.slice(5)) - 1);
       }
@@ -91,7 +98,7 @@ export function Reward(props: OverlayProps<RewardData>) {
             {n > 1 && sel === i ? <span class="reward-mark" /> : null}
             <Panel class="reward-card">
               <div class="reward-art">
-                {c.boon ? <Icon id={`slot-${c.boon}`} scale={2} /> : <FixedArt lines={c.lines} />}
+                {c.boon ? <Icon id={`slot-${c.boon}`} scale={2} /> : c.art ? <Icon id={c.art} scale={2} /> : <FixedArt lines={c.lines} />}
               </div>
               <div class="f-title reward-name">{c.name}</div>
               <div class="f-caps reward-tag">{c.tag}</div>

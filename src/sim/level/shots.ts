@@ -47,6 +47,8 @@ export interface Shot {
   alive: boolean;
   /** Recent positions, newest last (x, y pairs). */
   readonly trail: number[];
+  /** The swing that loosed it (0 = none): Athena's empowered swing boosts every shot it threw. */
+  readonly swing: number;
 }
 
 export interface ShotsState {
@@ -67,14 +69,16 @@ export interface ShotsHost {
   scale(): number;
   /** The cursor (full-grid tiles), or null when there is none: a cursor-homing shot bends toward it. */
   aim(): { x: number; y: number } | null;
-  /** A hit landed (the weapon counts it and runs its `onHit` hook with the damage taken). */
-  landed(taken: number): void;
+  /** A hit landed (the weapon counts it and runs its `onHit` hook with the damage taken) at (x, y), from `swing`'s shot. */
+  landed(taken: number, swing: number, x: number, y: number): void;
+  /** The damage multiplier for a shot of `swing` (the Boon of Athena's empowered attack; 1 when none). */
+  boost?(swing: number): number;
 }
 
 export interface ShotsRuntime {
   readonly state: ShotsState;
-  /** Looses `def.count` shots from (x, y) along `angle` (radians), fanned `def.spreadDeg` apart. */
-  fire(weapon: string, def: ShotDef, x: number, y: number, angle: number, dir: 1 | -1): void;
+  /** Looses `def.count` shots from (x, y) along `angle` (radians), fanned `def.spreadDeg` apart, thrown by `swing`. */
+  fire(weapon: string, def: ShotDef, x: number, y: number, angle: number, dir: 1 | -1, swing?: number): void;
   /** One tick: the homing, the flight, the hits. */
   step(): void;
   /** For the sim's determinism hash. */
@@ -125,6 +129,13 @@ export function createShots(host: ShotsHost): ShotsRuntime {
     return best;
   };
 
+  /** The pipeline's modifiers for one of `s`'s hits, with its swing's boost (Athena) when it has one. */
+  const boosted = (s: Shot): ReturnType<typeof damageMods> => {
+    const mods = damageMods({ run, levelTick: host.tick() });
+    const mult = host.boost?.(s.swing) ?? 1;
+    return mult === 1 ? mods : { ...mods, mult };
+  };
+
   /** The shot's blast where it ends (x, y): every hittable in the radius but the one it struck (`spared`). */
   const explode = (s: Shot, x: number, y: number, spared: number): void => {
     const bl = s.def.blast;
@@ -140,14 +151,14 @@ export function createShots(host: ShotsHost): ShotsRuntime {
       if (h.uid === spared) continue;
       const hb = h.box();
       if (Math.hypot(Math.max(hb.x0 - x, 0, x - hb.x1), Math.max(hb.y0 - y, 0, y - hb.y1)) > r) continue;
-      const mods = damageMods({ run, levelTick: host.tick() });
+      const mods = boosted(s);
       const roll = mods.critChance > 0 ? host.rng.next() : 1;
       const out = resolveDamage(bl.damage, mods, roll, { boss: h.boss ?? false, hp: h.hp?.(), maxHp: h.maxHp?.() });
       const res = h.onHit({ damage: out.damage, source: 'ability', fromX: x, crit: out.crit, stagger: false, breaksShield: false, knockback: bl.knockback });
       if (res.blocked) continue;
-      host.landed(res.taken);
       const cxh = (hb.x0 + hb.x1) / 2;
       const cyh = (hb.y0 + hb.y1) / 2;
+      host.landed(res.taken, s.swing, cxh, cyh);
       ev({ kind: 'cue', id: `weapon.${s.weapon}.blasthit`, x: cxh, y: cyh });
       if (res.killed) ev({ kind: 'cue', id: 'player.kill', x: cxh, y: cyh });
       ev({ kind: 'vfx', id: `${s.weapon}.blasthit`, x: cxh, y: cyh, dir: cxh >= x ? 1 : -1 });
@@ -173,7 +184,7 @@ export function createShots(host: ShotsHost): ShotsRuntime {
 
   /** The shot meets `h`: one hit through the pipeline. Returns true when it is spent. */
   const strike = (s: Shot, h: Hittable): boolean => {
-    const mods = damageMods({ run, levelTick: host.tick() });
+    const mods = boosted(s);
     const roll = mods.critChance > 0 ? host.rng.next() : 1;
     const out = resolveDamage(s.def.damage, mods, roll, { boss: h.boss ?? false, hp: h.hp?.(), maxHp: h.maxHp?.() });
     const info: HitInfo = {
@@ -192,7 +203,7 @@ export function createShots(host: ShotsHost): ShotsRuntime {
       explode(s, px, py, h.uid);
       return true;
     }
-    host.landed(r.taken);
+    host.landed(r.taken, s.swing, px, py);
     ev({ kind: 'cue', id: `weapon.${s.weapon}.hit`, x: px, y: py });
     if (r.killed) ev({ kind: 'cue', id: 'player.kill', x: px, y: py });
     ev({ kind: 'vfx', id: `${s.weapon}.hit`, x: px, y: py, dir: Math.cos(s.a) >= 0 ? 1 : -1 });
@@ -259,7 +270,7 @@ export function createShots(host: ShotsHost): ShotsRuntime {
 
   return {
     state,
-    fire(weapon, def, x, y, angle, dir) {
+    fire(weapon, def, x, y, angle, dir, swing = 0) {
       const n = Math.max(1, def.count);
       const k = host.scale();
       for (let i = 0; i < n; i++) {
@@ -269,7 +280,7 @@ export function createShots(host: ShotsHost): ShotsRuntime {
         const sp = def.speed * (def.launch ?? 1);
         state.list.push({
           id: nextId++, def, weapon, x, y, prevX: x, prevY: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, a, t: 0, dir, scale: k,
-          turn: (def.curve ?? 0) * Math.sin(q * 3.1 + 0.7), target: 0, alive: true, trail: [x, y],
+          turn: (def.curve ?? 0) * Math.sin(q * 3.1 + 0.7), target: 0, alive: true, trail: [x, y], swing,
         });
         state.fired++;
       }

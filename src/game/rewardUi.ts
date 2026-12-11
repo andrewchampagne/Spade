@@ -5,6 +5,7 @@
 import type { BoonId, RunState } from '../schema/index.ts';
 import { boon, boonLevel, isSlotBoon, MAX_BOON_LEVEL, upgradePreview } from '../sim/boons.ts';
 import { rewardWarning, type RewardOffer, type RewardResult } from '../sim/rewards.ts';
+import { trophyCount, trophyPreview, TROPHY_IDS, type TrophyId } from '../sim/trophies.ts';
 import type { RewardChoiceData, RewardData } from '../ui/registry.ts';
 
 /** '+1 heart', '+3 hearts'. */
@@ -36,6 +37,18 @@ function upgradeCard(run: RunState, id: BoonId): RewardChoiceData {
     tag: `Lv ${p.level} to Lv ${p.level + 1}`,
     pips: { level: boonLevel(run, id), max: MAX_BOON_LEVEL },
     lines: [{ text: p.stat }, { text: `${p.from}  to  ${p.to}`, hot: true }],
+  };
+}
+
+/** A court trophy's card: its emblem, what one more gives, and the run's total before and after. */
+function trophyCard(run: RunState, id: TrophyId): RewardChoiceData {
+  const t = trophyPreview(run, id);
+  const n = trophyCount(run, id);
+  return {
+    name: t.name,
+    art: `trophy-${id}`,
+    tag: n ? `Held ${n}, for good` : 'Permanent',
+    lines: [{ text: t.gain }, { text: `${t.from}  to  ${t.to}`, hot: true }],
   };
 }
 
@@ -91,6 +104,13 @@ export function rewardData(run: RunState, offer: RewardOffer): RewardData {
         sub: 'Every boon is yours, and each at its height',
         choices: [{ name: 'A Purse', tag: 'Gold', lines: [{ icon: 'coin', text: `+${offer.gold} gold` }] }],
       };
+    case 'trophy':
+      return {
+        suit: offer.suit,
+        title: 'A Court Trophy',
+        sub: 'The court is won: grow stronger for the rest of the run',
+        choices: (offer.trophies ?? TROPHY_IDS).map((id) => trophyCard(run, id)),
+      };
   }
 }
 
@@ -107,6 +127,8 @@ export function rewardLine(r: RewardResult): string {
       return [r.healed ? hearts(r.healed) : '', `+${r.gold} gold`, `+${r.gems} gems`].filter(Boolean).join('  ');
     case 'gold':
       return `+${r.gold} gold`;
+    case 'trophy':
+      return `${trophyPreview({}, r.trophy!).name}${r.count && r.count > 1 ? ` ×${r.count}` : ''}`;
   }
 }
 
@@ -114,11 +136,13 @@ export function rewardLine(r: RewardResult): string {
  * The "Cleared" banner's line: the boon taken (by name), then the reward's gold, hearts and gems summed with the
  * clear's own (one "+33 gold", never "+20 gold … +13 gold"). A max heart's fill is not counted again as a heal.
  */
-export function clearLine(r: RewardResult | null, tally: { readonly gold: number; readonly healed: number }): string {
+export function clearLine(r: RewardResult | null, tally: { readonly gold: number; readonly healed: number }, trophy?: RewardResult | null): string {
   const named = r && (r.kind === 'upgrade' || r.kind === 'boon') ? rewardLine(r) : '';
+  const won = trophy?.kind === 'trophy' ? rewardLine(trophy) : '';
   const gold = tally.gold + (r?.gold ?? 0);
   const healed = tally.healed + (r && !r.maxHearts ? r.healed : 0);
   return [
+    won,
     named,
     r?.maxHearts ? `+${r.maxHearts} max heart` : '',
     gold ? `+${gold} gold` : '',

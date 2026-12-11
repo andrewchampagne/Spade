@@ -20,7 +20,9 @@
  *   speed lines, a rolling smoke plume), a crimson shell flipped out on the pump that bounces and settles;
  * - the Cannonball (`state.cannon`): the fuse glowing at the barrel, a spinning iron ball with a molten trailing edge,
  *   a bow shock ahead of it and a tail of fire and smoke behind; speed lines and dust behind every enemy it sends
- *   flying; the shot's and the burst's shockwaves, fire, debris and smoke.
+ *   flying; the shot's and the burst's shockwaves, fire, debris and smoke;
+ * - the Razor Deck's Trump Card (`state.trump`): the card swelling over his head through three stages, whirling
+ *   through the air on a gilt streak, and its burst (below, `drawTrump`).
  * Photosensitivity: no screen flashes, no flicker; glows swell and fall smoothly (under 2 Hz), and the rumble carries
  * the weight. Also the effects (`hammer.*`, `staff.*`, `cards.*`, `grenade.*`) and Heartwood's heal burst. Reads the sim
  * only. Math.random is fine.
@@ -33,7 +35,7 @@ import type { SwingState } from '../../../sim/level/combat.ts';
 import type { LevelSim } from '../../../sim/level/sim.ts';
 import type { GrenadeState } from '../../../sim/level/grenade.ts';
 import type { Shot } from '../../../sim/level/shots.ts';
-import { CANNON, GRENADE, LASER } from '../../../sim/tuning.ts';
+import { CANNON, GRENADE, LASER, TRUMP } from '../../../sim/tuning.ts';
 import type { CannonBall } from '../../../sim/level/cannon.ts';
 
 const TS = 16;
@@ -533,6 +535,167 @@ function drawCannon(skin: Skin, sim: LevelSim, alpha: number, hold: boolean): vo
   }
 }
 
+// ---- ♦ The Razor Deck's Trump Card (the user, 2026-12-11: "a charge of a card that becomes bigger and bigger (like 3
+// stages) where the buildup is super big and the release determines the size, blast radius, and damage"): one card
+// held over his head that pops bigger at each stage (an overshoot), a dotted ring filling toward the next stage, gilt
+// motes circling faster and light drawn in harder as it grows, a glint sweeping its face; thrown, it whirls along its
+// heading trailing a gilt streak; its burst is a ring of gilt racing out to the stage's radius.
+
+/** The card's size (px) at each stage: a pip, a hand-card, a card as tall as he is. */
+const TRUMP_W = [7, 13, 21] as const;
+const TRUMP_H = [10, 18, 29] as const;
+/** Its pip at each stage (`#` ink). */
+const TRUMP_PIP: readonly (readonly string[])[] = [
+  ['.#.', '###', '.#.'],
+  ['..#..', '.###.', '#####', '#####', '#.#.#', '..#..', '.###.'],
+  ['....#....', '...###...', '..#####..', '.#######.', '#########', '#########', '#########', '.###.###.', '....#....', '...###...'],
+];
+/** Spin (rad per sim tick) in flight: the small card whirls fastest. */
+const TRUMP_SPIN = [0.32, 0.24, 0.17] as const;
+const GILT_TRAIL = [0x8a6a2a, 0xc9a352, 0xf0d38a, 0xfff4c8] as const;
+
+const easeBack = (u: number): number => {
+  const c = 2.2;
+  return 1 + (c + 1) * (u - 1) ** 3 + c * (u - 1) ** 2;
+};
+
+/**
+ * The card, `w` × `h`, turned by `angle` (each pixel tested inside the turned rectangle: procedural, never a scaled
+ * sprite): a dark gilt edge, a gilt rim, ivory, an inner gilt line on the big card, the stage's spade; a glint band
+ * crosses its face at `shine` (−1 none).
+ */
+function trumpCard(g: Phaser.GameObjects.Graphics, cx: number, cy: number, w: number, h: number, angle: number, stage: number, shine: number): void {
+  const R = Math.ceil(Math.hypot(w, h) / 2) + 1;
+  const ca = Math.cos(angle);
+  const sa = Math.sin(angle);
+  const hw = w / 2;
+  const hh = h / 2;
+  const pip = TRUMP_PIP[stage]!;
+  const pw = pip[0]!.length;
+  const ph = pip.length;
+  for (let dy = -R; dy <= R; dy++)
+    for (let dx = -R; dx <= R; dx++) {
+      const lx = (dx + 0.5) * ca + (dy + 0.5) * sa;
+      const ly = -(dx + 0.5) * sa + (dy + 0.5) * ca;
+      if (Math.abs(lx) > hw || Math.abs(ly) > hh) continue;
+      const ex = hw - Math.abs(lx);
+      const ey = hh - Math.abs(ly);
+      let c: number;
+      if (ex < 1 || ey < 1) c = 0x8a6a2a;
+      else if (ex < 2 || ey < 2) c = 0xf0d38a;
+      else if (stage === 2 && (Math.floor(ex) === 3 || Math.floor(ey) === 3) && ex >= 3 && ey >= 3) c = 0xc9a352;
+      else {
+        const px = Math.floor(lx + pw / 2);
+        const py = Math.floor(ly + ph / 2);
+        c = px >= 0 && py >= 0 && px < pw && py < ph && pip[py]![px] === '#' ? 0x0d0a10 : 0xece6dc;
+      }
+      if (shine >= 0 && Math.abs(lx + ly - shine) < 1.2 && c !== 0x0d0a10) c = c === 0xece6dc ? 0xffffff : 0xfff4c8;
+      g.fillStyle(c, 1).fillRect(cx + dx, cy + dy, 1, 1);
+    }
+}
+
+function drawTrump(skin: Skin, sim: LevelSim, alpha: number, hold: boolean): void {
+  const tr = sim.state.trump;
+  const { gfx: g, glow, fx } = skin;
+  const nil = skin.scene.nil?.sprite;
+  const reduced = store.settings.value.reducedMotion;
+  const T = skin.t;
+  if (tr.charge && nil) {
+    const ch = tr.charge;
+    const st = ch.stage;
+    const feet = nil.flipY ? nil.y + 16 : nil.y;
+    const cx = Math.round(nil.x + sim.state.player.facing * TRUMP.ahead * TS);
+    const cy = Math.round(feet - TRUMP.height * TS + (reduced ? 0 : Math.round(Math.sin(T * 4))));
+    // The pop: from the last stage's size to this one's with an overshoot, over 8 ticks.
+    const at = TRUMP.stages[st]!.at;
+    const pop = st === 0 ? Math.min(1, ch.tick / 8) : Math.min(1, (ch.tick - at) / 8);
+    const k = easeBack(pop);
+    const w0 = st === 0 ? 2 : TRUMP_W[st - 1]!;
+    const h0 = st === 0 ? 3 : TRUMP_H[st - 1]!;
+    const w = Math.max(2, Math.round(w0 + (TRUMP_W[st]! - w0) * k));
+    const h = Math.max(3, Math.round(h0 + (TRUMP_H[st]! - h0) * k));
+    const R = Math.hypot(w, h) / 2;
+    // Light drawn in: short streaks racing toward the card from a wide ring, harder each stage.
+    const n = [6, 10, 16][st]!;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + (hash01(i) - 0.5);
+      const ph = (T * (1.4 + st * 0.7) + hash01(i + 40)) % 1;
+      const r0 = R + 26 + st * 8;
+      const rr = r0 - (r0 - R - 2) * ph;
+      const len = 3 + st * 2;
+      g.fillStyle(i % 3 ? 0xffd98a : 0xfff4c8, 0.35 + 0.5 * ph);
+      for (let j = 0; j < len; j++) g.fillRect(Math.round(cx + Math.cos(a) * (rr + j)), Math.round(cy + Math.sin(a) * (rr + j)), 1, 1);
+    }
+    // The ring toward the next stage: 24 dots lit clockwise; full (stage 3), it turns, every other dot bright.
+    const next = TRUMP.stages[st + 1];
+    const fill = next ? (ch.tick - at) / (next.at - at) : 1;
+    const rr = Math.round(R + 5);
+    for (let i = 0; i < 24; i++) {
+      const a = -Math.PI / 2 + (i / 24) * Math.PI * 2 + (next ? 0 : T * 1.5);
+      const lit = next ? i / 24 < fill : i % 2 === 0;
+      g.fillStyle(lit ? 0xfff4c8 : 0x8a6a2a, lit ? 1 : 0.6).fillRect(Math.round(cx + Math.cos(a) * rr), Math.round(cy + Math.sin(a) * rr * 1.15), 1, 1);
+    }
+    // Gilt motes circling it, more and faster each stage.
+    const m = [3, 5, 8][st]!;
+    for (let i = 0; i < m; i++) {
+      const a = T * (2 + st) + (i / m) * Math.PI * 2;
+      g.fillStyle(0xf0d38a, 1).fillRect(Math.round(cx + Math.cos(a) * (R + 9)), Math.round(cy + Math.sin(a) * (R + 9) * 0.5), 1, 1);
+    }
+    const shine = ((T * 1.2) % 1.6) * (w + h) - (w + h) * 0.6;
+    trumpCard(g, cx, cy, w, h, 0, st, shine);
+    disc(glow, cx, cy, Math.round(R * 1.5), 0xffd98a, 0.07 + 0.05 * st + (next ? 0 : 0.04 * Math.sin(T * 6)));
+    if (!hold) fx.light(cx, cy, 30 + st * 22, 0xffe0a8, 0.06 + 0.03 * st);
+  }
+  const c = tr.card;
+  if (c) {
+    const x = Math.round(lerp(c.prevX, c.x, alpha) * TS);
+    const y = Math.round(lerp(c.prevY, c.y, alpha) * TS);
+    const st = c.stage;
+    const w = Math.round(TRUMP_W[st]! * c.scale);
+    const h = Math.round(TRUMP_H[st]! * c.scale);
+    // The trail: a gilt streak from the oldest point to the card, thickening and brightening toward it.
+    const n = c.trail.length / 2;
+    for (let i = 1; i < n; i++) {
+      const k = i / Math.max(1, n - 1);
+      const ax = c.trail[(i - 1) * 2]! * TS;
+      const ay = c.trail[(i - 1) * 2 + 1]! * TS;
+      const bx = c.trail[i * 2]! * TS;
+      const by = c.trail[i * 2 + 1]! * TS;
+      const r = Math.round(k * (1 + st * 1.5));
+      g.fillStyle(GILT_TRAIL[Math.min(3, Math.floor(k * 4))]!, 0.35 + 0.6 * k);
+      const steps = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay)));
+      for (let j = 0; j <= steps; j++) {
+        const px = Math.round(ax + ((bx - ax) * j) / steps);
+        const py = Math.round(ay + ((by - ay) * j) / steps);
+        g.fillRect(px - r, py - r, 2 * r + 1, 2 * r + 1);
+      }
+    }
+    const spin = (c.tick + alpha) * TRUMP_SPIN[st]! * c.dir;
+    trumpCard(g, x, y, w, h, spin, st, -1);
+    disc(glow, x, y, Math.round(Math.hypot(w, h) * 0.8), 0xffd98a, 0.1 + 0.04 * st);
+    if (!hold) fx.light(x, y, 26 + st * 18, 0xffe0a8, 0.07);
+  }
+  const b = tr.burst;
+  if (b) {
+    const u = Math.min(1, b.tick / TRUMP.burstLife);
+    const R = b.radius * TS * (1 - (1 - u) ** 3);
+    const fade = Math.ceil((1 - u) * 4) / 4;
+    const N = Math.max(24, Math.round(R * 2 * Math.PI));
+    const thick = u < 0.4 ? 2 : 1;
+    g.fillStyle(u < 0.25 ? 0xfff4c8 : 0xf0d38a, fade);
+    for (let i = 0; i < N; i++) {
+      const a = (i / N) * Math.PI * 2;
+      g.fillRect(Math.round(b.x * TS + Math.cos(a) * R), Math.round(b.y * TS + Math.sin(a) * R), thick, thick);
+    }
+    disc(glow, Math.round(b.x * TS), Math.round(b.y * TS), Math.round(R), 0xffd98a, 0.08 * fade);
+  }
+}
+
+/** A stable 0–1 per index (the streaks' angles and phases hold still from frame to frame). */
+function hash01(i: number): number {
+  return ((Math.imul(i + 1, 2654435761) >>> 0) % 1000) / 1000;
+}
+
 /** The Shotgun's spent shells, flipped out of the receiver on the pump: they tumble, bounce and settle. */
 function ejectShells(skin: Skin, sim: LevelSim): void {
   if (!skin.shells.length || skin.t < skin.shells[0]!) return;
@@ -729,6 +892,7 @@ function draw(skin: Skin, dt: number): void {
   const hold = sim.state.hitstop > 0;
   drawLaser(skin, sim);
   drawCannon(skin, sim, alpha, hold);
+  drawTrump(skin, sim, alpha, hold);
   ejectShells(skin, sim);
   const grenadeLive = !!sim.state.grenade.grenade || !!sim.state.grenade.burst || sim.state.grenade.stunned.length > 0;
   const w = sim.state.weapon.id as Wid;
@@ -919,6 +1083,85 @@ registerVfx('cards.stick', (fx, x, y, dir) => {
 });
 registerVfx('cards.fizzle', (fx, x, y) => {
   fx.burst(x, y, { n: 1, ramps: CARD_RAMPS, speed: [10, 30], angle: -Math.PI / 2, spread: 1.4, life: [0.5, 0.9], g: 220, drag: 2, wobble: 2.5, spin: 2.2, shape: 'card' });
+});
+
+// ---- ♦ The Trump Card: lifted, each stage's pop (`dir` the stage, 1–2), the throw (`dir` the stage, 0–2), what it
+// cuts and what its burst catches, the burst (`dir` its radius in tiles), dropped on a knock, denied and ready.
+const TGILT = [0xffffff, 0xfff4c8, 0xf0d38a, 0xc9a352, 0x8a6a2a] as const;
+registerVfx('trump.charge', (fx, x, y) => {
+  fx.ring(x, y, 18, 3, 0xf0d38a, 0.25, 1);
+  fx.burst(x, y, { n: some(6), ramp: TGILT, speed: [10, 40], life: [0.2, 0.4], drag: 3, glow: 1, shape: 'mote', jitter: 8 });
+  fx.juice.rumble(0.05, 0.2, 80);
+});
+registerVfx('trump.stage', (fx, x, y, dir) => {
+  const st = Math.max(1, Math.min(2, Math.round(dir)));
+  fx.ring(x, y, 4, 22 + 14 * st, 0xfff4c8, 0.3 + 0.05 * st, 2);
+  fx.star(x, y, 8 + 4 * st, 0xffffff, 0.14);
+  fx.lines(x, y, 10 + 6 * st, 10 + 4 * st, 40 + 20 * st, 0xfff4c8, 0.24);
+  fx.burst(x, y, { n: some(10 + 10 * st), ramp: TGILT, speed: [60, 150 + 60 * st], life: [0.2, 0.45], drag: 4, streak: 0.018, glow: 1 });
+  fx.burst(x, y, { n: some(2 + 2 * st), ramps: CARD_RAMPS, speed: [30, 90], angle: -Math.PI / 2, spread: 2.4, life: [0.5, 0.9], g: 200, drag: 2, wobble: 2, spin: 2.5, shape: 'card' });
+  if (st === 2) fx.shock(x, y, 70, 0xf0d38a, 0.35, 220);
+  fx.light(x, y, 40 + 24 * st, 0xffe0a8, 0.3 + 0.1 * st);
+  fx.juice.kick(0, -1 - st);
+  fx.juice.rumble(0.2 + 0.25 * st, 0.4, 120 + 60 * st);
+});
+/** The heading of the card just thrown (radians), or ahead by Nil's facing. */
+function trumpAngle(fx: Fx): number {
+  const sim = skinOf(fx)?.scene.d?.sim;
+  const c = sim?.state.trump.card;
+  if (c) return Math.atan2(c.vy, c.vx);
+  return angleOf(sim?.state.player.facing ?? 1);
+}
+registerVfx('trump.throw', (fx, x, y, dir) => {
+  const st = Math.max(0, Math.min(2, Math.round(dir)));
+  const a = trumpAngle(fx);
+  fx.ring(x, y, 3, 14 + 10 * st, 0xfff4c8, 0.22);
+  fx.star(x, y, 6 + 3 * st, 0xffffff, 0.1);
+  fx.burst(x, y, { n: some(8 + 8 * st), ramp: TGILT, speed: [100, 260 + 60 * st], angle: a, spread: 0.6, life: [0.1, 0.3], drag: 5, streak: 0.022, glow: 1 });
+  fx.lines(x, y, 6 + 4 * st, 8, 40 + 20 * st, 0xfff4c8, 0.2, a, 0.7);
+  fx.juice.kick(-Math.cos(a) * (1 + st), -Math.sin(a) * (1 + st));
+  fx.juice.rumble(0.25 + 0.25 * st, 0.5, 90 + 50 * st);
+});
+registerVfx('trump.hit', (fx, x, y, dir) => {
+  fx.star(x, y, 7, 0xffffff, 0.1);
+  fx.burst(x, y, { n: some(12), ramp: TGILT, speed: [60, 200], angle: dir > 0 ? 0 : Math.PI, spread: 1.6, life: [0.12, 0.3], drag: 4, streak: 0.018, glow: 1 });
+  fx.burst(x, y, { n: some(3), ramps: CARD_RAMPS, speed: [40, 120], angle: -Math.PI / 2, spread: 2.2, life: [0.5, 0.9], g: 260, drag: 2, wobble: 2, spin: 2.5, shape: 'card', jitter: 2 });
+  fx.light(x, y, 36, 0xffe0a8, 0.3);
+  fx.juice.kick(dir * 1.2, 0);
+  fx.juice.rumble(0.35, 0.6, 60);
+});
+registerVfx('trump.blasthit', (fx, x, y, dir) => {
+  fx.star(x, y, 5, 0xfff4c8, 0.08);
+  fx.burst(x, y, { n: some(6), ramp: TGILT, speed: [40, 140], angle: dir > 0 ? 0 : Math.PI, spread: 1.8, life: [0.1, 0.25], drag: 4, glow: 1 });
+});
+registerVfx('trump.burst', (fx, x, y, dir) => {
+  const R = Math.max(18, dir * TS);
+  const big = Math.min(1, dir / 4.2);
+  fx.shock(x, y, R * 1.3, 0xf0d38a, 0.4 + 0.2 * big, 240 + 120 * big);
+  fx.ring(x, y, 3, R * 0.7, 0xffffff, 0.25);
+  fx.star(x, y, 9 + 9 * big, 0xffffff, 0.16);
+  fx.lines(x, y, some(12 + 12 * Math.round(big * 2)), R * 0.3, R * 1.2, 0xfff4c8, 0.26);
+  fx.burst(x, y, { n: some(Math.round(24 + 40 * big)), ramp: RAMP.heat, speed: [80, 220 + 200 * big], life: [0.2, 0.6], drag: 2.5, streak: 0.022, glow: 1 });
+  fx.burst(x, y, { n: some(Math.round(6 + 18 * big)), ramps: CARD_RAMPS, speed: [60, 160 + 120 * big], angle: -Math.PI / 2, spread: 2.6, life: [0.6, 1.2], g: 260, drag: 1.6, wobble: 2.5, spin: 3, shape: 'card', jitter: 4 });
+  puff(fx, x, y + 4, 0, -8, 2, 6 + 8 * big, 0.5, SMOKE);
+  fx.light(x, y, R * 2.4, 0xffe0a8, 0.5 + 0.4 * big);
+  if (big > 0.9) fx.juice.split(2, 0.3);
+  fx.juice.kick(0, 1 + 3 * big);
+  fx.juice.rumble(0.4 + 0.6 * big, 0.6, 140 + 360 * big);
+});
+registerVfx('trump.drop', (fx, x, y) => {
+  fx.burst(x, y, { n: 2, ramps: CARD_RAMPS, speed: [20, 60], angle: -Math.PI / 2, spread: 2, life: [0.6, 1], g: 260, drag: 2, wobble: 2.5, spin: 2.5, shape: 'card' });
+  fx.burst(x, y, { n: some(6), ramp: TGILT, cool: 0.4, speed: [10, 40], life: [0.2, 0.4], g: 80, glow: 1 });
+  fx.juice.rumble(0.15, 0.1, 60);
+});
+registerVfx('trump.denied', (fx, x, y) => {
+  puff(fx, x, y + 6, 0, -4, 1, 3, 0.2, SMOKE);
+  fx.juice.rumble(0.18, 0.05, 40);
+});
+registerVfx('trump.ready', (fx, x, y) => {
+  fx.star(x, y - 4, 5, 0xfff4c8, 0.1);
+  fx.burst(x, y - 2, { n: some(5), ramp: TGILT, speed: [8, 26], life: [0.3, 0.5], g: -30, glow: 1, jitter: 6, shape: 'mote' });
+  fx.juice.rumble(0, 0.3, 45);
 });
 
 // ---- ♦ The Diamondback Shotgun: the blast (aimed along the pellets just loosed), a pellet's hit, a ricochet.

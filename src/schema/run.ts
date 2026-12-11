@@ -66,6 +66,16 @@ export interface RunState {
   shop: { altar: BoonId[]; fortunePulled: boolean; bought: string[] } | null;
   /** Totals for the run summary. */
   stats: { kills: number; goldEarned: number; heartsLost: number; levelsCleared: number; ticks: number };
+  /**
+   * The courts' trophies (the user, 2026-12-11: after every face card, a permanent +10% attack speed, +10% damage,
+   * special damage or special cooldown): picks of each so far (`src/sim/trophies.ts`). Absent in older runs: none.
+   */
+  trophies?: Partial<Record<'attackSpeed' | 'damage' | 'specialDamage' | 'specialCooldown', number>>;
+  /**
+   * The void bar (the user, 2026-12-11: "an adrenaline system"), 0–1: a hit taken fills 5%, each point of damage
+   * dealt 0.1%; full, X unleashes it (`src/sim/level/rage.ts`). Carries between levels. Absent in older runs: 0.
+   */
+  rage?: number;
   /** Small one-off facts (e.g. 'ardorHealed'); avoid growing this into a system. */
   flags: Record<string, number | boolean>;
 }

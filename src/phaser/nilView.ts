@@ -10,6 +10,9 @@
  * frame and carry on as live strands (`nilHair.ts`) from their tips: the same chain-and-pin scheme as the scarf, with its
  * own light (the cloak's ramp), streaming opposite his motion, lifting in a fall, frozen in hit-stop, mirrored with facing
  * and the God's Flip.
+ * 2026-12-11 (the user: "a devilish voidly glow on nil"): unleashed (`voidK` > 0, set by the scene from the void bar's
+ * state), the body takes a violet tint, the rim burns steady lavender (no blink) and a soft violet halo breathes round
+ * the silhouette; `eyeAt` and `headAt` (this frame's, px) let `voidRage.ts` set his eyes and horns alight.
  * Reads the sim only.
  */
 import Phaser from 'phaser';
@@ -27,6 +30,12 @@ const GHOST_GAP = 3;
 /** Steel, cloak, deep cloak: the afterimages cool as they fall behind. */
 const GHOST_TINT = [0x8f8aa8, 0x3e3a48, 0x2b2834] as const;
 const GHOST_ALPHA = [0.55, 0.38, 0.2] as const;
+/** Unleashed: the body's tint, the rim (voidFire's pale) and the halo (voidFire's mid), from VOID (`palettes.ts`). */
+const VOID_BODY = 0xa890e0;
+const VOID_RIM = 0xe6b3ff;
+const VOID_HALO = 0xb04cff;
+/** The halo's offsets: two pixels out on the axes, one on the diagonals. */
+const HALO_AT = [[2, 0], [-2, 0], [0, 2], [0, -2], [1, 1], [-1, 1], [1, -1], [-1, -1]] as const;
 /** The origin at the feet, upright and under the God's Flip (the frame mirrored about its feet row). */
 const OY = NIL_FRAME.feet / NIL_FRAME.h;
 const OY_FLIP = (NIL_FRAME.h - NIL_FRAME.feet) / NIL_FRAME.h;
@@ -170,6 +179,8 @@ export class NilView {
   private readonly real: boolean;
   private readonly ghosts: Phaser.GameObjects.Sprite[] = [];
   private readonly aura: Phaser.GameObjects.Sprite[] = [];
+  /** The void form's soft halo (additive silhouettes round him). */
+  private readonly halo: Phaser.GameObjects.Sprite[] = [];
   private readonly split: Phaser.GameObjects.Sprite[] = [];
   private readonly fade: Phaser.GameObjects.Rectangle;
   private readonly scarf: Phaser.GameObjects.Graphics;
@@ -187,6 +198,12 @@ export class NilView {
   /** The knot where the scarf last stepped. */
   private stepped: { x: number; y: number } | null = null;
   private glowA = 0;
+  /** 0–1: how far the void has taken him (the scene sets it each frame from the void bar's state). */
+  voidK = 0;
+  /** This frame's eye and head centre (px), or null while he is not whole; his facing. */
+  eyeAt: { x: number; y: number } | null = null;
+  headAt: { x: number; y: number } | null = null;
+  facing: 1 | -1 = 1;
 
   constructor(scene: Phaser.Scene, placeholder: string) {
     this.real = scene.textures.exists(nilSheetKey(this.look));
@@ -195,6 +212,7 @@ export class NilView {
     const make = (depth: number): Phaser.GameObjects.Sprite => scene.add.sprite(0, 0, key, first).setOrigin(0.5, this.real ? OY : 1).setDepth(depth).setVisible(false);
     for (let i = 0; i < GHOSTS; i++) this.ghosts.push(make(59).setTintFill(GHOST_TINT[i]!));
     for (let i = 0; i < 4; i++) this.aura.push(make(59).setTintFill(0xf0d38a));
+    for (let i = 0; i < HALO_AT.length; i++) this.halo.push(make(58.9).setTintFill(VOID_HALO).setBlendMode(Phaser.BlendModes.ADD));
     this.split.push(make(61).setTintFill(0xff3a3a).setBlendMode(Phaser.BlendModes.ADD), make(61).setTintFill(0x3affff).setBlendMode(Phaser.BlendModes.ADD));
     // Behind Nil (his sprite is 60): the hair never covers his body, his weapon or the scarf.
     this.hairGfx = scene.add.graphics().setDepth(59.8);
@@ -228,19 +246,27 @@ export class NilView {
     if (n.phase === 'dead') visible = n.phaseTick < NIL_CLIPS.death.frames * NIL_CLIPS.death.ticks;
     s.setVisible(visible);
 
-    // Hurt: white flash, chromatic split.
+    // Hurt: white flash, chromatic split. Unleashed: the void's violet.
+    const voidOn = this.voidK > 0.02 && this.real;
     if (n.flash > 0) s.setTintFill(0xffffff);
+    else if (voidOn) s.setTint(VOID_BODY);
     else s.clearTint();
     this.split.forEach((c, i) => {
       c.setVisible(visible && n.flash > 0 && this.real).setAlpha(0.5);
       place(c, x + (i === 0 ? -1 : 1), y, frame, flip, inv);
     });
 
-    // Invulnerable (potion, Death Defiance): a pulsing gilt rim, one pixel around the silhouette.
-    const rim = visible && n.invuln > 0 && n.phase === 'play' && Math.floor(this.t * 8) % 3 !== 0;
+    // Invulnerable (potion, Death Defiance): a pulsing gilt rim, one pixel around the silhouette. Unleashed: a steady
+    // lavender rim (he is untouchable throughout) and the breathing violet halo outside it.
+    const rim = visible && n.phase === 'play' && (voidOn || (n.invuln > 0 && Math.floor(this.t * 8) % 3 !== 0));
     this.aura.forEach((a, i) => {
-      a.setVisible(rim && this.real);
+      a.setVisible(rim && this.real).setTintFill(voidOn ? VOID_RIM : 0xf0d38a).setAlpha(voidOn ? Math.min(1, this.voidK * 1.5) : 1);
       place(a, x + [1, -1, 0, 0][i]!, y + [0, 0, 1, -1][i]!, frame, flip, inv);
+    });
+    const breath = 0.36 + 0.1 * Math.sin(this.t * 2.4);
+    this.halo.forEach((h, i) => {
+      h.setVisible(visible && voidOn && n.phase === 'play').setAlpha(Math.round(breath * this.voidK * 8) / 8);
+      place(h, x + HALO_AT[i]![0], y + HALO_AT[i]![1], frame, flip, inv);
     });
 
     // Dash afterimages: the last positions, every GHOST_GAP render frames, fading out after the dash.
@@ -301,10 +327,14 @@ export class NilView {
       this.hair.clear();
     }
 
+    this.facing = flip ? -1 : 1;
+    this.eyeAt = a && whole ? { x: x + fx * a.eye[0], y: y + fy * a.eye[1] } : null;
+    this.headAt = a && whole ? { x: x + fx * a.head[0], y: y + fy * a.head[1] } : null;
     const eyeOn = a && whole ? a.eyeOn : 0;
     const target = n.flash > 0 ? 0 : eyeOn >= 1.5 ? 0.75 : eyeOn >= 0.75 ? 0.38 + 0.1 * Math.sin(this.t * 2.6) : 0;
     this.glowA += (target - this.glowA) * Math.min(1, dt * (target > this.glowA ? 30 : 8));
-    this.glow.setVisible(!!a && whole && this.glowA > 0.04).setAlpha(Math.round(this.glowA * 8) / 8);
+    // (Unleashed, `voidRage.ts` burns his eyes violet in its place.)
+    this.glow.setVisible(!!a && whole && this.glowA > 0.04 && !voidOn).setAlpha(Math.round(this.glowA * 8) / 8);
     if (a) this.glow.setPosition(x + fx * a.eye[0], y + fy * a.eye[1]);
 
     // Hazard respawn: the screen dips to ink and back in quarter steps (0.35 s).
@@ -320,7 +350,7 @@ export class NilView {
     const key = nilSheetKey(look);
     if (!this.real || !this.sprite.scene.textures.exists(key)) return;
     this.look = look;
-    for (const o of [this.sprite, ...this.ghosts, ...this.aura, ...this.split]) o.setTexture(key, 'idle/0');
+    for (const o of [this.sprite, ...this.ghosts, ...this.aura, ...this.halo, ...this.split]) o.setTexture(key, 'idle/0');
     this.hair = new NilHair(look);
     this.trail = [];
   }

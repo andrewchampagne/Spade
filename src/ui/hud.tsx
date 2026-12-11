@@ -1,7 +1,8 @@
 /**
  * The plain HUD (overlay id `hud`; DESIGN_BIBLE §17.2), 8 px margins on the 640×360 grid:
  * top-left hearts, Death Defiance, coin + gold; top-right the card badge, n/54, tier pips, the objective chip and
- * the seal arrow; top-centre the boss bar; bottom-left Q/E/R, potions (key 1), the weapon; bottom-right the boons.
+ * the seal arrow; top-centre the boss bar; bottom-left the void bar over Q/E/R, potions (key 1), the weapon;
+ * bottom-right the boons.
  * Reads `store.hud` and `store.bossBar` only. UIAUDIO may replace it by registering `hud`.
  */
 import { useEffect, useRef, useState } from 'preact/hooks';
@@ -83,13 +84,39 @@ function BossBar() {
   );
 }
 
-/** The weapon's special on L: its card icon and name (the Edge's Whirling Blade, the Staff's Stun Grenade, the Hammer's Red Laser, the Shotgun's Cannonball). */
+/**
+ * The weapon's special on L: its card icon and name (the Edge's Whirling Blade, the Staff's Stun Grenade, the Hammer's
+ * Red Laser, the Shotgun's Cannonball, the Razor Deck's Trump Card).
+ */
 const SPECIALS: Readonly<Record<string, { icon: string; title: string }>> = {
   edge: { icon: 'slot-whirl', title: 'Whirling Blade' },
   staff: { icon: 'slot-grenade', title: 'Stun Grenade' },
   hammer: { icon: 'slot-laser', title: 'Red Laser' },
   shotgun: { icon: 'slot-cannon', title: 'Cannonball' },
+  cards: { icon: 'slot-trump', title: 'Trump Card' },
 };
+
+/** The void bar's inner width (px). */
+const VOID_W = 80;
+
+/**
+ * The void bar (`rage.ts`; the user, 2026-12-11): it fills violet from hits taken and damage dealt; full, it pulses
+ * with its X; unleashed, it burns down over the 15 s.
+ */
+function VoidBar(props: { fill: number; unleash: number | null }) {
+  const burning = props.unleash !== null;
+  const v = Math.max(0, Math.min(1, burning ? props.unleash! : props.fill));
+  const full = !burning && props.fill >= 1;
+  return (
+    <div class={`hud-void ${full ? 'full' : ''} ${burning ? 'burning' : ''}`} title="Void">
+      <Icon id="void-horns" class="hud-void-mark" />
+      <div class="hud-void-bar" style={{ width: `${VOID_W + 2}px` }}>
+        <div class="hud-void-fill" style={{ width: `${Math.round(v * VOID_W)}px` }} />
+      </div>
+      {full ? <KeyCap k="X" /> : null}
+    </div>
+  );
+}
 
 export function Hud() {
   const h = store.hud.value;
@@ -135,6 +162,8 @@ export function Hud() {
       </div>
 
       <BossBar />
+
+      <VoidBar fill={h.rage} unleash={h.unleash} />
 
       <div class="hud-bl">
         {(['q', 'e', 'r'] as const).map((k) => (

@@ -133,9 +133,10 @@ export interface WeaponDef {
   readonly hooks?: WeaponHooks;
   /**
    * The weapon's special on its own key (L): the Edge's Whirling Blade (`sim/level/whirl.ts`), the Staff's Stun
-   * Grenade (`grenade.ts`), the Hammer's Red Laser (`laser.ts`), the Shotgun's Cannonball (`cannon.ts`).
+   * Grenade (`grenade.ts`), the Hammer's Red Laser (`laser.ts`), the Shotgun's Cannonball (`cannon.ts`), the Razor
+   * Deck's Trump Card (`trump.ts`: hold L to grow it through three stages, let go to throw it).
    */
-  readonly special?: 'whirl' | 'grenade' | 'laser' | 'cannon';
+  readonly special?: 'whirl' | 'grenade' | 'laser' | 'cannon' | 'trump';
   /**
    * Look: `nilSheet` holds Nil's attack clips for this weapon (side1–3/4, up, down, charge), drawn by the
    * weapon's owner (core for the Edge, BAZAAR for the others); `slashSheet` the slash VFX; `icon` 16×16.
@@ -144,11 +145,14 @@ export interface WeaponDef {
   readonly view: { readonly nilSheet: string; readonly slashSheet: string; readonly icon: string };
 }
 
-/** The 16 boons (data/boons.csv; Yasuo renamed Fūjin by the user, 2026-12-03; Poseidon, Chaos and Chronos added 2026-12-08). */
+/**
+ * The 19 boons (data/boons.csv; Yasuo renamed Fūjin by the user, 2026-12-03; Poseidon, Chaos and Chronos added
+ * 2026-12-08; Atlas, Athena and Artemis 2026-12-11).
+ */
 export type BoonId =
   | 'hermes' | 'iris' | 'fujin' | 'fafnir' | 'beowulf' | 'fenrir' | 'loki'
   | 'norns' | 'achilles' | 'heracles' | 'valkyrie' | 'zeus' | 'ra'
-  | 'poseidon' | 'chaos' | 'chronos';
+  | 'poseidon' | 'chaos' | 'chronos' | 'atlas' | 'athena' | 'artemis';
 
 /** passive: always on · onBuy: acts once on purchase (Loki, Norns) · active: bound to Q, E or R. */
 export type BoonKind = 'passive' | 'onBuy' | 'active';

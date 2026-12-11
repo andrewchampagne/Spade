@@ -48,7 +48,8 @@ export interface NilState {
   airJumpTick: number;
   /** True from the drop-in landing until Nil first moves (holds the landing crouch). */
   dropLand: boolean;
-  pose: { clip: PoseClip; tick: number; len: number } | null;
+  /** An action clip over movement: its frames run over `rise` ticks (default `len`) and it holds the last until `len`. */
+  pose: { clip: PoseClip; tick: number; len: number; rise?: number } | null;
   /** The last safe ground: the body's top-left (sub-units). */
   safeX: number;
   safeY: number;
@@ -79,6 +80,10 @@ export interface NilHost {
    * knockback). Returns the i-frames (ticks) to grant, or 0 when there is no bubble.
    */
   absorb?(): number;
+  /** Nil jumped in mid-air (Iris's wind aura, 2026-12-11). */
+  airJumped?(): void;
+  /** A hit cost Nil hearts (the void bar fills, 2026-12-11). */
+  wounded?(hearts: number): void;
 }
 
 export interface Nil {
@@ -93,7 +98,7 @@ export interface Nil {
    */
   hurt(hearts: number, fromX: number): boolean;
   /** Plays an action clip (interact, drink, casts) over movement; `ticks` defaults to the clip's length. */
-  pose(clip: PoseClip, ticks?: number): void;
+  pose(clip: PoseClip, ticks?: number, rise?: number): void;
   /** P2-T08: an outside hazard touched Nil (the pursuit front): as spikes do (no-op unless in play). */
   hazard(): void;
 }
@@ -144,6 +149,7 @@ export function createNil(host: NilHost): Nil {
         s.airJumpTick = 0;
         cue('player.double-jump');
         vfx('nil.cardflash');
+        host.airJumped?.();
         break;
       case 'land':
         s.landTick = 0;
@@ -208,6 +214,7 @@ export function createNil(host: NilHost): Nil {
     const lost = Math.min(run.hearts, Math.max(1, Math.round(hearts)));
     run.hearts -= lost;
     run.stats.heartsLost += lost;
+    host.wounded?.(lost);
     s.flash = NIL.flashTicks;
     s.pose = null;
     cue(hearts >= 2 ? 'player.hurt.heavy' : 'player.hurt');
@@ -291,7 +298,7 @@ export function createNil(host: NilHost): Nil {
       return ['climb', ((Math.floor(((p.y + p.h) / SUB) * n) % n) + n) % n];
     }
     if (p.vine >= 0 || p.rope >= 0) return ['climb', 0];
-    if (s.pose) return [s.pose.clip, Math.min(NIL_CLIPS[s.pose.clip].frames - 1, Math.floor((s.pose.tick * NIL_CLIPS[s.pose.clip].frames) / s.pose.len))];
+    if (s.pose) return [s.pose.clip, Math.min(NIL_CLIPS[s.pose.clip].frames - 1, Math.floor((s.pose.tick * NIL_CLIPS[s.pose.clip].frames) / (s.pose.rise ?? s.pose.len)))];
     if (p.wallSlide !== 0) return ['wall', timed('wall', true)];
     if (!p.grounded) {
       if (s.airJumpTick < NIL.airJumpTicks) return ['airjump', Math.min(NIL_CLIPS.airjump.frames - 1, Math.floor(s.airJumpTick / NIL_CLIPS.airjump.ticks))];
@@ -411,9 +418,10 @@ export function createNil(host: NilHost): Nil {
     hazard() {
       if (s.phase === 'play') hazard();
     },
-    pose(clip, ticks) {
+    pose(clip, ticks, rise) {
       if (s.phase !== 'play') return;
-      s.pose = { clip, tick: 0, len: Math.max(1, ticks ?? clipLen(clip)) };
+      const len = Math.max(1, ticks ?? clipLen(clip));
+      s.pose = rise !== undefined ? { clip, tick: 0, len, rise: Math.max(1, Math.min(len, rise)) } : { clip, tick: 0, len };
     },
   };
 }

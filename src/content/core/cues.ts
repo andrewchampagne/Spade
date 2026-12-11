@@ -302,6 +302,117 @@ const ABILITY: CueDef[] = [
     ...brass(['D4', 'F#4', 'A4', 'D5'], 0.6, 0.3, 1.2, 0.05),
     ...bells(['D6', 'F#6', 'A6'], 0.65, 0.07, 1.2, 0.04),
   ], { duck: [9, 1.4] }, 0.6),
+  // The user's hero boons (2026-12-11). Iris: a soft ring of wind on every double jump (quiet: it plays often).
+  cue('ability.iris', [
+    noise(700, 0.26, 0.13, { attack: 0.02, q: 0.6, freqEnd: 3200 }),
+    noise(4200, 0.18, 0.05, { attack: 0.03, filter: 'highpass' }),
+    tone('sine', 1318, 0.22, 0.02, { at: 0.03, freqEnd: 1760 }),
+  ], { jitter: 0.06 }),
+  // Atlas: a deep void hum as the sphere gathers; its fall, a descending roar; the burst, a crushing boom and falling grit.
+  cue('ability.atlas', [
+    tone('saw', 55, 0.25, 0.14, { attack: 0.25, freqEnd: 82, cutoff: 600 }),
+    tone('sine', 110, 0.25, 0.12, { attack: 0.25, freqEnd: 165 }),
+    noise(400, 0.3, 0.1, { attack: 0.2, q: 0.7, freqEnd: 1600 }),
+  ], { jitter: 0.02 }),
+  cue('ability.atlas.fall', [
+    noise(2400, 0.9, 0.16, { attack: 0.1, q: 0.6, freqEnd: 300 }),
+    tone('sine', 330, 0.9, 0.06, { attack: 0.08, freqEnd: 70 }),
+    noise(180, 0.9, 0.18, { attack: 0.3, filter: 'lowpass' }),
+  ], { jitter: 0.03 }),
+  cue('ability.atlas.impact', [
+    noise(4200, 0.03, 0.3, { attack: 0.001, q: 0.8 }),
+    tone('sine', 50, 1.3, 0.9, { freqEnd: 22, attack: 0.002 }),
+    tone('sine', 100, 0.5, 0.35, { freqEnd: 40, attack: 0.002 }),
+    noise(120, 1.6, 0.5, { filter: 'lowpass', attack: 0.01 }),
+    noise(900, 0.7, 0.3, { attack: 0.005, q: 0.5, freqEnd: 160 }),
+    tone('saw', 110, 0.6, 0.12, { at: 0.02, freqEnd: 55, cutoff: 900, cutoffEnd: 200 }),
+    noise(4200, 0.02, 0.06, { q: 2, at: 0.25, repeat: { times: 6, every: 0.08 } }),
+  ], { duck: [7, 0.9] }, 0.85),
+  // Athena: a gilt shimmer and a spear's ring; the empowered strike, a crack, a chest-deep blow, a bright brass ring.
+  cue('ability.athena', [
+    noise(5200, 0.2, 0.07, { attack: 0.04, filter: 'highpass' }),
+    ...bells(['A5', 'E6', 'A6'], 0, 0.05, 0.6, 0.04),
+    tone('triangle', hz('A3'), 0.4, 0.06, { attack: 0.06 }),
+  ], { jitter: 0.02 }),
+  cue('ability.athena.impact', [
+    noise(6800, 0.02, 0.4, { attack: 0.001, filter: 'highpass' }),
+    tone('sine', 78, 0.55, 0.9, { freqEnd: 32, attack: 0.002 }),
+    noise(1400, 0.4, 0.3, { attack: 0.003, q: 0.6, freqEnd: 300 }),
+    tone('triangle', 1760, 0.6, 0.06, { at: 0.01, vibrato: [7, 20] }),
+    ...brass(['A3', 'E4', 'A4'], 0.02, 0.06, 0.5, 0.045, 4200),
+  ], { duck: [6, 0.4] }, 0.85),
+  // Artemis: the bow drawn (a creak, a rising string), then the twang; an arrow striking, a small silver thock.
+  cue('ability.artemis', [
+    tone('triangle', 180, 0.12, 0.08, { attack: 0.08, freqEnd: 300 }),
+    noise(2400, 0.1, 0.05, { attack: 0.06, q: 2 }),
+    tone('sine', hz('E5'), 0.4, 0.09, { at: 0.13, vibrato: [14, 30], freqEnd: hz('D5') }),
+    noise(5200, 0.14, 0.08, { at: 0.13, q: 0.9, freqEnd: 2000 }),
+  ], { jitter: 0.03 }),
+  cue('ability.artemis.hit', [
+    noise(3400, 0.03, 0.12, { q: 1.4 }),
+    tone('sine', 220, 0.05, 0.12, { freqEnd: 140 }),
+    tone('sine', hz('E7'), 0.12, 0.02),
+  ], { jitter: 0.1 }),
+];
+
+/**
+ * The void bar (the user, 2026-12-11: "the user can press a activatable button (x) to unleash it … unleashing the demon
+ * inside"): full, a dark tolling tritone; the unleash, a roar (a growl over a sub-boom and a dark choir); the claws,
+ * fiery swipes and heavy tears; the beam, a whine that gathers, then a long boom under the beam's buzz; the end, an
+ * exhale.
+ */
+const RAGE: CueDef[] = [
+  cue('rage.full', [
+    tone('sine', 55, 0.8, 0.3, { attack: 0.3 }),
+    ...bells(['D4', 'G#4'], 0.1, 0.02, 1.4, 0.05),
+    noise(300, 0.8, 0.08, { attack: 0.3, filter: 'lowpass' }),
+  ], { duck: [3, 0.6] }),
+  cue('rage.unleash', [
+    noise(5200, 0.04, 0.3, { attack: 0.001, q: 0.8 }),
+    tone('sine', 41, 1.6, 0.9, { freqEnd: 24, attack: 0.002 }),
+    tone('saw', 82, 1.2, 0.22, { freqEnd: 46, vibrato: [23, 60], cutoff: 900, cutoffEnd: 260 }),
+    tone('square', 110, 0.9, 0.06, { freqEnd: 55, cutoff: 700 }),
+    noise(320, 1.5, 0.45, { attack: 0.04, filter: 'lowpass' }),
+    noise(1600, 1.1, 0.2, { attack: 0.03, q: 0.5, freqEnd: 260 }),
+    ...choir(['D3', 'G#3', 'D4'], 0.05, 0.25, 0.4, 1.2, 0.05),
+  ], { duck: [10, 1.6] }, 0.85),
+  cue('rage.end', [
+    noise(1400, 0.9, 0.14, { attack: 0.05, q: 0.5, freqEnd: 200 }),
+    tone('sine', 220, 0.8, 0.06, { freqEnd: 110 }),
+    tone('sine', 55, 0.6, 0.2, { freqEnd: 40 }),
+  ], { jitter: 0.02 }),
+  cue('rage.denied', [tone('triangle', 120, 0.12, 0.2, { freqEnd: 70 }), noise(500, 0.08, 0.08, { filter: 'lowpass' })], { jitter: 0.03 }),
+  cue('rage.claw', [
+    noise(2600, 0.12, 0.2, { attack: 0.004, q: 0.7, freqEnd: 700 }),
+    noise(6000, 0.03, 0.06, { filter: 'highpass', at: 0.02, repeat: { times: 3, every: 0.03 } }),
+    tone('saw', 98, 0.12, 0.07, { freqEnd: 70, cutoff: 600 }),
+  ], { jitter: 0.08 }),
+  cue('rage.claw.hit', [
+    noise(6400, 0.015, 0.25, { q: 1.4 }),
+    tone('sine', 110, 0.2, 0.55, { freqEnd: 45, attack: 0.002 }),
+    noise(1800, 0.2, 0.2, { q: 0.7, freqEnd: 400 }),
+    noise(5200, 0.02, 0.06, { filter: 'highpass', at: 0.04, repeat: { times: 3, every: 0.04 } }),
+  ], { jitter: 0.08, duck: [4, 0.2] }, HOT * 1.4),
+  cue('rage.claw.clang', [tone('square', 1760, 0.08, 0.035), noise(5200, 0.1, 0.1, { q: 0.8, freqEnd: 2600 })], { jitter: 0.06 }),
+  cue('rage.beam.charge', [
+    tone('saw', 110, 0.08, 0.1, { attack: 0.34, freqEnd: 440, cutoff: 800, cutoffEnd: 3000 }),
+    noise(600, 0.08, 0.1, { attack: 0.34, q: 0.8, freqEnd: 4800 }),
+    tone('sine', 55, 0.1, 0.25, { attack: 0.3 }),
+  ]),
+  cue('rage.beam.fire', [
+    noise(4800, 0.03, 0.3, { attack: 0.001, q: 0.8 }),
+    tone('sine', 46, 1.1, 0.85, { freqEnd: 25, attack: 0.002 }),
+    tone('saw', 220, 0.3, 0.12, { attack: 0.01, hold: 0.45, freqEnd: 110, vibrato: [31, 40], cutoff: 2400, cutoffEnd: 500 }),
+    noise(400, 1, 0.4, { attack: 0.01, filter: 'lowpass' }),
+    noise(2400, 0.7, 0.16, { attack: 0.01, q: 0.6, freqEnd: 500 }),
+    noise(6000, 0.02, 0.05, { filter: 'highpass', at: 0.1, repeat: { times: 6, every: 0.08 } }),
+  ], { duck: [8, 0.9] }, 0.85),
+  cue('rage.beam.hit', [
+    noise(5200, 0.02, 0.18, { q: 1.2 }),
+    tone('sine', 90, 0.16, 0.4, { freqEnd: 45 }),
+    noise(1200, 0.14, 0.12, { q: 0.8, freqEnd: 400 }),
+  ], { jitter: 0.08 }, HOT * 1.4),
+  cue('rage.beam.ready', [tone('sine', hz('D5'), 0.3, 0.03), tone('sine', hz('G#5'), 0.28, 0.025, { at: 0.07 })], { jitter: 0.02 }),
 ];
 
 // ── level ─────────────────────────────────────────────────────────────────────────────────────────
@@ -636,4 +747,4 @@ const BOSS: CueDef[] = [
 ];
 
 /** Every core cue. */
-export const CORE_CUES: readonly CueDef[] = [...TABLE, ...PLAYER, ...WEAPON, ...ABILITY, ...LEVEL, ...ENEMY, ...UI, ...RUN, ...LOOSE, ...FOUNTAIN, ...OBJECTIVE, ...BOSS];
+export const CORE_CUES: readonly CueDef[] = [...TABLE, ...PLAYER, ...WEAPON, ...ABILITY, ...RAGE, ...LEVEL, ...ENEMY, ...UI, ...RUN, ...LOOSE, ...FOUNTAIN, ...OBJECTIVE, ...BOSS];

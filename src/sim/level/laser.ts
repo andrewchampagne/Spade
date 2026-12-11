@@ -11,6 +11,7 @@ import type { HitInfo, RunState, SimEvent, WeaponDef } from '../../schema/index.
 import { SUB } from '../platformer/collide.ts';
 import type { PlayerInput, PlayerState } from '../platformer/controller.ts';
 import { COMBAT, LASER, TICK_HZ } from '../tuning.ts';
+import { specialCooldown, specialDamage } from '../trophies.ts';
 import { weaponScale } from './combat.ts';
 import { damageMods, resolveDamage } from './damage.ts';
 import type { HitRegistry, Hittable, TileBox } from './hits.ts';
@@ -133,7 +134,7 @@ export function createLaser(host: LaserHost): LaserRuntime {
         seen.add(h.uid);
         const mods = damageMods({ run, levelTick: host.tick() });
         const roll = mods.critChance > 0 ? host.rng.next() : 1;
-        const out = resolveDamage(LASER.damage, mods, roll, { boss: h.boss ?? false, hp: h.hp?.(), maxHp: h.maxHp?.() });
+        const out = resolveDamage(specialDamage(run, LASER.damage), mods, roll, { boss: h.boss ?? false, hp: h.hp?.(), maxHp: h.maxHp?.() });
         const info: HitInfo = { damage: out.damage, source: 'ability', fromX: o.x, crit: out.crit, stagger: false, breaksShield: false, knockback: LASER.knockback };
         const r = h.onHit(info);
         const hb = h.box();
@@ -159,7 +160,7 @@ export function createLaser(host: LaserHost): LaserRuntime {
     const y1 = o.y + uy * len;
     s.beam = { x0: o.x, y0: o.y, x1, y1, tick: 0, dir: p.facing, halfWidth: hw, hits: landed, stone };
     s.charge = null;
-    s.cd = LASER.cooldown;
+    s.cd = specialCooldown(run, LASER.cooldown);
     s.shots++;
     ev({ kind: 'cue', id: 'weapon.hammer.laser.fire', x: o.x, y: o.y });
     // `dir` carries the beam's angle in degrees: the view draws the muzzle flare to it.
@@ -219,8 +220,8 @@ export function createLaser(host: LaserHost): LaserRuntime {
     },
     slot() {
       if (!enabled) return { state: 'unclaimed', cooldown: 0, secs: 0 };
-      if (s.charge) return { state: 'cooling', cooldown: 1, secs: Math.ceil(LASER.cooldown / TICK_HZ) };
-      if (s.cd > 0) return { state: 'cooling', cooldown: s.cd / LASER.cooldown, secs: Math.ceil(s.cd / TICK_HZ) };
+      if (s.charge) return { state: 'cooling', cooldown: 1, secs: Math.ceil(specialCooldown(run, LASER.cooldown) / TICK_HZ) };
+      if (s.cd > 0) return { state: 'cooling', cooldown: s.cd / specialCooldown(run, LASER.cooldown), secs: Math.ceil(s.cd / TICK_HZ) };
       return { state: 'ready', cooldown: 0, secs: 0 };
     },
     hashString() {

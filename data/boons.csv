@@ -15,3 +15,6 @@ Ace,Boon of Ra,"Active ability bound to R, one use only (no recharge): a massive
 Joker,Boon of Poseidon,"A semi-translucent shield bubble around the character that negates one hit and refreshes every 20 seconds"
 Joker,Boon of Chaos,"Active ability, one use per level: stand still for a 2 second channel, then a wide voidish purple geyser erupts from the bottom of the map to the top where you stand and deals 10 damage"
 Joker,Boon of Chronos,"Active ability with a 20 second recharge: freezes time for 3 seconds, the screen goes black and white and every enemy projectile is destroyed; you cannot attack but you are invincible and can phase through enemies"
+Joker,Boon of Atlas,"Active ability, one use per level: drops a huge crumbly void sphere onto the battlefield that does massive damage (two thirds of the Boon of Chaos) in a wider area"
+Joker,Boon of Athena,"Active ability with a 10 second recharge: empowers your next attack for 3 seconds, making it deal triple damage with a cool impact frame"
+Joker,Boon of Artemis,"Active ability with a 10 second recharge: shoots out 10 seeking arrows that each do 2 damage; the arrows go away after a short while if nothing happens"

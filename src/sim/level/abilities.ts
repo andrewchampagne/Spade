@@ -1,7 +1,9 @@
 /**
  * The boons inside a level (DESIGN_BIBLE §8.2, P2-T10): the Q/E/R actives (Valkyrie's falling sword, Zeus's homing
- * bolt, Fūjin's wind thrust, Ra's sun blast, Chaos's void geyser, Chronos's stopped time), their cooldowns, Achilles,
- * Poseidon's bubble (`absorb`, asked by `Nil.hurt`), and Excommunicate (the Void Bishop seals a boon for a while).
+ * bolt, Fūjin's wind thrust, Ra's sun blast, Chaos's void geyser, Chronos's stopped time; 2026-12-11: Atlas's falling
+ * void sphere, Athena's empowered attack, Artemis's seeking arrows), their cooldowns, Achilles, Iris's wind aura on
+ * the double jump (`airJump`), Poseidon's bubble (`absorb`, asked by `Nil.hurt`), and Excommunicate (the Void Bishop
+ * seals a boon for a while).
  * Passives live elsewhere: movement in `moveModsFor` (sim.ts, re-applied here when a seal changes), damage in
  * `damageMods` (damage.ts). Every ability hit goes through the §7.1 pipeline (its own base, the bonus bucket, crits).
  *
@@ -14,7 +16,8 @@ import type { BoonId, CardInfo, HitInfo, Rng, RunState, SimEvent } from '../../s
 import { BOON, boon, boonValue, raShare, type SlotKey } from '../boons.ts';
 import { SUB } from '../platformer/collide.ts';
 import type { MoveMods, PlayerInput, PlayerState } from '../platformer/controller.ts';
-import { COMBAT, secs } from '../tuning.ts';
+import { trophySpeed } from '../trophies.ts';
+import { COMBAT, secs, TICK_HZ } from '../tuning.ts';
 import type { ActorRecord } from './actors.ts';
 import { damageMods, resolveDamage } from './damage.ts';
 import type { DummyState } from './dummy.ts';
@@ -27,7 +30,7 @@ export function slotBoon(run: Pick<RunState, 'slots'>, key: AbilityKey): BoonId 
 }
 const KEYS: readonly AbilityKey[] = ['q', 'e', 'r'];
 /** Light pools the abilities cast (presentation only, `light` events). */
-const LIGHT = { gilt: '#f0d38a', bolt: '#a8fff0', water: '#8fe6ff', void: '#b04cff', clock: '#dfe6f8' } as const;
+const LIGHT = { gilt: '#f0d38a', bolt: '#a8fff0', water: '#8fe6ff', void: '#b04cff', clock: '#dfe6f8', moon: '#cfe8ff' } as const;
 
 /** Valkyrie's sword: its impact area is fixed at the cast (full-grid tiles). */
 export interface SwordState {
@@ -96,6 +99,65 @@ export interface ChronosState {
   readonly total: number;
 }
 
+/** One burst of Iris's wind aura (the view draws its swirl while it lives). Full-grid tiles. */
+export interface GustState {
+  readonly x: number;
+  readonly y: number;
+  /** Ticks since it burst. */
+  tick: number;
+  /** Its radius (tiles). */
+  readonly r: number;
+}
+
+/** Atlas's sphere: the cast, the fall, then the burst's crater. Full-grid tiles, tiles/s. */
+export interface AtlasState {
+  phase: 'cast' | 'fall' | 'burst';
+  /** Ticks in this phase. */
+  tick: number;
+  /** The sphere's centre now, and at the start of this tick (render interpolation). */
+  readonly x: number;
+  y: number;
+  prevY: number;
+  vy: number;
+  /** The floor it falls to: the top of the first solid row under the target. */
+  readonly floor: number;
+  /** The sphere's radius and the burst's (tiles). */
+  readonly r: number;
+  readonly blast: number;
+  /** Uids the burst struck; how many took damage (tests, debug). */
+  readonly hit: number[];
+  landed: number;
+}
+
+/** One of Artemis's arrows (full-grid tiles, tiles/s). */
+export interface ArrowState {
+  x: number;
+  y: number;
+  prevX: number;
+  prevY: number;
+  vx: number;
+  vy: number;
+  /** The target's uid, 0 for none (it drifts and fades). */
+  target: number;
+  /** Ticks since it left the bow. */
+  tick: number;
+  /** Ticks it has had nothing to seek (it fades on `life`). */
+  idle: number;
+  /** Recent positions, newest last (x, y pairs): the view draws the moonlit trail. */
+  readonly trail: number[];
+  /** The arrow's place in its volley (the view staggers its glint). */
+  readonly i: number;
+}
+
+/** A volley still leaving the bow: arrows left, ticks to the next, the heading and the targets they share. */
+interface VolleyState {
+  left: number;
+  next: number;
+  readonly n: number;
+  readonly base: number;
+  readonly targets: number[];
+}
+
 export interface BoonsState {
   /** Ticks until each active is ready (0 = ready). Ra's is unused: `run.raUsed` spends it. */
   readonly cd: Record<AbilityKey, number>;
@@ -119,6 +181,16 @@ export interface BoonsState {
   /** Achilles: used this level; its invulnerable ticks left (the view's gold shimmer). */
   achillesUsed: boolean;
   achilles: number;
+  /** Iris's wind aura bursts on screen (newest last). */
+  readonly gusts: GustState[];
+  /** Atlas's sphere, or null; and whether this level's one use is spent. */
+  atlas: AtlasState | null;
+  atlasUsed: boolean;
+  /** Artemis's arrows in flight, and the volley still leaving the bow. */
+  readonly arrows: ArrowState[];
+  volley: VolleyState | null;
+  /** Artemis's draw: ticks until the first arrow leaves (−1 = none). */
+  artemisCast: number;
   /** Buffered presses (forgiving inputs, §1.2): ticks each stays live. */
   readonly buffer: Record<AbilityKey, number>;
   /** Casts this level (tests, debug). */
@@ -157,6 +229,8 @@ export interface BoonHost {
   clearShots(): { x: number; y: number }[];
   /** Ends Nil's swing (a cast takes his hands). */
   cancelSwing(): void;
+  /** Athena: empowers Nil's weapon for `ticks`: its next landed attack deals × `mult` (`combat.ts`). */
+  empower(ticks: number, mult: number): void;
 }
 
 /** What one Q/E/R slot shows (the HUD's `AbilitySlot`, §17.2). */
@@ -196,6 +270,8 @@ export interface BoonRuntime {
   absorb(): number;
   /** True while Nil is rooted in Chaos's channel (the sim zeroes his movement and attacks). */
   rooted(): boolean;
+  /** Nil jumped in mid-air: Iris bursts its wind aura (2026-12-11). */
+  airJump(): void;
   /** The HUD slot for `key`. */
   slot(key: AbilityKey): SlotInfo;
   /** For the sim's determinism hash. */
@@ -236,10 +312,14 @@ export function createBoons(host: BoonHost): BoonRuntime {
   const P = BOON.poseidon;
   const X = BOON.chaos;
   const C = BOON.chronos;
+  const I = BOON.iris;
+  const A = BOON.atlas;
+  const W = BOON.artemis;
   const s: BoonsState = {
     cd: { q: 0, e: 0, r: 0 }, sealed: {}, swords: [], bolts: [], thrust: null, ra: null, zeusCast: -1, achillesUsed: false, achilles: 0,
     buffer: { q: 0, e: 0, r: 0 }, casts: { q: 0, e: 0, r: 0 },
     shield: { up: run.boons.includes('poseidon'), cd: 0, popped: 1e6, pops: 0 }, chaos: null, chaosUsed: false, chronos: null,
+    gusts: [], atlas: null, atlasUsed: false, arrows: [], volley: null, artemisCast: -1,
   };
   let lastHearts = run.hearts;
   let aim: { x: number; y: number } | null = null;
@@ -258,9 +338,10 @@ export function createBoons(host: BoonHost): BoonRuntime {
     const m = host.mods;
     m.moveSpeed = isSealed('hermes') ? 1 : base.moveSpeed;
     m.accel = isSealed('hermes') ? 1 : base.accel;
-    m.airJumps = isSealed('iris') ? 0 : base.airJumps;
+    // The double jump is everyone's (2026-12-11): sealing Iris seals its wind aura, not the jump.
+    m.airJumps = base.airJumps;
     m.dash = base.dash;
-    m.attackSpeed = isSealed('fenrir') ? 1 : base.attackSpeed;
+    m.attackSpeed = isSealed('fenrir') ? trophySpeed(run) : base.attackSpeed;
   };
 
   /** One ability hit through the §7.1 pipeline; returns what the target reported. */
@@ -587,6 +668,221 @@ export function createBoons(host: BoonHost): BoonRuntime {
     ev({ kind: 'shake', trauma: 0.45 });
   };
 
+  /** The distance from (x, y) to the nearest point of `b` (0 inside). */
+  const distTo = (b: TileBox, x: number, y: number): number => Math.hypot(Math.max(b.x0 - x, 0, x - b.x1), Math.max(b.y0 - y, 0, y - b.y1));
+
+  // ---- Iris (passive): every air jump bursts a ring of wind round Nil's chest, mild damage and a shove outward.
+  const airJump = (): void => {
+    if (!usable('iris') || !host.canAct()) return;
+    const c = chest();
+    let landed = false;
+    let killed = false;
+    for (const h of [...host.targets()]) {
+      const hb = h.box();
+      if (distTo(hb, c.x, c.y) > I.radius) continue;
+      const r = strike(h, boonValue(run, 'iris'), c.x, I.knockback);
+      if (r.taken > 0 || r.killed) {
+        landed = true;
+        killed ||= r.killed;
+        const hc = centre(hb);
+        ev({ kind: 'vfx', id: 'boon.iris.hit', x: hc.x, y: hc.y, dir: hc.x >= c.x ? 1 : -1 });
+      }
+    }
+    s.gusts.push({ x: c.x, y: c.y, tick: 0, r: I.radius });
+    if (s.gusts.length > 4) s.gusts.shift();
+    ev({ kind: 'cue', id: 'ability.iris', x: c.x, y: c.y });
+    ev({ kind: 'vfx', id: 'boon.iris.aura', x: c.x, y: c.y, dir: I.radius });
+    if (landed) {
+      ev({ kind: 'shake', trauma: killed ? COMBAT.killTrauma : 0.22 });
+      ev({ kind: 'hitstop', ticks: killed ? COMBAT.killHitstop : I.hitstop });
+    }
+  };
+
+  // ---- Q/E · Atlas: a short cast, then a huge sphere of crumbling void falls onto the floor under the cursor.
+  const castAtlas = (): void => {
+    const tx = aim?.x ?? nilX() + p.facing * A.ahead;
+    const col = Math.floor(tx);
+    let y = Math.floor(aim?.y ?? feet() - 0.5);
+    // Inside stone: climb to air; then down to the first solid row (the floor it lands on).
+    for (let i = 0; i < 12 && host.solid(col, y); i++) y--;
+    let floor = y;
+    for (let i = 0; i < A.maxDrop && !host.solid(col, floor); i++) floor++;
+    // It forms under any ceiling (a low cave would otherwise burst it on the stone above): the open rows over the floor,
+    // up to `height` and its own radius more, set how high it starts (never lower than resting on the floor).
+    let open = 0;
+    while (open < A.height + A.radius && !host.solid(col, floor - 1 - open)) open++;
+    const top = floor - Math.max(A.radius, Math.min(A.height, open - A.radius));
+    s.atlas = { phase: 'cast', tick: 0, x: tx, y: top, prevY: top, vy: 0, floor, r: A.radius, blast: A.blast, hit: [], landed: 0 };
+    s.atlasUsed = true;
+    host.pose('castR', A.cast + 24);
+    ev({ kind: 'cue', id: 'ability.atlas', x: nilX(), y: feet() });
+    ev({ kind: 'vfx', id: 'boon.atlas.cast', x: nilX(), y: feet() - 1, dir: p.facing });
+    ev({ kind: 'vfx', id: 'boon.atlas.mark', x: tx, y: floor, dir: A.blast });
+    ev({ kind: 'playerLight', radius: 6, ticks: A.cast + 60 });
+  };
+
+  /** The sphere meets the floor (or stone on its way): everything within the blast is struck once. */
+  const burstAtlas = (a: AtlasState): void => {
+    const x = a.x;
+    const y = a.y;
+    const r = a.blast;
+    hits.overlapping({ x0: x - r, y0: y - r, x1: x + r, y1: y + r }, found);
+    let killed = false;
+    for (const h of [...found]) {
+      if (a.hit.includes(h.uid) || distTo(h.box(), x, y) > r) continue;
+      a.hit.push(h.uid);
+      const res = strike(h, boonValue(run, 'atlas'), x, A.knockback);
+      if (res.taken > 0 || res.killed) {
+        a.landed++;
+        killed ||= res.killed;
+        const hc = centre(h.box());
+        ev({ kind: 'vfx', id: 'boon.atlas.hit', x: hc.x, y: hc.y, dir: hc.x >= x ? 1 : -1 });
+      }
+    }
+    a.phase = 'burst';
+    a.tick = 0;
+    ev({ kind: 'cue', id: 'ability.atlas.impact', x, y });
+    // `dir` carries the blast's radius in tiles: the view sizes its shockwave and debris to it.
+    ev({ kind: 'vfx', id: 'boon.atlas.impact', x, y: y + a.r * 0.6, dir: r });
+    ev({ kind: 'light', x, y, radius: r * 3, ticks: A.crater, color: LIGHT.void });
+    ev({ kind: 'shake', trauma: 0.95 });
+    ev({ kind: 'hitstop', ticks: killed ? 14 : 10 });
+  };
+
+  /** Steps the sphere; false when its crater has faded. */
+  const stepAtlas = (a: AtlasState): boolean => {
+    a.tick++;
+    a.prevY = a.y;
+    if (a.phase === 'cast') {
+      if (a.tick >= A.cast) {
+        a.phase = 'fall';
+        a.tick = 0;
+        ev({ kind: 'cue', id: 'ability.atlas.fall', x: a.x, y: a.y });
+        ev({ kind: 'vfx', id: 'boon.atlas.form', x: a.x, y: a.y, dir: a.r });
+      }
+      return true;
+    }
+    if (a.phase === 'fall') {
+      a.vy += A.gravity / TICK_HZ;
+      const ny = a.y + a.vy / TICK_HZ;
+      // It bursts with its bottom on the floor, or on any stone its lower edge meets on the way down.
+      const bottom = ny + a.r * 0.7;
+      if (ny + a.r >= a.floor || host.solid(Math.floor(a.x), Math.floor(bottom))) {
+        a.y = Math.min(ny, a.floor - a.r);
+        burstAtlas(a);
+        return true;
+      }
+      a.y = ny;
+      if (a.tick % 5 === 0) ev({ kind: 'vfx', id: 'boon.atlas.crumble', x: a.x, y: a.y, dir: a.r });
+      return true;
+    }
+    return a.tick < A.crater;
+  };
+
+  // ---- Q/E · Athena: the weapon's next attack that lands deals × the track's multiplier (3 at Lv 1).
+  const castAthena = (key: SlotKey): void => {
+    host.empower(BOON.athena.ticks, boonValue(run, 'athena'));
+    host.pose(key === 'q' ? 'castQ' : 'castE', 26);
+    ev({ kind: 'cue', id: 'ability.athena', x: nilX(), y: feet() });
+    ev({ kind: 'vfx', id: 'boon.athena.cast', x: nilX(), y: feet() - 1, dir: p.facing });
+    ev({ kind: 'light', x: nilX(), y: feet() - 1, radius: 4, ticks: 50, color: LIGHT.gilt });
+  };
+
+  // ---- Q/E · Artemis: a volley of moonlit arrows fanned round the cursor's heading, each seeking an enemy.
+  const castArtemis = (key: SlotKey): void => {
+    host.pose(key === 'q' ? 'castQ' : 'castE', 30);
+    s.artemisCast = W.cast;
+    ev({ kind: 'cue', id: 'ability.artemis', x: nilX(), y: feet() });
+    ev({ kind: 'vfx', id: 'boon.artemis.draw', x: nilX(), y: feet() - 1.1, dir: p.facing });
+  };
+
+  /** The live enemies nearest Nil within range, nearest first (the arrows share them round). */
+  const nearest = (fromX: number, fromY: number): Hittable[] =>
+    host.targets()
+      .map((h) => ({ h, d: (() => { const c = centre(h.box()); return (c.x - fromX) ** 2 + (c.y - fromY) ** 2; })() }))
+      .filter((o) => o.d <= W.range * W.range)
+      .sort((a, b) => a.d - b.d || a.h.uid - b.h.uid)
+      .map((o) => o.h);
+
+  const loose = (): void => {
+    const n = chest();
+    const a = aim ?? { x: n.x + p.facing * 6, y: n.y - 2 };
+    const count = Math.max(1, Math.round(boonValue(run, 'artemis')));
+    s.volley = { left: count, next: 0, n: count, base: Math.atan2(a.y - n.y, a.x - n.x), targets: nearest(n.x, n.y).map((h) => h.uid) };
+    ev({ kind: 'vfx', id: 'boon.artemis.loose', x: n.x, y: n.y, dir: p.facing });
+    ev({ kind: 'light', x: n.x, y: n.y, radius: 3.5, ticks: 30, color: LIGHT.moon });
+  };
+
+  /** Lets the next arrow of the volley go: fanned across `fan` degrees, alternating out from the middle. */
+  const nextArrow = (v: VolleyState): void => {
+    const i = v.n - v.left;
+    v.left--;
+    const c = chest();
+    // 0, +1, −1, +2, −2 … steps out from the heading, so the fan opens like a hand of cards.
+    const k = i === 0 ? 0 : (i % 2 ? 1 : -1) * Math.ceil(i / 2);
+    const step = v.n > 1 ? (W.fan * Math.PI) / 180 / (v.n - 1) : 0;
+    const ang = v.base + k * step;
+    const target = v.targets.length ? v.targets[i % v.targets.length]! : 0;
+    const sp = W.speed * 0.8;
+    s.arrows.push({ x: c.x, y: c.y, prevX: c.x, prevY: c.y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, target, tick: 0, idle: 0, trail: [c.x, c.y], i });
+  };
+
+  /** Steps one arrow; false when it struck or faded. */
+  const stepArrow = (a: ArrowState): boolean => {
+    a.tick++;
+    a.prevX = a.x;
+    a.prevY = a.y;
+    let live = a.target ? hits.get(a.target) : undefined;
+    if (live && !(live.alive?.() ?? true)) live = undefined;
+    if (!live) {
+      // Its quarry fell (or there was none): the nearest live enemy in range, else it drifts.
+      const next = nearest(a.x, a.y)[0];
+      a.target = next?.uid ?? 0;
+      live = next;
+    }
+    const dt = 1 / TICK_HZ;
+    if (live) {
+      a.idle = 0;
+      const c = centre(live.box());
+      const want = Math.atan2(c.y - a.y, c.x - a.x);
+      const cur = Math.atan2(a.vy, a.vx);
+      let d = want - cur;
+      while (d > Math.PI) d -= 2 * Math.PI;
+      while (d < -Math.PI) d += 2 * Math.PI;
+      // The turn tightens with time (it never orbits a close target); the arrow speeds up as it commits.
+      const turn = W.turn * dt * (1 + a.tick / 25);
+      const ang = cur + Math.max(-turn, Math.min(turn, d));
+      const sp = Math.min(W.speed * 1.5, Math.hypot(a.vx, a.vy) + 40 * dt);
+      a.vx = Math.cos(ang) * sp;
+      a.vy = Math.sin(ang) * sp;
+      const tb = live.box();
+      const r = W.reach;
+      if (a.x > tb.x0 - r && a.x < tb.x1 + r && a.y > tb.y0 - r && a.y < tb.y1 + r) {
+        const res = strike(live, W.damage, a.x - Math.sign(a.vx || 1), 2);
+        ev({ kind: 'vfx', id: 'boon.artemis.hit', x: a.x, y: a.y, dir: a.vx >= 0 ? 1 : -1 });
+        ev({ kind: 'cue', id: 'ability.artemis.hit', x: a.x, y: a.y });
+        if (res.killed) ev({ kind: 'shake', trauma: COMBAT.killTrauma });
+        ev({ kind: 'hitstop', ticks: res.killed ? 6 : 1 });
+        return false;
+      }
+    } else {
+      // Nothing to seek: it slows, hangs and fades (the user: "the arrows go away after a short while").
+      a.idle++;
+      a.vx *= 0.97;
+      a.vy *= 0.97;
+      if (a.idle >= W.life) {
+        ev({ kind: 'vfx', id: 'boon.artemis.fade', x: a.x, y: a.y });
+        return false;
+      }
+    }
+    a.x += a.vx * dt;
+    a.y += a.vy * dt;
+    a.trail.push(a.x, a.y);
+    if (a.trail.length > 14) a.trail.splice(0, 2);
+    // A seeking arrow gives up after twice the fade time (a target it can never reach).
+    return a.tick < W.life * 2;
+  };
+
   const tryCast = (key: AbilityKey, input: PlayerInput): boolean => {
     const id = slotBoon(run, key);
     if (!id || !usable(id) || !host.canAct()) return false;
@@ -601,12 +897,17 @@ export function createBoons(host: BoonHost): BoonRuntime {
     if (s.cd[key] > 0) return false;
     // Chaos: once per level, and only standing on something (the channel is stillness).
     if (id === 'chaos' && (s.chaosUsed || s.chaos || !p.grounded)) return false;
+    // Atlas: once per level.
+    if (id === 'atlas' && (s.atlasUsed || s.atlas)) return false;
     s.cd[key] = boon(id).cooldown ?? 0;
     s.casts[key]++;
     if (id === 'valkyrie') castValkyrie();
     else if (id === 'fujin') castThrust(input);
     else if (id === 'chaos') castChaos();
     else if (id === 'chronos') castChronos(key);
+    else if (id === 'atlas') castAtlas();
+    else if (id === 'athena') castAthena(key);
+    else if (id === 'artemis') castArtemis(key);
     else {
       host.pose(key === 'q' ? 'castQ' : 'castE');
       s.zeusCast = Z.cast;
@@ -662,6 +963,18 @@ export function createBoons(host: BoonHost): BoonRuntime {
       if (s.chaos && !stepChaos(s.chaos, input)) s.chaos = null;
       for (let i = s.swords.length - 1; i >= 0; i--) if (!stepSword(s.swords[i]!)) s.swords.splice(i, 1);
       for (let i = s.bolts.length - 1; i >= 0; i--) if (!stepBolt(s.bolts[i]!)) s.bolts.splice(i, 1);
+      for (let i = s.gusts.length - 1; i >= 0; i--) if (++s.gusts[i]!.tick > I.life) s.gusts.splice(i, 1);
+      if (s.atlas && !stepAtlas(s.atlas)) s.atlas = null;
+      if (s.artemisCast >= 0 && --s.artemisCast < 0) loose();
+      if (s.volley) {
+        const v = s.volley;
+        if (--v.next <= 0) {
+          nextArrow(v);
+          v.next = W.stagger;
+        }
+        if (v.left <= 0) s.volley = null;
+      }
+      for (let i = s.arrows.length - 1; i >= 0; i--) if (!stepArrow(s.arrows[i]!)) s.arrows.splice(i, 1);
       if (s.ra && ++s.ra.tick >= BOON.ra.windup) {
         s.ra = null;
         raBlast();
@@ -693,12 +1006,14 @@ export function createBoons(host: BoonHost): BoonRuntime {
     refresh,
     absorb,
     rooted: () => s.chaos?.phase === 'channel',
+    airJump,
     slot(key) {
       const id = slotBoon(run, key);
       if (!id || !owned(id)) return { boon: null, state: 'unclaimed', cooldown: 0, secs: 0 };
       const sl = s.sealed[id];
       if (sl && sl.left > 0) return { boon: id, state: 'sealed', cooldown: sl.left / sl.total, secs: Math.ceil(sl.left / 120) };
       if (key === 'r') return run.raUsed ? { boon: id, state: 'spent', cooldown: 1, secs: 0 } : { boon: id, state: 'ready', cooldown: 0, secs: 0 };
+      if (id === 'atlas') return s.atlasUsed ? { boon: id, state: 'spent', cooldown: 1, secs: 0 } : { boon: id, state: 'ready', cooldown: 0, secs: 0 };
       if (id === 'chaos') {
         // The channel drains the card; once the geyser is up the card is spent for the level.
         if (s.chaos?.phase === 'channel') return { boon: id, state: 'cooling', cooldown: 1 - s.chaos.tick / X.channel, secs: Math.ceil((X.channel - s.chaos.tick) / 120) };
@@ -712,7 +1027,9 @@ export function createBoons(host: BoonHost): BoonRuntime {
     hashString() {
       const sealed = Object.entries(s.sealed).map(([k, v]) => `${k}${v!.left}`).join(',');
       const bolts = s.bolts.map((b) => `${b.x.toFixed(3)},${b.y.toFixed(3)},${b.hits}`).join(';');
-      const extra = `${s.shield.cd},${s.shield.pops}|${s.chaos ? `${s.chaos.phase}${s.chaos.tick}:${s.chaos.hit.length}` : '-'},${s.chaosUsed}|${s.chronos?.left ?? -1}`;
+      const atlas = s.atlas ? `${s.atlas.phase}${s.atlas.tick}:${s.atlas.y.toFixed(3)}:${s.atlas.hit.length}` : '-';
+      const arrows = s.arrows.map((a) => `${a.x.toFixed(3)},${a.y.toFixed(3)},${a.target}`).join(';');
+      const extra = `${s.shield.cd},${s.shield.pops}|${s.chaos ? `${s.chaos.phase}${s.chaos.tick}:${s.chaos.hit.length}` : '-'},${s.chaosUsed}|${s.chronos?.left ?? -1}|${atlas},${s.atlasUsed}|${arrows}|${s.volley?.left ?? -1},${s.artemisCast}|${s.gusts.length}`;
       return `${s.cd.q},${s.cd.e}|${s.thrust ? `${s.thrust.tick}:${s.thrust.hit.length}` : '-'}|${sealed}|${s.swords.map((w) => w.strikes).join(',')}|${bolts}|${s.ra?.tick ?? -1}|${s.achilles}|${run.raUsed}|${extra}`;
     },
   };

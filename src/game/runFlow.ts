@@ -25,7 +25,7 @@ import { applyClear } from '../sim/economy.ts';
 import { buildLevel, type BuiltLevel } from '../sim/level/build.ts';
 import { createLevelSim, type LevelSim } from '../sim/level/sim.ts';
 import { spawnRng } from '../sim/level/roll.ts';
-import { rollReward, takeReward, type RewardOffer, type RewardResult } from '../sim/rewards.ts';
+import { rollReward, rollTrophy, takeReward, type RewardOffer, type RewardResult } from '../sim/rewards.ts';
 import { drawNext, runStreams, startVoid } from '../sim/run.ts';
 import { rollPrismReel } from '../sim/shop.ts';
 import { FLOW, TICK_HZ } from '../sim/tuning.ts';
@@ -119,8 +119,11 @@ export class RunFlow {
   private readonly ui = new InteractUi();
   /** The exit gate's reward waiting for its pick (LEVEL_CLEAR holds its tally until `actions.takeReward`). */
   private offer: RewardOffer | null = null;
-  /** What the pick gave, for the "Cleared" banner. */
+  /** Offers still to come after this one (a won court's suit reward waits behind its trophy). */
+  private later: RewardOffer[] = [];
+  /** What the pick gave, for the "Cleared" banner (a court's trophy apart). */
   private taken: RewardResult | null = null;
+  private trophy: RewardResult | null = null;
 
   constructor(private readonly d: RunFlowDeps) {
     this.portal = new Portal(d.table.scene);
@@ -140,10 +143,16 @@ export class RunFlow {
     if (!offer || this.d.flow.current !== 'LEVEL_CLEAR') return;
     const r = takeReward(this.run, this.d.ctx.streams, offer, i);
     if (r.gems) this.d.profile.gems = (this.d.profile.gems ?? 0) + r.gems;
-    this.offer = null;
-    this.taken = r;
-    if (store.overlay.value?.id === 'reward') store.overlay.value = null;
+    if (r.kind === 'trophy') this.trophy = r;
+    else this.taken = r;
     audio.play('ui.boon');
+    // The next offer (a court's suit reward after its trophy) takes the same overlay; the tally waits for it.
+    this.offer = this.later.shift() ?? null;
+    if (this.offer) {
+      store.overlay.value = { id: 'reward', data: rewardData(this.run, this.offer) };
+      return;
+    }
+    if (store.overlay.value?.id === 'reward') store.overlay.value = null;
     this.tally();
   }
 
@@ -154,7 +163,7 @@ export class RunFlow {
     const tally = applyClear(run, p.card);
     if (parseCard(p.card).kind === 'rules') this.d.profile.seenRules = true;
     this.d.saveProfile();
-    showBanner('Cleared', clearLine(this.taken, tally) || undefined, (FLOW.tally / TICK_HZ) * 1000);
+    showBanner('Cleared', clearLine(this.taken, tally, this.trophy) || undefined, (FLOW.tally / TICK_HZ) * 1000);
   }
 
   private get run() {
@@ -352,9 +361,14 @@ export class RunFlow {
         const run = this.run;
         run.stats.ticks += this.sim?.state.tick ?? 0;
         // The exit gate's reward (the user, 2026-12-09; src/sim/rewards.ts): a number card or a court offers its
-        // suit's over the frozen level, and the tally waits for the pick. Other cards tally at once.
+        // suit's over the frozen level, and the tally waits for the pick. A won court offers its trophy first
+        // (2026-12-11). Other cards tally at once.
         this.taken = null;
-        this.offer = rollReward(run, this.d.ctx.streams, this.prepared!.card);
+        this.trophy = null;
+        const card = this.prepared!.card;
+        const offers = [rollTrophy(card), rollReward(run, this.d.ctx.streams, card)].filter((o): o is RewardOffer => o !== null);
+        this.offer = offers.shift() ?? null;
+        this.later = offers;
         if (this.offer) {
           store.overlay.value = { id: 'reward', data: rewardData(run, this.offer) };
           audio.play('ui.open');

@@ -243,6 +243,12 @@ async function boot(): Promise<void> {
     godMode = on;
     runFlow.sim?.setGod(on);
   };
+  // The void bar (2026-12-11): fill it (default) or set it, for trying the unleash on X.
+  api.rage = (v = 1) => {
+    if (!ctx.run) return 0;
+    ctx.run.rage = Math.max(0, Math.min(1, v));
+    return ctx.run.rage;
+  };
   api.hearts = (n) => {
     if (ctx.run) ctx.run.hearts = Math.max(0, Math.min(ctx.run.maxHearts, Math.round(n)));
   };

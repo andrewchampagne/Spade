@@ -124,6 +124,8 @@ export interface FortuneData {
 export interface RewardChoiceData {
   /** The boon (its card art), absent for the fixed rewards. */
   readonly boon?: BoonId;
+  /** Another card's art by icon id, drawn ×2 like a boon's (a court trophy's `trophy-<id>`). */
+  readonly art?: string;
   /** "Boon of Zeus", "Spoils of the Grove". */
   readonly name: string;
   /** A small line over the rule: "Lv 2 → Lv 3", "New boon · Q/E". */
@@ -138,7 +140,8 @@ export interface RewardChoiceData {
 
 /**
  * `reward`: the exit gate's reward (the user, 2026-12-09: Hades's room rewards, taken as Nil leaves by W). ♠ a new
- * boon (2 to choose from), ♦ a boon upgraded (up to 3), ♣ spoils, ♥ a max heart. The overlay calls
+ * boon (2 to choose from), ♦ a boon upgraded (up to 3), ♣ spoils, ♥ a max heart; a court first offers its trophy (4
+ * to choose from, 2026-12-11). The overlay calls
  * `actions.takeReward(i)` with the chosen card; the game closes it.
  */
 export interface RewardData {

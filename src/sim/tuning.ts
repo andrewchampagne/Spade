@@ -411,6 +411,82 @@ export const CANNON = {
   burstTrauma: 0.45,
 } as const;
 
+/**
+ * The Razor Deck's special, the Trump Card (the user, 2026-12-11: "hold a charge of a card that becomes bigger and
+ * bigger (like 3 stages) where the buildup is super big and the release determines the size, blast radius, and damage
+ * of the projectile"). Hold L: Nil raises a card that grows through three stages (`stages[i].at` ticks into the hold);
+ * let go and it flies at the cursor (no cursor: ahead), passes through every enemy on its way (one hit each for
+ * `damage`) and bursts on stone or at the end of its flight: `blast.damage` to everything within `blast.radius` it did
+ * not strike. `radius` is its hit radius (tiles). A hit that knocks Nil back drops the charge (nothing is spent). The
+ * cooldown counts from the throw; a level opens with it ready. Distances in tiles, speeds tiles/s, times in ticks.
+ */
+export const TRUMP = {
+  cooldown: secs(5),
+  /** Nil walks at this share of his speed while he holds the card up. */
+  slow: 0.55,
+  /** Holding longer than this throws it anyway. */
+  maxHold: secs(4),
+  stages: [
+    { at: 0, radius: 0.35, damage: 10, speed: 30, life: secs(0.5), blast: { radius: 1.4, damage: 5, knockback: 6 }, trauma: 0.2 },
+    { at: secs(0.55), radius: 0.7, damage: 22, speed: 27, life: secs(0.6), blast: { radius: 2.6, damage: 11, knockback: 12 }, trauma: 0.4 },
+    { at: secs(1.25), radius: 1.15, damage: 40, speed: 24, life: secs(0.7), blast: { radius: 4.2, damage: 22, knockback: 20 }, trauma: 0.75 },
+  ],
+  /** Where the card is held: above Nil's head (tiles above his feet), a little ahead. */
+  height: 2.5,
+  ahead: 0.25,
+  /** How long the burst's rings stay (the view). */
+  burstLife: secs(0.5),
+  /** Nil's arms rise over this many ticks as he lifts the card (castR, held while he charges); the throw (castQ). */
+  raise: 14,
+  throwPose: 18,
+} as const;
+
+/**
+ * The courts' trophies (the user, 2026-12-11: "after every face card wins you can permanently upgrade your attack speed
+ * (by 10 percent) your damage (by 10 percent each time), special damage, or special cooldown"): a pick of each adds
+ * once more. Attack speed and damage are the user's 10%; special damage and cooldown are ours (+20%, −10% compounding),
+ * since every special already rides the damage bonus. `src/sim/trophies.ts`.
+ */
+export const TROPHY = {
+  attackSpeed: 0.1,
+  damage: 0.1,
+  specialDamage: 0.2,
+  specialCooldown: 0.1,
+} as const;
+
+/**
+ * The void bar (the user, 2026-12-11: "after the user takes damage or hits enemies enough times the bar fills up with
+ * void energy"; "make a damage hit raise the bar by around 5 percent, and have every 1 point of damage you deal raise
+ * the bar by 0.1 percent"). Full, X unleashes it: Nil is untouchable for `ticks` while it drains (the user: 15 s) and
+ * fights with void claws (the attack key) and a void beam (L, every `beam.cooldown`). `src/sim/level/rage.ts`.
+ */
+export const RAGE = {
+  /** Fill per hit taken, and per point of damage dealt to an enemy or boss. */
+  perHit: 0.05,
+  perDamage: 0.001,
+  /** The unleash: how long it lasts, the roar's hit-stop and its shove (tiles/s) on everything within `roarRadius`. */
+  ticks: secs(15),
+  roarHitstop: 18,
+  roarRadius: 5,
+  roarKnockback: 16,
+  /** The roar's own sting (it shoves; bosses only take the sting). */
+  roarDamage: 5,
+  /** I-frames after it ends. */
+  grace: secs(0.5),
+  /**
+   * The claws (the attack key): fiery slashes from his hands, alternating, every `cycle` ticks; each tears a disc
+   * `radius` tiles round a point `reach` tiles ahead of his chest, `damage` to each target in it (active `active` ticks).
+   */
+  claw: { cycle: 22, startup: 3, active: 6, radius: 3.1, reach: 1.1, damage: 14, knockback: 9, hitstop: 4 },
+  /**
+   * The void beam (L; the user: "a large void beam that comes from the users hands (that they aim like Sova ult from
+   * valorant) and it will deal 15 damage in a large blast"): `charge` ticks of gathering at his hands, then a beam
+   * `halfWidth` tiles thick runs `range` tiles toward the cursor through stone and every target on it (each once, for
+   * `damage`); it holds `life` ticks on screen. Every `cooldown`, counted from the shot.
+   */
+  beam: { cooldown: secs(3), charge: secs(0.35), life: secs(0.7), range: 44, halfWidth: 1.35, damage: 15, knockback: 12, hitstop: 8 },
+} as const;
+
 /** §11.1: gold. */
 export const GOLD = {
   /** Number card clear: `base + perRank × r` (9 … 25). */

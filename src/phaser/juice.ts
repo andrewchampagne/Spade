@@ -9,7 +9,7 @@
  * one flash or impact frame starts per 0.5 s (calls in the same frame share one start). Frames count at 60 Hz whatever
  * the display's rate. Plain TS (the rig and the pass are interfaces), so it is tested in Node.
  */
-import type { JuiceHooks } from './vfx.ts';
+import type { ImpactTone, JuiceHooks } from './vfx.ts';
 
 export const JUICE = {
   /** Effect frames are counted at this rate. */
@@ -25,6 +25,14 @@ export const JUICE = {
   /** The impact frame is shorter (2 frames) and soft: it only leans this far (0–1) toward the two-tone frame. */
   impactFrames: 2,
   impactMix: 0.28,
+  /** A toned impact (a big beat's own: Athena's strike, the void's roar) may run 3 frames and lean at most this far. */
+  impactToneFrames: 3,
+  impactToneMix: 0.7,
+  impactInk: 0x0d0a10,
+  impactPaper: 0xfff4c8,
+  /** The void's sight eases in and out at this rate (1/s) and breathes down by up to this share, slowly (0.33 Hz). */
+  voidEase: 5,
+  voidBreath: 0.07,
   /** Seconds between flash or impact starts. */
   gap: 0.5,
   /** The impact frame: pixels brighter than this turn paper, the rest ink. */
@@ -61,6 +69,11 @@ export interface JuicePass {
   flash: number;
   vig: number;
   vigColor: number;
+  /** The impact frame's ink and paper (the pass's defaults when unset). */
+  ink?: number;
+  paper?: number;
+  /** The void's sight 0–1 (`post.ts`). */
+  voidK?: number;
 }
 
 export interface JuiceSettings {
@@ -84,6 +97,9 @@ export class Juice implements JuiceHooks {
   private flashAge = 0;
   private impactN = 0;
   private impactAge = 0;
+  private impactMix: number = JUICE.impactMix;
+  private impactInk: number = JUICE.impactInk;
+  private impactPaper: number = JUICE.impactPaper;
   private splitPx = 0;
   private splitDur = 1;
   private splitAge = 1;
@@ -93,6 +109,9 @@ export class Juice implements JuiceHooks {
   /** Chronos's stopped time: the screen holds this much grey (0–1) while it lasts; it eases in and out, never flashes. */
   private monoTarget = 0;
   private monoNow = 0;
+  /** The void bar unleashed: the screen sinks toward violet-black while it lasts (eased in and out). */
+  private voidTarget = 0;
+  private voidNow = 0;
   private vigC = 0;
   private vigA = 0;
   private vigDur = 1;
@@ -136,10 +155,13 @@ export class Juice implements JuiceHooks {
     this.flashAge = 0;
   }
 
-  impact(frames = 2): void {
+  impact(frames = 2, tone?: ImpactTone): void {
     if (!this.gate()) return;
-    this.impactN = Math.max(1, Math.min(JUICE.impactFrames, Math.round(frames)));
+    this.impactN = Math.max(1, Math.min(tone ? JUICE.impactToneFrames : JUICE.impactFrames, Math.round(frames)));
     this.impactAge = 0;
+    this.impactMix = Math.min(JUICE.impactToneMix, tone?.mix ?? JUICE.impactMix);
+    this.impactInk = tone?.ink ?? JUICE.impactInk;
+    this.impactPaper = tone?.paper ?? JUICE.impactPaper;
   }
 
   split(px: number, seconds: number): void {
@@ -159,6 +181,11 @@ export class Juice implements JuiceHooks {
   /** Holds the colour drain at `target` (0–1) until called again with 0: stopped time (Chronos), eased in and out. */
   mono(target: number): void {
     this.monoTarget = Math.max(0, Math.min(1, target));
+  }
+
+  /** Holds the void's sight at `target` (0–1) until called again with 0: the void bar unleashed, eased in and out. */
+  voidSight(target: number): void {
+    this.voidTarget = Math.max(0, Math.min(1, target));
   }
 
   pulse(color: number, amount: number, seconds: number): void {
@@ -213,18 +240,25 @@ export class Juice implements JuiceHooks {
     this.monoNow += (this.monoTarget - this.monoNow) * Math.min(1, dt * 14);
     if (Math.abs(this.monoTarget - this.monoNow) < 0.004) this.monoNow = this.monoTarget;
     const desat = Math.max(this.desatNow(), this.monoNow);
+    this.voidNow += (this.voidTarget - this.voidNow) * Math.min(1, dt * JUICE.voidEase);
+    if (Math.abs(this.voidTarget - this.voidNow) < 0.004) this.voidNow = this.voidTarget;
+    const breath = this.settings.reducedMotion() ? 1 : 1 - JUICE.voidBreath * (0.5 + 0.5 * Math.sin(this.now * 2.1));
+    const voidK = this.voidNow * breath;
     const vig = this.vigNow();
     const p = this.pass;
     if (p) {
       p.impact = impact ? JUICE.impactThreshold : 0;
-      p.impactMix = JUICE.impactMix;
+      p.impactMix = this.impactMix;
+      p.ink = this.impactInk;
+      p.paper = this.impactPaper;
+      p.voidK = voidK;
       p.flash = flash;
       p.flashColor = this.flashC;
       p.split = split;
       p.desat = desat;
       p.vig = vig;
       p.vigColor = this.vigC;
-      p.active = impact || flash > 0 || Math.round(split) > 0 || desat > 0.004 || vig > 0.01;
+      p.active = impact || flash > 0 || Math.round(split) > 0 || desat > 0.004 || vig > 0.01 || voidK > 0.004;
     }
     this.now += dt;
     if (impact) this.impactAge += dt;

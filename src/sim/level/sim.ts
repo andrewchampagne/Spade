@@ -21,8 +21,11 @@ import { createWhirl, type SpecialInfo, type WhirlRuntime } from './whirl.ts';
 import { createGrenade, type GrenadeRuntime } from './grenade.ts';
 import { createLaser, type LaserRuntime } from './laser.ts';
 import { createCannon, type CannonRuntime } from './cannon.ts';
-import { BOON, boonValue, hermesMods } from '../boons.ts';
-import { COMBAT } from '../tuning.ts';
+import { createTrump, type TrumpRuntime } from './trump.ts';
+import { createRage, type RageRuntime } from './rage.ts';
+import { BOON, hermesMods } from '../boons.ts';
+import { trophySpeed } from '../trophies.ts';
+import { COMBAT, TRUMP } from '../tuning.ts';
 import { ActorSystem, type ActorRecord, type BossBarState } from './actors.ts';
 import type { Projectile } from './projectiles.ts';
 import type { CardInfo, EntityProps, PlayerView } from '../../schema/index.ts';
@@ -76,6 +79,10 @@ export interface LevelState {
   readonly laser: LaserRuntime['state'];
   /** The Shotgun's special (the Cannonball, `cannon.ts`): the fuse, the ball in flight, its burst and Nil's kick. */
   readonly cannon: CannonRuntime['state'];
+  /** The Razor Deck's special (the Trump Card, `trump.ts`): the card held up and its stage, the card in flight, its burst. */
+  readonly trump: TrumpRuntime['state'];
+  /** The void bar's unleash (`rage.ts`): ticks left, the claws, the beam (the bar itself is `run.rage`). */
+  readonly rage: RageRuntime['state'];
   /** Interactables on F and the focused one (P2-T08, `interact.ts`). */
   readonly interact: InteractState;
   /** Nil stands in the open exit gate: W leaves (the user, 2026-12-09; the view floats a W cap over the gate). */
@@ -135,6 +142,10 @@ export interface LevelSim {
   readonly laser: LaserRuntime;
   /** The Shotgun's special (the Cannonball): its HUD slot and state. */
   readonly cannon: CannonRuntime;
+  /** The Razor Deck's special (the Trump Card): its HUD slot and state. */
+  readonly trump: TrumpRuntime;
+  /** The void bar (X): the unleash, the claws and the beam. */
+  readonly rage: RageRuntime;
   /** The HUD slot of whichever special the weapon has (`unclaimed` when it has none). */
   special(): SpecialInfo;
   /** The level's mechanics (P2-T08): gusts (`windAt`), ropes, glowblooms, gravity (`flipGravity`). */
@@ -150,8 +161,11 @@ export interface LevelSim {
 }
 
 /**
- * Movement mods from the run's boons (Hermes, Iris, Fenrir's swing speed; DESIGN_BIBLE §8.2) at their levels (the ♦
- * upgrades, `BOON_TRACKS`). The dash is base.
+ * Movement mods from the run's boons (Hermes, Fenrir's swing speed; DESIGN_BIBLE §8.2) at their levels (the ♦
+ * upgrades, `BOON_TRACKS`) and the courts' attack-speed trophies. The dash is base; the double jump is everyone's too
+ * (the user, 2026-12-11: "make it so the user can double jump permanently"), at the base 85% height (Iris now bursts
+ * a wind aura on it, `abilities.ts`). The validator keeps `BASE_MODS` (no double jump), so every level stays
+ * reachable without it.
  */
 export function moveModsFor(run: RunState): MoveMods {
   const hermes = run.boons.includes('hermes') ? hermesMods(run) : null;
@@ -159,9 +173,9 @@ export function moveModsFor(run: RunState): MoveMods {
     ...BASE_MODS,
     moveSpeed: hermes ? hermes.speed : 1,
     accel: hermes ? hermes.accel : 1,
-    airJumps: run.boons.includes('iris') ? 1 : 0,
-    airJumpHeight: run.boons.includes('iris') ? boonValue(run, 'iris') : BASE_MODS.airJumpHeight,
-    attackSpeed: run.boons.includes('fenrir') ? BOON.fenrirSpeed : 1,
+    airJumps: 1,
+    airJumpHeight: BASE_MODS.airJumpHeight,
+    attackSpeed: (run.boons.includes('fenrir') ? BOON.fenrirSpeed : 1) * trophySpeed(run),
   };
 }
 
@@ -212,6 +226,10 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
     },
     // Poseidon's bubble takes a hit that would cost hearts (`boons` is built below; the bubble is asked only in play).
     absorb: () => boons.absorb(),
+    // The double jump is everyone's; the Boon of Iris bursts its wind aura on it.
+    airJumped: () => boons.airJump(),
+    // A hit that cost hearts fills the void bar.
+    wounded: () => rage.wounded(),
   });
 
   const state: LevelState = {
@@ -261,6 +279,12 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
     get cannon() {
       return cannon.state;
     },
+    get trump() {
+      return trump.state;
+    },
+    get rage() {
+      return rage.state;
+    },
     get interact() {
       return interactions.state;
     },
@@ -307,6 +331,8 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
     },
     killed: (a) => objectives.killed(a),
     steer: (a, ctx) => objectives.steer(a, ctx),
+    // Damage dealt to an enemy or boss fills the void bar.
+    dealt: (_a, taken) => rage.dealt(taken),
   });
   // Placed enemies, hazard actors and bosses (any legend letter or `entities` row whose id is an enemy or boss).
   const placed = new Map<number, ActorRecord>();
@@ -359,6 +385,7 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
     mapH: () => level.map.h,
     clearShots: () => actors.projectiles.clearHostile(),
     cancelSwing: () => nil.weapon.cancel(true),
+    empower: (ticks, mult) => nil.weapon.empower(ticks, mult),
   });
 
   /** P2-T16.2: Nil's live swing cuts light hostile shots (`Projectiles.cut`), with a hit's spark, cue and beat. */
@@ -424,6 +451,33 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
     push: (dx) => moveX(level.map, player, dx * SUB),
   });
 
+  // The Razor Deck's special (trump.ts): a card held over his head swells through three stages, then flies.
+  const trump = createTrump({
+    run, player, hits, def: weaponDef, rng: streams.get(`combat:${level.card.id}`),
+    tick: () => tick,
+    event: pushEvent,
+    canAct: () => nil.state.phase === 'play' && player.knock === 0,
+    pose: (ticks, lift) => (lift ? nil.pose('castR', ticks, TRUMP.raise) : nil.pose('castQ', ticks)),
+    cancelSwing: () => nil.weapon.cancel(true),
+    cut: (box) => actors.projectiles.cut(box),
+    solid: (tx, ty) => level.map.solid(tx, ty),
+  });
+
+  // The void bar (rage.ts): X unleashes a full bar; the claws and the beam take the attack and special keys.
+  const rage = createRage({
+    run, player, mods, hits, rng: streams.get(`combat:${level.card.id}`),
+    tick: () => tick,
+    event: pushEvent,
+    canAct: () => nil.state.phase === 'play' && player.knock === 0,
+    invuln(ticks) {
+      nil.state.invuln = Math.max(nil.state.invuln, ticks);
+      nil.state.invulnerable = true;
+    },
+    pose: (clip, ticks, rise) => nil.pose(clip, ticks, rise),
+    cancelSwing: () => nil.weapon.cancel(true),
+    cut: (box) => actors.projectiles.cut(box),
+  });
+
   // Presses that land during hit-stop are delivered on the first tick after it (forgiving inputs, BIBLE §1.2).
   const held = { jump: false, attack: false, dash: false, up: false };
 
@@ -446,6 +500,8 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
         grenade.hold(input);
         laser.hold(input);
         cannon.hold(input);
+        trump.hold(input);
+        rage.hold(input);
         // Frozen means frozen: no interpolation wobble between the last two ticks while stopped.
         prev.x = player.x;
         prev.y = player.y;
@@ -461,18 +517,28 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
       prev.x = player.x;
       prev.y = player.y;
       boons.step(inp); // casts first, so the cast clip shows on the press tick
-      // Chaos's channel roots Nil (no walking, no attacking; a jump or dash still breaks it); Chronos's stopped time
-      // takes his weapon and its special (he is untouchable instead, `boons.step` gave him the i-frames).
+      // The void bar: X unleashes it; while it burns, the claws and the beam take the attack and special keys.
+      const rInp = rage.step(inp);
+      // Chaos's channel roots Nil (no walking, no attacking; a jump or dash still breaks it), and so does the void
+      // beam's gathering; Chronos's stopped time takes his weapon and its special (he is untouchable instead,
+      // `boons.step` gave him the i-frames).
       const stopped = boons.state.chronos !== null;
-      const rooted = boons.rooted();
-      const nilInp: PlayerInput = stopped || rooted
-        ? { ...inp, attackPressed: false, attackHeld: false, special: false, ...(rooted ? { left: false, right: false } : {}) }
-        : inp;
+      const rooted = boons.rooted() || rage.rooted();
+      let nilInp: PlayerInput = stopped || rooted
+        ? { ...rInp, attackPressed: false, attackHeld: false, special: false, specialHeld: false, ...(rooted ? { left: false, right: false } : {}) }
+        : rInp;
       whirl.step(nilInp);
       grenade.step(nilInp);
       laser.step(nilInp);
       cannon.step(nilInp);
+      trump.step(nilInp);
+      // The Trump Card held up: no attacking, and he walks at `TRUMP.slow` of his pace.
+      const lifting = trump.charging();
+      if (lifting) nilInp = { ...nilInp, attackPressed: false, attackHeld: false };
+      const pace = mods.moveSpeed;
+      if (lifting) mods.moveSpeed = pace * TRUMP.slow;
       nil.step(nilInp);
+      mods.moveSpeed = pace;
       cutShots();
       tickDummies(dummies);
       interactions.step(inp.interactPressed ?? false, nil.state.phase === 'play');
@@ -534,7 +600,7 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
         `${tick}|${player.x}|${player.y}|${player.vx.toFixed(6)}|${player.vy.toFixed(6)}|${state.objective.sealsLeft}|${result}|` +
           `${run.hearts}|${n.phase}|${n.clip}|${n.frame}|${n.safeX},${n.safeY}|${hitstop}|` +
           `${nil.weapon.state.swings},${nil.weapon.state.hitsLanded},${nil.weapon.state.chain}|${dummies.map((d) => d.total).join(',')}|` +
-          `${run.gold}|${actors.hashString()}|${objectives.hashString()}|${boons.hashString()}|${whirl.hashString()}|${grenade.hashString()}|${laser.hashString()}|${cannon.hashString()}|${nil.weapon.state.shots.length}|` +
+          `${run.gold}|${actors.hashString()}|${objectives.hashString()}|${boons.hashString()}|${whirl.hashString()}|${grenade.hashString()}|${laser.hashString()}|${cannon.hashString()}|${trump.hashString()}|${rage.hashString()}|${nil.weapon.state.shots.length}|` +
           `${player.grav},${player.vine},${player.rope},${player.ladder},${player.windVx.toFixed(4)}|${mech.state.ropes.map((r) => r.theta.toFixed(4)).join(',')}`,
       );
     },
@@ -556,8 +622,10 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
     grenade,
     laser,
     cannon,
+    trump,
+    rage,
     special: () => {
-      for (const r of [grenade, laser, cannon]) if (r.slot().state !== 'unclaimed') return r.slot();
+      for (const r of [grenade, laser, cannon, trump]) if (r.slot().state !== 'unclaimed') return r.slot();
       return whirl.slot();
     },
     mechanics: mech,
