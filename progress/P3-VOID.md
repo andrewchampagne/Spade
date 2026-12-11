@@ -7,8 +7,8 @@ The stream's living status (brief: `docs/phases/PHASE_3_VOID.md`). **Start every
 | Field | Value |
 |---|---|
 | **State** | The user, 2026-12-11: "finish up the void, where each of the first 3 chambers are the similar format as jack queen king, but its done sequentially". Plan (this session, tasks T04–T08 below): the Void hand plays in a fixed order, a court in miniature: **V-BISHOP** a Jack-style swarm trial (the Bishop presides like the Trial Seal, casting Pillars of Judgment; four waves, one per suit; one strike claims him), **V-CULTIST** a Queen-style assassin (Dash Slash, Blade Flurry, Candle Blink, the Dagger Fan), **V-HORROR** a King-style colossus (Tentacle Slam, Ink Sweep, the Gaze decree; armoured front, the eye a pogo target), then the God. Branch `p3/void` fast-forwarded to `main` a1477b7. |
-| **Last completed** | P3-VO-T03 (the God's hood, the purple sky). |
-| **Next task** | P3-VO-T04: the fixed order (`rollVoidOrder`, a framework line at the user's ask), `chambers.ts` (the three footprints) and the three levels. |
+| **Last completed** | P3-VO-T04 (249ee43): `rollVoidOrder` returns Bishop, Cultist, Horror, God; `chambers.ts` (the trial's perches, ring, watch gate, four suit waves; the Candle Circle's candle perches; the Ink Shore's ledges and Gaze pillars); the three levels (`levels:check` 4/4). Also fixed two type-only slips in COURT's `gen/ghast.ts` and `court-king-heartwood.grid.ts` that kept typecheck red on `main`. |
+| **Next task** | P3-VO-T05: the Void Bishop's trial: `bishop.ts` (the Seal's shape: warded, bar = kills / 29, Pillars of Judgment between, one strike claims), cues, the room's circles and banners, tests, the `void-bishop` sheet. Then T06 (Cultist), T07 (Horror). |
 | **How to verify** | `npm run typecheck`, `lint`, `test`, `levels:check V-BISHOP V-CULTIST V-HORROR GOD`, `art:build`; dev on 5196 (`?card=V-BISHOP&skipShuffle`, `?void=bishop`). |
 | **Gotchas** | Never import `src/content/court/**` (rule 3): the Void's kits are its own, after the courts' shapes. Art subagents touch only `assets/void/{gen,grids,atlas}/` for their sheet and never commit. The Browser pane launches from the primary worktree's `launch.json`. |
 
@@ -28,7 +28,7 @@ The stream's living status (brief: `docs/phases/PHASE_3_VOID.md`). **Start every
 
 ## The user's 2026-12-11 ask: the chambers in the courts' formats, in sequence
 
-- [ ] P3-VO-T04: the order fixed (Bishop → Cultist → Horror → God); `chambers.ts`; the three chamber levels (card layout)
+- [x] P3-VO-T04: the order fixed (Bishop → Cultist → Horror → God); `chambers.ts`; the three chamber levels (card layout)
 - [ ] P3-VO-T05: chamber 1, the Void Bishop's trial (Jack format): brain, waves, cues, room dressing, tests, the `void-bishop` sheet
 - [ ] P3-VO-T06: chamber 2, the Void Cultist (Queen format): brain, cues, fight view, tests, the `void-cultist` sheet
 - [ ] P3-VO-T07: chamber 3, the Void Horror (King format): brain, cues, fight view, tests, the `void-horror` sheet
@@ -68,6 +68,8 @@ The stream's living status (brief: `docs/phases/PHASE_3_VOID.md`). **Start every
 | 2026-12-09 | Lower (the user: "just enough so you can walk under him barely"): upY 15.6, downY 10.1, highY 12.6, spawnY 14, bob 0.15 tiles. That leaves ~35 px between his flames and the slab (Nil stands 30) and ~36 px between his hood and the ceiling in the Flip. Glide gets its 1 sub-unit floor per tick so he reaches the rows | `spec.ts`, `god.ts` |
 | 2026-12-09 | More purple (the user: "more purpley, but still keep elements of fiery red/orange"): the shader has two ramps; the walls are violet (V0–V5) and the fire (crimson, orange, ember, gold) is only in the licks and the heart. Embers stay within 190 px of the centre; the comets are dimmer. The still fallback matches | `arena/inferno.view.ts`, `sky.view.ts` |
 | 2026-12-09 | Readability (the user: "make sure that the final boss sprite and attacks are distinguishable from the background"): the glow layers get an ink ring (0.75 under him, 0.85 over); a dark umbra sits behind him; his rim is pale bone (ember in windups, gold when open), and the gold aura shows only when open. Shots, geysers and tells are repainted in fire, white, gold and pink, never the sky's violets (V2–V4) | `arena/glow.view.ts`, `god.view.ts`, `shots.view.ts` |
+| 2026-12-11 | The Void hand in a fixed order (the user: "the similar format as jack queen king, but its done sequentially"; replaces §4.6's hidden order): V-BISHOP a Jack's trial, V-CULTIST a Queen's duel, V-HORROR a King's fight, then GOD. `rollVoidOrder` is a framework line, changed at the user's ask (Phase 4: keep it) | `src/sim/deck/deck.ts` |
+| 2026-12-11 | The chambers keep the card frame and the flat floor (row 44); perches are one-ways 4 up, then 3 per tier. The trial's four waves are the four suits in bible order (29 enemies, the Knight-Errant last); the stage manager stays outside the ring | `chambers.ts`, `levels.ts` |
 
 ## Session log
 
