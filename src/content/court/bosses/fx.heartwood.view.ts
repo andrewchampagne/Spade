@@ -15,12 +15,16 @@ const LEAF_R: Ramp = [0xffd36e, 0xffc04a, 0xff9e5e, 0xf0645e, 0xb8406e];
 const WOOD_R: Ramp = [0x8a5f3a, 0x5a3a28, 0x3a2550, 0x1d1430];
 const TEAL_R: Ramp = [0xfff6ee, 0x3a98a8, 0x1f6377, 0x123b4a];
 const HOT: Ramp = [0xffffff, GLINT, 0xffc04a, 0xff7a2a];
+const SPIRIT_R: Ramp = [0xfff6ee, 0x3a98a8, 0x1f6377, 0x123b4a];
+const PETAL_R: Ramp = [0xffd36e, 0xffb3a0, 0xf0645e, 0xb8406e];
 /**
- * Pose geometry (px from the feet, facing right; `assets/court/grids/court-king-heartwood.grid.ts`' poses): the burl at
- * rest, swung back high (the slam's windup), raised in the horn-call; the antler tip reared back (the sweep's windup);
- * the eye and the crown standing.
+ * Pose geometry (px from the feet, facing right; `assets/court/grids/court-king-heartwood.grid.ts`' poses, the orb's
+ * centre 66 px up): the root fist as it sprouts and raised high (the slam's windup); the heart risen in the call; the
+ * thorn whip's tip coiled back over him (the sweep's windup); the eyes and the crown at rest.
  */
-const HW = { burlRest: [26, -86], burlBack: [-58, -116], burlCall: [47, -113], antler: [-6, -124], eye: [16, -92], crown: [10, -100] } as const;
+const HW = { burlRest: [26, -64], burlBack: [34, -114], burlCall: [9, -68], antler: [-62, -108], eye: [8, -79], crown: [0, -102] } as const;
+/** The thorn whips' tips sweep this circle round the orb's centre (px from the feet), high to low in front. */
+const LASH = { cy: -66, r: 70, from: 1.3, to: -0.95 } as const;
 
 const pt = (x: number, y: number, f: 1 | -1, p: readonly [number, number]): [number, number] => [x + f * p[0], y + p[1]];
 /** A point through a windup: from rest to the key pose's point within the first frames (the art eases to it). */
@@ -31,6 +35,14 @@ const toward = (to: readonly [number, number], t: number, over: number): [number
 /** Gold leaves fluttering down from (x, y). */
 const leaves = (fx: Parameters<Parameters<typeof registerVfx>[1]>[0], x: number, y: number, n: number, spread: number): void =>
   fx.burst(x, y, { n, ramp: LEAF_R, speed: [6, 30], angle: Math.PI / 2, spread: 2.4, life: [0.9, 1.8], g: 50, drag: 1.6, jitter: spread, spin: 2, shape: 'shard', sizes: [[2, 1], [1, 1], [2, 2]], lit: true });
+
+// ---- His breath (every 9 ticks; `dir` 2 = phase 2): motes of spirit-light rise off his veils and drift up past the
+// helm; now and then a blossom's petal or a gold leaf falls from his antlers. Fully awake (phase 2) the motes are embers.
+registerVfx('court.heartwood.aura', (fx, x, y, dir) => {
+  const hot = dir >= 2;
+  fx.burst(x + rnd(-24, 24), y - rnd(2, 26), { n: 1, ramp: hot ? EMBER_R : SPIRIT_R, cool: 0.3, speed: [10, 26], angle: UP, spread: 0.6, life: [1, 2], g: -8, drag: 0.5, wobble: 3, glow: 1, flicker: 4, sizes: [[1, 1], [1, 2]] });
+  if (Math.random() < 0.3) fx.burst(x + rnd(-34, 34), y - rnd(96, 120), { n: 1, ramp: hot ? EMBER_R : Math.random() < 0.5 ? PETAL_R : LEAF_R, speed: [4, 12], angle: Math.PI / 2, spread: 2, life: [1.4, 2.4], g: 26, drag: 2, wobble: 4, spin: 1.5, shape: 'shard', sizes: [[2, 1], [1, 1]], lit: !hot });
+});
 
 // ---- The Heartwood Slam.
 registerVfx('court.heartwood.charge.slam', (fx, x, y, dir) => {
@@ -85,14 +97,16 @@ registerVfx('court.heartwood.charge.cleave', (fx, x, y, dir) => {
   if (t >= 64) bloom(fx, ax, ay, 6, 0.1, HOT);
   rumble(fx, 0.03 + 0.2 * k, 0.05, 60);
 });
-/** The sweep's trail (every 2 ticks of the arc; `dir` = facing × (1 + tick)): ember arcs and leaves at the antlers' reach. */
+/** The lash's trail (every 2 ticks of the arc; `dir` = facing × (1 + tick)): spirit-light arcs and thorns at the whips' tips. */
 registerVfx('court.heartwood.sweep', (fx, x, y, dir) => {
   const { f, t } = unpackTick(dir);
-  const a = Math.min(1, (t - 8) / 12);
-  const ang = -1.2 + a * 1.9;
-  const px = x + f * (40 + 22 * Math.cos(ang));
-  const py = y - 56 + 52 * Math.sin(ang) * 0.9 + a * 30;
-  fx.gash(px, py, f > 0 ? Math.PI * 0.35 : Math.PI * 0.65, 18, 0xffc04a, 0.1);
+  const a = Math.min(1, Math.max(0, (t - 8) / 12));
+  const ang = LASH.from + (LASH.to - LASH.from) * a;
+  const px = x + f * LASH.r * Math.cos(ang);
+  const py = y + LASH.cy - LASH.r * Math.sin(ang);
+  const tan = Math.atan2(Math.cos(ang), Math.sin(ang));
+  fx.gash(px, py, f > 0 ? tan : Math.PI - tan, 18, 0x3a98a8, 0.12);
+  fx.burst(px, py, { n: 2, ramp: SPIRIT_R, cool: 0.3, speed: [30, 90], angle: f > 0 ? tan : Math.PI - tan, spread: 1, life: [0.2, 0.45], drag: 3, glow: 1, flicker: 9, sizes: [[1, 1]] });
   fx.burst(px, py, { n: 4, ramp: EMBER_R, cool: 0.3, speed: [40, 120], angle: f > 0 ? 0.3 : Math.PI - 0.3, spread: 1.4, life: [0.2, 0.45], drag: 3, glow: 1, flicker: 9, sizes: [[1, 1]] });
   fx.burst(px, py, { n: 1, ramp: LEAF_R, speed: [20, 60], angle: UP, spread: 2, life: [0.6, 1.1], g: 60, drag: 1.4, spin: 2, shape: 'shard', sizes: [[2, 1]], lit: true });
 });
@@ -126,10 +140,10 @@ registerVfx('court.heartwood.charge.decree', (fx, x, y, dir) => {
   if (t >= 84) bloom(fx, bx, by, 8, 0.1, HOT);
   rumble(fx, 0.03 + 0.25 * k, 0.1, 70);
 });
-/** The horn-call: rings of sound rolling out from his skull, leaves torn from the canopy. */
+/** The call: rings of light rolling out from his opened heart, leaves torn from the canopy. */
 registerVfx('court.heartwood.horn', (fx, x, y, dir) => {
-  const hx = x + dir * HW.eye[0];
-  const hy = y + HW.eye[1] - 6;
+  const hx = x + dir * HW.burlCall[0];
+  const hy = y + HW.burlCall[1];
   for (let i = 0; i < 3; i++) fx.ring(hx, hy, 6 + i * 6, 70 + i * 40, i ? 0xff9e5e : GLINT, 0.4 + i * 0.12, 1);
   leaves(fx, x, y - 200, 18, 160);
   fx.light(hx, hy, 110, 0xffc04a, 0.35);
@@ -137,9 +151,9 @@ registerVfx('court.heartwood.horn', (fx, x, y, dir) => {
 });
 registerVfx('court.heartwood.decree', (fx, x, y, dir) => {
   const { f } = unpackTick(dir);
-  const hx = x + f * HW.eye[0];
-  fx.ring(hx, y + HW.eye[1] - 8, 4, 50, 0xff9e5e, 0.3, 1);
-  fx.burst(hx, y + HW.eye[1] - 8, { n: 3, ramp: EMBER_R, speed: [20, 60], angle: UP, spread: 1.4, life: [0.4, 0.8], g: -30, glow: 1, flicker: 9, sizes: [[1, 1]] });
+  const hx = x + f * HW.burlCall[0];
+  fx.ring(hx, y + HW.burlCall[1], 4, 50, 0xff9e5e, 0.3, 1);
+  fx.burst(hx, y + HW.burlCall[1], { n: 3, ramp: EMBER_R, speed: [20, 60], angle: UP, spread: 1.4, life: [0.4, 0.8], g: -30, glow: 1, flicker: 9, sizes: [[1, 1]] });
 });
 /** A wall glows where a spirit will burst out (`dir` = side × (remaining ticks + 1)): embers gathering, a growing heat. */
 registerVfx('court.heartwood.howl', (fx, x, y, dir) => {

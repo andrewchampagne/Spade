@@ -137,16 +137,36 @@ const SPEC: KingSpec = {
 
 export const PALE_BRAIN = makeKing(SPEC);
 
+/**
+ * The ghast's clips (`assets/court/gen/ghast.ts` builds them; keep the two in step): twice the frames of the other Kings
+ * at twice the rate (the same stage timings, frames ÷ fps ≈ ticks ÷ 120), for a fluid float; the glints still land at
+ * tick 77 of the slam's windup.
+ */
+const GHAST_ANIMS: NonNullable<Parameters<typeof kingAnims>[0]> = {
+  ...DECREE_ANIMS,
+  idle: { frames: 16, fps: 16 },
+  move: { frames: 16, fps: 20 },
+  slamWindup: { frames: 24, fps: 34, loop: false },
+  slam: { frames: 12, fps: 40, loop: false },
+  reslam: { frames: 22, fps: 40, loop: false },
+  recover: { frames: 16, fps: 10 },
+  cleaveWindup: { frames: 24, fps: 36, loop: false },
+  rest: { frames: 16, fps: 16 },
+  spent: { frames: 16, fps: 12 },
+  decreeWindup: { frames: 24, fps: 30, loop: false },
+  decree: { frames: 12, fps: 20 },
+};
+
 export const KING_PALE_DEF: BossDef<ReturnType<typeof PALE_BRAIN.init>> = {
   ...kingDef('king-of-the-pale-throne', 'The King of the Pale Throne'),
   phases: kingPhases('decree'),
   attacks: ATTACKS,
   brain: PALE_BRAIN,
   view: {
-    // `assets/court/grids/court-king-pale-throne.grid.ts` (built from the SpriteCook poses by `assets/court/gen/`; feet on
-    // the bottom row): clips fit the stages; phase 2 repeats every clip suffixed `2` (blazing eyes, a violet rim).
+    // `assets/court/grids/court-king-pale-throne.grid.ts` (built from the SpriteCook poses by `assets/court/gen/`; the hem on
+    // the bottom row): clips fit the stages; phase 2 repeats every clip suffixed `2` (blazing eyes, a violet rim, violet smoke).
     sheet: 'court-king-pale-throne',
-    anims: kingAnims(DECREE_ANIMS),
+    anims: { ...kingAnims(GHAST_ANIMS), roar: { frames: 20, fps: 28, loop: false } },
     glow: { color: violet[1]!, radius: 3, flicker: true },
     light: { color: pearl[1]!, radius: 4, flicker: true },
   },

@@ -24,16 +24,20 @@ const PAL = { crown: [7, -88], eyes: [9, -80], rest: [28, -88], up: [38, -102], 
 const cp = (fx: Parameters<typeof cloudPuffs>[0], x: number, y: number, n: number, spread: number, rise = -10, r: readonly [number, number] = [3, 9]): void =>
   cloudPuffs(fx, x, y, n, spread, rise, r, PALE_R);
 
-/** The crescent through a windup: from rest to the key pose's point within the first frames (the art snaps to it). */
-const crescent = (to: readonly [number, number], t: number): [number, number] => {
+/**
+ * The crescent through a windup: from rest to the key pose's point within the first frames (the art snaps to it), then
+ * with him as he looms: the ghast rises `rise` px (and coils `coil` px back) over ticks 7–53, eased (`gen/ghast.ts`).
+ */
+const crescent = (to: readonly [number, number], t: number, rise = 0, coil = 0): [number, number] => {
   const e = Math.min(1, t / 10);
-  return [PAL.rest[0] + (to[0] - PAL.rest[0]) * e, PAL.rest[1] + (to[1] - PAL.rest[1]) * e];
+  const u = 1 - (1 - Math.max(0, Math.min(1, (t - 7) / 46))) ** 3;
+  return [PAL.rest[0] + (to[0] - PAL.rest[0]) * e - coil * u, PAL.rest[1] + (to[1] - PAL.rest[1]) * e - rise * u];
 };
 
 registerVfx('court.pale.charge.slam', (fx, x, y, dir) => {
   const { f, t } = unpackTick(dir);
   const k = Math.min(1, t / 84);
-  const [cx, cy] = crescent(PAL.up, t);
+  const [cx, cy] = crescent(PAL.up, t, 5);
   const bx = x + f * cx;
   const by = y + cy;
   // Clouds condense onto the blade; wisps stream off the mantle.
@@ -74,7 +78,7 @@ registerVfx('court.pale.waveEnd', (fx, x, y) => {
 registerVfx('court.pale.charge.cleave', (fx, x, y, dir) => {
   const { f, t } = unpackTick(dir);
   const k = Math.min(1, t / 78);
-  const [cx, cy] = crescent(PAL.back, t);
+  const [cx, cy] = crescent(PAL.back, t, 3, 2);
   const bx = x + f * cx;
   const by = y + cy;
   converge(fx, bx, by, 2, 18, 0.22, PALE_R, { cool: 0.2 });
@@ -105,7 +109,7 @@ registerVfx('court.pale.sweep', (fx, x, y, dir) => {
 
 registerVfx('court.pale.charge.decree', (fx, x, y, dir) => {
   const { f, t } = unpackTick(dir);
-  const [sx, sy] = crescent(PAL.cast, t);
+  const [sx, sy] = crescent(PAL.cast, t, 5);
   const cx = x + f * sx;
   const cy = y + sy;
   cp(fx, x, y - 70, 1, 40, -6, [4, 10]);

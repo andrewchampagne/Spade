@@ -15,6 +15,7 @@
  * index 0 is transparent. Deterministic.
  */
 import type { GridSheet } from '../../../src/schema/art.ts';
+import { ghastClips, type GhastSpec } from './ghast.ts';
 import { importPoses, lightness, type Pose } from './poses.ts';
 
 export type PoseName = 'idle' | 'walk' | 'roar' | 'raise' | 'slam' | 'draw' | 'sweep' | 'cast' | 'spent';
@@ -37,6 +38,8 @@ export interface KingArtSpec {
   readonly waist: number;
   /** A ghost: floats (bobs 0–3 px) and his hem wavers, instead of breathing. */
   readonly float?: boolean;
+  /** A ghast (K♠): every clip is built by `ghast.ts` instead (the robe ripples, smoke, afterimages, 16- and 24-frame clips). */
+  readonly ghast?: GhastSpec;
   /** The glow pulse (idle peak, windup gathering): colour swaps within the palette. */
   readonly pulse: readonly (readonly [string, string])[];
   /** Phase 2's hotter accents: colour swaps within the palette. */
@@ -187,6 +190,11 @@ export function buildKingSheet(spec: KingArtSpec): GridSheet {
       return hsh < t + 0.06 ? G : v;
     });
 
+  if (spec.ghast) {
+    const ghost = ghastClips({ W, H, CX, waist: spec.waist, palette, poses, pulse: spec.pulse, rim: spec.rim, anchorOf, swap: b.swap, glint: b.glint, hot, dissolve }, spec.ghast);
+    return encode(ghost);
+  }
+
   const live = (n: PoseName, i: number, extra: { dx?: number; upper?: number; lift?: number } = {}): Frame =>
     spec.float
       ? b.place(n, { ...extra, lift: (extra.lift ?? 0) + bobF[i % 8]!, waver: i * 0.8 })
@@ -260,9 +268,13 @@ export function buildKingSheet(spec: KingArtSpec): GridSheet {
   clips['roar'] = [0, 2, -2, 1, -1, 2, -2, 1, -1, 0].map((dx, i) => (i < 5 ? b.place('roar', { dx, lift: liftOf(i) }) : hot(b.place('roar', { dx, lift: liftOf(i) }))));
   clips['death'] = Array.from({ length: 6 }, (_, i) => dissolve(hot(b.place('spent')), (i + 1) / 7));
 
-  const digits = '0123456789abcdefghijklmnopqrstuvwxyz';
-  const enc = (f: Frame): string[] => Array.from({ length: H }, (_, y) => Array.from(f.subarray(y * W, (y + 1) * W), (v) => digits[v]!).join(''));
-  return { id: spec.id, palette, frameW: W, frameH: H, clips: Object.fromEntries(Object.entries(clips).map(([k, v]) => [k, v.map(enc)])) };
+  return encode(clips);
+
+  function encode(all: Record<string, Frame[]>): GridSheet {
+    const digits = '0123456789abcdefghijklmnopqrstuvwxyz';
+    const enc = (f: Frame): string[] => Array.from({ length: H }, (_, y) => Array.from(f.subarray(y * W, (y + 1) * W), (v) => digits[v]!).join(''));
+    return { id: spec.id, palette, frameW: W, frameH: H, clips: Object.fromEntries(Object.entries(all).map(([k, v]) => [k, v.map(enc)])) };
+  }
 }
 
 /** Pose edit: clears a pose's pixels where `pred(x, y, v)` holds, then drops pieces smaller than `minPiece`. */
