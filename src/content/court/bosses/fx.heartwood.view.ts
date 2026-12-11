@@ -15,6 +15,8 @@ const LEAF_R: Ramp = [0xffd36e, 0xffc04a, 0xff9e5e, 0xf0645e, 0xb8406e];
 const WOOD_R: Ramp = [0x8a5f3a, 0x5a3a28, 0x3a2550, 0x1d1430];
 const TEAL_R: Ramp = [0xfff6ee, 0x3a98a8, 0x1f6377, 0x123b4a];
 const HOT: Ramp = [0xffffff, GLINT, 0xffc04a, 0xff7a2a];
+const SPIRIT_R: Ramp = [0xfff6ee, 0x3a98a8, 0x1f6377, 0x123b4a];
+const PETAL_R: Ramp = [0xffd36e, 0xffb3a0, 0xf0645e, 0xb8406e];
 /**
  * Pose geometry (px from the feet, facing right; `assets/court/grids/court-king-heartwood.grid.ts`' poses): the burl at
  * rest, swung back high (the slam's windup), raised in the horn-call; the antler tip reared back (the sweep's windup);
@@ -31,6 +33,14 @@ const toward = (to: readonly [number, number], t: number, over: number): [number
 /** Gold leaves fluttering down from (x, y). */
 const leaves = (fx: Parameters<Parameters<typeof registerVfx>[1]>[0], x: number, y: number, n: number, spread: number): void =>
   fx.burst(x, y, { n, ramp: LEAF_R, speed: [6, 30], angle: Math.PI / 2, spread: 2.4, life: [0.9, 1.8], g: 50, drag: 1.6, jitter: spread, spin: 2, shape: 'shard', sizes: [[2, 1], [1, 1], [2, 2]], lit: true });
+
+// ---- His breath (every 9 ticks; `dir` 2 = phase 2): motes of spirit-light rise off his veils and drift up past the
+// helm; now and then a blossom's petal or a gold leaf falls from his antlers. Fully awake (phase 2) the motes are embers.
+registerVfx('court.heartwood.aura', (fx, x, y, dir) => {
+  const hot = dir >= 2;
+  fx.burst(x + rnd(-24, 24), y - rnd(2, 26), { n: 1, ramp: hot ? EMBER_R : SPIRIT_R, cool: 0.3, speed: [10, 26], angle: UP, spread: 0.6, life: [1, 2], g: -8, drag: 0.5, wobble: 3, glow: 1, flicker: 4, sizes: [[1, 1], [1, 2]] });
+  if (Math.random() < 0.3) fx.burst(x + rnd(-34, 34), y - rnd(96, 120), { n: 1, ramp: hot ? EMBER_R : Math.random() < 0.5 ? PETAL_R : LEAF_R, speed: [4, 12], angle: Math.PI / 2, spread: 2, life: [1.4, 2.4], g: 26, drag: 2, wobble: 4, spin: 1.5, shape: 'shard', sizes: [[2, 1], [1, 1]], lit: !hot });
+});
 
 // ---- The Heartwood Slam.
 registerVfx('court.heartwood.charge.slam', (fx, x, y, dir) => {

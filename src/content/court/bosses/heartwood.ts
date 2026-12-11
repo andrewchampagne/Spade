@@ -1,9 +1,11 @@
 /**
- * The Heartwood King (`heartwood-king`, K♥; the user, 2026-12-10: "also make the king for hearts"): a towering antlered
- * forest king of the Heartwood (`progress/P3-HEARTS.md`: warm world, cool creatures). A stag-skull helm with ember eyes,
- * colossal antlers like burning boughs (ember tips, gold leaves), a crown of gold leaves on his brow, dark plum bark
- * armour under a teal fur mantle, ember markings, a gnarled heartwood staff with a glowing ember heart-knot. The
- * Sovereign DNA is `kingKit.ts` (armoured front, crown pogo ×1.5, slam, cleave, decree, phase 2's harder variants);
+ * The Heartwood King (`heartwood-king`, K♥; the user, 2026-12-10: "also make the king for hearts"; 2026-12-11: "an
+ * echoless spirit with that style helmet, one of spiritual awakening in the forest"): the Heartwood's silent spirit
+ * (`progress/P3-HEARTS.md`: warm world, cool creatures). A body of shadow-cloth rimmed in teal light, the stag-skull helm
+ * and its crown of gold leaves, vast antlers waking into luminous growth and blossoms, a halo, a heart of light in a
+ * hollow of heartwood, veils fraying into light where legs would be, and a living staff cradling a glowing seed
+ * (`assets/court/grids/court-king-heartwood.grid.ts`). He floats; his breath is motes of light (`court.heartwood.aura`).
+ * The Sovereign DNA is `kingKit.ts` (armoured front, crown pogo ×1.5, slam, cleave, decree, phase 2's harder variants);
  * this file is his signature:
  * - **Heartwood Slam** (84-tick tell): the staff's burl driven into the earth 3 tiles ahead; the shared shockwave both
  *   ways (roots and leaves in the VFX). Answer: jump the 1-tile wave, stay out of the crush. Stuck 1.5 s: guard open.
@@ -27,7 +29,7 @@ import { beat } from '../beats.ts';
 import { boxAt, ceilingAt, clampX, commonAttacks, DECREE_ANIMS, KING, kingAnims, kingDef, kingPhases, makeKing, worldBox, type KingSpec, type Self } from './kingKit.ts';
 
 const ember = HEARTS.ramps['ember']!;
-const sky = HEARTS.ramps['sky']!;
+const teal = HEARTS.ramps['teal']!;
 
 /** His numbers (ticks at 120 Hz, tiles, tiles/s). The code owns them once written. */
 export const HEARTWOOD = {
@@ -134,6 +136,8 @@ const SPEC: KingSpec = {
   tick(self, ctx) {
     stepSpirits(self, ctx);
     stepBoughs(self, ctx);
+    // His breath: motes of spirit-light rise off his veils (phase 2: embers); the view draws them.
+    if (ctx.tick % 9 === 0) ctx.emit({ kind: 'vfx', id: 'court.heartwood.aura', x: self.x, y: self.y, dir: self.state.phase >= 2 ? 2 : 1 });
   },
 
   slamImpact(self, ctx, x) {
@@ -199,7 +203,8 @@ export const HEARTWOOD_KING_DEF: BossDef<ReturnType<typeof HEARTWOOD_BRAIN.init>
     // right): the clips fit the stages; phase 2 repeats every clip suffixed `2` (the antlers alight, an ember rim).
     sheet: 'court-king-heartwood',
     anims: kingAnims(DECREE_ANIMS),
-    glow: { color: ember[0]!, radius: 3, flicker: true },
-    light: { color: sky[5]!, radius: 4.5, flicker: true },
+    // A spirit of cool light in the warm grove (the user, 2026-12-11).
+    glow: { color: teal[2]!, radius: 3, flicker: true },
+    light: { color: teal[2]!, radius: 5, flicker: true },
   },
 };

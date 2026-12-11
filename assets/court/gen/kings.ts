@@ -32,6 +32,34 @@ export const PALE_ART: KingArtSpec = {
   hot: [[S['crimson']![0]!, S['crimson']![1]!], [S['pearl']![0]!, S['pearl']![1]!]],
   rim: S['violet']![1]!,
   castPose: 'cast',
+  // The ghast's motion (`ghast.ts`; the user: "more fluid and menacing"): the staff lines and eyes read off the poses.
+  ghast: {
+    staff: {
+      idle: [[61, 0], [61, 98]],
+      walk: [[81, 6], [59, 89]],
+      roar: [[8, 6], [31, 72]],
+      slam: [[67, 0], [78, 84]],
+      draw: [[7, 6], [80, 47]],
+      sweep: [[55, 48], [104, 26]],
+      cast: [[71, 2], [51, 87]],
+      spent: [[66, 4], [55, 84]],
+    },
+    rigid: [S['pearl']![0]!, S['pearl']![1]!, S['bronze']![0]!],
+    eyes: {
+      idle: [[41, 16], [45, 16]],
+      walk: [[61, 19], [64, 19]],
+      roar: [[49, 18], [52, 18]],
+      raise: [[49, 31], [52, 31]],
+      slam: [[61, 20], [65, 21]],
+      draw: [[62, 25], [66, 25]],
+      sweep: [[58, 16], [61, 16]],
+      cast: [[42, 35], [46, 35]],
+      spent: [[47, 21], [52, 20]],
+    },
+    eye: S['crimson']![0]!,
+    smoke: [S['ink']![1]!, S['ink']![2]!, S['shadow']![1]!],
+    echo: [S['ink']![3]!, S['shadow']![1]!],
+  },
   // The generator gave his idle a second staff in the other hand: it goes (the hand with it; the sleeve stays).
   fix(p) {
     erase(p.idle, (x, y) => x <= 16 || (y >= 89 && x <= 18));
