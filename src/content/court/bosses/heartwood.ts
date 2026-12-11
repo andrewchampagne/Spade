@@ -1,19 +1,18 @@
 /**
- * The Heartwood King (`heartwood-king`, K♥; the user, 2026-12-10: "also make the king for hearts"; 2026-12-11: "an
- * echoless spirit with that style helmet, one of spiritual awakening in the forest"): the Heartwood's silent spirit
- * (`progress/P3-HEARTS.md`: warm world, cool creatures). A body of shadow-cloth rimmed in teal light, the stag-skull helm
- * and its crown of gold leaves, vast antlers waking into luminous growth and blossoms, a halo, a heart of light in a
- * hollow of heartwood, veils fraying into light where legs would be, and a living staff cradling a glowing seed
- * (`assets/court/grids/court-king-heartwood.grid.ts`). He floats; his breath is motes of light (`court.heartwood.aura`).
- * The Sovereign DNA is `kingKit.ts` (armoured front, crown pogo ×1.5, slam, cleave, decree, phase 2's harder variants);
- * this file is his signature:
- * - **Heartwood Slam** (84-tick tell): the staff's burl driven into the earth 3 tiles ahead; the shared shockwave both
- *   ways (roots and leaves in the VFX). Answer: jump the 1-tile wave, stay out of the crush. Stuck 1.5 s: guard open.
- *   Phase 2: the Double Slam.
- * - **Antler Sweep** (his Overhead Cleave, 78): he rears his head back, then lowers it and sweeps the antlers in an arc
- *   in front of him, high to low (4.6 tiles of reach). Answer: back out of reach, or get behind him. Phase 2: the
- *   Backhand (he turns and sweeps again).
- * - **Royal Decree: the Wild Hunt** (96, a horn-call bellow): ember wolf-spirits race along the floor from the room's
+ * The Heartwood King (`heartwood-king`, K♥; the user, 2026-12-10: "also make the king for hearts"; 2026-12-11: "make
+ * him a ghastly circular being, kindof like the heart of the wild, and his attacks are mystical but similar to what his
+ * attacks currently are"): the heart of the wild. A floating orb, a cage of woven briar rimmed in teal ghost-light, a
+ * great heart beating through its open front, two eyes glaring above it, a crown of gold leaves and antlers waking into
+ * light, a broken halo, ghostly roots trailing beneath (`assets/court/grids/court-king-heartwood.grid.ts`). He floats;
+ * motes of light rise off him (`court.heartwood.aura`). The Sovereign DNA is `kingKit.ts` (armoured front, crown pogo
+ * ×1.5, slam, cleave, decree, phase 2's harder variants); this file is his signature, the same moves cast as magic:
+ * - **Root Fist** (his slam, 84-tick tell): an arm of roots grows from the cage, rises with a fist of knotted wood, and
+ *   smashes the earth 3 tiles ahead; the shared shockwave both ways (roots and leaves in the VFX). Answer: jump the
+ *   1-tile wave, stay out of the crush. Rooted 1.5 s: guard open. Phase 2: the Double Slam.
+ * - **Thorn Lash** (his Overhead Cleave, 78): thorn whips coil back over him, then lash through an arc in front, high
+ *   to low (4.6 tiles of reach). Answer: back out of reach, or get behind him. Phase 2: the Backhand (he turns and
+ *   lashes again).
+ * - **Royal Decree: the Wild Hunt** (96, the cage opens and the heart calls): ember wolf-spirits race along the floor from the room's
  *   walls, each 1 tile tall, like a shockwave (1 heart). Each spirit's wall glows for `lead` ticks before it runs. Answer:
  *   jump each one; his guard is open while he catches his breath (the recovery), so punish between spirits. Phase 1: two
  *   from the wall farther from Nil, staggered; phase 2: four, alternating sides, faster.
@@ -33,9 +32,9 @@ const teal = HEARTS.ramps['teal']!;
 
 /** His numbers (ticks at 120 Hz, tiles, tiles/s). The code owns them once written. */
 export const HEARTWOOD = {
-  /** The slam lands where the staff's burl meets the floor (tiles ahead of him). */
+  /** The slam lands where the root fist meets the floor (tiles ahead of him). */
   slamAhead: 3,
-  /** The antler sweep's three boxes (tiles from his centre, in front; y from his feet, up negative), one per 4 ticks from tick 8. */
+  /** The thorn lash's three boxes (tiles from his centre, in front; y from his feet, up negative), one per 4 ticks from tick 8. */
   sweep: [{ a: 0.6, b: 4.2, y0: -6.4, y1: -3.6 }, { a: 1.0, b: 4.6, y0: -4.6, y1: -1.8 }, { a: 1.0, b: 4.4, y0: -2.8, y1: 0.1 }] as const,
   /**
    * The Wild Hunt: at windup tick `mark` the spirits are called; each starts its run at a decree-clock tick (`runs`, phase 1 /
@@ -125,7 +124,7 @@ const SPEC: KingSpec = {
   slamAhead: HEARTWOOD.slamAhead,
   cleaveTo: 20,
 
-  // The antler sweep: high, then level, then low, in front of him.
+  // The thorn lash: high, then level, then low, in front of him.
   cleaveHit(self, ctx, t) {
     const S = HEARTWOOD.sweep[Math.min(2, Math.floor((t - 8) / 4))]!;
     const f = self.facing;
@@ -136,7 +135,7 @@ const SPEC: KingSpec = {
   tick(self, ctx) {
     stepSpirits(self, ctx);
     stepBoughs(self, ctx);
-    // His breath: motes of spirit-light rise off his veils (phase 2: embers); the view draws them.
+    // His breath: motes of spirit-light rise off him (phase 2: embers); the view draws them.
     if (ctx.tick % 9 === 0) ctx.emit({ kind: 'vfx', id: 'court.heartwood.aura', x: self.x, y: self.y, dir: self.state.phase >= 2 ? 2 : 1 });
   },
 
@@ -144,8 +143,8 @@ const SPEC: KingSpec = {
     ctx.emit({ kind: 'vfx', id: 'court.heartwood.roots', x, y: self.y, dir: self.facing });
   },
 
-  // The Wild Hunt. Windup: he throws his head back and bellows a horn-call; at `mark` the spirits are called to their
-  // walls (the far wall from Nil; phase 2 alternates). Active: he holds the bellow while they run; the recovery is spent.
+  // The Wild Hunt. Windup: he rises and his cage opens, the heart swelling; at `mark` the spirits are called to their
+  // walls (the far wall from Nil; phase 2 alternates). Active: he holds the call while they run; the recovery is spent.
   decree(self, atk, stage, t, ctx) {
     const s = self.state;
     const H = HEARTWOOD.hunt;
@@ -178,7 +177,7 @@ const SPEC: KingSpec = {
 
   extra: {},
 
-  // The roar: the antlers catch fire, the canopy burns (the room's mood), and the boughs start to fall.
+  // The roar: the wild wakes burning (the antlers, the roots' tips, the heart), the canopy burns (the room's mood), and the boughs start to fall.
   onPhase(self, phase, ctx) {
     self.state.charge = { x0: NaN, x1: HEARTWOOD.bough.first, t: 0 };
     ctx.emit({ kind: 'vfx', id: 'court.heartwood.phase', x: self.x, y: self.y, dir: phase });
@@ -199,11 +198,11 @@ export const HEARTWOOD_KING_DEF: BossDef<ReturnType<typeof HEARTWOOD_BRAIN.init>
   attacks: ATTACKS,
   brain: HEARTWOOD_BRAIN,
   view: {
-    // `assets/court/grids/court-king-heartwood.grid.ts` (drawn with the animation kit; feet on the bottom row, facing
-    // right): the clips fit the stages; phase 2 repeats every clip suffixed `2` (the antlers alight, an ember rim).
+    // `assets/court/grids/court-king-heartwood.grid.ts` (drawn with the animation kit; the roots' tips on the bottom rows,
+    // facing right): the clips fit the stages; phase 2 repeats every clip suffixed `2` (the wild alight, an ember rim).
     sheet: 'court-king-heartwood',
     anims: kingAnims(DECREE_ANIMS),
-    // A spirit of cool light in the warm grove (the user, 2026-12-11).
+    // A ghastly orb of cool light in the warm grove (the user, 2026-12-11).
     glow: { color: teal[2]!, radius: 3, flicker: true },
     light: { color: teal[2]!, radius: 5, flicker: true },
   },
