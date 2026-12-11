@@ -159,9 +159,6 @@ export function createWeapon(host: WeaponHost): WeaponRuntime {
     return false;
   };
 
-  /** Side swings in a row (the gatling's spin-up). */
-  let streak = 0;
-
   const end = (): void => {
     if (s.swing?.kind === 'side') s.lastSideEnd = host.tick();
     s.swing = null;
@@ -175,12 +172,6 @@ export function createWeapon(host: WeaponHost): WeaponRuntime {
       index = host.tick() - s.lastSideEnd <= def.chainWindow ? (s.chain + 1) % def.chain.length : 0;
       s.chain = index;
       base = def.chain[index]!;
-      if (def.spinUp) {
-        streak = host.tick() - s.lastSideEnd <= def.chainWindow ? streak + 1 : 0;
-        const k = Math.min(1, streak / def.spinUp.swings);
-        const total = Math.round(def.spinUp.from + (def.spinUp.to - def.spinUp.from) * k);
-        base = { ...base, recovery: Math.max(0, total - base.startup - base.active) };
-      }
       // Forgiving: a side swing faces the held direction, even on the tick the direction changed.
       const mx = (input.right ? 1 : 0) - (input.left ? 1 : 0);
       if (mx !== 0) p.facing = mx > 0 ? 1 : -1;
@@ -262,6 +253,12 @@ export function createWeapon(host: WeaponHost): WeaponRuntime {
     // A shot that aims at the cursor leaves from the muzzle toward it (not on a down swing: that is the pogo).
     if (d.aimCursor && aim && sw.kind !== 'down' && Math.hypot(aim.x - x, aim.y - y) > 0.4) angle = Math.atan2(aim.y - y, aim.x - x);
     shots.fire(def.id, d, x, y, angle, p.facing);
+    // The kick (the Shotgun): a sideways shot shoves Nil back, away from where it went.
+    const ax = Math.cos(angle);
+    if (d.kick && Math.abs(ax) > 0.3) {
+      s.recoil = Math.max(s.recoil, d.kick);
+      s.recoilDir = ax > 0 ? 1 : -1;
+    }
   };
 
   /** The blast where the head lands: `damage` to everything in its radius the swing's own box has not already hit. */

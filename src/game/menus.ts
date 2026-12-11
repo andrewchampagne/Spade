@@ -19,7 +19,7 @@ import { hudFromRun } from './hud.ts';
 
 /** Weapon names (DESIGN_BIBLE §0, §7.2). */
 export const WEAPON_NAMES: Readonly<Record<WeaponId, string>> = {
-  edge: 'The Edge', hammer: 'Lantern Hammer', cards: 'Razor Deck', staff: 'Heartwood Staff',
+  edge: 'The Edge', hammer: 'Lantern Hammer', shotgun: 'Diamondback Shotgun', staff: 'Heartwood Staff', cards: 'Razor Deck',
 };
 
 const EPITAPHS_LOST: readonly string[] = [

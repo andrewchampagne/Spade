@@ -14,8 +14,12 @@
  * - **Staff** (♥): a green-lit haft with bright rune notches, a gilt crown and a glowing orb at the tip, a dithered
  *   halo baked round it; the orb leads on the cast, and the staff turns over on the down poke. The two blade colours
  *   (15, 16) become two greens: the view finds the orb by the bright one.
- * - **Cards** (♦): a fan of three ivory cards, steel edges, a crimson pip, held between the fingers; one leaves the hand
- *   on the throw.
+ * - **Cards** (the Joker's): a fan of three ivory cards, steel edges, a crimson pip, held between the fingers; one
+ *   leaves the hand on the throw.
+ * - **Shotgun** (♦; the user, 2026-12-11: "make the visuals of the new weapon super cool"): a pump-action Diamondback,
+ *   a blued-steel barrel with a lit top edge over an iron magazine tube, a gilt muzzle band, a gilt receiver set with
+ *   a crimson diamond, a crimson lacquer stock with a gilt butt plate; the pump slides back after the shot and a curl
+ *   of smoke rises from the muzzle. Shouldered level to fire, kicked up by the blast.
  * Colours: `NIL` only except the Staff's two greens (the blade's slots); a 1-px ink outline. Pure.
  */
 import type { GridSheet } from '../../src/schema/art.ts';
@@ -25,7 +29,7 @@ import type { NilLook } from '../../src/content/core/nilRig.ts';
 const LOOKS = { hood: buildNil('hood'), hair: buildNil('hair') } as const;
 const nil = LOOKS.hood.sheet;
 
-export type BazaarWeapon = 'hammer' | 'cards' | 'staff';
+export type BazaarWeapon = 'hammer' | 'cards' | 'staff' | 'shotgun';
 
 /** Nil's letters (his palette's indices): see `nil.grid.ts`. */
 const N = (letter: string): number => parseInt({ g: '5', G: '6', Y: '7', R: '9', p: 'a', m: 'b', M: 'c', e: 'd', E: 'e', k: 'f', w: 'g' }[letter]!, 36);
@@ -33,7 +37,7 @@ const N = (letter: string): number => parseInt({ g: '5', G: '6', Y: '7', R: '9',
 const STAFF_GREENS = ['#2f7a52', '#8dffb4'] as const;
 const IDX = {
   woodD: N('g'), woodL: N('G'), wrap: N('Y'), iron: N('k'), steel: N('w'), amberD: N('e'), amber: N('E'), crimson: N('R'),
-  ivory: N('M'), ivoryD: N('m'), cloak: 2, ink: 1,
+  ivory: N('M'), ivoryD: N('m'), cloak: 2, ink: 1, blued: 4, crimsonD: 8, crimsonL: N('p'),
   // The Staff's own use of 15 and 16.
   leaf: N('k'), glow: N('w'),
 } as const;
@@ -301,6 +305,79 @@ function cards(frame: Px, p: Pose, deg: number, n: number): void {
   L.over(frame);
 }
 
+// ─── the Shotgun ─────────────────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * The Diamondback, drawn along `deg` from the hand (a = px along the gun, b = px across it, b < 0 its top). `pump`
+ * slides the fore-end back (px); `smoke` (0–1) curls a wisp up off the muzzle.
+ */
+function shotgun(frame: Px, p: Pose, deg: number, pump: number, smoke: number): void {
+  const L = new Layer();
+  const [ux, uy] = dir(deg);
+  // The gun's top: screen-up when it points ahead, turning with it (aimed down, its top faces forward).
+  const nx = uy;
+  const ny = -ux;
+  const at = (a: number, b: number): [number, number] => [p.gx + ux * a - nx * b, p.gy + uy * a - ny * b];
+  // The barrel as long as the frame allows (at most 13 px past the hand).
+  const reach = fit(p, ux, uy, 13, 0.5, 1);
+  // Paint by (a, b) cells: every pixel near the gun's line asks `shape` for its colour.
+  const shape = (a: number, b: number): number | null => {
+    // The stock: crimson lacquer, angled down behind the grip, a gilt butt plate and a gilt diamond inlay.
+    if (a < -0.5 && a >= -8.5) {
+      const mid = 0.6 + (-a - 0.5) * 0.32;
+      const half = 1.2 + (-a - 0.5) * 0.12;
+      if (Math.abs(b - mid) > half) return null;
+      if (a < -7.4) return b - mid < -half + 1 ? IDX.wrap : IDX.woodL;
+      if (Math.abs(a + 4.2) <= 0.6 && Math.abs(b - mid) <= 0.6) return IDX.wrap;
+      return b - mid < -half + 1 ? IDX.crimsonL : b - mid > half - 1 ? IDX.crimsonD : IDX.crimson;
+    }
+    // The receiver: gilt, lit on top, dark below, a crimson diamond at its heart; the trigger guard under it.
+    if (a >= -0.5 && a < 3.5) {
+      if (b >= -2 && b < 2) {
+        if (Math.abs(a - 1.5) + Math.abs(b + 0.2) <= 1.1) return Math.abs(a - 1.5) + Math.abs(b + 0.2) <= 0.4 ? IDX.crimsonL : IDX.crimson;
+        return b < -1 ? IDX.wrap : b >= 1 ? IDX.woodD : IDX.woodL;
+      }
+      if (b >= 2 && b < 3 && a >= 0.5 && a < 2.5) return a < 1.5 ? IDX.iron : null;
+      return null;
+    }
+    if (a >= 3.5 && a <= reach + 0.5) {
+      // The muzzle band: gilt.
+      if (a > reach - 1 && b >= -2 && b < 0) return b < -1 ? IDX.wrap : IDX.woodL;
+      // The barrel: a lit top edge, blued steel; the magazine tube under it, iron.
+      if (b >= -2 && b < -1) return a > reach - 4 && a < reach - 2.5 ? IDX.ivory : IDX.steel;
+      if (b >= -1 && b < 0) return IDX.blued;
+      // The pump: a crimson fore-end round the tube, slid back `pump` px after a shot.
+      const p0 = 5.5 - pump;
+      if (b >= 0 && b < 2 && a >= p0 && a < p0 + 4.5) return b >= 1 ? IDX.crimsonD : (a - p0) % 1.5 < 0.75 ? IDX.crimson : IDX.crimsonL;
+      if (b >= 0 && b < 1 && a < reach - 1.5) return IDX.iron;
+      return null;
+    }
+    return null;
+  };
+  const r = Math.ceil(Math.max(reach, 9)) + 4;
+  for (let y = Math.floor(p.gy) - r; y <= Math.ceil(p.gy) + r; y++)
+    for (let x = Math.floor(p.gx) - r; x <= Math.ceil(p.gx) + r; x++) {
+      const rx = x + 0.5 - p.gx;
+      const ry = y + 0.5 - p.gy;
+      const a = rx * ux + ry * uy;
+      const b = -(rx * nx + ry * ny);
+      const c = shape(a, b);
+      if (c !== null) L.set(x, y, c);
+    }
+  // A curl of smoke off the muzzle after the shot: a few pale pixels drifting up and back, dithered.
+  if (smoke > 0) {
+    const [mx, my] = at(reach + 0.5, -1);
+    // A soft S, pale at its root and greyer as it rises (no dither: it reads as one wisp).
+    const pts: [number, number][] = [[0, -1], [1, -2], [1, -3], [0, -4], [-1, -5], [-1, -6], [0, -7]];
+    pts.slice(0, Math.round(pts.length * smoke)).forEach(([dx, dy], i) => {
+      const x = Math.round(mx + dx);
+      const y = Math.round(my + dy);
+      if (L.get(x, y) === 0 && inside(x, y) && frame[y]![x] === 0) L.set(x, y, i < 2 ? IDX.ivory : IDX.ivoryD);
+    });
+  }
+  L.over(frame);
+}
+
 // ─── per-clip aiming ─────────────────────────────────────────────────────────────────────────────────────────
 
 /** The four frames a swing shows (startup, active, early and late recovery) from the Edge's eight (P3-AN-T03). */
@@ -308,7 +385,7 @@ const PICK = [0, 2, 4, 6] as const;
 /** The Hammer's swings show all eight (2026-12-09, "smoother"): `weapons.view.ts` picks them by the swing's timing. */
 const PICK_ALL = [0, 1, 2, 3, 4, 5, 6, 7] as const;
 /** Swing frames per weapon (the view reads the same counts). */
-export const SWING_FRAMES: Readonly<Record<BazaarWeapon, number>> = { hammer: 8, staff: 4, cards: 4 };
+export const SWING_FRAMES: Readonly<Record<BazaarWeapon, number>> = { hammer: 8, staff: 4, cards: 4, shotgun: 4 };
 const SWINGS = ['side1', 'up', 'down'] as const;
 /** Clips the sheet leaves to the core sheet (dissolving frames), or does not need (the chain is one swing long). */
 const LEAVE = new Set(['death', 'dropin', 'side2', 'side3']);
@@ -318,6 +395,8 @@ const CARRY: Readonly<Record<BazaarWeapon, { rest: number; by: Readonly<Record<s
   hammer: { rest: 64, by: { idle: 66, run: 112, rise: 82, apex: 74, fall: 98, land: 40, airjump: 80, dash: 170, hurt: 130, crouch: 30, wall: 100, interact: 62, drink: 62, castE: 62 }, keep: ['castQ', 'castR'] },
   staff: { rest: 76, by: { idle: 78, run: 52, rise: 84, apex: 78, fall: 92, land: 64, airjump: 86, dash: 152, hurt: 122, crouch: 52, wall: 96, interact: 72, drink: 72, castE: 72 }, keep: ['castQ', 'castR'] },
   cards: { rest: 46, by: { run: 40, dash: 160, hurt: 122, fall: 56, crouch: 30, castE: 46 }, keep: ['castQ', 'castR'] },
+  // Low ready (the muzzle a little down ahead); level and shouldered for the Cannonball (castE).
+  shotgun: { rest: -22, by: { idle: -20, run: -28, rise: 12, apex: 2, fall: 18, land: -36, airjump: 14, dash: -8, hurt: 118, crouch: -14, wall: -40, interact: -44, drink: -44, castE: 0 }, keep: ['castQ', 'castR'] },
 };
 
 /** The swing frames' angles (rig degrees) per weapon: startup, active, early recovery, late recovery (the Hammer: eight). */
@@ -331,6 +410,8 @@ const SWING_DEG: Readonly<Record<BazaarWeapon, Readonly<Record<(typeof SWINGS)[n
   // Drawn back, thrust forward on the cast (the orb leads), held, lowered; down: the orb under the feet.
   staff: { side1: [118, 34, 30, 54], up: [104, 90, 88, 80], down: [84, -90, -90, -64] },
   cards: { side1: [56, 8, 14, 30], up: [100, 86, 86, 70], down: [20, -80, -70, -10] },
+  // Shouldered level, the blast, kicked up by it, settling as the pump works.
+  shotgun: { side1: [2, 0, 26, 10], up: [82, 90, 72, 78], down: [-64, -90, -74, -58] },
 };
 
 function draw(weapon: BazaarWeapon, clip: string, f: number, kind: 'swing' | 'carry', frame: Px, pose: Pose): void {
@@ -339,12 +420,14 @@ function draw(weapon: BazaarWeapon, clip: string, f: number, kind: 'swing' | 'ca
     const deg = SWING_DEG[weapon][clip as (typeof SWINGS)[number]]![f]!;
     if (weapon === 'hammer') hammer(frame, pose, deg, f >= 1 && f <= 4 ? 1 : 0, true);
     else if (weapon === 'staff') staff(frame, pose, deg, clip === 'down' ? 22 : 24, f === 1 ? 1 : f === 0 ? 0.4 : 0.2);
+    else if (weapon === 'shotgun') shotgun(frame, pose, deg, f === 3 ? 2 : 0, f === 2 ? 0.6 : f === 3 ? 1 : 0);
     else cards(frame, pose, deg, f === 1 || f === 2 ? 2 : 3);
     return;
   }
   const deg = table.keep?.includes(clip) ? edgeAngle(pose) : (table.by[clip] ?? table.rest);
   if (weapon === 'hammer') hammer(frame, pose, deg, 0);
   else if (weapon === 'staff') staff(frame, pose, deg, 24, 0);
+  else if (weapon === 'shotgun') shotgun(frame, pose, deg, 0, 0);
   else cards(frame, pose, deg, 3);
 }
 

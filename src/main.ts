@@ -47,7 +47,7 @@ async function boot(): Promise<void> {
   // The deck exists from boot (shuffling is free); the run starts at the first draw (DESIGN_BIBLE §4.1).
   const streams0 = runStreams(seed0);
   const ctx: RunCtx = { seed: seed0, streams: streams0, deck: newDeck(streams0), run: null };
-  const weapons: readonly WeaponId[] = ['edge', 'hammer', 'cards', 'staff'];
+  const weapons: readonly WeaponId[] = ['edge', 'hammer', 'shotgun', 'staff', 'cards'];
   const weapon = weapons.find((w) => w === flags.weapon);
   if (flags.weapon && !weapon) console.warn(`[flags] ?weapon=${flags.weapon} is not a weapon; ignored`);
   let scale = 1;

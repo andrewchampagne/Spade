@@ -295,7 +295,7 @@ function usePrismClock(end: number, done: () => void): number {
 }
 
 /**
- * The Prism Reel (§7.3): a crystal prism floats over the card; inside it one reel of the four suit sigils runs fast,
+ * The Prism Reel (§7.3): a crystal prism floats over the card; inside it one reel of the suit sigils and the Joker runs fast,
  * slows and settles on the new weapon's suit (≈ 2.4 s; Space held ×2) with whispers, chimes and prismatic motes;
  * then the old weapon breaks into card shards (0.6 s) and the new one forms, named; the dive follows on close.
  */

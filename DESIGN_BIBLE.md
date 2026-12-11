@@ -27,7 +27,7 @@ The game's design in one place: intent plus **starting values**. Written in Phas
 - **Cards:** number cards are levels (break N seals, N = rank; §5–§6), the suit is the biome; faces are minibosses (§14); Aces sanctums (§10); Jokers shops (§9). 54 cards + RULES on a fresh profile. HP ×1.0/×1.5/×2.0 every 18 cards.
 - **Levels** (the user, 2026-12-04): free-form, themed per card, in rank buckets; shop, Void, God, RULES card-shaped; rolled mob spawns (§5, §13.1).
 - **Void:** a **4-card hand**: Bishop, Cultist, Horror (hidden order), then the God (user-confirmed).
-- **Weapons:** the Edge ♠ (start), Lantern Hammer ♣, Razor Deck ♦, Heartwood Staff ♥; a holo card always swaps to another (§7).
+- **Weapons:** the Edge ♠ (start), Lantern Hammer ♣, Diamondback Shotgun ♦, Heartwood Staff ♥, the Joker's Razor Deck; a holo card swaps to another (§7).
 - **Boons:** the CSV's 13; Yasuo renamed **Fūjin** (user); prices average 200 (§8). **Save:** in memory; local behind `?save=local`.
 - **Cut** (master plan §16): Umbra, Starglass, Wardrobe, Altar, Dealer dialogue, Resonance/Overflow, 40 barks, Lesser/Ascended forms, Lurkers, Summoners, art DSL and lints, the 18-layer renderer, the Scythe weapon.
 
@@ -294,20 +294,21 @@ It starts 8 tiles behind Nil after a 2 s grace, moves 0.9 tiles/s, and **never c
 
 Round to a whole number, minimum 1 unless blocked. At most one hit per target per swing. Knockback dealt: S enemies 7 tiles/s and 10 ticks of stagger, M half, L and XL none. A side hit pushes Nil back 4 tiles/s for 3 ticks.
 
-### 7.2 The four weapons (Phase 4 balances sustained DPS to within ±15%)
+### 7.2 The weapons (sustained DPS within ±15%)
 
 | Weapon | Chain and timing | Boxes and reach | Special |
 |---|---|---|---|
 | **♠ The Edge** (start; a notched black blade) | 3 hits (high, low, wide), 10 each; 34-tick cycle: active ticks 0–6 (instant), 27 recovery; resets after 0.35 s idle | Side 1.6×1.0 tiles; hit 3 1.9×1.1, ×1.5 knockback; up 1.0×1.6; down 1.2×1.4 (air) | Pogo 18 tiles/s |
 | **♣ Lantern Hammer** (slow, heavy) | 1 smash, 30 (3× the Edge); 6-tick windup, 90-tick cycle | 2.9×2.4 | Staggers; breaks shields. **L: red laser** (10 s, 2 dmg, pierces). **Blast:** where the head lands, 1 dmg to all within 1.5 tiles the smash missed. Pogo 16 |
-| **♦ Razor Deck** (quick, ranged) | Gatling cards, 2 dmg, curving; 16→7-tick cycle; hold | None (cards fly) | No special. Down: a flick that pogoes (12) |
+| **♦ Diamondback Shotgun** | 6 pellets ×4; 76-tick cycle; kick | None | **L: Cannonball** (6 s): pierces, 26 and a shove each; bursts 10. Pogo 16 |
+| **Razor Deck** (the Joker's) | Cards, 3 dmg; 10-tick cycle; hold | None | No special. Down: a flick, pogo 12 |
 | **♥ Heartwood Staff** (green, magic) | 1 cursor-homing missile, 18 dmg; 66-tick cycle | None (the missile) | **L: Stun Grenade** (6 s): stuns all enemies within 3.6 tiles for 1 s. **Heartwood** (Ardor): every 40 hits heal 1, max 2 per level |
 
 Every weapon has up and down attacks and pogoes (on pogo surfaces at least the base 18); the next press buffers during recovery; abilities never use the weapon.
 
 ### 7.3 Prism Reel (holo cards)
-- Plays at the table after the holo sweep, before the dive: the card lifts, a floating prism forms above it, and inside it a **single reel** of the four suit sigils spins: fast 1.0 s, slowing 1.1 s, settle 0.3 s (≈ 2.4 s), with whispers, chimes and prismatic motes. Holding Space plays it ×2.
-- It **always lands on one of the other three weapons** (seeded, 1/3 each). The old weapon **shatters into card shards** (0.6 s); the new one forms in Nil's hand as the dive begins.
+- At the table after the holo sweep, before the dive: the card lifts, a prism forms above it, and a **single reel** of the suit sigils and the Joker's mask spins (≈ 2.4 s) with whispers, chimes and motes. Space ×2.
+- It **always lands on another weapon** (seeded): the Joker's Deck 10%, the rest split 90%. The old one **shatters into card shards**; the new one forms in Nil's hand.
 
 ---
 

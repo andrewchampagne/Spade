@@ -143,7 +143,7 @@ describe('the Red Laser (the Hammer\'s special)', () => {
   });
 
   it('only the Hammer has it', () => {
-    for (const w of ['edge', 'staff', 'cards']) {
+    for (const w of ['edge', 'staff', 'shotgun', 'cards']) {
       const { sim } = makeSim(w);
       sim.step(input({ special: true }));
       for (let i = 0; i < 60; i++) sim.step(NO_INPUT);

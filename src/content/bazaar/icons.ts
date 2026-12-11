@@ -469,9 +469,22 @@ export const SHARD = art(`
   kGGTk.....
   .kkk......`);
 
-/** The Prism Reel's icons: `sigil-<suit>` 32×32, `prism` 96×176, `shard` 10×14. */
+/** The Joker's sigil (the Razor Deck's): Motley's laughing mask (30×26), centred on the 32×32 cell. */
+export function jokerSigilRows(): string[] {
+  const m = maskRows('comedy');
+  const top = Math.floor((SIGIL - m.length) / 2);
+  const left = Math.floor((SIGIL - m[0]!.length) / 2);
+  const pad = '.'.repeat(SIGIL);
+  return Array.from({ length: SIGIL }, (_, y) => {
+    const row = m[y - top];
+    return row ? `${'.'.repeat(left)}${row}${'.'.repeat(SIGIL - left - row.length)}` : pad;
+  });
+}
+
+/** The Prism Reel's icons: `sigil-<suit>` 32×32 (and `sigil-joker`), `prism` 96×176, `shard` 10×14. */
 export const PRISM_ICONS: Readonly<Record<string, IconPix>> = {
   ...Object.fromEntries(['spade', 'club', 'diamond', 'heart'].map((s) => [`sigil-${s}`, fromRows(sigilRows(s))])),
+  'sigil-joker': fromRows(jokerSigilRows()),
   prism: fromRows(prismRows()),
   shard: SHARD,
 };

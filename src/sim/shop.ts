@@ -131,9 +131,18 @@ export function pullFortune(run: RunState, streams: RngStreams): FortunePull {
   return { ok: true, boon: result, jackpot: boon(result).price >= FORTUNE_PRICE, tease, grant };
 }
 
-const WEAPONS: readonly WeaponId[] = ['edge', 'hammer', 'cards', 'staff'];
+const WEAPONS: readonly WeaponId[] = ['edge', 'hammer', 'shotgun', 'staff', 'cards'];
 
-/** The Prism Reel (§7.3): always one of the other three weapons, 1/3 each (`reel` stream). */
+/** The Razor Deck is the Joker's weapon: the Prism Reel lands on it this often (the user, 2026-12-11: "10 percent"). */
+export const JOKER_WEAPON_CHANCE = 0.1;
+
+/**
+ * The Prism Reel (§7.3): always one of the other weapons (`reel` stream). The Joker's Razor Deck comes up 10% of the
+ * time and the other three split the 90% evenly (30% each); holding the Deck, the four suit weapons are 25% each.
+ */
 export function rollPrismReel(current: WeaponId, streams: RngStreams): WeaponId {
-  return streams.get('reel').pick(WEAPONS.filter((w) => w !== current));
+  const rng = streams.get('reel');
+  const suits = WEAPONS.filter((w) => w !== current && w !== 'cards');
+  if (current !== 'cards' && rng.chance(JOKER_WEAPON_CHANCE)) return 'cards';
+  return rng.pick(suits);
 }

@@ -1,13 +1,16 @@
 /**
- * The three weapons' cues (DESIGN_BIBLE §16.3 `weapon`; the user, 2026-12-08: the Hammer, the Heartwood Staff and the
- * Razor Deck). Ids `weapon.<id>.<event>`, falling back by family (`weapon.hammer.swing.up` → `weapon.hammer.swing`). A
+ * The bazaar weapons' cues (DESIGN_BIBLE §16.3 `weapon`; the user, 2026-12-08: the Hammer, the Heartwood Staff and the
+ * Razor Deck; 2026-12-11: the Diamondback Shotgun). Ids `weapon.<id>.<event>`, falling back by family (`weapon.hammer.swing.up` → `weapon.hammer.swing`). A
  * hit layers a click, a body thump, a ring and a noise tail (Hollow Knight weight), each weapon in its own register:
  * - Hammer (♣): a short airy heave as the head comes over, a deep iron-and-glass thud on a hit, and the blast, a
  *   low ground thump with a gritty tail and a small bronze ring; the blast's 1-damage tick is a light knock;
  * - Staff (♥): a soft rising chirp per cast, the missile leaving with a glassy whoosh, a bright green pop on a hit and a
  *   fizz in stone; the grenade: a hollow toss, a soft metal clink per bounce, a low swelling whump and airy shimmer
  *   on the burst (no hard transients: it is a stun, not an explosion);
- * - Razor Deck (♦): a dry flick per card, a paper-thin slice and a small steel ping on a hit, a thwip into stone.
+ * - Shotgun (♦): a hard, short blast (a crack, a chest-deep thump, a gritty tail) and the pump's two clacks after it; a
+ *   pellet's hit is a small dry thwack; the Cannonball: a fuse hiss, a cannon's boom with a long rumble, a heavy
+ *   thud on each enemy it plows through, and a deep burst with falling grit;
+ * - Razor Deck (the Joker's): a dry flick per card, a paper-thin slice and a small steel ping on a hit, a thwip into stone.
  * The sim emits `weapon.<id>.swing|throw|hit|clang|blast|blasthit|stick|fizzle` and the grenade's own. Pure data.
  */
 import type { CueDef, CueLayer } from '../../../schema/index.ts';
@@ -143,7 +146,68 @@ export const WEAPON_CUES: readonly CueDef[] = [
     noise(1200, 0.06, 0.08, { q: 1.2 }),
   ], { jitter: 0.03 }),
 
-  // ── ♦ Razor Deck
+  // ── ♦ Diamondback Shotgun
+  // Shouldered: a short leather-and-steel clack.
+  cue('weapon.shotgun.swing', [
+    noise(2600, 0.03, 0.06, { attack: 0.002, q: 2 }),
+    tone('triangle', 700, 0.04, 0.03, { freqEnd: 500 }),
+  ], { jitter: 0.08 }),
+  // The blast: a bright crack, a chest-deep thump, a gritty tail; then the pump racks back and forward (chk, chk).
+  cue('weapon.shotgun.throw', [
+    noise(6800, 0.02, 0.32, { attack: 0.001, q: 0.9 }),
+    tone('sine', 118, 0.22, 0.6, { freqEnd: 42, attack: 0.002 }),
+    noise(1500, 0.3, 0.28, { attack: 0.003, q: 0.6, freqEnd: 260 }),
+    noise(420, 0.28, 0.22, { filter: 'lowpass', freqEnd: 140 }),
+    tone('square', 240, 0.05, 0.05, { freqEnd: 120, cutoff: 1200 }),
+    noise(3400, 0.035, 0.12, { at: 0.22, q: 2.2, freqEnd: 2400 }),
+    tone('triangle', 520, 0.04, 0.05, { at: 0.22, freqEnd: 380 }),
+    noise(2800, 0.04, 0.14, { at: 0.55, q: 2.2, freqEnd: 1800 }),
+    tone('triangle', 420, 0.05, 0.06, { at: 0.55, freqEnd: 300 }),
+  ], { jitter: 0.04, duck: [4, 0.3] }),
+  cue('weapon.shotgun.hit', [
+    noise(4200, 0.02, 0.12, { q: 1.4 }),
+    tone('sine', 190, 0.07, 0.18, { freqEnd: 100 }),
+  ], { jitter: 0.12 }),
+  cue('weapon.shotgun.clang', [tone('square', 1760, 0.08, 0.035), noise(5200, 0.1, 0.1, { q: 0.8, freqEnd: 2600 }), tone('sine', 2960, 0.16, 0.03)], { jitter: 0.08 }),
+  // A pellet in stone: a short ricochet whine.
+  cue('weapon.shotgun.stick', [noise(3600, 0.04, 0.05, { q: 1.6, freqEnd: 1400 }), tone('sine', 2400, 0.09, 0.012, { freqEnd: 3400 })], { jitter: 0.15 }),
+  cue('weapon.shotgun.fizzle', [noise(1800, 0.03, 0.02, { q: 1.2 })], { jitter: 0.15 }),
+  // The Cannonball: the fuse, the boom, the plow, the burst.
+  cue('weapon.shotgun.cannon.charge', [
+    noise(5200, 0.14, 0.09, { attack: 0.01, q: 1.6, freqEnd: 7600 }),
+    tone('saw', 180, 0.14, 0.04, { attack: 0.08, freqEnd: 420, cutoff: 1400 }),
+  ], { jitter: 0.03 }),
+  cue('weapon.shotgun.cannon.fire', [
+    noise(5200, 0.03, 0.34, { attack: 0.001, q: 0.8 }),
+    tone('sine', 72, 0.65, 0.75, { freqEnd: 30, attack: 0.002 }),
+    tone('sine', 144, 0.3, 0.32, { freqEnd: 60, attack: 0.002 }),
+    noise(900, 0.55, 0.3, { attack: 0.004, q: 0.5, freqEnd: 160 }),
+    noise(260, 0.9, 0.24, { filter: 'lowpass', freqEnd: 70, at: 0.03 }),
+    tone('triangle', hz('D4'), 0.4, 0.03, { at: 0.02, freqEnd: hz('D3') }),
+  ], { jitter: 0.03, duck: [7, 0.5] }),
+  cue('weapon.shotgun.cannon.hit', [
+    ...impact(90, hz('C5'), 1.4, 700),
+    noise(300, 0.2, 0.2, { filter: 'lowpass', freqEnd: 100 }),
+  ], { jitter: 0.06, duck: [5, 0.25] }),
+  cue('weapon.shotgun.cannon.burst', [
+    noise(4200, 0.04, 0.26, { attack: 0.001, q: 0.8 }),
+    tone('sine', 60, 0.7, 0.7, { freqEnd: 28, attack: 0.002 }),
+    noise(700, 0.6, 0.3, { attack: 0.005, q: 0.5, freqEnd: 140 }),
+    noise(2200, 0.5, 0.08, { attack: 0.05, q: 0.9, freqEnd: 600, at: 0.08 }),
+    noise(5000, 0.02, 0.05, { q: 2, at: 0.18, repeat: { times: 4, every: 0.07 } }),
+  ], { jitter: 0.04, duck: [6, 0.45] }),
+  cue('weapon.shotgun.cannon.blasthit', [
+    noise(1400, 0.05, 0.1, { q: 1.2, freqEnd: 600 }),
+    tone('sine', 150, 0.09, 0.2, { freqEnd: 80 }),
+  ], { jitter: 0.1 }),
+  cue('weapon.shotgun.cannon.ready', [
+    tone('triangle', 520, 0.05, 0.05, { freqEnd: 380 }),
+    noise(3000, 0.04, 0.08, { q: 2.2, at: 0.06 }),
+    tone('sine', hz('A5'), 0.28, 0.035, { at: 0.1 }),
+  ], { jitter: 0.02 }),
+  cue('weapon.shotgun.cannon.denied', [tone('triangle', 150, 0.1, 0.22, { freqEnd: 90 }), noise(1200, 0.06, 0.08, { q: 1.2 })], { jitter: 0.03 }),
+
+  // ── The Joker's Razor Deck
   cue('weapon.cards.swing', [
     noise(6200, 0.045, 0.07, { attack: 0.004, q: 1.4, freqEnd: 3600 }),
   ], { jitter: 0.12 }),

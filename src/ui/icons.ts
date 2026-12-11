@@ -520,6 +520,26 @@ const WEAPONS: Readonly<Record<string, IconGrid>> = {
     '....kk....kk....',
     '................',
   ]),
+  // ♦ The Diamondback Shotgun: a steel barrel with a glint and a gilt muzzle band, a gilt receiver set with a
+  // crimson diamond, a ridged crimson pump, a crimson stock with a gilt butt plate.
+  shotgun: grid([
+    '................',
+    '................',
+    '................',
+    '................',
+    '.....kkkkkkkkkk.',
+    '....kYYYsssbbsYk',
+    '...kgGrGUUUUUUGk',
+    '.kkRrrRruRrRruk.',
+    'kYRrdgrgkddddk..',
+    'kGrdkkgk.kkkk...',
+    'kGdk..k.........',
+    'kgk.............',
+    '.k..............',
+    '................',
+    '................',
+    '................',
+  ]),
   staff: grid([
     '.........kkkk...',
     '........khhhhk..',
@@ -669,6 +689,22 @@ const LASER_EMBLEM = [
   '..........',
 ];
 
+/** The Shotgun's special on its HUD card (L): an iron cannonball, lit top-left, its fuse burning (10×12 emblem). */
+const CANNON_EMBLEM = [
+  '.......Y.l',
+  '......eYe.',
+  '.......g..',
+  '...kkkkg..',
+  '..ksssmmk.',
+  '.ksbbsmmpk',
+  '.ksbsmmmpk',
+  '.ksmmmmmpk',
+  '.kmmmmmppk',
+  '..kmmpppk.',
+  '...kkkkk..',
+  '..........',
+];
+
 /** Boon ids (§8.2) in CSV order: also the order the HUD shows owned boons. */
 export const BOON_ICON_IDS = ['hermes', 'iris', 'fujin', 'fafnir', 'beowulf', 'fenrir', 'loki', 'norns', 'achilles', 'heracles', 'valkyrie', 'zeus', 'ra', 'poseidon', 'chaos', 'chronos'] as const;
 
@@ -689,6 +725,7 @@ export const ICONS: Readonly<Record<string, IconGrid>> = (() => {
     'slot-whirl': cardWith(WHIRL_EMBLEM, 16, 22),
     'slot-grenade': cardWith(GRENADE_EMBLEM, 16, 22),
     'slot-laser': cardWith(LASER_EMBLEM, 16, 22),
+    'slot-cannon': cardWith(CANNON_EMBLEM, 16, 22),
   };
   for (const id of BOON_ICON_IDS) {
     out[`boon-${id}`] = cardWith(EMBLEMS[id]!, 12, 16);

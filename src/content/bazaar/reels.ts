@@ -58,10 +58,10 @@ export function reelOffset(i: number, t: number, len: number, tease: boolean): n
 
 // ── The Prism Reel (DESIGN_BIBLE §7.3; P3-BZ-T03) ───────────────────────────────────────────────────────────────
 
-/** The four suit sigils in reel order, and each weapon's (§7.2). */
-export type Sigil = 'spade' | 'club' | 'diamond' | 'heart';
-export const SIGILS: readonly Sigil[] = ['spade', 'club', 'diamond', 'heart'];
-export const WEAPON_SIGIL: Readonly<Record<WeaponId, Sigil>> = { edge: 'spade', hammer: 'club', cards: 'diamond', staff: 'heart' };
+/** The four suit sigils and the Joker's mask in reel order, and each weapon's (§7.2; the Razor Deck is the Joker's). */
+export type Sigil = 'spade' | 'club' | 'diamond' | 'heart' | 'joker';
+export const SIGILS: readonly Sigil[] = ['spade', 'club', 'diamond', 'heart', 'joker'];
+export const WEAPON_SIGIL: Readonly<Record<WeaponId, Sigil>> = { edge: 'spade', hammer: 'club', shotgun: 'diamond', staff: 'heart', cards: 'joker' };
 
 export const PRISM = {
   /** Full speed until `fast`, easing to a stop just past the result by `slow`, settling back onto it by `land` (s). */
@@ -79,11 +79,12 @@ export const PRISM = {
   overshoot: 0.3,
 } as const;
 
-/** The strip: the four sigils cycling, arranged so `len − 2` is the result. */
+/** The strip: the five sigils cycling, arranged so `len − 2` is the result. */
 export function prismStrip(to: WeaponId): Sigil[] {
+  const n = SIGILS.length;
   const target = SIGILS.indexOf(WEAPON_SIGIL[to]);
-  const off = (target - (PRISM.len - 2)) % 4;
-  return Array.from({ length: PRISM.len }, (_, k) => SIGILS[(((k + off) % 4) + 4) % 4]!);
+  const off = (target - (PRISM.len - 2)) % n;
+  return Array.from({ length: PRISM.len }, (_, k) => SIGILS[(((k + off) % n) + n) % n]!);
 }
 
 /**

@@ -372,6 +372,45 @@ export const LASER = {
   trauma: 0.28,
 } as const;
 
+/**
+ * The Shotgun's special, the Cannonball (the user, 2026-12-11: "a special that fires a cannonball style shot that
+ * knocks people back"): a short fuse at the barrels, then a hot iron ball toward the cursor (no cursor: ahead) that
+ * drops a little as it flies, plows through every enemy on its way (one hit each, and a shove that sends small ones
+ * flying; L, XL and bosses do not budge, §7.1) and bursts on stone, on a boss or at the end of its flight in a
+ * shockwave that shoves everything near it away. The gun kicks Nil back. Distances in tiles, speeds tiles/s, ticks.
+ */
+export const CANNON = {
+  /** Ticks before it can fire again, counted from the shot (a level opens with it ready). */
+  cooldown: secs(6),
+  /** The fuse before the ball leaves the barrels. */
+  charge: secs(0.12),
+  /** Flight: muzzle speed, gravity (a slight drop), and the ticks before it bursts in the air (~20 tiles). */
+  speed: 24,
+  gravity: 7,
+  life: secs(0.85),
+  /** Hit radius (tiles, grown by Size Charms). */
+  radius: 0.5,
+  /** One hit per enemy on its way (a crit and the bonus bucket apply), its shove (tiles/s, scaled by size) and the slide (ticks). */
+  damage: 26,
+  knockback: 60,
+  daze: secs(0.35),
+  /** The burst where it ends: radius (tiles, Size Charms), damage and shove to everything it did not strike in flight. */
+  blast: { radius: 2.4, damage: 10, knockback: 44 },
+  /** How long the burst's ring and smoke stay (the view). */
+  burstLife: secs(0.45),
+  /** Nil's kick back as it fires: speed (tiles/s, eased out) over `ticks`, against the ball's horizontal heading. */
+  recoil: 13,
+  recoilTicks: secs(0.18),
+  /** Where it leaves: Nil's hand (tiles ahead of his centre, above his feet), then this far along the barrel (the tip of the shouldered gun, castE). */
+  ahead: 0.35,
+  height: 0.78,
+  barrel: 0.9,
+  /** The pose Nil holds (ticks), and the camera trauma of the shot and of the burst. */
+  pose: 30,
+  trauma: 0.4,
+  burstTrauma: 0.45,
+} as const;
+
 /** §11.1: gold. */
 export const GOLD = {
   /** Number card clear: `base + perRank × r` (9 … 25). */

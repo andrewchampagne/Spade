@@ -1,15 +1,17 @@
 /**
  * The bazaar weapons side by side (DESIGN_BIBLE §7.2, §3.4; the user, 2026-12-08: the Lantern Hammer, the Heartwood
- * Staff and the Razor Deck). Sustained single-target damage per second within ±15% of the Edge's, computed from the
- * data and measured on a dummy through the harness (sim ticks: hit-stop freezes the sim for every weapon alike, so it
- * is left out); the Hammer's 3× hit and its blast; the Staff's semi-homing missile and Heartwood; the Cards' quick,
- * held throws; pogo off surfaces at least the base 18; the cues each weapon emits.
+ * Staff and the Razor Deck; 2026-12-11, the Diamondback Shotgun). Sustained single-target damage per second within
+ * ±15% of the Edge's, computed from the data and measured on a dummy through the harness (sim ticks: hit-stop freezes
+ * the sim for every weapon alike, so it is left out); the Hammer's 3× hit and its blast; the Staff's semi-homing
+ * missile and Heartwood; the Cards' quick, held throws at full speed from the first; the Shotgun's fan of pellets and
+ * its kick; pogo off surfaces at least the base 18; the cues each weapon emits.
  */
 import { describe, expect, it } from 'vitest';
 import bazaar from '../../src/content/bazaar/index.ts';
 import { ardorOnHit, ARDOR } from '../../src/content/bazaar/weapons/ardor.ts';
 import { CARDS } from '../../src/content/bazaar/weapons/cards.ts';
 import { HAMMER, HAMMER_DAMAGE } from '../../src/content/bazaar/weapons/hammer.ts';
+import { PELLET, SHOTGUN } from '../../src/content/bazaar/weapons/shotgun.ts';
 import { WEAPON_ICONS } from '../../src/content/bazaar/weapons/icons.ts';
 import { STAFF } from '../../src/content/bazaar/weapons/staff.ts';
 import core from '../../src/content/core/index.ts';
@@ -26,7 +28,7 @@ import { rig, type Rig } from './weaponHarness.ts';
 const chainDps = (w: WeaponDef): number => (w.chain.reduce((a, s) => a + s.damage, 0) * TICK_HZ) / w.chain.reduce((a, s) => a + swingTicks(s), 0);
 const EDGE_DPS = chainDps(EDGE);
 const SECS = 12;
-const ALL = [HAMMER, CARDS, STAFF] as const;
+const ALL = [HAMMER, SHOTGUN, CARDS, STAFF] as const;
 const vfx = (r: Rig, id: string): SimEvent[] => r.events.filter((e) => e.kind === 'vfx' && e.id === id);
 
 /** Mashes the side attack for SECS seconds at a dummy `dx` tiles ahead, Nil set back at each swing's start. */
@@ -52,11 +54,13 @@ const inBand = (v: number, edge: number, what: string): void => {
 };
 
 describe('damage per second within ±15% of the Edge (sustained, single target)', () => {
-  it('from the data: Edge 35.3, Hammer 40.0, Staff 32.7, Cards 36.0 at full spin', () => {
+  it('from the data: Edge 35.3, Hammer 40.0, Staff 32.7, Cards 36.0, Shotgun 37.9 (every pellet landing)', () => {
     expect(EDGE_DPS).toBeCloseTo(35.29, 1);
     expect(chainDps(HAMMER)).toBeCloseTo(40, 1);
     expect(chainDps(STAFF)).toBeCloseTo(32.73, 1);
     expect(chainDps(CARDS)).toBeCloseTo(36, 1);
+    expect(chainDps(SHOTGUN)).toBeCloseTo(37.89, 1);
+    expect(SHOTGUN.chain[0]!.damage).toBe(PELLET.count * PELLET.damage);
     for (const w of ALL) inBand(chainDps(w), EDGE_DPS, w.id);
   });
 
@@ -66,6 +70,7 @@ describe('damage per second within ±15% of the Edge (sustained, single target)'
     inBand(measure(HAMMER, 1.5), edge, 'hammer');
     inBand(measure(STAFF, 4), edge, 'staff');
     inBand(measure(CARDS, 4), edge, 'cards');
+    inBand(measure(SHOTGUN, 2.5), edge, 'shotgun');
   });
 });
 
@@ -116,15 +121,23 @@ describe('every weapon (§7.2, §3.4)', () => {
       'weapon.staff.swing', 'weapon.staff.throw', 'weapon.staff.hit', 'weapon.staff.stick', 'weapon.staff.fizzle', 'weapon.staff.clang', 'weapon.staff.ardor', 'weapon.staff.blast',
       'weapon.staff.grenade.throw', 'weapon.staff.grenade.bounce', 'weapon.staff.grenade.burst', 'weapon.staff.grenade.dud', 'weapon.staff.grenade.ready', 'weapon.staff.grenade.denied',
       'weapon.cards.swing', 'weapon.cards.throw', 'weapon.cards.hit', 'weapon.cards.stick', 'weapon.cards.fizzle', 'weapon.cards.clang',
+      'weapon.shotgun.swing', 'weapon.shotgun.throw', 'weapon.shotgun.hit', 'weapon.shotgun.stick', 'weapon.shotgun.fizzle', 'weapon.shotgun.clang',
+      'weapon.shotgun.cannon.charge', 'weapon.shotgun.cannon.fire', 'weapon.shotgun.cannon.hit', 'weapon.shotgun.cannon.blasthit',
+      'weapon.shotgun.cannon.burst', 'weapon.shotgun.cannon.ready', 'weapon.shotgun.cannon.denied',
     ];
     for (const id of need) expect(reg.cue(id), id).toBeDefined();
   });
 
-  it('the Hammer (Red Laser) and the Staff (Stun Grenade) have specials; the Cards have none', () => {
+  it('the Hammer (Red Laser), the Staff (Stun Grenade) and the Shotgun (Cannonball) have specials; the Cards have none', () => {
     expect(STAFF.special).toBe('grenade');
     expect(CARDS.special).toBeUndefined();
     expect(HAMMER.special).toBe('laser');
+    expect(SHOTGUN.special).toBe('cannon');
     expect(EDGE.special).toBe('whirl');
+  });
+
+  it('the suits: ♠ Edge, ♣ Hammer, ♦ Shotgun, ♥ Staff; the Razor Deck is the Joker\'s', () => {
+    expect([EDGE.suit, HAMMER.suit, SHOTGUN.suit, STAFF.suit, CARDS.suit]).toEqual(['S', 'C', 'D', 'H', 'joker']);
   });
 });
 
@@ -301,31 +314,27 @@ describe('the Razor Deck: quick cards, held to keep throwing, no special', () =>
     expect(vfx(r, 'cards.hit')).toHaveLength(1);
   });
 
-  it('is a gatling: holding the attack winds up from a slow cycle to a fast one', () => {
+  it('starts at full speed (the user, 2026-12-11): held, every throw is the 10-tick cycle from the first card', () => {
     expect(CARDS.autoFire).toBe(true);
-    expect(CARDS.spinUp).toMatchObject({ from: 22, to: 10 });
     const r = rig(CARDS);
     const stamps: number[] = [];
     let last = 0;
-    for (let i = 0; i < TICK_HZ * 4; i++) {
+    for (let i = 0; i < TICK_HZ * 2; i++) {
       r.step({ attackPressed: i === 0, attackHeld: true });
       const sw = r.w.state.swing;
       if (sw && sw.id !== last) {
         last = sw.id;
         stamps.push(i);
+        expect(sw.total).toBe(10);
       }
     }
     const gaps = stamps.slice(1).map((v, i) => v - stamps[i]!);
-    expect(gaps[0]).toBe(22);
-    expect(gaps[gaps.length - 1]).toBe(10);
-    expect(gaps.every((g, i) => i === 0 || g <= gaps[i - 1]!)).toBe(true);
-    // Let go and the next press starts slow again.
+    expect(gaps.length).toBeGreaterThan(20);
+    expect(gaps.every((g) => g === 10)).toBe(true);
+    // Let go and press again: still the full-speed cycle.
     for (let i = 0; i < 80; i++) r.step({});
-    const before = stamps.length;
     r.step({ attackPressed: true, attackHeld: true });
-    const first = r.w.state.swing!;
-    expect(first.total).toBe(22);
-    expect(before).toBeGreaterThan(10);
+    expect(r.w.state.swing!.total).toBe(10);
   });
 
   it('the stream scatters a few degrees and the cards curve, either way, the same every run', () => {
