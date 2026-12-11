@@ -538,6 +538,9 @@ export const CULTIST_DEF: BossDef<CultistState> = {
     sheet: 'void-cultist',
     anims: CULTIST_ANIMS,
     glow: { color: '#c0263b', radius: 2, flicker: true },
+    // A pale candle-light of her own (the Bishop and the Horror carry theirs): the Void's darkness layer (0.42) would
+    // otherwise sink her near-black robe, porcelain face and bone edges into the sky's darkest tones.
+    light: { color: '#ece6f4', radius: 3, flicker: true },
     rim: '#ece6f4',
   },
 };

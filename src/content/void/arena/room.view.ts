@@ -155,10 +155,11 @@ class VoidRoom {
       for (const l of plane.lights) {
         const x = Math.round(cx - pl.w / 2 + l.x);
         const y = Math.round(cy - pl.h / 2 + l.y);
-        // Faint: the colossus watches; the fight in front stays the brightest thing on screen.
+        // Faint, and just above its own plane (behind the backwall, the actors and Nil): the colossus watches; the
+        // fight in front stays the brightest thing on screen, and dark bodies (the Cultist) never wash out under it.
         const base = l.kind === 'eye' ? 0.3 : l.kind === 'candle' ? 0.45 : 0.3;
         const size = Math.round(l.size * (l.kind === 'eye' ? 1.3 : 2));
-        const img = scene.add.image(x, y, glowKey).setDisplaySize(size, size).setTint(l.color).setAlpha(base).setBlendMode(Phaser.BlendModes.ADD).setScrollFactor(pl.f).setDepth(99);
+        const img = scene.add.image(x, y, glowKey).setDisplaySize(size, size).setTint(l.color).setAlpha(base).setBlendMode(Phaser.BlendModes.ADD).setScrollFactor(pl.f).setDepth(pl.depth + 1);
         this.objs.push(img);
         this.glows.push({ img, light: l, base, seed: (x * 31 + y * 17) % 97 });
       }
