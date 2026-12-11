@@ -18,6 +18,7 @@ import { BishopFightView } from './bishop.view.ts';
 import { CultistFightView } from './cultist.view.ts';
 import type { FightView } from './fight.view.ts';
 import { GodFightView } from './god.view.ts';
+import { HorrorFightView } from './horror.view.ts';
 import { Inferno } from './inferno.view.ts';
 import { glowTexture, hex, Pix } from './paint.view.ts';
 import { attachVoidPass, detachVoidPass, type VoidPipeline } from './pipeline.view.ts';
@@ -188,6 +189,7 @@ class VoidRoom {
       kind === 'god' ? new GodFightView(scene, sim, live, reduced, !NOFX)
       : kind === 'bishop' ? new BishopFightView(scene, sim, live, reduced, !NOFX)
       : kind === 'cultist' ? new CultistFightView(scene, sim, live, reduced, !NOFX)
+      : kind === 'horror' ? new HorrorFightView(scene, sim, live, reduced, !NOFX)
       : null;
   }
 

@@ -25,3 +25,20 @@ export function liveBoss<S>(sim: LevelSim, id: string): ActorRecord<S> | null {
 export const ease = (v: number, to: number, rate: number, dt: number): number => v + (to - v) * (1 - Math.exp(-rate * dt));
 
 export const clamp01 = (v: number): number => Math.max(0, Math.min(1, v));
+
+/** A crisp `w`-px line from (x0, y0) to (x1, y1) (px) in `c`, on an ink bed `w + 2` wide so it reads on any sky. */
+export function pixLine(g: Phaser.GameObjects.Graphics, x0: number, y0: number, x1: number, y1: number, c: number, a: number, ink: number, w = 1): void {
+  const n = Math.max(1, Math.round(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))));
+  const at = (i: number): [number, number] => [Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n)];
+  const lo = Math.floor(w / 2);
+  g.fillStyle(ink, 0.65 * a);
+  for (let i = 0; i <= n; i += w > 1 ? 1 : 2) {
+    const [x, y] = at(i);
+    g.fillRect(x - lo - 1, y - lo - 1, w + 2, w + 2);
+  }
+  g.fillStyle(c, a);
+  for (let i = 0; i <= n; i++) {
+    const [x, y] = at(i);
+    g.fillRect(x - lo, y - lo, w, w);
+  }
+}

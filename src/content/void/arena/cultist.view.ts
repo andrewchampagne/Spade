@@ -13,7 +13,7 @@ import { chips, motes, puff, sparks, type Fx } from '../../../phaser/vfx.ts';
 import { VOID } from '../../palettes.ts';
 import { CANDLES } from '../chambers.ts';
 import { CULTIST, type CultistState } from '../cultist.ts';
-import { clamp01, liveBoss, type FightView } from './fight.view.ts';
+import { clamp01, liveBoss, pixLine, type FightView } from './fight.view.ts';
 import { glowLayer, type GlowLayer } from './glow.view.ts';
 import { hex } from './paint.view.ts';
 import { ShotView } from './shots.view.ts';
@@ -66,22 +66,6 @@ function sweep(kind: number): { a0: number; a1: number; rx: number; ry: number; 
   if (kind === 4) return { a0: 1.3, a1: -1.9, rx: 26, ry: 30, up: 26 };
   if (kind === 9) return { a0: -0.6, a1: 0.7, rx: 40, ry: 14, up: CHEST };
   return { a0: -2.0, a1: 0.6, rx: 24, ry: 24, up: 24 };
-}
-
-/** A crisp 1-px line from (x0, y0) to (x1, y1) (px) in `c`, on a 3-px ink bed so it reads on any sky. */
-function pixLine(g: G, x0: number, y0: number, x1: number, y1: number, c: number, a: number): void {
-  const n = Math.max(1, Math.round(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))));
-  const at = (i: number): [number, number] => [Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n)];
-  g.fillStyle(INK, 0.65 * a);
-  for (let i = 0; i <= n; i += 2) {
-    const [x, y] = at(i);
-    g.fillRect(x - 1, y - 1, 3, 3);
-  }
-  g.fillStyle(c, a);
-  for (let i = 0; i <= n; i++) {
-    const [x, y] = at(i);
-    g.fillRect(x, y, 1, 1);
-  }
 }
 
 export class CultistFightView implements FightView {
@@ -227,7 +211,7 @@ export class CultistFightView implements FightView {
       const mid = i === (F.n - 1) / 2;
       const c = Math.cos(ang);
       const sn = Math.sin(ang);
-      pixLine(this.marks, ox + c * 8, oy + sn * 8, ox + c * len, oy + sn * len, late && mid ? WHITE : BONE[2]!, (0.4 + 0.5 * p) * (mid ? 1 : 0.75));
+      pixLine(this.marks, ox + c * 8, oy + sn * 8, ox + c * len, oy + sn * len, late && mid ? WHITE : BONE[2]!, (0.4 + 0.5 * p) * (mid ? 1 : 0.75), INK);
     }
   }
 

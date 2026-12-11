@@ -13,9 +13,10 @@ import { createRegistry } from '../../src/content/registry.ts';
 import { BISHOP, type BishopState } from '../../src/content/void/bishop.ts';
 import { CANDLES, CHOIR, CHOIR_TOTAL, FLOOR_Y, TRIAL, TRIAL_GRID } from '../../src/content/void/chambers.ts';
 import { CULTIST, CULTIST_DEF, type CultistState } from '../../src/content/void/cultist.ts';
+import { beamDistance, castBeam, HORROR, HORROR_DEF, PILLAR_XS, type HorrorState } from '../../src/content/void/horror.ts';
 import { FLAT } from '../../src/content/void/spec.ts';
 import { RngStreams } from '../../src/core/rng.ts';
-import type { HitInfo, RunState } from '../../src/schema/index.ts';
+import type { ActorContext, HitInfo, RunState } from '../../src/schema/index.ts';
 import { parseCard } from '../../src/sim/cards.ts';
 import { rollVoidOrder } from '../../src/sim/deck/deck.ts';
 import type { ActorRecord } from '../../src/sim/level/actors.ts';
@@ -61,7 +62,7 @@ describe('the Void hand, in sequence', () => {
   });
 
   it('each chamber places its own Void boss (900 HP, no tier), never the test boss', () => {
-    for (const [card, id] of [['V-BISHOP', 'v-bishop'], ['V-CULTIST', 'v-cultist']] as const) {
+    for (const [card, id] of [['V-BISHOP', 'v-bishop'], ['V-CULTIST', 'v-cultist'], ['V-HORROR', 'v-horror']] as const) {
       const sim = start(card);
       const b = bossOf<unknown>(sim);
       expect(b.defId).toBe(id);
@@ -273,6 +274,114 @@ describe('chamber 2: the Void Cultist (a Queen\'s format)', () => {
     const go = (): number => {
       const { sim } = duel(6);
       step(sim, 2400);
+      return sim.hash();
+    };
+    expect(go()).toBe(go());
+  });
+});
+
+describe('chamber 3: the Void Horror (a King\'s format)', () => {
+  function fight(seed = 1, x = 24): { sim: LevelSim; h: ActorRecord<HorrorState> } {
+    const sim = start('V-HORROR', seed);
+    step(sim, 30);
+    sim.teleport(x, FLAT.floorRow - 1);
+    step(sim, BOSS.introTicks);
+    return { sim, h: bossOf<HorrorState>(sim) };
+  }
+  const blow = (fromX: number, damage: number, source: HitInfo['source'] = 'melee'): HitInfo => ({ damage, source, fromX, crit: false, stagger: false, breaksShield: false });
+
+  it('every move is telegraphed ≥ 54 ticks, never twice running; phase 2 (at 50%) plays the variants', () => {
+    for (const a of Object.values(HORROR_DEF.attacks)) expect(a.windup, a.id).toBeGreaterThanOrEqual(BOSS.minWindup);
+    expect(HORROR_DEF.contactDamage).toBe(0);
+    const { sim, h } = fight();
+    const seen: string[] = [];
+    for (let i = 0; i < 6000; i++) {
+      sim.step(NO_INPUT);
+      if (h.state.attack && h.state.attack !== seen[seen.length - 1]) seen.push(h.state.attack);
+    }
+    expect(new Set(seen)).toEqual(new Set(['slam', 'sweep', 'gaze']));
+    sim.hits.get(h.uid)!.onHit(blow(h.x, Math.ceil(h.maxHp * 0.55), 'pogo'));
+    expect(h.state.phase).toBe(2);
+    const late: string[] = [];
+    for (let i = 0; i < 4000; i++) {
+      sim.step(NO_INPUT);
+      if (h.state.attack && h.state.attack !== late[late.length - 1]) late.push(h.state.attack);
+    }
+    expect(late.length).toBeGreaterThan(2);
+    for (const id of late) expect(id.endsWith('2'), id).toBe(true);
+  });
+
+  it('his front is armoured (blows from in front ring off) except in recovery; his back is open; a pogo strikes the eye ×1.5', () => {
+    const { sim, h } = fight(2);
+    until(sim, () => h.state.stage === 'windup');
+    const hits = sim.hits.get(h.uid)!;
+    const before = h.hp;
+    expect(hits.onHit(blow(h.x + h.facing * 3, 20))).toMatchObject({ taken: 0 });
+    expect(h.hp).toBe(before);
+    expect(hits.onHit(blow(h.x - h.facing * 3, 20))).toMatchObject({ taken: 20 });
+    expect(hits.onHit(blow(h.x + h.facing * 3, 20, 'pogo'))).toMatchObject({ taken: Math.ceil(20 * HORROR.eye.mult) });
+    until(sim, () => h.state.stage === 'recover');
+    expect(hits.onHit(blow(h.x + h.facing * 3, 20))).toMatchObject({ taken: 20 });
+  });
+
+  it('Tentacle Slam: the spot locks 2.5–9 tiles ahead on Nil, the slam sends a shockwave each way at 12 tiles/s', () => {
+    const { sim, h } = fight(3);
+    expect(until(sim, () => h.state.attack === 'slam' && h.state.marked, 12000)).toBeLessThan(12000);
+    const ahead = (h.state.spot - h.x) * h.facing;
+    expect(ahead).toBeGreaterThanOrEqual(HORROR.slam.near - 1e-9);
+    expect(ahead).toBeLessThanOrEqual(HORROR.slam.far + 1e-9);
+    expect(until(sim, () => h.state.waves.length > 0, 200)).toBeLessThan(200);
+    expect(h.state.waves.map((w) => w.dir).sort()).toEqual([-1, 1]);
+    const x0 = h.state.waves.map((w) => w.x);
+    step(sim, 12);
+    h.state.waves.forEach((w, i) => expect(Math.abs(w.x - x0[i]!)).toBeCloseTo((HORROR.wave.speed * 12) / 120, 5));
+  });
+
+  it('The Gaze: pillars rise from the shore, stand through the beam, and sink after', () => {
+    const { sim, h } = fight(4, 4);
+    expect(until(sim, () => h.state.attack === 'gaze' && h.state.stage === 'windup' && h.state.t > HORROR.gaze.rise * 3, 20000)).toBeLessThan(20000);
+    expect(h.state.cols.length).toBeGreaterThan(0);
+    // They stand until the Gaze is over and its linger more, counted from the windup's start.
+    const sinks = HORROR.gaze.windup + HORROR.gaze.active + HORROR.gaze.recover + HORROR.gaze.linger - h.state.t;
+    for (const cx of h.state.cols) for (let r = 1; r <= 3; r++) expect(sim.level.map.solid(Math.floor(cx), FLOOR_Y - r), `pillar ${cx} row ${r}`).toBe(true);
+    for (const cx of PILLAR_XS) expect(sim.level.map.solid(Math.floor(cx), FLOOR_Y - 4)).toBe(false);
+    const waited = until(sim, () => h.state.stage === 'active', 200);
+    expect(h.state.beam).not.toBeNull();
+    const cols = [...h.state.cols];
+    step(sim, sinks - waited - 3);
+    for (const cx of cols) expect(sim.level.map.solid(Math.floor(cx), FLOOR_Y - 1)).toBe(true);
+    step(sim, 4);
+    for (const cx of cols) expect(sim.level.map.solid(Math.floor(cx), FLOOR_Y - 1)).toBe(false);
+  });
+
+  it('the beam stops at the first wall: behind a pillar Nil is safe', () => {
+    const wall = new Set([`${Math.floor(PILLAR_XS[1]!)},${FLOOR_Y - 1}`, `${Math.floor(PILLAR_XS[1]!)},${FLOOR_Y - 2}`, `${Math.floor(PILLAR_XS[1]!)},${FLOOR_Y - 3}`]);
+    const ctx = { solid: (x: number, y: number) => wall.has(`${x},${y}`) || y >= FLOOR_Y } as unknown as ActorContext;
+    const eye = { x: PILLAR_XS[1]! + 12, y: FLOOR_Y - HORROR.eye.up };
+    const nil = { x: PILLAR_XS[1]! - 1.3, y: FLOOR_Y };
+    // Swept across the floor past him, the beam never reaches his chest.
+    for (let bx = eye.x - 2; bx > nil.x - 6; bx -= 0.25) expect(beamDistance(castBeam(ctx, eye.x, eye.y, bx), nil.x, nil.y - 0.9)).toBeGreaterThan(HORROR.gaze.width);
+    // In the open, it does.
+    const open = { solid: (_x: number, y: number) => y >= FLOOR_Y } as unknown as ActorContext;
+    let hit = false;
+    for (let bx = eye.x - 2; bx > nil.x - 6; bx -= 0.25) hit ||= beamDistance(castBeam(open, eye.x, eye.y, bx), nil.x, nil.y - 0.9) < HORROR.gaze.width;
+    expect(hit).toBe(true);
+  });
+
+  it('falls like a court face: the exit opens and the win heals 3 hearts', () => {
+    const { sim, h } = fight(5);
+    const run = runs.get(sim)!;
+    run.hearts = 1;
+    expect(sim.hits.get(h.uid)!.onHit(blow(h.x - h.facing * 3, 99999))).toMatchObject({ killed: true });
+    for (let i = 0; i < 600 && !sim.state.objective.exitOpen; i++) sim.step(NO_INPUT);
+    expect(sim.state.objective.exitOpen).toBe(true);
+    expect(run.hearts).toBe(Math.min(run.maxHearts, 4));
+  });
+
+  it('is deterministic', () => {
+    const go = (): number => {
+      const { sim } = fight(6);
+      step(sim, 3000);
       return sim.hash();
     };
     expect(go()).toBe(go());
