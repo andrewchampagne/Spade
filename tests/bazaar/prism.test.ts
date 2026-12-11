@@ -3,7 +3,7 @@ import { MASKS, PRISM_ICONS, PRISM_WINDOW } from '../../src/content/bazaar/icons
 import { PRISM, WEAPON_SIGIL, prismOffset, prismStrip } from '../../src/content/bazaar/reels.ts';
 import type { WeaponId } from '../../src/schema/index.ts';
 
-const WEAPONS: WeaponId[] = ['edge', 'hammer', 'cards', 'staff'];
+const WEAPONS: WeaponId[] = ['edge', 'hammer', 'shotgun', 'staff', 'cards'];
 
 describe('the Prism Reel (P3-BZ-T03, BIBLE §7.3)', () => {
   it('times fast 1.0 s, slowing 1.1 s, settle 0.3 s (2.4 s), shatter 0.6 s, then closes', () => {
@@ -13,6 +13,13 @@ describe('the Prism Reel (P3-BZ-T03, BIBLE §7.3)', () => {
     expect(PRISM.shatter).toBe(0.6);
     expect(PRISM.close).toBeGreaterThanOrEqual(PRISM.land + PRISM.shatter);
     expect(PRISM.hold).toBe(2);
+  });
+
+  it('cycles the four suit sigils and the Joker\'s mask (the Razor Deck\'s); the Shotgun holds the diamond', () => {
+    expect(WEAPON_SIGIL.shotgun).toBe('diamond');
+    expect(WEAPON_SIGIL.cards).toBe('joker');
+    expect(new Set(prismStrip('edge'))).toEqual(new Set(['spade', 'club', 'diamond', 'heart', 'joker']));
+    expect(PRISM_ICONS['sigil-joker']).toMatchObject({ w: 32, h: 32 });
   });
 
   it('lands on the given weapon’s suit sigil for every weapon', () => {

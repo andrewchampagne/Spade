@@ -5,7 +5,7 @@ import { AVERAGE_BOON_PRICE, BOONS, boon } from '../../src/sim/boons.ts';
 import { applyClear, clearGold, drinkFountain, openChest } from '../../src/sim/economy.ts';
 import { newRun } from '../../src/sim/run.ts';
 import { HEARTS } from '../../src/sim/tuning.ts';
-import { FORTUNE_PRICE, buyBoon, buyWare, eligibleBoons, grantBoon, openShop, pullFortune, rollPrismReel } from '../../src/sim/shop.ts';
+import { FORTUNE_PRICE, JOKER_WEAPON_CHANCE, buyBoon, buyWare, eligibleBoons, grantBoon, openShop, pullFortune, rollPrismReel } from '../../src/sim/shop.ts';
 
 const fresh = (seed = 1, gold = 0) => {
   const streams = new RngStreams(seed);
@@ -96,14 +96,35 @@ describe('shop (§9)', () => {
     expect(jackpots).toBeLessThan(150);
   });
 
-  it('the Prism Reel always lands on another weapon, about 1/3 each', () => {
+  it('the Prism Reel always lands on another weapon: the Joker\'s Razor Deck 10%, the other three 30% each', () => {
+    const N = 6000;
     const counts: Record<string, number> = {};
-    for (let seed = 0; seed < 3000; seed++) {
+    for (let seed = 0; seed < N; seed++) {
       const w = rollPrismReel('edge', new RngStreams(seed));
       counts[w] = (counts[w] ?? 0) + 1;
     }
     expect(counts['edge']).toBeUndefined();
-    for (const w of ['hammer', 'cards', 'staff']) expect(counts[w]).toBeGreaterThan(900);
+    expect(JOKER_WEAPON_CHANCE).toBe(0.1);
+    expect(counts['cards']! / N).toBeGreaterThan(0.08);
+    expect(counts['cards']! / N).toBeLessThan(0.12);
+    for (const w of ['hammer', 'shotgun', 'staff']) {
+      expect(counts[w]! / N, w).toBeGreaterThan(0.27);
+      expect(counts[w]! / N, w).toBeLessThan(0.33);
+    }
+  });
+
+  it('holding the Razor Deck, the reel lands on the four suit weapons, 25% each', () => {
+    const N = 4000;
+    const counts: Record<string, number> = {};
+    for (let seed = 0; seed < N; seed++) {
+      const w = rollPrismReel('cards', new RngStreams(seed));
+      counts[w] = (counts[w] ?? 0) + 1;
+    }
+    expect(counts['cards']).toBeUndefined();
+    for (const w of ['edge', 'hammer', 'shotgun', 'staff']) {
+      expect(counts[w]! / N, w).toBeGreaterThan(0.22);
+      expect(counts[w]! / N, w).toBeLessThan(0.28);
+    }
   });
 });
 

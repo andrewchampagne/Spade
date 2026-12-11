@@ -5,8 +5,8 @@ import type { PxBox, ProjectileSpec, SimEvent } from './actor.ts';
 import type { Suit } from './cards.ts';
 import type { RunState } from './run.ts';
 
-/** The four weapons. The Edge is the starting weapon. */
-export type WeaponId = 'edge' | 'hammer' | 'staff' | 'cards';
+/** The five weapons. The Edge is the starting weapon; the Razor Deck is the Joker's (a rare Prism Reel roll). */
+export type WeaponId = 'edge' | 'hammer' | 'staff' | 'shotgun' | 'cards';
 
 /** A small area blast a swing sets off where its head lands (the Hammer's): `damage` to everything in `radius` it did not already hit. */
 export interface BlastDef {
@@ -22,11 +22,12 @@ export interface BlastDef {
 }
 
 /**
- * What a swing looses when its startup ends: the Cards' thrown cards and the Staff's magic missiles (`sim/level/shots.ts`).
- * Aimed along the swing (side: the way he faces; up: straight up), `count` shots fanned `spreadDeg` apart.
+ * What a swing looses when its startup ends: the Cards' thrown cards, the Staff's magic missiles and the Shotgun's
+ * pellets (`sim/level/shots.ts`). Aimed along the swing (side: the way he faces; up: straight up), `count` shots fanned
+ * `spreadDeg` apart.
  */
 export interface ShotDef {
-  readonly kind: 'card' | 'bolt';
+  readonly kind: 'card' | 'bolt' | 'pellet';
   readonly count: number;
   readonly spreadDeg: number;
   /** Where it leaves (px from Nil's bottom-centre, facing right): forward, then up (negative y). */
@@ -51,6 +52,8 @@ export interface ShotDef {
   readonly homing?: { readonly turn: number; readonly range: number; readonly cone: number; readonly cursor?: boolean };
   /** A small explosion where it ends (on a hit, in stone or at the end of its flight): `damage` to everything in `radius` tiles it did not strike itself (the Staff's). */
   readonly blast?: { readonly radius: number; readonly damage: number; readonly knockback: number };
+  /** Recoil: firing pushes Nil back (away from a sideways shot) for this many ticks (the Shotgun's kick). */
+  readonly kick?: number;
 }
 
 /** One swing (or throw) of a weapon. */
@@ -109,8 +112,8 @@ export interface WeaponDef {
   readonly id: WeaponId;
   /** Display name, e.g. "The Edge". */
   readonly name: string;
-  /** The suit sigil on the Prism Reel. */
-  readonly suit: Suit;
+  /** The sigil on the Prism Reel: a suit, or the Joker's mask (the Razor Deck). */
+  readonly suit: Suit | 'joker';
   /** The side-attack chain, in order (Edge 3 hits, the bazaar weapons 1). */
   readonly chain: readonly SwingDef[];
   /** Ticks after a swing's recovery in which the next attack continues the chain. */
@@ -126,12 +129,13 @@ export interface WeaponDef {
   readonly pogo?: number;
   /** Holding the attack key throws again as soon as the weapon is ready (the Cards). */
   readonly autoFire?: boolean;
-  /** A gatling's spin-up: a side swing's whole cycle runs from `from` ticks to `to` over `swings` swings in a row (the Cards). */
-  readonly spinUp?: { readonly from: number; readonly to: number; readonly swings: number };
   /** Behaviour hooks. */
   readonly hooks?: WeaponHooks;
-  /** The weapon's special on its own key (L): the Edge's Whirling Blade (`sim/level/whirl.ts`), the Staff's Stun Grenade (`grenade.ts`), the Hammer's Red Laser (`laser.ts`). */
-  readonly special?: 'whirl' | 'grenade' | 'laser';
+  /**
+   * The weapon's special on its own key (L): the Edge's Whirling Blade (`sim/level/whirl.ts`), the Staff's Stun
+   * Grenade (`grenade.ts`), the Hammer's Red Laser (`laser.ts`), the Shotgun's Cannonball (`cannon.ts`).
+   */
+  readonly special?: 'whirl' | 'grenade' | 'laser' | 'cannon';
   /**
    * Look: `nilSheet` holds Nil's attack clips for this weapon (side1–3/4, up, down, charge), drawn by the
    * weapon's owner (core for the Edge, BAZAAR for the others); `slashSheet` the slash VFX; `icon` 16×16.

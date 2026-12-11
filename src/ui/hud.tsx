@@ -83,11 +83,12 @@ function BossBar() {
   );
 }
 
-/** The weapon's special on L: its card icon and name (the Edge's Whirling Blade, the Staff's Stun Grenade, the Hammer's Red Laser). */
+/** The weapon's special on L: its card icon and name (the Edge's Whirling Blade, the Staff's Stun Grenade, the Hammer's Red Laser, the Shotgun's Cannonball). */
 const SPECIALS: Readonly<Record<string, { icon: string; title: string }>> = {
   edge: { icon: 'slot-whirl', title: 'Whirling Blade' },
   staff: { icon: 'slot-grenade', title: 'Stun Grenade' },
   hammer: { icon: 'slot-laser', title: 'Red Laser' },
+  shotgun: { icon: 'slot-cannon', title: 'Cannonball' },
 };
 
 export function Hud() {

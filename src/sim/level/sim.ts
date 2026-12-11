@@ -20,6 +20,7 @@ import { boonTargets, createBoons, type BoonRuntime } from './abilities.ts';
 import { createWhirl, type SpecialInfo, type WhirlRuntime } from './whirl.ts';
 import { createGrenade, type GrenadeRuntime } from './grenade.ts';
 import { createLaser, type LaserRuntime } from './laser.ts';
+import { createCannon, type CannonRuntime } from './cannon.ts';
 import { BOON, boonValue, hermesMods } from '../boons.ts';
 import { COMBAT } from '../tuning.ts';
 import { ActorSystem, type ActorRecord, type BossBarState } from './actors.ts';
@@ -73,6 +74,8 @@ export interface LevelState {
   readonly grenade: GrenadeRuntime['state'];
   /** The Hammer's special (the Red Laser, `laser.ts`): the charge, the beam on screen and the cooldown. */
   readonly laser: LaserRuntime['state'];
+  /** The Shotgun's special (the Cannonball, `cannon.ts`): the fuse, the ball in flight, its burst and Nil's kick. */
+  readonly cannon: CannonRuntime['state'];
   /** Interactables on F and the focused one (P2-T08, `interact.ts`). */
   readonly interact: InteractState;
   /** Nil stands in the open exit gate: W leaves (the user, 2026-12-09; the view floats a W cap over the gate). */
@@ -130,6 +133,8 @@ export interface LevelSim {
   readonly grenade: GrenadeRuntime;
   /** The Hammer's special (the Red Laser): its HUD slot and state. */
   readonly laser: LaserRuntime;
+  /** The Shotgun's special (the Cannonball): its HUD slot and state. */
+  readonly cannon: CannonRuntime;
   /** The HUD slot of whichever special the weapon has (`unclaimed` when it has none). */
   special(): SpecialInfo;
   /** The level's mechanics (P2-T08): gusts (`windAt`), ropes, glowblooms, gravity (`flipGravity`). */
@@ -252,6 +257,9 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
     },
     get laser() {
       return laser.state;
+    },
+    get cannon() {
+      return cannon.state;
     },
     get interact() {
       return interactions.state;
@@ -403,6 +411,19 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
     solid: (tx, ty) => level.map.solid(tx, ty),
   });
 
+  // The Shotgun's special (cannon.ts): a hot iron ball that plows through enemies, knocks them flying and bursts on stone.
+  const cannon = createCannon({
+    run, player, hits, def: weaponDef, rng: streams.get(`combat:${level.card.id}`),
+    tick: () => tick,
+    event: pushEvent,
+    canAct: () => nil.state.phase === 'play' && player.knock === 0,
+    pose: (ticks) => nil.pose('castE', ticks),
+    cancelSwing: () => nil.weapon.cancel(true),
+    cut: (box) => actors.projectiles.cut(box),
+    solid: (tx, ty) => level.map.solid(tx, ty),
+    push: (dx) => moveX(level.map, player, dx * SUB),
+  });
+
   // Presses that land during hit-stop are delivered on the first tick after it (forgiving inputs, BIBLE §1.2).
   const held = { jump: false, attack: false, dash: false, up: false };
 
@@ -424,6 +445,7 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
         whirl.hold(input);
         grenade.hold(input);
         laser.hold(input);
+        cannon.hold(input);
         // Frozen means frozen: no interpolation wobble between the last two ticks while stopped.
         prev.x = player.x;
         prev.y = player.y;
@@ -449,6 +471,7 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
       whirl.step(nilInp);
       grenade.step(nilInp);
       laser.step(nilInp);
+      cannon.step(nilInp);
       nil.step(nilInp);
       cutShots();
       tickDummies(dummies);
@@ -511,7 +534,7 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
         `${tick}|${player.x}|${player.y}|${player.vx.toFixed(6)}|${player.vy.toFixed(6)}|${state.objective.sealsLeft}|${result}|` +
           `${run.hearts}|${n.phase}|${n.clip}|${n.frame}|${n.safeX},${n.safeY}|${hitstop}|` +
           `${nil.weapon.state.swings},${nil.weapon.state.hitsLanded},${nil.weapon.state.chain}|${dummies.map((d) => d.total).join(',')}|` +
-          `${run.gold}|${actors.hashString()}|${objectives.hashString()}|${boons.hashString()}|${whirl.hashString()}|${grenade.hashString()}|${laser.hashString()}|${nil.weapon.state.shots.length}|` +
+          `${run.gold}|${actors.hashString()}|${objectives.hashString()}|${boons.hashString()}|${whirl.hashString()}|${grenade.hashString()}|${laser.hashString()}|${cannon.hashString()}|${nil.weapon.state.shots.length}|` +
           `${player.grav},${player.vine},${player.rope},${player.ladder},${player.windVx.toFixed(4)}|${mech.state.ropes.map((r) => r.theta.toFixed(4)).join(',')}`,
       );
     },
@@ -532,7 +555,11 @@ export function createLevelSim(level: BuiltLevel, run: RunState, reg: Registry, 
     whirl,
     grenade,
     laser,
-    special: () => (grenade.slot().state !== 'unclaimed' ? grenade.slot() : laser.slot().state !== 'unclaimed' ? laser.slot() : whirl.slot()),
+    cannon,
+    special: () => {
+      for (const r of [grenade, laser, cannon]) if (r.slot().state !== 'unclaimed') return r.slot();
+      return whirl.slot();
+    },
     mechanics: mech,
     interactions,
     push(vx, vy, ticks) {

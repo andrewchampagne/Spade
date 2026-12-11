@@ -311,7 +311,7 @@ export class RunFlow {
 
     flow.on('PRISM_REEL', {
       enter: () => {
-        // DESIGN_BIBLE §7.3: always one of the other three weapons, rolled in REVEAL before the level was built;
+        // DESIGN_BIBLE §7.3: always one of the other weapons (the Joker's 10%), rolled in REVEAL before the level was built;
         // BAZAAR's overlay shows it.
         const run = this.run;
         const from = this.reelFrom ?? run.weapon;

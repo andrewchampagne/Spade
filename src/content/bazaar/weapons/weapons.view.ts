@@ -1,6 +1,7 @@
 /**
- * The bazaar weapons in the level view (the Hammer, the Razor Deck and the Heartwood Staff; the user, 2026-12-08: "make
- * them all look cool, and go easy on the flashing lights"), view only. The framework's `NilView` always draws the core
+ * The bazaar weapons in the level view (the Hammer, the Diamondback Shotgun, the Razor Deck and the Heartwood Staff; the
+ * user, 2026-12-08: "make them all look cool, and go easy on the flashing lights"; 2026-12-11: "make the visuals of
+ * the new weapon super cool"), view only. The framework's `NilView` always draws the core
  * `nil` sheet and `SlashView` the Edge's arcs, so this skin rides on the scene: the `nil.carddust` VFX (every level's
  * drop-in; re-played here exactly as core plays it) hooks the scene once, and then each frame, after `LevelScene.update`:
  * - Nil's sprite takes `bazaar-nil-<weapon>` in every clip that sheet holds: the weapon is in his hand when he idles,
@@ -14,23 +15,29 @@
  *   beam of Crimson Weald red that fades over 0.4 s;
  * - the Stun Grenade (`state.grenade`; the user, 2026-12-09: "more of a fiery projectile rather than the flask"): a
  *   fireball with a streaming tail of flame and embers, the burst's fire and smoke, a ring of embers for as long as the
- *   stun lasts, and a halo of dazed amber sparks over every stunned enemy.
+ *   stun lasts, and a halo of dazed amber sparks over every stunned enemy;
+ * - the Shotgun: white-hot pellet tracers cooling to ember red, a muzzle blast along the shot (a fire cone, side jets,
+ *   speed lines, a rolling smoke plume), a crimson shell flipped out on the pump that bounces and settles;
+ * - the Cannonball (`state.cannon`): the fuse glowing at the barrel, a spinning iron ball with a molten trailing edge,
+ *   a bow shock ahead of it and a tail of fire and smoke behind; speed lines and dust behind every enemy it sends
+ *   flying; the shot's and the burst's shockwaves, fire, debris and smoke.
  * Photosensitivity: no screen flashes, no flicker; glows swell and fall smoothly (under 2 Hz), and the rumble carries
  * the weight. Also the effects (`hammer.*`, `staff.*`, `cards.*`, `grenade.*`) and Heartwood's heal burst. Reads the sim
  * only. Math.random is fine.
  */
 import type Phaser from 'phaser';
-import { puff, registerVfx, CARD_RAMPS, RAMP, chips, type Fx } from '../../../phaser/vfx.ts';
+import { puff, registerVfx, CARD_RAMPS, RAMP, chips, sparks, type Fx } from '../../../phaser/vfx.ts';
 import { store } from '../../../ui/store.ts';
 import { nilSheetKey, weaponSheetKey } from '../../../phaser/nilLook.ts';
 import type { SwingState } from '../../../sim/level/combat.ts';
 import type { LevelSim } from '../../../sim/level/sim.ts';
 import type { GrenadeState } from '../../../sim/level/grenade.ts';
 import type { Shot } from '../../../sim/level/shots.ts';
-import { GRENADE, LASER } from '../../../sim/tuning.ts';
+import { CANNON, GRENADE, LASER } from '../../../sim/tuning.ts';
+import type { CannonBall } from '../../../sim/level/cannon.ts';
 
 const TS = 16;
-const WEAPONS = ['hammer', 'cards', 'staff'] as const;
+const WEAPONS = ['hammer', 'shotgun', 'cards', 'staff'] as const;
 type Wid = (typeof WEAPONS)[number];
 const ATTACK = new Set(['side1', 'up', 'down']);
 
@@ -43,6 +50,13 @@ const SOOT = [0x5e4232, 0x3f2f2a, 0x2b2228] as const;
 const RED = [0xffffff, 0xf2a0a8, 0xc8504f, 0xa3303f, 0x7a1f30, 0x571424] as const;
 /** The Hammer's ember: white-hot, amber, orange, the dark of its lantern. */
 const EMBER = [0xfff4c8, 0xffd98a, 0xff8a3a, 0xc26a1e, 0x5e4232] as const;
+/** The Shotgun's powder flash, white-hot → gold → orange → ember, and its gunsmoke (a cool blue-grey that drifts). */
+const BLAST = [0xffffff, 0xfff4c8, 0xffd98a, 0xffb84a, 0xff8a3a, 0xc8401e] as const;
+const SMOKE = [0x8a8698, 0x5f5a70, 0x3e3a48] as const;
+/** A spent shell: crimson hull, its dark, brass at the base. */
+const SHELL = [0xb9524f, 0x8e3039, 0x5a1e27] as const;
+/** The cannonball's iron, lit → shadow, and its glint. */
+const IRON = { glint: 0xdfe6f8, lit: 0x8f8aa8, mid: 0x3e3a48, body: 0x2b2834, dark: 0x1b1922, ink: 0x0d0a10 } as const;
 
 /** The bits of `LevelScene` this skin reads (private there: Request #9). */
 interface SceneBits {
@@ -63,6 +77,7 @@ interface Streak { dir: 'side' | 'up' | 'down'; y: number; len: number; t: numbe
 type Shape = Arc | Streak;
 const COLORS: Record<Wid, { rim: string; body: string; edge: string }> = {
   hammer: { rim: '#fff4c8', body: '#ffa84a', edge: '#8a3d12' },
+  shotgun: { rim: '#fff4c8', body: '#ffb84a', edge: '#c8401e' },
   cards: { rim: '#f4f6ff', body: '#b8c4e8', edge: '#6a4a8a' },
   staff: { rim: '#d8ffe6', body: '#7dffa8', edge: '#2f7a52' },
 };
@@ -74,7 +89,9 @@ const SHAPES: Record<Wid, Record<string, Shape>> = {
     up: { cx: 0, cy: -38, r: 36, a0: 150, a1: 355, t: 12 },
     down: { cx: 0, cy: -2, r: 36, a0: -5, a1: 190, t: 12 },
   },
-  // The Razor Deck and the Staff throw from the hand: only the down pokes have a streak of their own.
+  // The Razor Deck, the Shotgun and the Staff throw from the hand: only the down pokes have a streak of their own (the
+  // Shotgun's: a cone of powder flame under the feet).
+  shotgun: { down: { dir: 'down', y: 0, len: 30, t: 9 } },
   cards: { down: { dir: 'down', y: 0, len: 26, t: 3 } },
   staff: { down: { dir: 'down', y: 0, len: 34, t: 5 } },
 };
@@ -82,9 +99,9 @@ const SHAPES: Record<Wid, Record<string, Shape>> = {
 type Reveal = readonly (readonly [number, number, number])[];
 const REVEAL4: Reveal = [[0, 0.5, 1], [0, 1, 1], [0.3, 1, 0.75], [0.7, 1, 0.4]];
 const REVEAL8: Reveal = [[0, 0.3, 1], [0, 0.6, 1], [0, 0.85, 1], [0, 1, 1], [0.15, 1, 0.92], [0.35, 1, 0.78], [0.55, 1, 0.6], [0.75, 1, 0.4]];
-const REVEALS: Record<Wid, Reveal> = { hammer: REVEAL8, cards: REVEAL4, staff: REVEAL4 };
+const REVEALS: Record<Wid, Reveal> = { hammer: REVEAL8, shotgun: REVEAL4, cards: REVEAL4, staff: REVEAL4 };
 /** Nil's swing frames in each weapon's sheet (`assets/bazaar/nilkit.ts`, `SWING_FRAMES`). */
-const SWING_FRAMES: Record<Wid, number> = { hammer: 8, cards: 4, staff: 4 };
+const SWING_FRAMES: Record<Wid, number> = { hammer: 8, shotgun: 4, cards: 4, staff: 4 };
 
 function slashSheet(scene: Phaser.Scene, w: Wid): string {
   const key = `bazaar-slash-${w}`;
@@ -184,6 +201,10 @@ interface Skin {
   hits: number;
   t: number;
   lastBurst: number;
+  /** Shells due out of the Shotgun on the pump (skin time). */
+  shells: number[];
+  /** Skin time of the last Cannonball blow: enemies sliding fast within ~0.6 s get speed lines. */
+  cannonAt: number;
 }
 const skins = new WeakMap<Phaser.Scene, Skin>();
 
@@ -197,6 +218,9 @@ function impact(fx: Fx, w: Wid, x: number, y: number, dir: number): void {
   } else if (w === 'staff') {
     fx.star(x, y, 6, 0xd8ffe6, 0.1);
     fx.burst(x, y, { n: 8, ramp: GREEN, speed: [30, 100], life: [0.15, 0.35], drag: 3, glow: 1 });
+  } else if (w === 'shotgun') {
+    fx.star(x, y, 5, 0xfff4c8, 0.07);
+    fx.burst(x, y, { n: 10, ramp: BLAST, speed: [50, 170], angle: Math.PI / 2, spread: 2.4, life: [0.1, 0.3], g: 200, drag: 3, glow: 1, streak: 0.016 });
   } else {
     fx.burst(x, y, { n: 6, ramp: RAMP.steel, speed: [30, 100], life: [0.1, 0.25], g: 160, drag: 3, glow: 1 });
   }
@@ -215,6 +239,8 @@ function install(fx: Fx): void {
     hits: 0,
     t: 0,
     lastBurst: 0,
+    shells: [],
+    cannonAt: -9,
   };
   skins.set(scene, skin);
   for (const w of WEAPONS) slashSheet(scene, w);
@@ -368,6 +394,154 @@ function drawBolt(skin: Skin, s: Shot, x: number, y: number, hold: boolean): voi
   fx.light(x, y, 36, 0xa8ffcf, 0.08);
   // A few pale motes shed off the beam.
   if (Math.random() < (reduced ? 0.08 : 0.25)) fx.burst(x - ux * 8, y - uy * 8, { n: 1, ramp: GREEN, speed: [4, 18], life: [0.25, 0.5], drag: 2, glow: 1, shape: 'mote', jitter: 2 });
+}
+
+/**
+ * One pellet in flight: a white-hot head on a short tracer that cools to gold, orange and ember red behind it (it grows
+ * out of the muzzle over its first ticks), with a small warm halo. Whole pixels.
+ */
+function drawPellet(skin: Skin, s: Shot, x: number, y: number): void {
+  const g = skin.gfx;
+  const ux = Math.cos(s.a);
+  const uy = Math.sin(s.a);
+  const len = Math.min(9, 2 + s.t * 2);
+  for (let i = Math.round(len); i >= 1; i--) {
+    const f = i / len;
+    g.fillStyle(f < 0.3 ? BLAST[1] : f < 0.55 ? BLAST[3] : f < 0.8 ? BLAST[4] : BLAST[5], 1 - 0.65 * f);
+    g.fillRect(Math.round(x - ux * i), Math.round(y - uy * i), 1, 1);
+  }
+  g.fillStyle(0xffffff, 1);
+  g.fillRect(x, y, 1, 1);
+  g.fillRect(Math.round(x + ux), Math.round(y + uy), 1, 1);
+  disc(skin.glow, x, y, 2, 0xff8a3a, 0.16);
+}
+
+/** The barrel's tip while the Cannonball's fuse burns (px): Nil's hand, then along the shouldered gun. */
+function cannonMuzzle(sim: LevelSim): { x: number; y: number } {
+  const p = sim.state.player;
+  const SUB = 32;
+  return {
+    x: Math.round(((p.x + p.w / 2) / SUB + p.facing * (CANNON.ahead + CANNON.barrel)) * TS),
+    y: Math.round(((p.y + p.h) / SUB - CANNON.height) * TS),
+  };
+}
+
+/**
+ * The Cannonball in flight: a tail of fire then smoke streaming back along its arc; a bow shock of pale air ahead of
+ * it; the ball itself, iron lit from the top left with a glint, a molten orange-to-red edge on its trailing side and a
+ * dark seam turning as it rolls; a warm halo and light, and embers shed off the back. Whole pixels; nothing flickers.
+ */
+function drawCannonball(skin: Skin, b: CannonBall, x: number, y: number, hold: boolean): void {
+  const { gfx: g, glow, fx } = skin;
+  const R = Math.max(3, Math.round(4 * b.scale));
+  const sp = Math.hypot(b.vx, b.vy) || 1;
+  const ux = b.vx / sp;
+  const uy = b.vy / sp;
+  // The tail: smoke at the far end, then fire, thickening toward the ball.
+  const n = b.trail.length / 2;
+  for (let i = 0; i < n - 1; i++) {
+    const f = i / Math.max(1, n - 1);
+    const tx = Math.round(b.trail[i * 2]! * TS);
+    const ty = Math.round(b.trail[i * 2 + 1]! * TS);
+    if (f < 0.45) disc(g, tx, Math.round(ty - (1 - f) * 3), Math.round(1 + 3 * f), SMOKE[f < 0.2 ? 2 : 1], 0.18 + 0.4 * f);
+    else disc(g, tx, ty, Math.round(1 + (R - 1) * (f - 0.3)), f > 0.85 ? BLAST[2] : f > 0.65 ? BLAST[4] : BLAST[5], 0.35 + 0.55 * f);
+  }
+  // The bow shock: a thin pale arc a few px ahead, ±70°.
+  for (let k = -7; k <= 7; k++) {
+    const a = Math.atan2(uy, ux) + (k / 7) * 1.22;
+    const r = R + 3 + Math.abs(k) * 0.35;
+    g.fillStyle(0xdfe6f8, 0.4 - Math.abs(k) * 0.035);
+    g.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r), 1, 1);
+  }
+  // The ball: ink rim, iron body lit from the top left, a molten trailing edge, the rolling seam, the glint.
+  const seamA = b.spin * Math.PI * 2;
+  for (let dy = -R - 1; dy <= R + 1; dy++)
+    for (let dx = -R - 1; dx <= R + 1; dx++) {
+      const d = Math.hypot(dx, dy);
+      if (d > R + 0.5) continue;
+      let c: number;
+      if (d > R - 0.5) c = IRON.ink;
+      else {
+        const lit = (-dx - dy) / (R * 1.41);
+        const back = -(dx * ux + dy * uy) / R;
+        const seam = Math.abs(dx * Math.sin(seamA) - dy * Math.cos(seamA)) < 0.6 && d < R - 1;
+        if (back > 0.55 && d > R - 2.2) c = back > 0.8 ? BLAST[3] : BLAST[5];
+        else if (seam) c = IRON.dark;
+        else c = lit > 0.45 ? IRON.lit : lit > 0 ? IRON.mid : IRON.body;
+      }
+      g.fillStyle(c, 1);
+      g.fillRect(x + dx, y + dy, 1, 1);
+    }
+  g.fillStyle(IRON.glint, 1);
+  g.fillRect(x - Math.round(R * 0.45), y - Math.round(R * 0.45), 1, 1);
+  disc(glow, x, y, R + 6, 0xc8401e, 0.12);
+  disc(glow, Math.round(x - ux * R), Math.round(y - uy * R), R, 0xffb84a, 0.14);
+  if (hold) return;
+  fx.light(x, y, 48, 0xffb84a, 0.1);
+  if (Math.random() < (store.settings.value.reducedMotion ? 0.3 : 0.7)) {
+    fx.burst(x - ux * R, y - uy * R, { n: 1, ramp: BLAST, cool: 0.3, speed: [20, 60], angle: Math.atan2(-uy, -ux), spread: 1, life: [0.2, 0.45], g: 60, drag: 2, glow: 1, shape: 'mote', jitter: 2 });
+  }
+}
+
+/** The fuse at the barrel, the ball, the burst's haze, and speed lines behind whatever it sent flying. */
+function drawCannon(skin: Skin, sim: LevelSim, alpha: number, hold: boolean): void {
+  const { gfx: g, glow, fx } = skin;
+  const c = sim.state.cannon;
+  if (c.charge) {
+    const u = Math.min(1, c.charge.tick / CANNON.charge);
+    const m = cannonMuzzle(sim);
+    // The barrel heats: a swelling glow, a ring of sparks drawing in, a white-hot point.
+    disc(glow, m.x, m.y, Math.round(3 + 6 * u), 0xc8401e, 0.16 + 0.14 * u);
+    disc(glow, m.x, m.y, Math.round(1 + 3 * u), 0xffd98a, 0.2 + 0.2 * u);
+    const rr = Math.round(14 * (1 - u) + 3);
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2 - u * 2.4;
+      g.fillStyle(i % 3 ? BLAST[3] : BLAST[1], 0.85);
+      g.fillRect(Math.round(m.x + Math.cos(a) * rr), Math.round(m.y + Math.sin(a) * rr), 1, 1);
+    }
+    g.fillStyle(0xffffff, u);
+    g.fillRect(m.x, m.y, 1, 1);
+    if (!hold) fx.light(m.x, m.y, 26 + 20 * u, 0xff8a3a, 0.06);
+  }
+  const b = c.ball;
+  if (b) drawCannonball(skin, b, Math.round(lerp(b.prevX, b.x, alpha) * TS), Math.round(lerp(b.prevY, b.y, alpha) * TS), hold);
+  const bu = c.burst;
+  if (bu) {
+    const t = bu.tick / CANNON.burstLife;
+    const R = Math.round(bu.radius * TS * (0.55 + 0.45 * Math.min(1, t * 3)));
+    disc(glow, Math.round(bu.x * TS), Math.round(bu.y * TS), R, 0x5e1a10, 0.1 * (1 - t));
+    disc(glow, Math.round(bu.x * TS), Math.round(bu.y * TS), Math.round(R * 0.5), 0xff8a3a, 0.08 * (1 - t));
+  }
+  // Speed lines behind every enemy sliding fast after a blow (a cannon's shove), and dust kicked up at its feet.
+  if (skin.t - skin.cannonAt > 0.7) return;
+  for (const a of sim.state.actors) {
+    const vx = a.x - a.prevX;
+    if (Math.abs(vx) < 0.11 || a.kind === 'boss') continue;
+    const px = lerp(a.prevX, a.x, alpha) * TS;
+    const py = lerp(a.prevY, a.y, alpha) * TS;
+    const back = vx > 0 ? -1 : 1;
+    const h = a.hitbox.h;
+    const k = Math.min(1, Math.abs(vx) / 0.4);
+    for (let j = 0; j < 3; j++) {
+      const ly = Math.round(py - h * (0.25 + j * 0.25));
+      const x0 = Math.round(px + back * (a.hitbox.w / 2 + 2 + j * 2));
+      const len = Math.round((6 + 6 * k) * (j === 1 ? 1.3 : 1));
+      g.fillStyle(j === 1 ? 0xfff4c8 : 0xdfe6f8, 0.5 * k);
+      g.fillRect(back < 0 ? x0 - len : x0, ly, len, 1);
+    }
+    if (!hold && Math.random() < 0.35 * k) puff(fx, px + back * 3, py - 1, back * 12, -8, 1, 4, 0.35);
+  }
+}
+
+/** The Shotgun's spent shells, flipped out of the receiver on the pump: they tumble, bounce and settle. */
+function ejectShells(skin: Skin, sim: LevelSim): void {
+  if (!skin.shells.length || skin.t < skin.shells[0]!) return;
+  skin.shells.shift();
+  const nil = skin.scene.nil?.sprite;
+  if (!nil || !nil.visible) return;
+  const f = sim.state.player.facing;
+  skin.fx.burst(nil.x + f * 3, nil.y - 16, { n: 1, ramp: SHELL, speed: [70, 110], angle: -Math.PI / 2 - f * 0.9, spread: 0.3, life: [1.2, 1.6], g: 560, drag: 0.5, bounce: 0.45, shape: 'shard', spin: 3, sizes: [[3, 2]] });
+  puff(skin.fx, nil.x + f * 3, nil.y - 16, -f * 6, -10, 1, 3, 0.4, SMOKE);
 }
 
 /** The Red Laser: the charge at the raised head and the fading beam (all whole pixels; nothing flickers). */
@@ -554,6 +728,8 @@ function draw(skin: Skin, dt: number): void {
   const alpha = sim.state.hitstop > 0 ? 1 : scene.alpha ?? 1;
   const hold = sim.state.hitstop > 0;
   drawLaser(skin, sim);
+  drawCannon(skin, sim, alpha, hold);
+  ejectShells(skin, sim);
   const grenadeLive = !!sim.state.grenade.grenade || !!sim.state.grenade.burst || sim.state.grenade.stunned.length > 0;
   const w = sim.state.weapon.id as Wid;
   const shots = sim.state.weapon.shots;
@@ -562,6 +738,7 @@ function draw(skin: Skin, dt: number): void {
     const x = Math.round(lerp(s.prevX, s.x, alpha) * TS);
     const y = Math.round(lerp(s.prevY, s.y, alpha) * TS);
     if (s.def.kind === 'card') drawCard(skin, s, x, y);
+    else if (s.def.kind === 'pellet') drawPellet(skin, s, x, y);
     else drawBolt(skin, s, x, y, hold);
   }
   if (grenadeLive) {
@@ -742,6 +919,142 @@ registerVfx('cards.stick', (fx, x, y, dir) => {
 });
 registerVfx('cards.fizzle', (fx, x, y) => {
   fx.burst(x, y, { n: 1, ramps: CARD_RAMPS, speed: [10, 30], angle: -Math.PI / 2, spread: 1.4, life: [0.5, 0.9], g: 220, drag: 2, wobble: 2.5, spin: 2.2, shape: 'card' });
+});
+
+// ---- ♦ The Diamondback Shotgun: the blast (aimed along the pellets just loosed), a pellet's hit, a ricochet.
+const skinOf = (fx: Fx): Skin | undefined => skins.get(fx.gfx.scene);
+/** The heading of the shotgun's freshest pellets (radians), or ahead by `dir` when there are none. */
+function blastAngle(fx: Fx, dir: number): number {
+  const sim = skinOf(fx)?.scene.d?.sim;
+  const fresh = sim?.state.weapon.shots.filter((s) => s.weapon === 'shotgun' && s.t <= 1) ?? [];
+  if (!fresh.length) return angleOf(dir);
+  let sx = 0;
+  let sy = 0;
+  for (const s of fresh) {
+    sx += Math.cos(s.a);
+    sy += Math.sin(s.a);
+  }
+  return Math.atan2(sy, sx);
+}
+registerVfx('shotgun.shot', (fx, x, y, dir) => {
+  const a = blastAngle(fx, dir);
+  const ux = Math.cos(a);
+  const uy = Math.sin(a);
+  // The powder flash: a hot cone along the shot, two short side jets (the muzzle's breath), a star and speed lines.
+  fx.burst(x, y, { n: some(16), ramp: BLAST, speed: [90, 300], angle: a, spread: 0.55, life: [0.05, 0.14], drag: 8, glow: 1, streak: 0.022 });
+  for (const side of [-1, 1]) fx.burst(x, y, { n: some(4), ramp: BLAST, speed: [50, 130], angle: a + side * 1.25, spread: 0.35, life: [0.04, 0.1], drag: 8, glow: 1, streak: 0.014 });
+  fx.star(x + ux * 3, y + uy * 3, 6, 0xfff4c8, 0.06);
+  fx.lines(x, y, 5, 5, 28, 0xfff4c8, 0.08, a, 0.45);
+  fx.ring(x, y, 2, 9, 0xffd98a, 0.1);
+  // Gunsmoke rolls out along the shot and rises; a few slow sparks hang in it.
+  for (let i = 0; i < some(4); i++) puff(fx, x + ux * (4 + i * 5), y + uy * (4 + i * 5), ux * (40 - i * 8), uy * (40 - i * 8) - 10, 2, 5 + i, 0.55 + i * 0.12, SMOKE);
+  fx.burst(x, y, { n: some(5), ramp: BLAST, cool: 0.35, speed: [20, 70], angle: a, spread: 1, life: [0.3, 0.6], g: -20, drag: 2, glow: 1, shape: 'mote', jitter: 3 });
+  fx.light(x, y, 64, 0xffb84a, 0.12);
+  // The kick: the camera jolts back along the shot; a short hard rumble. A shell comes out on the pump.
+  fx.juice.kick(-ux * 2.2, -uy * 2.2);
+  fx.juice.rumble(0.6, 0.35, 90);
+  const skin = skinOf(fx);
+  if (skin) skin.shells.push(skin.t + 0.22);
+});
+registerVfx('shotgun.hit', (fx, x, y, dir) => {
+  fx.star(x, y, 3, 0xfff4c8, 0.06);
+  fx.burst(x, y, { n: some(5), ramp: BLAST, speed: [40, 150], angle: angleOf(dir), spread: 1.6, life: [0.08, 0.22], drag: 4, glow: 1, streak: 0.014 });
+  fx.ring(x, y, 1, 6, 0xffd98a, 0.08);
+  fx.juice.rumble(0.18, 0.4, 30);
+});
+registerVfx('shotgun.stick', (fx, x, y, dir) => {
+  // A ricochet: sparks skip back off the stone, a chip and a little dust.
+  fx.burst(x, y, { n: some(4), ramp: BLAST, cool: 0.2, speed: [60, 160], angle: angleOf(-dir), spread: 1.6, life: [0.12, 0.3], g: 300, drag: 2, glow: 1, bounce: 0.4, streak: 0.012 });
+  chips(fx, x, y, some(2), fx.ground, 0.5, angleOf(-dir), 1.2);
+  puff(fx, x, y, -dir * 6, -4, 1, 3, 0.3);
+});
+registerVfx('shotgun.fizzle', (fx, x, y) => {
+  fx.burst(x, y, { n: 1, ramp: SMOKE, speed: [2, 8], life: [0.2, 0.35], g: -14, drag: 2, shape: 'mote' });
+});
+
+// ---- ♦ The Cannonball: the fuse, the shot (`dir` carries its angle in degrees), each blow, the burst (`dir`: radius).
+registerVfx('cannon.charge', (fx, x, y, dir) => {
+  fx.burst(x, y, { n: some(8), ramp: BLAST, speed: [10, 40], life: [0.12, 0.25], drag: 3, glow: 1, shape: 'mote', jitter: 10 });
+  fx.burst(x, y, { n: some(3), ramp: BLAST, speed: [40, 90], angle: -Math.PI / 2 + dir * 0.4, spread: 0.6, life: [0.1, 0.2], g: 200, glow: 1 });
+  fx.light(x, y, 34, 0xff8a3a, 0.16);
+  fx.juice.rumble(0.08, 0.3, 120);
+});
+registerVfx('cannon.fire', (fx, x, y, dir) => {
+  const a = dir * DEG;
+  const ux = Math.cos(a);
+  const uy = Math.sin(a);
+  // A shockwave and two rings off the muzzle, a long cone of flame, side jets, speed lines and a star.
+  fx.shock(x, y, 30, 0xffd98a, 0.24, 260);
+  fx.ring(x, y, 2, 18, 0xfff4c8, 0.14, 2);
+  fx.burst(x, y, { n: some(28), ramp: BLAST, speed: [120, 400], angle: a, spread: 0.6, life: [0.07, 0.22], drag: 7, glow: 1, streak: 0.026 });
+  for (const side of [-1, 1]) fx.burst(x, y, { n: some(7), ramp: BLAST, speed: [70, 180], angle: a + side * 1.3, spread: 0.4, life: [0.06, 0.16], drag: 7, glow: 1, streak: 0.018 });
+  fx.lines(x, y, 8, 6, 44, 0xfff4c8, 0.12, a, 0.7);
+  fx.star(x + ux * 4, y + uy * 4, 10, 0xfff4c8, 0.08);
+  // A ring of smoke blown out round the muzzle, then a plume along the shot; embers hang in it.
+  for (let i = 0; i < some(8); i++) {
+    const r = (i / 8) * Math.PI * 2;
+    puff(fx, x + Math.cos(r) * 4, y + Math.sin(r) * 4, Math.cos(r) * 34 + ux * 30, Math.sin(r) * 22 + uy * 30 - 8, 3, 8, 0.8, SMOKE);
+  }
+  for (let i = 0; i < some(5); i++) puff(fx, x + ux * (6 + i * 7), y + uy * (6 + i * 7), ux * (50 - i * 8), uy * (50 - i * 8) - 12, 3, 7 + i, 0.8 + i * 0.12, SMOKE);
+  fx.burst(x, y, { n: some(14), ramp: BLAST, cool: 0.3, speed: [30, 120], angle: a, spread: 1.4, life: [0.4, 0.9], g: -30, drag: 1.8, glow: 1, shape: 'mote', jitter: 4 });
+  fx.light(x, y, 120, 0xffb84a, 0.35);
+  // The weight: the camera thrown back along the shot, a deep, long rumble. No screen flash.
+  fx.juice.kick(-ux * 4, -uy * 4);
+  fx.juice.rumble(1, 0.6, 180);
+  fx.juice.rumble(0.4, 0.35, 320, 150);
+});
+registerVfx('cannon.hit', (fx, x, y, dir) => {
+  const skin = skinOf(fx);
+  if (skin) skin.cannonAt = skin.t;
+  fx.star(x, y, 9, 0xfff4c8, 0.1);
+  fx.ring(x, y, 3, 22, 0xffd98a, 0.18, 2);
+  fx.lines(x, y, 7, 6, 34, 0xfff4c8, 0.12, angleOf(dir), 0.8);
+  sparks(fx, x, y, angleOf(dir), some(10), 1.1, BLAST);
+  chips(fx, x, y, some(5), RAMP.ink, 1.1, angleOf(dir) - dir * 0.6, 1.4);
+  fx.light(x, y, 60, 0xffb84a, 0.2);
+  fx.juice.kick(dir * 2.4, -0.6);
+  fx.juice.rumble(0.8, 0.6, 110);
+});
+registerVfx('cannon.blasthit', (fx, x, y, dir) => {
+  const skin = skinOf(fx);
+  if (skin) skin.cannonAt = skin.t;
+  fx.star(x, y, 5, 0xffd98a, 0.08);
+  fx.burst(x, y, { n: some(6), ramp: BLAST, speed: [40, 130], angle: angleOf(dir), spread: 1.4, life: [0.12, 0.3], g: 160, drag: 2, glow: 1 });
+  fx.juice.rumble(0.25, 0.45, 50);
+});
+registerVfx('cannon.burst', (fx, x, y, dir) => {
+  const skin = skinOf(fx);
+  if (skin) skin.cannonAt = skin.t;
+  const R = Math.max(24, dir * TS);
+  // A ball of fire and a shockwave: rings, rays, a white-hot heart, flame flung out, debris off the stone and a
+  // column of smoke. No screen flash.
+  fx.shock(x, y, R, 0xff8a3a, 0.4, 320);
+  fx.ring(x, y, 3, R, 0xffd98a, 0.4, 2);
+  fx.ring(x, y, 2, R * 0.6, 0xfff4c8, 0.3);
+  fx.lines(x, y, 14, R * 0.2, R * 1.05, 0xffd98a, 0.2);
+  fx.star(x, y, 12, 0xfff4c8, 0.12);
+  fx.burst(x, y, { n: some(30), ramp: BLAST, speed: [80, 260], life: [0.12, 0.4], drag: 3.4, glow: 1, streak: 0.022 });
+  fx.burst(x, y, { n: some(16), ramp: BLAST, cool: 0.25, speed: [20, 110], life: [0.5, 1.1], g: -40, drag: 1.8, glow: 1, shape: 'mote', jitter: R * 0.3 });
+  chips(fx, x, y, some(12), fx.ground, 1.5, -Math.PI / 2, Math.PI * 1.6);
+  fx.burst(x, y, { n: some(8), ramp: EMBER, speed: [80, 200], angle: -Math.PI / 2, spread: 2.4, life: [0.5, 0.9], g: 420, drag: 1, glow: 1, bounce: 0.35 });
+  for (let i = 0; i < some(8); i++) {
+    const a = Math.random() * Math.PI * 2;
+    const d = Math.random() * R * 0.5;
+    puff(fx, x + Math.cos(a) * d, y + Math.sin(a) * d * 0.7, Math.cos(a) * 22, Math.sin(a) * 8 - 16, 3, 10, 1 + Math.random() * 0.4, SOOT);
+  }
+  fx.light(x, y, R * 2.2, 0xff9a3a, 0.45);
+  fx.juice.kick(0, -3);
+  fx.juice.rumble(1, 0.3, 200);
+  fx.juice.rumble(0.35, 0.4, 420, 140);
+});
+registerVfx('cannon.ready', (fx, x, y) => {
+  fx.star(x, y - 4, 5, 0xfff4c8, 0.1);
+  fx.burst(x, y - 2, { n: some(5), ramp: BLAST, speed: [8, 26], life: [0.3, 0.5], g: -30, glow: 1, jitter: 6, shape: 'mote' });
+  fx.juice.rumble(0, 0.3, 45);
+});
+registerVfx('cannon.denied', (fx, x, y) => {
+  puff(fx, x, y + 6, 0, -4, 1, 3, 0.2, SMOKE);
+  fx.juice.rumble(0.18, 0.05, 40);
 });
 
 // ---- ♣ The Red Laser: the charge, the shot (`dir` carries the beam's angle in degrees), what it hits and where it stops.
