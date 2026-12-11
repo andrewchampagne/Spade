@@ -4,7 +4,8 @@
  * `bazaar.sanctum` on its first tick (dir = suit: 1 ♣, 2 ♦, 3 ♥, 4 ♠) and this dresses the hall through the VFX
  * registry (`Fx.gfx.scene`), at 1× from the pure grids in `sanctum/art.ts`:
  * - the rose window over its sky cells (depth 31, behind the terrain) and the god-rays down from it (an additive
- *   dithered layer over the darkness, breathing slowly) with motes drifting in them;
+ *   dithered layer over the darkness, breathing slowly) with motes drifting in them: unless the level stands in
+ *   COURT's hall biome (`court-sanctum-<s>`, by id), whose room paints the walls, the rose and its light itself;
  * - the two pouring statues (48) and the basin over the fountain's placeholder (49): a pack's `fountain-basin-<S>`
  *   prop by id when registered and its sheet is loaded (clips `idle` ×4, `drained`, glows `idleGlow`/`drainedGlow`
  *   at 100), else BAZAAR's own pip-shaped basin;
@@ -37,7 +38,7 @@ interface Hall {
   readonly basin: Phaser.GameObjects.Image | null;
   readonly statues: Phaser.GameObjects.Image;
   readonly chest: Phaser.GameObjects.Image;
-  readonly rays: Phaser.GameObjects.Image;
+  readonly rays: Phaser.GameObjects.Image | null;
   readonly motes: { r: Phaser.GameObjects.Rectangle; x: number; y: number; v: number; ph: number }[];
   /** Ticks since dressed; the tick the drain began (−1: still full). */
   t: number;
@@ -65,9 +66,12 @@ function dress(fx: Fx, _x: number, _y: number, dir: number): void {
   const wx = Math.round((win.x + FRAME) * TS);
   const wy = Math.round((win.y + FRAME) * TS);
 
-  // The rose window behind the terrain; the god-rays over the darkness, from its centre to the floor.
-  scene.add.image(wx, wy, iconTexture(scene, `${k}-window`, roseWindow(suit))).setOrigin(0.5).setDepth(31);
-  const rays = scene.add.image(wx, wy + 14, iconTexture(scene, `${k}-rays`, rayTexture(suit))).setOrigin(0.5, 0).setDepth(91).setBlendMode('ADD').setAlpha(0.2);
+  // The rose window behind the terrain; the god-rays over the darkness, from its centre to the floor. In COURT's
+  // hall the rose, its rays and its motes are the hall's.
+  const biome = (scene.sys.settings.data as { sim?: { level: { biome: string } } } | undefined)?.sim?.level.biome ?? '';
+  const ours = !biome.startsWith('court-sanctum-');
+  if (ours) scene.add.image(wx, wy, iconTexture(scene, `${k}-window`, roseWindow(suit))).setOrigin(0.5).setDepth(31);
+  const rays = ours ? scene.add.image(wx, wy + 14, iconTexture(scene, `${k}-rays`, rayTexture(suit))).setOrigin(0.5, 0).setDepth(91).setBlendMode('ADD').setAlpha(0.2) : null;
 
   // The statues and the basin (a pack's prop by id, else ours).
   const st = statueFrames(suit);
@@ -90,7 +94,7 @@ function dress(fx: Fx, _x: number, _y: number, dir: number): void {
 
   // Motes drifting up through the rays (1 px, additive), placed by a hash: the view needs no randomness.
   const light = hex(SANCTUM_INK[suit].water[3]);
-  const motes = Array.from({ length: 16 }, (_, i) => {
+  const motes = Array.from({ length: ours ? 16 : 0 }, (_, i) => {
     const h = ((Math.imul(i + 1, 0x9e3779b1) >>> 0) % 1000) / 1000;
     const h2 = ((Math.imul(i + 7, 0x85ebca6b) >>> 0) % 1000) / 1000;
     const x = wx + (h - 0.5) * 120 * (0.3 + h2);
@@ -117,7 +121,7 @@ function dress(fx: Fx, _x: number, _y: number, dir: number): void {
     }
     // The rays breathe (a slow 6 s swell); dry, they dim a little.
     const breath = 0.16 + 0.06 * Math.sin((t / 120) * ((Math.PI * 2) / 6));
-    hall.rays.setAlpha(dry ? breath * 0.7 : breath);
+    hall.rays?.setAlpha(dry ? breath * 0.7 : breath);
     for (const m of hall.motes) {
       m.y -= m.v / 120;
       if (m.y < wy + 22) m.y = wy + RAYS_H - 12;

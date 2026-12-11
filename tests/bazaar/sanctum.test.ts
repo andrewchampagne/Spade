@@ -1,7 +1,7 @@
 /**
  * P3-BZ-T08: the Ace sanctum. One symmetric free layout registered for AC, AD, AH and AS (sanctum bucket); the
- * fountain centre-bottom, the chest on the dais above it; biome `sanctum-<S>` when registered, else the suit's; the
- * keeper is unseen and harmless and dresses the hall once.
+ * fountain centre-bottom, the chest on the dais above it; biome COURT's hall `court-sanctum-<s>` when registered, else
+ * `sanctum-<S>`, else the suit's; the keeper is unseen and harmless, dresses the hall once and announces COURT's room.
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import bazaar from '../../src/content/bazaar/index.ts';
@@ -65,12 +65,14 @@ describe('the Ace sanctum (P3-BZ-T08, BIBLE §10)', () => {
     expect(SANCTUM_GRID.join('')).not.toContain('P');
   });
 
-  it('picks sanctum-<S> when a pack registers it, else the suit biome', () => {
+  it("picks COURT's hall, else sanctum-<S>, when a pack registers it, else the suit biome", () => {
     expect(sanctumBiome('C')).toBe('C');
     expect(reg.level('AC').biome).toBe('C');
     setSanctumBiomeProbe((id) => id === 'sanctum-C');
     expect(reg.level('AC').biome).toBe('sanctum-C');
     expect(reg.level('AD').biome).toBe('D');
+    setSanctumBiomeProbe((id) => id === 'sanctum-C' || id === 'court-sanctum-c');
+    expect(reg.level('AC').biome).toBe('court-sanctum-c');
   });
 
   it('keeps an unseen, harmless keeper that dresses the hall once', () => {
@@ -85,6 +87,7 @@ describe('the Ace sanctum (P3-BZ-T08, BIBLE §10)', () => {
     for (let i = 0; i < 5; i++) def.brain.tick(self, ctx);
     const dress = log.events.filter((e) => e.kind === 'vfx' && e.id === 'bazaar.sanctum');
     expect(dress).toHaveLength(1);
+    expect(log.events.filter((e) => e.kind === 'vfx' && e.id === 'court.arena.install')).toHaveLength(1);
     expect(def.brain.onHit!(self, { damage: 9 } as HitInfo, ctx)).toBe(0);
   });
 

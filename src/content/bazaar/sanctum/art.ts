@@ -4,8 +4,8 @@
  * - `basinFrames`: BAZAAR's generic basin (48×32): a gilt vessel in the shape of the suit's Ace pip on a stepped
  *   plinth, brimming with light-water (4 shimmer frames), a drain (4 frames: the water sinks) and the drained basin.
  *   A suit stream's `fountain-basin-<S>` prop replaces it when registered.
- * - `statueFrames`: the two hooded statues (128×48, bottom-centred on the fountain) tipping urns that pour arcs of
- *   light-water into the basin (4 flowing frames), and dry (1).
+ * - `statueFrames`: the two winged, veiled water-bearers (128×64, bottom-centred on the fountain) on carved plinths,
+ *   tipping gilt amphorae that pour arcs of light-water into the basin (4 flowing frames), and dry (1).
  * - `chestFrames`: the chest (24×24): gilt-banded dark wood with the suit's pip on its lock; closed, open (lid up,
  *   gold heaped inside).
  * - `roseWindow`: the round window (80×80) behind the god-rays: a stone ring, tracery around the suit's pip, glass in
@@ -164,76 +164,165 @@ export function basinFrames(suit: Suit): { idle: IconPix[]; drain: IconPix[]; dr
 // ── the statues (128×48) ─────────────────────────────────────────────────────────────────────────────────────
 
 export const STATUES_W = 128;
-export const STATUES_H = 48;
+export const STATUES_H = 64;
+
+/** Even-odd point-in-polygon at (x, y). */
+function inPoly(pts: readonly (readonly [number, number])[], x: number, y: number): boolean {
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const [xi, yi] = pts[i]!;
+    const [xj, yj] = pts[j]!;
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
 
 /**
- * Two hooded statues on plinths, each tipping an urn toward the basin (the frame's centre); `flow` the pour's phase
- * (0–3) or -1 dry. Painted on the left half and mirrored.
+ * Two winged, veiled water-bearers on carved plinths (the user, 2026-12-10: "can you also update the statues so they
+ * look better"): each bows toward the basin (the frame's centre) under a gilt halo, a gilt amphora on the inner
+ * shoulder, wings folded behind, a gilt cord and hem; lit on the side facing the basin's light; the plinth carries the
+ * suit's pip in gilt. `flow` is the pour's phase (0–3) or -1 dry. Painted on the left half and mirrored.
  */
 export function statueFrame(suit: Suit, flow: number): IconPix {
   const ink = SANCTUM_INK[suit];
   const st = ink.stone;
   const cv = new Canvas(STATUES_W, STATUES_H);
-  const sx = 18; // the statue's axis (left one)
-  // Plinth.
-  for (let x = sx - 9; x <= sx + 9; x++) for (let y = 41; y < 48; y++) cv.set(x, y, y === 41 ? st[3] : y === 42 ? st[2] : x < sx - 6 ? st[2] : x > sx + 6 ? st[0] : st[1]);
-  // Robe: a long bell from the shoulders (y 19) to the plinth, folds, lit left, shaded right.
-  for (let y = 19; y < 41; y++) {
-    const hw = 5 + Math.round(((y - 19) / 21) * 3.5);
-    for (let x = sx - hw; x <= sx + hw; x++) {
-      const fold = (x - sx + 40) % 3 === 0 && y > 24;
-      const c = x === sx - hw ? st[3] : x >= sx + hw - 1 ? st[0] : fold ? st[0] : x < sx - 1 ? st[2] : st[1];
+  const sx = 20; // the left figure's axis
+  // Across a part, u = −1 (outer, shadowed) … +1 (toward the basin, lit).
+  const tone = (u: number): string => (u > 0.45 ? st[3] : u > -0.1 ? st[2] : u > -0.6 ? st[1] : st[0]);
+  const darker = (c: string): string => (c === st[3] ? st[2] : c === st[2] ? st[1] : st[0]);
+
+  // The wing, folded behind on the outer side: rows of coverts over long primaries, its top edge catching the light.
+  const wing: [number, number][] = [[sx - 2, 25], [sx - 4, 16], [sx - 7, 9], [sx - 10, 5], [sx - 13, 4], [sx - 15, 6], [sx - 16, 12], [sx - 17, 24], [sx - 16, 36], [sx - 13, 47], [sx - 11, 45], [sx - 8, 36], [sx - 5, 29]];
+  for (let y = 0; y < 50; y++)
+    for (let x = 0; x < sx; x++) {
+      if (!inPoly(wing, x + 0.5, y + 0.5)) continue;
+      let c: string;
+      if (y < 21) {
+        const ly = (y - 4) % 4;
+        c = ly === 3 && (x + Math.floor((y - 4) / 4) * 2) % 4 !== 0 ? st[0] : ly === 0 ? st[2] : st[1];
+      } else c = (x + 40) % 3 === 0 ? st[0] : (x + 40) % 3 === 1 ? st[1] : st[2];
+      cv.set(x, y, c);
+    }
+  for (let x = 0; x < sx; x++)
+    for (let y = 0; y < 30; y++)
+      if (cv.get(x, y)) {
+        cv.set(x, y, st[3]);
+        break;
+      }
+
+  // The halo, a gilt ring behind the head.
+  const hx = sx + 1.5;
+  const hy = 12.5;
+  for (let y = 3; y < 23; y++)
+    for (let x = sx - 8; x < sx + 11; x++) if (y + 0.5 < hy + 3 && Math.abs(Math.hypot(x + 0.5 - hx, y + 0.5 - hy) - 7) < 0.6) cv.set(x, y, x + 0.5 > hx ? GILT[2] : GILT[1]);
+
+  // The robe from the shoulders to the plinth: a slim waist, a flared skirt with folds, a gilt cord and hem.
+  const hwAt = (y: number): number => (y < 22 ? 5 : y < 27 ? 6 : y < 31 ? 6 - (y - 26) * 0.5 : y < 35 ? 4 + (y - 30) * 0.25 : 5 + ((y - 34) / 15) * 3.5);
+  for (let y = 21; y < 50; y++) {
+    const hw = hwAt(y);
+    for (let x = Math.round(sx - hw); x <= Math.round(sx + hw); x++) {
+      const u = (x + 0.5 - sx) / hw;
+      let c = tone(u);
+      if (y > 35 && y < 46 && (x - sx + 30) % 3 === 0) c = darker(c);
+      if (y === 30 || y === 31) c = u > 0.2 ? GILT[2] : GILT[1];
+      if (y === 46) c = u > 0.3 ? GILT[2] : GILT[1];
+      if (y === 47) c = GILT[0];
       cv.set(x, y, c);
     }
   }
-  // Hood (a rounded cowl) and the dark face with two lit eyes.
-  for (let y = 7; y < 21; y++)
-    for (let x = sx - 7; x <= sx + 7; x++) {
-      const d = Math.hypot((x + 0.5 - sx) / 6.5, (y + 0.5 - 13) / 7);
-      if (d > 1) continue;
-      const face = Math.hypot((x + 0.5 - (sx + 1.5)) / 3.4, (y + 0.5 - 14) / 4.3) <= 1;
-      cv.set(x, y, face ? INK : x < sx - 3 && y < 14 ? st[3] : x > sx + 4 ? st[0] : st[2]);
+  cv.set(sx + 2, 32, GILT[1]);
+  cv.set(sx + 2, 33, GILT[1]);
+  cv.set(sx + 2, 34, GILT[2]);
+
+  // The veiled head, bowed toward the basin; the veil falls over the shoulders. The face is lit, its eyes closed.
+  for (let y = 7; y < 25; y++)
+    for (let x = sx - 6; x <= sx + 7; x++) {
+      const head = Math.hypot((x + 0.5 - (sx + 1)) / 4.4, (y + 0.5 - 13) / 5.2) <= 1;
+      const mantle = y >= 16 && Math.abs(x + 0.5 - sx) <= 3.5 + (y - 16) * 0.45;
+      if (!head && !mantle) continue;
+      const u = (x + 0.5 - (sx + 1)) / 4.4;
+      cv.set(x, y, y < 10 && u > -0.4 ? st[3] : tone(u * 0.9 - 0.2));
     }
-  cv.set(sx + 1, 13, ink.water[3]);
-  cv.set(sx + 3, 13, ink.water[3]);
-  // The urn, held at the inner shoulder and tipped toward the basin: a round body, a neck, a lip.
-  const ux = sx + 10;
-  const uy = 17;
-  for (let y = uy - 6; y <= uy + 6; y++)
-    for (let x = ux - 6; x <= ux + 6; x++) {
-      if (Math.hypot((x + 0.5 - ux) / 5.2, (y + 0.5 - uy) / 5.6) > 1) continue;
-      cv.set(x, y, x < ux - 2 && y < uy ? GILT[2] : x > ux + 2 || y > uy + 3 ? GILT[0] : GILT[1]);
+  for (let y = 10; y < 19; y++) cv.set(sx + 1, y, st[1]);
+  for (let y = 11; y < 19; y++)
+    for (let x = sx + 2; x <= sx + 5; x++) if (Math.hypot((x + 0.5 - (sx + 3.6)) / 1.9, (y + 0.5 - 14.5) / 3) <= 1) cv.set(x, y, st[3]);
+  cv.set(sx + 3, 14, st[1]);
+  cv.set(sx + 4, 14, st[1]);
+  cv.set(sx + 6, 15, st[3]);
+
+  // The amphora on the inner shoulder, tipped toward the basin; the sleeve under it and a hand at its foot.
+  for (let k = 0; k < 7; k++) {
+    const x = sx + 3 + k;
+    const y = 25 - Math.floor(k * 0.5);
+    cv.set(x, y, st[3]);
+    cv.set(x, y + 1, st[2]);
+    cv.set(x, y + 2, st[1]);
+  }
+  const ax = sx + 11;
+  const ay = 18;
+  const tilt = 0.6;
+  for (let y = ay - 7; y <= ay + 7; y++)
+    for (let x = ax - 7; x <= ax + 7; x++) {
+      const dx = x + 0.5 - ax;
+      const dy = y + 0.5 - ay;
+      const rx = dx * Math.cos(tilt) + dy * Math.sin(tilt);
+      const ry = -dx * Math.sin(tilt) + dy * Math.cos(tilt);
+      if (Math.hypot(rx / 3.6, ry / 5.2) > 1) continue;
+      cv.set(x, y, rx > 1.4 || ry < -3 ? GILT[2] : rx < -1.6 || ry > 3 ? GILT[0] : GILT[1]);
     }
+  // A band round the belly, the handles, the neck and lip toward the basin.
+  for (let k = -3; k <= 3; k++) {
+    const x = Math.round(ax + k * Math.cos(tilt));
+    const y = Math.round(ay + 1 + k * Math.sin(tilt));
+    cv.set(x, y, GILT[0]);
+  }
+  cv.set(ax - 4, ay - 2, GILT[0]);
+  cv.set(ax - 5, ay - 1, GILT[0]);
+  cv.set(ax - 4, ay, GILT[0]);
   for (let k = 0; k < 4; k++) {
-    cv.set(ux + 4 + k, uy - 5 - k, GILT[1]);
-    cv.set(ux + 5 + k, uy - 5 - k, GILT[0]);
+    cv.set(ax + 3 + k, ay - 5 - k, GILT[1]);
+    cv.set(ax + 4 + k, ay - 5 - k, GILT[0]);
   }
-  cv.set(ux + 9, uy - 9, GILT[3]);
-  cv.set(ux + 8, uy - 9, GILT[2]);
-  // The arm: a sleeve from the shoulder under the urn.
-  for (let k = 0; k < 6; k++) {
-    cv.set(sx + 3 + k, 21 + (k > 3 ? 1 : 0), st[1]);
-    cv.set(sx + 3 + k, 22 + (k > 3 ? 1 : 0), st[0]);
+  cv.set(ax + 7, ay - 9, GILT[3]);
+  cv.set(ax + 8, ay - 9, GILT[2]);
+  cv.set(ax + 6, ay - 9, GILT[2]);
+  cv.set(ax - 2, ay + 5, st[3]);
+  cv.set(ax - 1, ay + 6, st[3]);
+  cv.set(ax, ay + 6, st[2]);
+
+  // The plinth: a lit lip, a carved die with the suit's pip in gilt, a stepped base.
+  for (let x = sx - 11; x <= sx + 11; x++) {
+    const u = (x + 0.5 - sx) / 11;
+    cv.set(x, 50, st[3]);
+    cv.set(x, 51, tone(u + 0.6));
+    if (Math.abs(x - sx) <= 10) cv.set(x, 52, st[0]);
+    cv.set(x, 61, st[3]);
+    cv.set(x, 62, tone(u + 0.3));
+    cv.set(x, 63, tone(u - 0.2));
   }
+  for (let y = 53; y < 61; y++)
+    for (let x = sx - 9; x <= sx + 9; x++) cv.set(x, y, x === sx + 9 ? st[3] : x === sx - 9 ? st[0] : tone(((x + 0.5 - sx) / 9) * 0.8));
+  const pin = pipAt(suit, sx + 0.5, 57, 3.3);
+  for (let y = 53; y < 61; y++) for (let x = sx - 4; x <= sx + 5; x++) if (pin(x, y)) cv.set(x, y, x > sx ? GILT[2] : GILT[1]);
   cv.outline();
-  // The pour: a parabola from the urn's lip down into the basin (centre −7 px, 26 px below the top).
+
+  // The pour: an arc from the amphora's lip down into the basin (its water 14 px below the basin's top).
   if (flow >= 0) {
-    const x0 = ux + 10;
-    const y0 = uy - 9;
+    const x0 = ax + 9;
+    const y0 = ay - 9;
     const x1 = STATUES_W / 2 - 7;
-    const y1 = 30;
-    const n = 48;
+    const y1 = STATUES_H - BASIN_H + 14;
+    const n = 56;
     let k = 0;
     for (let i = 0; i <= n; i++) {
       const u = i / n;
       const x = Math.round(x0 + (x1 - x0) * u);
-      // Up a little, then down (a pour), drawn 2 px thick.
       const y = Math.round(y0 + (y1 - y0) * u * u - 5 * u * (1 - u));
       const lit = (k++ + flow * 3) % 6 < 2;
       if (!cv.get(x, y) || cv.get(x, y) === INK) cv.set(x, y, lit ? ink.water[3] : ink.water[2]);
       if (!cv.get(x, y + 1) || cv.get(x, y + 1) === INK) cv.set(x, y + 1, ink.water[1]);
     }
-    // Splash droplets where it lands.
     const sp = [[-2, -3], [2, -4], [-4, -1], [3, -2]][flow]!;
     cv.set(x1 + sp[0]!, y1 + sp[1]!, ink.water[3]);
   }

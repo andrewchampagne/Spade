@@ -2,11 +2,12 @@
  * The Ace sanctum levels (DESIGN_BIBLE §10; P3-BZ-T08): one layout (`layout.ts`) registered as `AC`, `AD`, `AH`
  * and `AS`, each with its suit's keeper.
  *
- * **Biome by suit:** `sanctum-<S>` when a pack registers it (the suit streams' Ace skins, `docs/BIOME_KIT.md` §7),
- * else the suit's own biome. The registry falls back to `graybox`, not the suit, and a pure pack cannot see what the
- * other packs registered, so `biome` is a getter asking a probe that BAZAAR's view pack installs from the game's
- * registry (`index.view.tsx`); with no probe (Node tools, tests) it is the suit biome. Request #12 asks the framework
- * to do this fallback itself. Pure.
+ * **Biome by suit**, the first one registered of: the court's hall `court-sanctum-<s>` (COURT paints the hall in the
+ * trials' and the courts' look by card id, the user's 2026-12-10 ask: `../../court/sanctumSpec.ts`), the suit
+ * stream's Ace skin `sanctum-<S>` (`docs/BIOME_KIT.md` §7), else the suit's own biome. The registry falls back to
+ * `graybox`, not the suit, and a pure pack cannot see what the other packs registered, so `biome` is a getter asking a
+ * probe that BAZAAR's view pack installs from the game's registry (`index.view.tsx`); with no probe (Node tools,
+ * tests) it is the suit biome. Request #12 asks the framework to do this fallback itself. Pure.
  */
 import type { LevelDef, Suit } from '../../../schema/index.ts';
 import { SANCTUM_GRID } from './layout.ts';
@@ -18,10 +19,10 @@ export function setSanctumBiomeProbe(fn: (biomeId: string) => boolean): void {
   probe = fn;
 }
 
-/** The sanctum's biome for a suit: `sanctum-<S>` if registered, else the suit biome. */
+/** The sanctum's biome for a suit: the court's hall, else `sanctum-<S>`, else the suit biome (each if registered). */
 export function sanctumBiome(suit: Suit): string {
-  const skin = `sanctum-${suit}`;
-  return probe?.(skin) ? skin : suit;
+  for (const skin of [`court-sanctum-${suit.toLowerCase()}`, `sanctum-${suit}`]) if (probe?.(skin)) return skin;
+  return suit;
 }
 
 const SUIT_NAME: Readonly<Record<Suit, string>> = { C: 'Clubs', D: 'Diamonds', H: 'Hearts', S: 'Spades' };
