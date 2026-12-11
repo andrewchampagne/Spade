@@ -7,8 +7,8 @@ The stream's living status (brief: `docs/phases/PHASE_3_VOID.md`). **Start every
 | Field | Value |
 |---|---|
 | **State** | The user, 2026-12-11: "finish up the void, where each of the first 3 chambers are the similar format as jack queen king, but its done sequentially". Plan (this session, tasks T04–T08 below): the Void hand plays in a fixed order, a court in miniature: **V-BISHOP** a Jack-style swarm trial (the Bishop presides like the Trial Seal, casting Pillars of Judgment; four waves, one per suit; one strike claims him), **V-CULTIST** a Queen-style assassin (Dash Slash, Blade Flurry, Candle Blink, the Dagger Fan), **V-HORROR** a King-style colossus (Tentacle Slam, Ink Sweep, the Gaze decree; armoured front, the eye a pogo target), then the God. Branch `p3/void` fast-forwarded to `main` a1477b7. |
-| **Last completed** | P3-VO-T04 (249ee43): `rollVoidOrder` returns Bishop, Cultist, Horror, God; `chambers.ts` (the trial's perches, ring, watch gate, four suit waves; the Candle Circle's candle perches; the Ink Shore's ledges and Gaze pillars); the three levels (`levels:check` 4/4). Also fixed two type-only slips in COURT's `gen/ghast.ts` and `court-king-heartwood.grid.ts` that kept typecheck red on `main`. |
-| **Next task** | P3-VO-T05: the Void Bishop's trial: `bishop.ts` (the Seal's shape: warded, bar = kills / 29, Pillars of Judgment between, one strike claims), cues, the room's circles and banners, tests, the `void-bishop` sheet. Then T06 (Cultist), T07 (Horror). |
+| **Last completed** | P3-VO-T05: chamber 1, the Void Bishop's trial (`bishop.ts`): he presides warded (hits blocked) over the ring while the Hollow Choir sings four suit waves (29); his bar drains by kills; Pillars of Judgment every other cycle (three columns at Nil ±3.5, 0.8 s marks); won → he sinks, one strike ends him. Cues, `arena/bishop.view.ts` (ward runes, marks, beams), the chamber beats (`beat.ts`), tests (`tests/void/chambers.test.ts`), the `void-bishop` sheet (58 frames). |
+| **Next task** | P3-VO-T06: chamber 2, the Void Cultist (Queen format). Already drafted in the worktree, not yet committed: `cultist.ts` (stalk; Dash Slash, Blade Flurry, Candle Blink, the Dagger Fan; phase 2 at 50% plays the `<id>2` variants), `arena/cultist.view.ts` (candles, line, mark, aim, cuts) and the `void-dagger` shot in `shots.view.ts`. Still to do: register her (`index.ts`, the room's fight, `ONE_SHOTS`), tests, a snap, then the `void-cultist` sheet (one art subagent). Then T07 (Horror). |
 | **How to verify** | `npm run typecheck`, `lint`, `test`, `levels:check V-BISHOP V-CULTIST V-HORROR GOD`, `art:build`; dev on 5196 (`?card=V-BISHOP&skipShuffle`, `?void=bishop`). |
 | **Gotchas** | Never import `src/content/court/**` (rule 3): the Void's kits are its own, after the courts' shapes. Art subagents touch only `assets/void/{gen,grids,atlas}/` for their sheet and never commit. The Browser pane launches from the primary worktree's `launch.json`. |
 
@@ -17,7 +17,7 @@ The stream's living status (brief: `docs/phases/PHASE_3_VOID.md`). **Start every
 - [ ] Table sequences `void.deal` (dissolve, the Dealer rises, 4 cards fanned) and `god.reveal` (ViewPack.sequences)
 - [x] Void biome kit (`BiomeDef` `void`): black card stock edged in gilt, violet void-fire liquid, crystal spikes, starry backwall (`assets/void/tiles.ts`); the skies, card debris, starfield parallax and lights are the arena view's (`arena/*.view.ts`)
 - [x] Arenas `V-BISHOP`, `V-CULTIST`, `V-HORROR` (flat, the user's ask), `GOD` (the Dealer's table over the abyss, the exit chute under gold gates); card layout, nooks, `levels:check` 4/4
-- [ ] **Void Bishop** (waits: the user, 2026-12-08; the card plays the test boss)
+- [x] **Void Bishop**: chamber 1, a Jack's trial (the user, 2026-12-11): warded over four suit waves, Pillars of Judgment, one strike claims; the `void-bishop` sheet
 - [ ] **Void Cultist** (waits, as above)
 - [ ] **Void Horror** (waits, as above)
 - [x] **God of Spades**: The Deal (39-card seeded deck, suit → attack, rank → scale, 0.8 s tells), Hellfire, The Flip (12 s, 1.5 s warning, spade blades), The Last Hand (5 one-way card platforms, the revealed card as the only opening, the burning slab, the Ace sweep with one safe card); the wide bar with notches
@@ -29,7 +29,7 @@ The stream's living status (brief: `docs/phases/PHASE_3_VOID.md`). **Start every
 ## The user's 2026-12-11 ask: the chambers in the courts' formats, in sequence
 
 - [x] P3-VO-T04: the order fixed (Bishop → Cultist → Horror → God); `chambers.ts`; the three chamber levels (card layout)
-- [ ] P3-VO-T05: chamber 1, the Void Bishop's trial (Jack format): brain, waves, cues, room dressing, tests, the `void-bishop` sheet
+- [x] P3-VO-T05: chamber 1, the Void Bishop's trial (Jack format): brain, waves, cues, room dressing, tests, the `void-bishop` sheet
 - [ ] P3-VO-T06: chamber 2, the Void Cultist (Queen format): brain, cues, fight view, tests, the `void-cultist` sheet
 - [ ] P3-VO-T07: chamber 3, the Void Horror (King format): brain, cues, fight view, tests, the `void-horror` sheet
 - [ ] P3-VO-T08: the hand end to end (snaps of each chamber), progress, Handoff
@@ -70,6 +70,8 @@ The stream's living status (brief: `docs/phases/PHASE_3_VOID.md`). **Start every
 | 2026-12-09 | Readability (the user: "make sure that the final boss sprite and attacks are distinguishable from the background"): the glow layers get an ink ring (0.75 under him, 0.85 over); a dark umbra sits behind him; his rim is pale bone (ember in windups, gold when open), and the gold aura shows only when open. Shots, geysers and tells are repainted in fire, white, gold and pink, never the sky's violets (V2–V4) | `arena/glow.view.ts`, `god.view.ts`, `shots.view.ts` |
 | 2026-12-11 | The Void hand in a fixed order (the user: "the similar format as jack queen king, but its done sequentially"; replaces §4.6's hidden order): V-BISHOP a Jack's trial, V-CULTIST a Queen's duel, V-HORROR a King's fight, then GOD. `rollVoidOrder` is a framework line, changed at the user's ask (Phase 4: keep it) | `src/sim/deck/deck.ts` |
 | 2026-12-11 | The chambers keep the card frame and the flat floor (row 44); perches are one-ways 4 up, then 3 per tier. The trial's four waves are the four suits in bible order (29 enemies, the Knight-Errant last); the stage manager stays outside the ring | `chambers.ts`, `levels.ts` |
+| 2026-12-11 | The Bishop presides like the Trial Seal: warded until the trial is won (the watch gate's shut → open; failsafe 240 ticks), bar = 1 − kills/29 (floor 4%); Pillars of Judgment every other cycle (windup 96, three columns at Nil and ±3.5, each to the first ground, 1 heart), a harmless chant between; won → he sinks to 0.6 tiles over the floor at 1 HP. His post is 7.5 tiles over the floor (11 cut him off the view) | `bishop.ts`, `chambers.ts` |
+| 2026-12-11 | The `void-bishop` sheet, painted by code (96×112, 15 colours, 58 frames): idle 12, begin 10, cast 10, smite 6, fallen 12, death 8 (the mask splits, he burns into cards) | `assets/void/gen/bishop.ts`, `grids/void-bishop.grid.ts` |
 
 ## Session log
 
@@ -78,3 +80,4 @@ The stream's living status (brief: `docs/phases/PHASE_3_VOID.md`). **Start every
 | 1 | 2026-12-08 | P3-VO-T01: the Void kit, the four arenas, the God of Spades and Hellfire, the arena view (skies, shader, particles, fight effects), 17 tests |
 | 2 | 2026-12-09 | P3-VO-T02 (the user's notes): the God redrawn and re-animated, the fiery endless void with its watchers, the glow pass, larger shots; merged to main before it (a6fcec2) |
 | 3 | 2026-12-09 | P3-VO-T03 (the user's notes): the purple inferno, the hood and its unveil, the God lowered (and the glide stall fixed), the readability pass (ink ring, umbra, bone rim, recoloured shots and tells) |
+| 4 | 2026-12-11 | P3-VO-T04–T05 (the user's ask: the chambers in the courts' formats, in sequence): the fixed order, the three chamber levels, the Bishop's trial and its sheet |

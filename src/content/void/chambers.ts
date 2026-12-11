@@ -30,8 +30,8 @@ export const clampX = (x: number, margin = 1.5): number => Math.max(ARENA_X0 + m
 
 /**
  * The trial platform: the floor, one-way perches in three tiers climbing toward the centre (4 tiles up, then 3 per
- * tier, the base kit's reach), the Bishop's watch over the centre between the top perches (low enough that the camera
- * keeps him in view from the floor). The ring (the arena) starts right of the drop-in: step in and the trial begins.
+ * tier, the base kit's reach), the Bishop's watch over the centre perch, between the upper tiers (low enough that the
+ * camera keeps him in view from the floor). The ring (the arena) starts right of the drop-in: step in and the trial begins.
  * The watch gate: one '!' sealed in the floor's bottom row on the ring's bottom edge (shut while the trial runs); the
  * Bishop reads it with `ctx.solid` to know the trial is won.
  */
@@ -48,11 +48,14 @@ export const TRIAL = {
   gate: { x: 40, y: 45 },
 } as const;
 
-/** The trial in full-grid tiles: the centre column, the watch gate, the Bishop's posts (tiles above the floor line). */
+/**
+ * The trial in full-grid tiles: the centre column, the watch gate, the Bishop's posts (tiles above the floor line). The
+ * watch keeps his mitre under the boss bar while Nil stands on the floor (the camera shows ~15 tiles above his feet).
+ */
 export const TRIAL_GRID = {
   centerX: full(33) + 0.5,
   gate: { x: full(TRIAL.gate.x), y: full(TRIAL.gate.y) },
-  watch: 11,
+  watch: 7.5,
   rest: 0.6,
 } as const;
 
