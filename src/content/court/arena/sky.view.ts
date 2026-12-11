@@ -499,8 +499,8 @@ interface Mote {
   far: boolean;
 }
 
-/** The suit's motes (far ones behind the terrain at scroll 0.6, near ones in front, additive) and wind streaks. */
-export function addMotes(env: RoomEnv, t: Theme): { update(time: number, dt: number, cam: Phaser.Cameras.Scene2D.Camera, wind: number): void; live: Phaser.GameObjects.GameObject[] } {
+/** The suit's motes (far ones behind the terrain at scroll 0.6, near ones in front, additive) and wind streaks (`streaks: false` indoors). */
+export function addMotes(env: RoomEnv, t: Theme, opts: { readonly streaks?: boolean } = {}): { update(time: number, dt: number, cam: Phaser.Cameras.Scene2D.Camera, wind: number): void; live: Phaser.GameObjects.GameObject[] } {
   const scene = env.scene;
   const backG = scene.add.graphics().setScrollFactor(0.6).setDepth(13);
   const frontG = scene.add.graphics().setDepth(95).setBlendMode(Phaser.BlendModes.ADD);
@@ -568,7 +568,7 @@ export function addMotes(env: RoomEnv, t: Theme): { update(time: number, dt: num
       for (let li2 = li; li2 < lanternLights.length; li2++) lanternLights[li2]!.setAlpha(0);
       while (motes.length < cap) spawnMote(rand() < 0.4, false);
       // Wind streaks: long faint lines racing across (not under reduced motion).
-      if (!reduced && streaks.length < 6 && rand() < dt * 1.5) streaks.push({ x: cam.scrollX - 120, y: cam.scrollY + 30 + rand() * 260, len: 40 + rand() * 80, v: 260 + rand() * 160, a: 0.12 + rand() * 0.1 });
+      if (!reduced && opts.streaks !== false && streaks.length < 6 && rand() < dt * 1.5) streaks.push({ x: cam.scrollX - 120, y: cam.scrollY + 30 + rand() * 260, len: 40 + rand() * 80, v: 260 + rand() * 160, a: 0.12 + rand() * 0.1 });
       for (let i = streaks.length - 1; i >= 0; i--) {
         const s = streaks[i]!;
         s.x += s.v * dt;

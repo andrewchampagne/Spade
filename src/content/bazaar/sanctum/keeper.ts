@@ -5,9 +5,14 @@
  * pouring statues, the basin (a pack's `fountain-basin-<S>` prop by id, else BAZAAR's own), the chest, the god-rays.
  * It floats under the dais (no gravity, through walls), has no hurtbox, deals nothing, is never counted; its light
  * (the suit's water-light, 8 tiles) is the hall's warm glow over the fountain and the dais (BIBLE §10).
+ * It also raises COURT's sanctum room by id (`court.arena.install` on its first tick and every 2 s after, harmlessly
+ * repeated, as COURT's stage manager does; `../../court/sanctumSpec.ts`): the hall's sky, apse, stone and light.
  * Pure.
  */
 import type { EnemyDef, Suit } from '../../../schema/index.ts';
+
+/** COURT's room beat, by id: the hall is painted by the court's sanctum room when its pack is loaded. */
+const HALL_INSTALL = 'court.arena.install';
 
 /** The suit's light-water colour (the hall's glow, the statues' water, the god-rays). */
 export const SUIT_LIGHT: Readonly<Record<Suit, string>> = { C: '#5fe3d2', D: '#ffd2a8', H: '#ffc04a', S: '#dfe8f5' };
@@ -37,7 +42,8 @@ export function keeper(suit: Suit): EnemyDef<{ t: number }> {
       tick(self, ctx) {
         self.vx = 0;
         self.vy = 0;
-        if (self.state.t++ === 0) ctx.emit({ kind: 'vfx', id: 'bazaar.sanctum', x: self.x, y: self.y, dir: SUIT_DIR[suit] });
+        if (self.state.t === 0) ctx.emit({ kind: 'vfx', id: 'bazaar.sanctum', x: self.x, y: self.y, dir: SUIT_DIR[suit] });
+        if (self.state.t++ % 240 === 0) ctx.emit({ kind: 'vfx', id: HALL_INSTALL, x: self.x, y: self.y });
         self.hp = self.maxHp;
       },
       onHit() {
