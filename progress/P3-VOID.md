@@ -6,11 +6,11 @@ The stream's living status (brief: `docs/phases/PHASE_3_VOID.md`). **Start every
 
 | Field | Value |
 |---|---|
-| **State** | P3-VO-T03 done (the user's notes, 2026-12-09). The sky is purple, with crimson and orange licks and a fiery heart. The God is hooded, face hidden, until The Last Hand, where a 1 s unveil burns the hood away. He hovers low enough to walk under, barely (~35 px over the slab; Nil is 30). His sprite and attacks stand off the sky: an ink ring, a dark umbra behind him, a pale bone rim, and white-hot shot cores with no violet. Checks green; looked at in game. Not yet played by the user. |
-| **Last completed** | P3-VO-T03. |
-| **Next task** | P3-VO-T04: the user plays `?card=GOD&skipShuffle` and judges the hood and unveil, the low hover, the purple sky and the readability; fold in their notes. Then, on their word: the faces `V-*`/`GOD` and the table sequence `void.deal`, or the three Void bosses. |
-| **How to verify** | `npm run typecheck`, `lint`, `test` (`tests/void/god.test.ts`), `levels:check V-BISHOP V-CULTIST V-HORROR GOD`, `art:build` (the God's atlas from `assets/void/gen/god.ts`); dev on 5196. In dev, `__VOID__.sim` is the live sim and `__VOID__.room.fight` the fight view. `?god` makes Nil invulnerable. `?nofx` shows the fallback (no shaders: a still inferno, no glow). |
-| **Gotchas** | Hooded clips carry the plain names; phase 3 plays the `*Bare` twins (`clip()` in `god.ts`), after `unveil`. Glide has a floor of 1 sub-unit per tick (`easeTo`); per-tick rounding had left him up to 0.78 tiles short. The Browser pane launches from the primary worktree's `launch.json`, so if a snap looks stale, check which worktree is served. A hidden pane throttles the loop. The room installs on the stage actor's `void.arena.install`. The inferno sits under the darkness layer (0.42). The rim and afterimages copy the God sprite (the `void-god` sheet). The `proj-god-*` images are blanked; `shots.view.ts` draws the shots. Hellfire's geyser is a copy of `src/phaser/godBoons.ts` (Request 1). |
+| **State** | The user, 2026-12-11: "finish up the void, where each of the first 3 chambers are the similar format as jack queen king, but its done sequentially". Plan (this session, tasks T04–T08 below): the Void hand plays in a fixed order, a court in miniature: **V-BISHOP** a Jack-style swarm trial (the Bishop presides like the Trial Seal, casting Pillars of Judgment; four waves, one per suit; one strike claims him), **V-CULTIST** a Queen-style assassin (Dash Slash, Blade Flurry, Candle Blink, the Dagger Fan), **V-HORROR** a King-style colossus (Tentacle Slam, Ink Sweep, the Gaze decree; armoured front, the eye a pogo target), then the God. Branch `p3/void` fast-forwarded to `main` a1477b7. |
+| **Last completed** | P3-VO-T03 (the God's hood, the purple sky). |
+| **Next task** | P3-VO-T04: the fixed order (`rollVoidOrder`, a framework line at the user's ask), `chambers.ts` (the three footprints) and the three levels. |
+| **How to verify** | `npm run typecheck`, `lint`, `test`, `levels:check V-BISHOP V-CULTIST V-HORROR GOD`, `art:build`; dev on 5196 (`?card=V-BISHOP&skipShuffle`, `?void=bishop`). |
+| **Gotchas** | Never import `src/content/court/**` (rule 3): the Void's kits are its own, after the courts' shapes. Art subagents touch only `assets/void/{gen,grids,atlas}/` for their sheet and never commit. The Browser pane launches from the primary worktree's `launch.json`. |
 
 ## Checklist (from the brief's §5)
 
@@ -25,6 +25,14 @@ The stream's living status (brief: `docs/phases/PHASE_3_VOID.md`). **Start every
 - [ ] Faces `V-BISHOP`, `V-CULTIST`, `V-HORROR`, `GOD`; cues `boss.god.*` done (`cues.ts`), faces not
 - [ ] Tests: God done (windups ≥ 54 with a glint, phases, HP fixed at every tier, seeded Deal at 0.8 s, Hellfire timing, the Ace, the chute, determinism, levels validate); Ra 20% not covered
 - [ ] Gate (brief §7) passed
+
+## The user's 2026-12-11 ask: the chambers in the courts' formats, in sequence
+
+- [ ] P3-VO-T04: the order fixed (Bishop → Cultist → Horror → God); `chambers.ts`; the three chamber levels (card layout)
+- [ ] P3-VO-T05: chamber 1, the Void Bishop's trial (Jack format): brain, waves, cues, room dressing, tests, the `void-bishop` sheet
+- [ ] P3-VO-T06: chamber 2, the Void Cultist (Queen format): brain, cues, fight view, tests, the `void-cultist` sheet
+- [ ] P3-VO-T07: chamber 3, the Void Horror (King format): brain, cues, fight view, tests, the `void-horror` sheet
+- [ ] P3-VO-T08: the hand end to end (snaps of each chamber), progress, Handoff
 
 ## Requests (framework changes for Phase 4)
 
