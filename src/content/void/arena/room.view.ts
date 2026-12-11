@@ -15,6 +15,7 @@ import { VOID } from '../../palettes.ts';
 import type { GodState } from '../god.ts';
 import { SUB } from '../../../sim/platformer/collide.ts';
 import { BishopFightView } from './bishop.view.ts';
+import { CultistFightView } from './cultist.view.ts';
 import type { FightView } from './fight.view.ts';
 import { GodFightView } from './god.view.ts';
 import { Inferno } from './inferno.view.ts';
@@ -186,6 +187,7 @@ class VoidRoom {
     this.fight =
       kind === 'god' ? new GodFightView(scene, sim, live, reduced, !NOFX)
       : kind === 'bishop' ? new BishopFightView(scene, sim, live, reduced, !NOFX)
+      : kind === 'cultist' ? new CultistFightView(scene, sim, live, reduced, !NOFX)
       : null;
   }
 

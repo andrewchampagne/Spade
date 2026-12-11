@@ -11,6 +11,7 @@
 import type { ContentPack } from '../../schema/index.ts';
 import { BISHOP_CUES, BISHOP_DEF } from './bishop.ts';
 import { VOID_BIOME } from './biome.ts';
+import { CULTIST_CUES, CULTIST_DEF } from './cultist.ts';
 import { GOD_CUES } from './cues.ts';
 import { GOD_DEF } from './god.ts';
 import { VOID_HAZARDS } from './hazards.ts';
@@ -20,9 +21,9 @@ const voidPack: ContentPack = {
   id: 'void',
   levels: VOID_LEVELS,
   biomes: [VOID_BIOME],
-  bosses: [GOD_DEF as never, BISHOP_DEF as never],
+  bosses: [GOD_DEF as never, BISHOP_DEF as never, CULTIST_DEF as never],
   enemies: VOID_HAZARDS,
-  cues: [...GOD_CUES, ...BISHOP_CUES],
+  cues: [...GOD_CUES, ...BISHOP_CUES, ...CULTIST_CUES],
 };
 
 export default voidPack;

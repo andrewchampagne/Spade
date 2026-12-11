@@ -15,5 +15,6 @@ for (const k of ['flip', 'deal', 'ward', 'fall']) registerVfx(`void.god.${k}`, (
 for (const k of CHAMBER_BEATS) registerVfx(`void.chamber.${k}`, (fx, x, y) => voidBeat(sceneOf(fx), `chamber.${k}`, x, y));
 const ONE_SHOTS: Readonly<Record<string, readonly string[]>> = {
   bishop: ['mark', 'pillar', 'ward', 'won', 'chant', 'begin', 'wave'],
+  cultist: ['cut', 'trail', 'go', 'hop', 'turn', 'vanish', 'appear', 'mark', 'throw', 'charge', 'phase'],
 };
 for (const [boss, ids] of Object.entries(ONE_SHOTS)) for (const id of ids) registerVfx(`void.${boss}.${id}`, (fx, x, y, dir) => voidEvent(sceneOf(fx), id, x, y, dir));

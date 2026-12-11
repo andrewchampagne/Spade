@@ -11,7 +11,8 @@ import spades from '../../src/content/spades/index.ts';
 import voidPack from '../../src/content/void/index.ts';
 import { createRegistry } from '../../src/content/registry.ts';
 import { BISHOP, type BishopState } from '../../src/content/void/bishop.ts';
-import { CHOIR, CHOIR_TOTAL, FLOOR_Y, TRIAL, TRIAL_GRID } from '../../src/content/void/chambers.ts';
+import { CANDLES, CHOIR, CHOIR_TOTAL, FLOOR_Y, TRIAL, TRIAL_GRID } from '../../src/content/void/chambers.ts';
+import { CULTIST, CULTIST_DEF, type CultistState } from '../../src/content/void/cultist.ts';
 import { FLAT } from '../../src/content/void/spec.ts';
 import { RngStreams } from '../../src/core/rng.ts';
 import type { HitInfo, RunState } from '../../src/schema/index.ts';
@@ -20,6 +21,7 @@ import { rollVoidOrder } from '../../src/sim/deck/deck.ts';
 import type { ActorRecord } from '../../src/sim/level/actors.ts';
 import { buildLevel } from '../../src/sim/level/build.ts';
 import { createLevelSim, type LevelSim } from '../../src/sim/level/sim.ts';
+import { SUB } from '../../src/sim/platformer/collide.ts';
 import { NO_INPUT } from '../../src/sim/platformer/controller.ts';
 import { newRun } from '../../src/sim/run.ts';
 import { BOSS } from '../../src/sim/tuning.ts';
@@ -41,6 +43,17 @@ const slay = (sim: LevelSim, a: ActorRecord): void => void sim.hits.get(a.uid)?.
 const step = (sim: LevelSim, n: number): void => {
   for (let i = 0; i < n; i++) sim.step(NO_INPUT);
 };
+/** Steps until `done` (at most `max` ticks); the ticks it took. */
+const until = (sim: LevelSim, done: () => boolean, max = 4000): number => {
+  let n = 0;
+  while (!done() && n < max) {
+    sim.step(NO_INPUT);
+    n++;
+  }
+  return n;
+};
+const nilX = (sim: LevelSim): number => (sim.state.player.x + sim.state.player.w / 2) / SUB;
+const daggers = (sim: LevelSim) => sim.state.projectiles.filter((p) => p.spec.sprite === 'void-dagger');
 
 describe('the Void hand, in sequence', () => {
   it('deals the trial, the assassin and the colossus, then the God', () => {
@@ -48,7 +61,7 @@ describe('the Void hand, in sequence', () => {
   });
 
   it('each chamber places its own Void boss (900 HP, no tier), never the test boss', () => {
-    for (const [card, id] of [['V-BISHOP', 'v-bishop']] as const) {
+    for (const [card, id] of [['V-BISHOP', 'v-bishop'], ['V-CULTIST', 'v-cultist']] as const) {
       const sim = start(card);
       const b = bossOf<unknown>(sim);
       expect(b.defId).toBe(id);
@@ -146,6 +159,120 @@ describe('chamber 1: the Void Bishop\'s trial (a Jack\'s format)', () => {
       step(sim, 240);
       sim.teleport(TRIAL.ring.x + 8, FLAT.floorRow - 1);
       step(sim, 900);
+      return sim.hash();
+    };
+    expect(go()).toBe(go());
+  });
+});
+
+describe('chamber 2: the Void Cultist (a Queen\'s format)', () => {
+  /** The duel begun: Nil on the floor left of the middle, the Cultist past her intro. */
+  function duel(seed = 1): { sim: LevelSim; c: ActorRecord<CultistState> } {
+    const sim = start('V-CULTIST', seed);
+    step(sim, 30);
+    sim.teleport(18, FLAT.floorRow - 1);
+    step(sim, BOSS.introTicks);
+    return { sim, c: bossOf<CultistState>(sim) };
+  }
+
+  it('every move is telegraphed ≥ 54 ticks, she never repeats one, and phase 2 (at 50%) plays the harder variants', () => {
+    for (const a of Object.values(CULTIST_DEF.attacks)) expect(a.windup, a.id).toBeGreaterThanOrEqual(BOSS.minWindup);
+    expect(CULTIST_DEF.phases.map((p) => p.at)).toEqual([1, 0.5]);
+    const { sim, c } = duel();
+    const seen: string[] = [];
+    for (let i = 0; i < 4000; i++) {
+      sim.step(NO_INPUT);
+      if (c.state.attack && c.state.attack !== seen[seen.length - 1]) seen.push(c.state.attack);
+    }
+    expect(seen.length).toBeGreaterThan(5);
+    expect(new Set(seen)).toEqual(new Set(['dash', 'flurry', 'blink', 'fan']));
+    // Into phase 2: every move after the roar is a variant.
+    until(sim, () => !c.state.hidden && c.state.stage !== 'idle');
+    expect(sim.hits.get(c.uid)!.onHit(strike(c.x - 1, Math.ceil(c.maxHp * 0.55)))).toMatchObject({ killed: false });
+    expect(c.state.phase).toBe(2);
+    const late: string[] = [];
+    for (let i = 0; i < 3000; i++) {
+      sim.step(NO_INPUT);
+      if (c.state.attack && c.state.attack !== late[late.length - 1]) late.push(c.state.attack);
+    }
+    expect(late.length).toBeGreaterThan(3);
+    for (const id of late) expect(id.endsWith('2'), id).toBe(true);
+  });
+
+  it('Dash Slash: the line locks, then she streaks through Nil\'s spot and on past it', () => {
+    const { sim, c } = duel(2);
+    expect(until(sim, () => c.state.attack === 'dash' && c.state.tell === 'line', 12000)).toBeLessThan(12000);
+    const from = c.state.ox;
+    const to = c.state.tx;
+    const want = Math.min(CULTIST.dash.max, Math.max(CULTIST.dash.min, Math.abs(nilX(sim) - from) + CULTIST.dash.past));
+    expect(Math.abs(to - from)).toBeCloseTo(want, 0);
+    expect(Math.sign(to - from)).toBe(Math.sign(nilX(sim) - from));
+    const locked = until(sim, () => c.state.tell !== 'line', 100);
+    expect(locked).toBeGreaterThanOrEqual(CULTIST.dash.windup - CULTIST.dash.lock);
+    until(sim, () => c.state.k >= 0, 120);
+    expect(Math.abs(c.x - to)).toBeLessThan(0.6);
+  });
+
+  it('Candle Blink: untouchable in the smoke, the mark tracks behind Nil, locks, and she re-forms on it', () => {
+    const { sim, c } = duel(3);
+    expect(until(sim, () => c.state.attack === 'blink' && c.state.hidden, 12000)).toBeLessThan(12000);
+    expect(c.state.tell).toBe('mark');
+    expect(sim.hits.get(c.uid)!.onHit(strike(c.x - 1, 50))).toMatchObject({ taken: 0 });
+    expect(c.hp).toBe(c.maxHp);
+    step(sim, 2);
+    const facing = sim.state.player.facing;
+    expect(c.state.tx).toBeCloseTo(nilX(sim) - facing * CULTIST.blink.behind, 1);
+    until(sim, () => c.state.locked, 100);
+    const mark = c.state.tx;
+    expect(until(sim, () => !c.state.hidden, 100)).toBeGreaterThan(0);
+    expect(c.x).toBeCloseTo(mark, 5);
+    until(sim, () => c.state.tell === 'none', 100);
+    expect(c.state.stage).toBe('active');
+  });
+
+  it('The Dagger Fan: five light daggers fanned at Nil; in phase 2 a second fan from the farthest candle', () => {
+    const { sim, c } = duel(4);
+    expect(until(sim, () => daggers(sim).length > 0, 12000)).toBeLessThan(12000);
+    const fan = daggers(sim);
+    expect(fan).toHaveLength(CULTIST.fan.n);
+    for (const d of fan) expect(d.spec.heavy ?? false).toBe(false);
+    // Angles about the first dagger's, wrapped to (−π, π] (a fan thrown left straddles ±π).
+    const a0 = Math.atan2(fan[0]!.vy, fan[0]!.vx);
+    const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
+    const angles = fan.map((d) => wrap(Math.atan2(d.vy, d.vx) - a0)).sort((a, b) => a - b);
+    expect(angles[angles.length - 1]! - angles[0]!).toBeCloseTo(CULTIST.fan.spread, 2);
+    // Phase 2: the fan twice, the second from a candle's perch.
+    until(sim, () => !c.state.hidden && c.state.stage !== 'idle');
+    sim.hits.get(c.uid)!.onHit(strike(c.x - 1, Math.ceil(c.maxHp * 0.55)));
+    expect(until(sim, () => c.state.attack === 'fan2' && c.state.stage === 'windup', 20000)).toBeLessThan(20000);
+    let thrown = 0;
+    let prev = new Set(daggers(sim).map((d) => d.uid));
+    while (c.state.attack === 'fan2' && c.state.stage !== 'recover') {
+      sim.step(NO_INPUT);
+      const now = daggers(sim);
+      thrown += now.filter((d) => !prev.has(d.uid)).length;
+      prev = new Set(now.map((d) => d.uid));
+    }
+    expect(thrown).toBe(CULTIST.fan.n * 2);
+    expect(CANDLES.some((k) => Math.abs(k.x - c.x) < 0.01 && Math.abs(k.y - c.y) < 0.01)).toBe(true);
+  });
+
+  it('falls like a court face: the exit opens and the win heals 3 hearts', () => {
+    const { sim, c } = duel(5);
+    until(sim, () => !c.state.hidden);
+    const run = runs.get(sim)!;
+    run.hearts = 1;
+    expect(sim.state.objective.exitOpen).toBe(false);
+    expect(sim.hits.get(c.uid)!.onHit(strike(c.x - 1))).toMatchObject({ killed: true });
+    for (let i = 0; i < 600 && !sim.state.objective.exitOpen; i++) sim.step(NO_INPUT);
+    expect(sim.state.objective.exitOpen).toBe(true);
+    expect(run.hearts).toBe(Math.min(run.maxHearts, 4));
+  });
+
+  it('is deterministic', () => {
+    const go = (): number => {
+      const { sim } = duel(6);
+      step(sim, 2400);
       return sim.hash();
     };
     expect(go()).toBe(go());
