@@ -62,6 +62,10 @@ export interface PlayerInput {
   abilityR?: boolean;
   /** The weapon's special (the Edge's Whirling Blade). */
   special?: boolean;
+  /** The special key is down this tick (the Razor Deck's Trump Card charges while it is held). */
+  specialHeld?: boolean;
+  /** X: unleashes a full void bar (`rage.ts`). */
+  unleash?: boolean;
   potion?: number;
   /** cursor in tiles (Zeus targeting) */
   aimX?: number;

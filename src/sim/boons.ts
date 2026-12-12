@@ -1,10 +1,13 @@
 /**
- * The sixteen boons (DESIGN_BIBLE §8.2). `csvCard` and `csvText` are copied verbatim from `data/boons.csv`
+ * The nineteen boons (DESIGN_BIBLE §8.2). `csvCard` and `csvText` are copied verbatim from `data/boons.csv`
  * (a test checks they match); the CSV's "Boon of Yasuo" is Fūjin by the user's word (2026-12-03).
  * Prices average exactly 200. Pure data. The user (2026-12-05): the dash is now everyone's (`BASE_MODS`), and Fūjin
  * became a Q/E active, a striking wind thrust; its `csvCard`/`csvText` stay the CSV's for provenance, `rule` is live.
  * The user (2026-12-08) added three: Poseidon (a shield that negates a hit), Chaos (a Q/E void geyser, once a level) and
  * Chronos (a Q/E time stop); their CSV rows are the user's words and their card is the Joker (they are off the deck).
+ * The user (2026-12-11): the double jump is everyone's (`moveModsFor`), and Iris became a wind aura on it; three more
+ * Q/E actives, Joker cards too: Atlas (a falling void sphere, once a level), Athena (the next attack ×3) and Artemis
+ * (ten seeking arrows). Their prices (220, 180, 200) keep the average at 200.
  * Q/E actives fill the two slots in claim order and a third swaps out the older (`claimSlot`). Effects (P2-T10): movement passives → `moveModsFor` (sim.ts), damage →
  * `damageMods` (damage.ts), Fafnir → economy.ts, Loki and Norns → `grantBoon` (shop.ts), Achilles, Poseidon and the
  * Q/E/R actives → `src/sim/level/abilities.ts`.
@@ -16,7 +19,7 @@ export const BOONS: readonly BoonDef[] = [
   { id: 'hermes', name: 'Boon of Hermes', csvCard: '2', csvText: 'Faster movement speed', price: 100, kind: 'passive',
     rule: '+20% run speed, +15% acceleration.', icon: 'boon-hermes' },
   { id: 'iris', name: 'Boon of Iris', csvCard: '3', csvText: 'Double jump (one extra mid-air jump)', price: 140, kind: 'passive',
-    rule: 'One double jump per airtime at 85% height; refreshed on landing and pogo.', icon: 'boon-iris' },
+    rule: 'Your double jump bursts a wispy wind aura: 5 damage to everything within 2.75 tiles, shoved outward.', icon: 'boon-iris' },
   { id: 'fujin', name: 'Boon of Fūjin', csvCard: '4', csvText: 'Dash (short burst of speed, on a cooldown)', price: 160, kind: 'active',
     key: 'Q', cooldown: secs(4),
     rule: 'Q/E: a wind thrust; lunge 5 tiles, piercing everything in the way for 20, untouchable mid-lunge. 4 s recharge.',
@@ -63,6 +66,21 @@ export const BOONS: readonly BoonDef[] = [
     price: 220, kind: 'active', key: 'E', cooldown: secs(20),
     rule: 'Q/E: stop time 3 s. The screen goes grey, every enemy shot is destroyed, enemies freeze; you cannot attack but are untouchable. 20 s recharge.',
     icon: 'boon-chronos' },
+  { id: 'atlas', name: 'Boon of Atlas', csvCard: 'Joker',
+    csvText: 'Active ability, one use per level: drops a huge crumbly void sphere onto the battlefield that does massive damage (two thirds of the Boon of Chaos) in a wider area',
+    price: 220, kind: 'active', key: 'Q', usesPerLevel: 1,
+    rule: 'Q/E, once per level: a huge crumbling void sphere drops from above onto the cursor and bursts: 7 damage to everything within 4 tiles.',
+    icon: 'boon-atlas' },
+  { id: 'athena', name: 'Boon of Athena', csvCard: 'Joker',
+    csvText: 'Active ability with a 10 second recharge: empowers your next attack for 3 seconds, making it deal triple damage with a cool impact frame',
+    price: 180, kind: 'active', key: 'E', cooldown: secs(10),
+    rule: 'Q/E: for 3 s your next attack that lands deals triple damage, with an impact frame. 10 s recharge.',
+    icon: 'boon-athena' },
+  { id: 'artemis', name: 'Boon of Artemis', csvCard: 'Joker',
+    csvText: 'Active ability with a 10 second recharge: shoots out 10 seeking arrows that each do 2 damage; the arrows go away after a short while if nothing happens',
+    price: 200, kind: 'active', key: 'Q', cooldown: secs(10),
+    rule: 'Q/E: 10 moonlit arrows fan out and seek the nearest enemies, 2 damage each; unspent arrows fade after 1.6 s. 10 s recharge.',
+    icon: 'boon-artemis' },
 ];
 
 /**
@@ -114,6 +132,35 @@ export const BOON = {
   chronos: { ticks: secs(2), grace: secs(0.4) },
   /** Ra (R): once per run; a 0.6 s windup, then non-bosses die, courts lose 35% max HP, the Void and the God 20%. */
   ra: { windup: secs(0.6), court: 0.35, void: 0.2 },
+  /**
+   * Iris (passive, the user 2026-12-11: the double jump is everyone's now, and Iris "explodes an aura around you (like a
+   * whistful, windy circular aura)" with "mild damage (like 5)"): every air jump bursts a ring of wind `radius` tiles
+   * round Nil's chest: `damage` to each target in it once, a shove outward; the ring lives `life` ticks on screen.
+   */
+  iris: { damage: 5, radius: 2.75, knockback: 9, life: secs(0.5), hitstop: 3 },
+  /**
+   * Atlas (Q/E, once per level; the user 2026-12-11: "drops a huge crumbly void sphere onto the battlefield ... like
+   * whatever the [Chaos] boon does but like 67 percent as much as that, but hits in a wider area"): a short cast, then
+   * a sphere `radius` tiles round forms `height` tiles over the floor under the cursor (no cursor: `ahead` tiles in
+   * front) and falls under `gravity` (tiles/s²), shedding rubble. It bursts on the floor (or the first stone or body it
+   * meets): `share` × the Chaos damage at Atlas's level to everything within `blast` tiles, once, and a shove.
+   */
+  atlas: { cast: secs(0.3), height: 13, gravity: 120, radius: 2.1, blast: 4, share: 0.67, knockback: 14, ahead: 6, maxDrop: 30, crater: secs(0.9) },
+  /**
+   * Athena (Q/E; the user 2026-12-11: "empowers your next attack for 3 seconds making it deal triple damage, and giving
+   * it a cool impact frame. this has a 10 second cooldown"): for `ticks` the weapon is empowered; the first swing or
+   * shot of it that lands deals × the track's multiplier (Lv 1: 3) on every target it hits, with an impact frame and a
+   * long `hitstop`. Unused, it fades. The recharge is the def's `cooldown`, from the cast.
+   */
+  athena: { ticks: secs(3), mult: 3, hitstop: 16 },
+  /**
+   * Artemis (Q/E; the user 2026-12-11: "shoots out 10 seaking arrows that each do 2 damage, and has a 10 second
+   * cooldown. the arrows go away after a short while if nothing happens"): the arrows fan out over `fan` degrees round
+   * the cursor's heading, leave at `speed` tiles/s and home on the enemies nearest Nil within `range` (shared round),
+   * turning `turn` rad/s (tightening over time); they pass through stone (moonlight). Each strikes once for `damage`;
+   * an arrow with nothing to seek slows and fades after `life` ticks.
+   */
+  artemis: { damage: 2, fan: 150, speed: 21, turn: 7, range: 16, life: secs(1.6), reach: 0.55, cast: secs(0.12), stagger: 2 },
   /** Excommunicate (the Void Bishop): 8 s. */
   excommunicateTicks: secs(8),
 } as const;
@@ -131,7 +178,7 @@ export function isBoonId(id: string): id is BoonId {
 /** The Q/E slots (the user, 2026-12-05). */
 export type SlotKey = 'q' | 'e';
 /** The boons that live in a Q/E slot. */
-export const SLOT_BOONS: readonly BoonId[] = ['valkyrie', 'zeus', 'fujin', 'chaos', 'chronos'];
+export const SLOT_BOONS: readonly BoonId[] = ['valkyrie', 'zeus', 'fujin', 'chaos', 'chronos', 'atlas', 'athena', 'artemis'];
 
 export function isSlotBoon(id: BoonId): boolean {
   return SLOT_BOONS.includes(id);
@@ -182,6 +229,9 @@ export interface BoonTrack {
   readonly show: (v: number) => string;
 }
 
+/** Chaos's geyser damage, Lv 1 … Lv 6 (Atlas deals two thirds of it at the same level). */
+const CHAOS_DAMAGE: readonly number[] = [BOON.chaos.damage, 15, 19, 22, 24, 25];
+
 const pct = (v: number): string => `${Math.round(v * 100)}%`;
 const plusPct = (v: number): string => `+${Math.round(v * 100)}%`;
 const plain = (v: number): string => String(v);
@@ -194,8 +244,8 @@ const sec = (v: number): string => `${v} s`;
 export const BOON_TRACKS: Readonly<Partial<Record<BoonId, BoonTrack>>> = {
   /** Run speed (+6, +5, +4, +3, +2 points); acceleration keeps 3/4 of the speed bonus (Lv 1: +15%). */
   hermes: { stat: 'Run speed', values: [BOON.hermesSpeed, 1.26, 1.31, 1.35, 1.38, 1.4], show: (v) => plusPct(v - 1) },
-  /** The air jump's height, of a ground jump's (+7, +6, +5, +4, +3 points). */
-  iris: { stat: 'Air jump height', values: [0.85, 0.92, 0.98, 1.03, 1.07, 1.1], show: pct },
+  /** The wind aura's damage (+5, +4, +3, +2, +1); the double jump itself is everyone's (2026-12-11). */
+  iris: { stat: 'Aura damage', values: [BOON.iris.damage, 10, 14, 17, 19, 20], show: plain },
   /** The thrust's damage (+6, +5, +4, +3, +2). */
   fujin: { stat: 'Thrust damage', values: [BOON.fujin.damage, 26, 31, 35, 38, 40], show: plain },
   /** The clear-gold multiplier, before the +5 (+0.15, +0.13, +0.10, +0.08, +0.06). */
@@ -217,9 +267,15 @@ export const BOON_TRACKS: Readonly<Partial<Record<BoonId, BoonTrack>>> = {
   /** Seconds for the bubble to re-form (−3, −2.5, −2, −1.5, −1). */
   poseidon: { stat: 'Bubble re-forms in', values: [20, 17, 14.5, 12.5, 11, 10], show: sec },
   /** The geyser's damage (+5, +4, +3, +2, +1). */
-  chaos: { stat: 'Geyser damage', values: [BOON.chaos.damage, 15, 19, 22, 24, 25], show: plain },
+  chaos: { stat: 'Geyser damage', values: CHAOS_DAMAGE, show: plain },
   /** Seconds of stopped time, from 2 s (the user, 2026-12-10) (+0.6, +0.5, +0.4, +0.3, +0.2). */
   chronos: { stat: 'Time stop', values: [2, 2.6, 3.1, 3.5, 3.8, 4], show: sec },
+  /** Two thirds of the geyser's at the same level (the user's "67 percent"), to a tenth; shown whole. */
+  atlas: { stat: 'Sphere damage', values: CHAOS_DAMAGE.map((v) => Math.round(v * BOON.atlas.share * 10) / 10), show: (v) => String(Math.round(v)) },
+  /** The empowered hit's multiplier (+0.4, +0.3, +0.2, +0.15, +0.1). */
+  athena: { stat: 'Empowered hit', values: [BOON.athena.mult, 3.4, 3.7, 3.9, 4.05, 4.15], show: (v) => `×${v}` },
+  /** Arrows a volley (+5, +4, +3, +2, +1). */
+  artemis: { stat: 'Arrows', values: [10, 15, 19, 22, 24, 25], show: plain },
 };
 
 /** The highest level any boon reaches. */

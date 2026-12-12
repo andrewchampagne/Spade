@@ -179,10 +179,18 @@ describe('Nil: boon gating (DESIGN_BIBLE §8.2)', () => {
     return sim.state.player.vy;
   }
 
-  it('double jump only with Iris (once per airtime)', () => {
-    expect(airJump([])).toBeGreaterThan(-FEEL.apexThreshold * 6);
-    const vy = airJump(['iris']);
-    expect(vy).toBeLessThan(-15);
+  it('the double jump is everyone\'s (the user, 2026-12-11), once per airtime; Iris only adds her aura', () => {
+    expect(airJump([])).toBeLessThan(-15);
+    expect(airJump(['iris'])).toBeLessThan(-15);
+    // A third press in the same airtime does nothing.
+    const { sim } = makeSim(room());
+    land(sim);
+    for (let t = 0; t < 20; t++) sim.step(input({ jumpPressed: t === 0, jumpHeld: true }));
+    sim.step(input({ jumpPressed: true, jumpHeld: true }));
+    for (let t = 0; t < 20; t++) sim.step(input({ jumpHeld: true }));
+    const vy = sim.state.player.vy;
+    sim.step(input({ jumpPressed: true, jumpHeld: true }));
+    expect(sim.state.player.vy).toBeGreaterThan(vy - 1);
   });
 
   it('the dash is everyone\'s (2026-12-05): 6.5 tiles, gravity off, once per airtime', () => {

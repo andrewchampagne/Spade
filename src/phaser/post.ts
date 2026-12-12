@@ -1,7 +1,10 @@
 /**
  * The juice post pass (P3-PX-T03): one fragment shader over the level camera for the big beats. A chromatic split of
  * whole pixels (red one way, blue the other), a colour drain, a two-tone impact frame (bright things paper, the rest
- * ink, the manga beat on a killing blow), a full-screen flash and a dithered vignette (the last heart's beat).
+ * ink, the manga beat on a killing blow), a full-screen flash and a dithered vignette (the last heart's beat), and
+ * the void's sight (the user, 2026-12-11: "the screen should become darker a more void like, as if nil has been taken
+ * over"): the world sinks toward violet-black and only what burns stays (bright light, the void's own violet), inside a
+ * dithered violet-black edge.
  * Per-pixel colour work on the 640×360 target with nearest sampling, so the pixel grid stays exact (no mixels, no
  * zoom). Attached to the camera once per level and active only while an effect runs (`juice.ts` drives it); an
  * inactive post pipeline costs nothing.
@@ -26,6 +29,7 @@ uniform vec3 uPaper;
 uniform vec4 uFlash;
 uniform float uVig;
 uniform vec3 uVigColor;
+uniform float uVoid;
 varying vec2 outTexCoord;
 // Ordered dither (Bayer 4×4) on whole pixels, so the vignette is pixel art too.
 float bayer2(vec2 a) { a = floor(a); return fract(dot(a, vec2(0.5, a.y * 0.75))); }
@@ -38,6 +42,17 @@ void main() {
   }
   float l = dot(c.rgb, vec3(0.299, 0.587, 0.114));
   c.rgb = mix(c.rgb, vec3(l), uDesat);
+  if (uVoid > 0.0) {
+    // What burns stays: bright pixels and violet ones (blue well over green); the rest sinks to a dim violet.
+    float lv = dot(c.rgb, vec3(0.299, 0.587, 0.114));
+    float burn = max(smoothstep(0.5, 0.85, lv), smoothstep(0.25, 0.55, c.b - c.g));
+    vec3 sunk = lv * vec3(0.43, 0.29, 0.66) + vec3(0.018, 0.008, 0.03);
+    vec3 taken = mix(sunk, c.rgb, burn);
+    vec2 vq = (outTexCoord - 0.5) * vec2(2.0, 1.8);
+    float edge = clamp((length(vq) - 0.42) / 0.75, 0.0, 1.0);
+    if (edge * 0.95 > bayer4(outTexCoord / uTexel)) taken = mix(taken, vec3(0.02, 0.012, 0.031), 0.8);
+    c.rgb = mix(c.rgb, taken, uVoid);
+  }
   if (uImpact > 0.0) {
     // Paper only where a pixel is bright AND brighter than its neighbourhood (sparks, rings, rims, silhouettes on
     // light), so a bright level's sky stays ink too: the frame is mostly dark on every biome (photosensitivity).
@@ -85,6 +100,8 @@ export class JuicePipeline extends Phaser.Renderer.WebGL.Pipelines.PostFXPipelin
   /** The vignette's reach 0–1 and colour. */
   vig = 0;
   vigColor = 0x2a0a12;
+  /** The void's sight 0–1 (the void bar unleashed). */
+  voidK = 0;
 
   constructor(game: Phaser.Game) {
     super({ game, name: JUICE_PIPELINE, fragShader: FRAG });
@@ -101,6 +118,7 @@ export class JuicePipeline extends Phaser.Renderer.WebGL.Pipelines.PostFXPipelin
     this.set4f('uFlash', ...rgb(this.flashColor), this.flash);
     this.set1f('uVig', this.vig);
     this.set3f('uVigColor', ...rgb(this.vigColor));
+    this.set1f('uVoid', this.voidK);
   }
 }
 

@@ -40,7 +40,8 @@ describe('the upgrade tracks (Hades\'s Pom of Power)', () => {
       expect(t!.values, b.id).toHaveLength(MAX_BOON_LEVEL);
     }
     expect(BOON_TRACKS.hermes!.values[0]).toBe(BOON.hermesSpeed);
-    expect(BOON_TRACKS.iris!.values[0]).toBe(BASE_MODS.airJumpHeight);
+    // Iris's track is her aura's damage (2026-12-11: the double jump is everyone's).
+    expect(BOON_TRACKS.iris!.values[0]).toBe(BOON.iris.damage);
     expect(BOON_TRACKS.fafnir!.values[0]).toBe(FAFNIR.mult);
     expect(BOON_TRACKS.beowulf!.values[0]).toBe(BOON.beowulfCrit);
     expect(BOON_TRACKS.fenrir!.values[0]).toBe(BOON.fenrirBonus);
@@ -53,6 +54,11 @@ describe('the upgrade tracks (Hades\'s Pom of Power)', () => {
     expect(secs(BOON_TRACKS.poseidon!.values[0]!)).toBe(BOON.poseidon.reform);
     expect(BOON_TRACKS.chaos!.values[0]).toBe(BOON.chaos.damage);
     expect(secs(BOON_TRACKS.chronos!.values[0]!)).toBe(BOON.chronos.ticks);
+    // Atlas: two thirds of Chaos at the same level; Athena: ×3; Artemis: ten arrows.
+    expect(BOON_TRACKS.atlas!.values[0]).toBeCloseTo(BOON.chaos.damage * BOON.atlas.share, 9);
+    BOON_TRACKS.atlas!.values.forEach((v, i) => expect(v).toBe(Math.round(BOON_TRACKS.chaos!.values[i]! * BOON.atlas.share * 10) / 10));
+    expect(BOON_TRACKS.athena!.values[0]).toBe(BOON.athena.mult);
+    expect(BOON_TRACKS.artemis!.values[0]).toBe(10);
   });
 
   it('every step helps, and each is smaller than the one before (diminishing returns)', () => {
@@ -116,7 +122,9 @@ describe('the levels reach the sim', () => {
     const m = moveModsFor(run);
     expect(m.moveSpeed).toBe(1.31);
     expect(m.accel).toBeCloseTo(1 + 0.31 * 0.75, 9);
-    expect(m.airJumpHeight).toBe(0.98);
+    // Iris Lv 3: the jump is the base one (everyone's); her aura hits harder.
+    expect(m.airJumpHeight).toBe(BASE_MODS.airJumpHeight);
+    expect(boonValue(run, 'iris')).toBe(BOON_TRACKS.iris!.values[2]);
     expect(damageMods({ run, levelTick: 0 })).toEqual({ bonus: 0.34, critChance: 0.19 });
     expect(clearGold(run, '5C')).toBe(Math.round(15 * 1.68) + 5);
     expect(raShare(run, 'court')).toBe(0.47);

@@ -225,4 +225,65 @@ export const WEAPON_CUES: readonly CueDef[] = [
   cue('weapon.cards.stick', [noise(3400, 0.035, 0.08, { q: 2 }), tone('triangle', 900, 0.04, 0.03, { freqEnd: 600 })], { jitter: 0.14 }),
   cue('weapon.cards.fizzle', [noise(5200, 0.05, 0.03, { q: 1.4, freqEnd: 2400 })], { jitter: 0.12 }),
   cue('weapon.cards.clang', [tone('square', 2400, 0.08, 0.04), noise(7000, 0.1, 0.1, { q: 1, freqEnd: 4000 })], { jitter: 0.06 }),
+  // The Trump Card (2026-12-11): lifted with a shimmer; each stage pops with a brighter chime over a deeper whump; the
+  // throw whips harder each stage; it slices through what it meets; the burst grows from a paper pop to a boom.
+  cue('weapon.cards.trump.charge', [
+    noise(6400, 0.25, 0.05, { attack: 0.08, q: 1.2, freqEnd: 8200 }),
+    tone('sine', 660, 0.25, 0.03, { attack: 0.05, freqEnd: 990 }),
+  ], { jitter: 0.03 }),
+  cue('weapon.cards.trump.stage2', [
+    tone('sine', 150, 0.22, 0.3, { freqEnd: 80 }),
+    noise(3000, 0.18, 0.1, { q: 0.8, freqEnd: 7000 }),
+    tone('sine', hz('E6'), 0.5, 0.05, { at: 0.01 }),
+    tone('sine', hz('B6'), 0.45, 0.035, { at: 0.05 }),
+  ], { jitter: 0.02 }),
+  cue('weapon.cards.trump.stage3', [
+    tone('sine', 95, 0.45, 0.5, { freqEnd: 40 }),
+    noise(2200, 0.3, 0.16, { q: 0.7, freqEnd: 8000 }),
+    tone('sine', hz('E6'), 0.8, 0.05, { at: 0.01 }),
+    tone('sine', hz('G#6'), 0.75, 0.04, { at: 0.05 }),
+    tone('sine', hz('B6'), 0.7, 0.035, { at: 0.09 }),
+    tone('triangle', hz('E4'), 0.6, 0.05, { at: 0.01, vibrato: [6, 12] }),
+  ], { jitter: 0.02, duck: [3, 0.4] }),
+  cue('weapon.cards.trump.throw1', [
+    noise(7000, 0.08, 0.12, { attack: 0.003, q: 1.4, freqEnd: 3000 }),
+    tone('sine', 380, 0.06, 0.08, { freqEnd: 220 }),
+  ], { jitter: 0.06 }),
+  cue('weapon.cards.trump.throw2', [
+    noise(6200, 0.14, 0.18, { attack: 0.003, q: 1.1, freqEnd: 1800 }),
+    tone('sine', 260, 0.1, 0.2, { freqEnd: 120 }),
+  ], { jitter: 0.05 }),
+  cue('weapon.cards.trump.throw3', [
+    noise(5200, 0.22, 0.24, { attack: 0.003, q: 0.9, freqEnd: 900 }),
+    tone('sine', 140, 0.2, 0.4, { freqEnd: 60 }),
+    tone('sine', hz('E6'), 0.3, 0.03, { at: 0.02, freqEnd: hz('B5') }),
+  ], { jitter: 0.04, duck: [3, 0.3] }),
+  cue('weapon.cards.trump.hit', [
+    noise(8200, 0.016, 0.18, { q: 1.6 }),
+    tone('sine', 240, 0.1, 0.3, { freqEnd: 120 }),
+    tone('sine', hz('E7'), 0.18, 0.035, { vibrato: [11, 24] }),
+    noise(4200, 0.1, 0.1, { q: 1, freqEnd: 1600, at: 0.005 }),
+  ], { jitter: 0.08 }),
+  cue('weapon.cards.trump.blasthit', [noise(1600, 0.05, 0.1, { q: 1.2, freqEnd: 700 }), tone('sine', 170, 0.08, 0.18, { freqEnd: 90 })], { jitter: 0.1 }),
+  cue('weapon.cards.trump.burst1', [
+    noise(5200, 0.06, 0.16, { attack: 0.001, q: 0.9, freqEnd: 2200 }),
+    tone('sine', 160, 0.14, 0.25, { freqEnd: 80 }),
+  ], { jitter: 0.05 }),
+  cue('weapon.cards.trump.burst2', [
+    noise(4600, 0.04, 0.2, { attack: 0.001, q: 0.8 }),
+    tone('sine', 95, 0.35, 0.5, { freqEnd: 40 }),
+    noise(1200, 0.3, 0.18, { q: 0.6, freqEnd: 300 }),
+    noise(6000, 0.03, 0.04, { q: 2, at: 0.1, repeat: { times: 3, every: 0.06 } }),
+  ], { jitter: 0.04, duck: [4, 0.3] }),
+  cue('weapon.cards.trump.burst3', [
+    noise(4200, 0.04, 0.28, { attack: 0.001, q: 0.8 }),
+    tone('sine', 62, 0.8, 0.8, { freqEnd: 26, attack: 0.002 }),
+    noise(800, 0.7, 0.3, { attack: 0.005, q: 0.5, freqEnd: 150 }),
+    tone('sine', hz('E6'), 0.9, 0.04, { at: 0.03 }),
+    tone('sine', hz('B6'), 0.8, 0.03, { at: 0.06 }),
+    noise(6000, 0.03, 0.05, { q: 2, at: 0.15, repeat: { times: 6, every: 0.06 } }),
+  ], { jitter: 0.03, duck: [7, 0.6] }),
+  cue('weapon.cards.trump.drop', [noise(3000, 0.2, 0.06, { q: 1, freqEnd: 900 }), tone('triangle', 300, 0.12, 0.05, { freqEnd: 150 })], { jitter: 0.05 }),
+  cue('weapon.cards.trump.ready', [tone('sine', hz('E6'), 0.3, 0.04), tone('sine', hz('B6'), 0.28, 0.03, { at: 0.07 })], { jitter: 0.02 }),
+  cue('weapon.cards.trump.denied', [tone('triangle', 150, 0.1, 0.22, { freqEnd: 90 }), noise(1200, 0.06, 0.08, { q: 1.2 })], { jitter: 0.03 }),
 ];

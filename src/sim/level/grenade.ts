@@ -12,6 +12,7 @@ import type { RunState, SimEvent, WeaponDef } from '../../schema/index.ts';
 import { SUB } from '../platformer/collide.ts';
 import type { PlayerInput, PlayerState } from '../platformer/controller.ts';
 import { COMBAT, GRENADE, TICK_HZ } from '../tuning.ts';
+import { specialCooldown, specialDamage } from '../trophies.ts';
 import { weaponScale } from './combat.ts';
 import type { HitRegistry, Hittable, TileBox } from './hits.ts';
 import type { SpecialInfo } from './whirl.ts';
@@ -147,20 +148,22 @@ export function createGrenade(host: GrenadeHost): GrenadeRuntime {
     box.x1 = g.x + r;
     box.y1 = g.y + r;
     hits.overlapping(box, found);
+    // The canister deals no damage: the courts' special-damage trophies lengthen its stun instead.
+    const stun = Math.round(specialDamage(run, GRENADE.stun));
     let n = 0;
     for (const h of [...found]) {
       if (!stunnable(h) || distTo(h.box(), g.x, g.y) > r) continue;
-      if (!h.stun!(GRENADE.stun)) continue;
+      if (!h.stun!(stun)) continue;
       n++;
       const b = h.box();
       const entry = s.stunned.find((e) => e.uid === h.uid);
-      if (entry) entry.left = GRENADE.stun;
-      else s.stunned.push({ uid: h.uid, left: GRENADE.stun });
+      if (entry) entry.left = stun;
+      else s.stunned.push({ uid: h.uid, left: stun });
       ev({ kind: 'vfx', id: 'grenade.stun', x: (b.x0 + b.x1) / 2, y: b.y0, dir: 1 });
     }
     s.grenade = null;
     s.burst = { x: g.x, y: g.y, radius: r, tick: 0 };
-    s.cd = GRENADE.cooldown;
+    s.cd = specialCooldown(run, GRENADE.cooldown);
     s.bursts++;
     ev({ kind: 'cue', id: n > 0 ? 'weapon.staff.grenade.burst' : 'weapon.staff.grenade.dud', x: g.x, y: g.y });
     // `dir` carries the burst's radius in tiles: the view draws its rings and cloud to it.
@@ -247,8 +250,8 @@ export function createGrenade(host: GrenadeHost): GrenadeRuntime {
     },
     slot() {
       if (!enabled) return { state: 'unclaimed', cooldown: 0, secs: 0 };
-      if (s.grenade) return { state: 'cooling', cooldown: 1, secs: Math.ceil(GRENADE.cooldown / TICK_HZ) };
-      if (s.cd > 0) return { state: 'cooling', cooldown: s.cd / GRENADE.cooldown, secs: Math.ceil(s.cd / TICK_HZ) };
+      if (s.grenade) return { state: 'cooling', cooldown: 1, secs: Math.ceil(specialCooldown(run, GRENADE.cooldown) / TICK_HZ) };
+      if (s.cd > 0) return { state: 'cooling', cooldown: s.cd / specialCooldown(run, GRENADE.cooldown), secs: Math.ceil(s.cd / TICK_HZ) };
       return { state: 'ready', cooldown: 0, secs: 0 };
     },
     hashString() {

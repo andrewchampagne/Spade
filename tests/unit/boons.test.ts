@@ -67,10 +67,10 @@ const play = (r: Rig, n: number, inp: Partial<PlayerInput> = {}): void => {
 const nilX = (sim: LevelSim): number => (sim.state.player.x + sim.state.player.w / 2) / SUB;
 
 describe('the passives (DESIGN_BIBLE §8.2)', () => {
-  it('Hermes, Iris and Fenrir set the movement mods; the dash is everyone\'s (2026-12-05)', () => {
+  it('Hermes and Fenrir set the movement mods; the dash (2026-12-05) and the double jump (2026-12-11) are everyone\'s', () => {
     const m = moveModsFor(newRun(1, new RngStreams(1), { boons: ['hermes', 'iris', 'fenrir'] }));
     expect(m).toMatchObject({ moveSpeed: 1.2, accel: 1.15, airJumps: 1, dash: true, attackSpeed: 1.25 });
-    expect(moveModsFor(newRun(1, new RngStreams(1), {}))).toMatchObject({ moveSpeed: 1, accel: 1, airJumps: 0, dash: true, attackSpeed: 1 });
+    expect(moveModsFor(newRun(1, new RngStreams(1), {}))).toMatchObject({ moveSpeed: 1, accel: 1, airJumps: 1, dash: true, attackSpeed: 1 });
     // Fenrir: the Edge's 34-tick cycle → 27; never below 8.
     expect(swingTicks(scaleSwing(EDGE.chain[0]!, 1.25))).toBe(27);
     expect(swingTicks(scaleSwing({ ...EDGE.chain[0]!, startup: 2, active: 2, recovery: 5 }, 1.25))).toBe(8);

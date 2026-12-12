@@ -5,11 +5,12 @@
  * (`autoFire`), each luminous card scattered a few degrees and curving a little either way (`ShotDef.jitterDeg`,
  * `curve`). 3 damage a card (2026-12-09: "make the cards shoot slower but do slightly more damage per hit"), 26 tiles/s,
  * 11 tiles of reach; it sticks in stone and spends itself on the first thing it hits. Up throws straight up; down (air)
- * flicks a card at the feet (a short box) that pogoes (12). No special.
+ * flicks a card at the feet (a short box) that pogoes (12). It had no special until the Trump Card (below).
  * 2026-12-11 (the user: "the cards start at full speed on launch"; "make it the jokers thing and it only has a 10
  * percent change to spawn"): no gatling wind-up, every throw is the full-speed 10-tick cycle from the first card (36
  * damage a second); its sigil on the Prism Reel is the Joker's mask, rolled 10% of the time (`rollPrismReel`); the ♦
- * slot is the Shotgun's now. Pure data.
+ * slot is the Shotgun's now. 2026-12-11 (the user: "make the card weapon have a special where the user can hold a
+ * charge of a card that becomes bigger and bigger (like 3 stages)"): its special is the Trump Card (`trump.ts`). Pure data.
  */
 import type { ShotDef, SwingDef, WeaponDef } from '../../../schema/index.ts';
 import { secs } from '../../../sim/tuning.ts';
@@ -35,5 +36,6 @@ export const CARDS: WeaponDef = {
   down: { ...THROW, startup: 2, active: 5, recovery: 10, box: { x: -10, y: -2, w: 20, h: 24 }, knockback: 0 },
   pogo: 12,
   autoFire: true,
+  special: 'trump',
   view: { nilSheet: 'bazaar-nil-cards', slashSheet: 'bazaar-slash-cards', icon: 'weapon-cards' },
 };

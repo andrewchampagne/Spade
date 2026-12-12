@@ -10,12 +10,13 @@ export type Action =
   | 'jump' | 'attack' | 'dash'
   | 'abilityQ' | 'abilityE' | 'abilityR'
   | 'special'
+  | 'unleash'
   | 'potion'
   | 'interact' | 'status' | 'pause' | 'skip';
 
 export const ACTIONS: readonly Action[] = [
   'left', 'right', 'up', 'down', 'jump', 'attack', 'dash', 'abilityQ', 'abilityE', 'abilityR',
-  'special', 'potion', 'interact', 'status', 'pause', 'skip',
+  'special', 'unleash', 'potion', 'interact', 'status', 'pause', 'skip',
 ];
 
 /** Default bindings (DESIGN_BIBLE §2.2): KeyboardEvent.code values, plus 'Mouse0' / 'Mouse2'. */
@@ -31,6 +32,8 @@ export const DEFAULT_BINDINGS: Record<Action, string[]> = {
   abilityE: ['KeyE'],
   abilityR: ['KeyR'],
   special: ['KeyL', 'Mouse2'],
+  // The void bar (the user, 2026-12-11: "press a activatable button (x) to unleash it").
+  unleash: ['KeyX'],
   potion: ['Digit1'],
   interact: ['KeyF'],
   status: ['Tab'],

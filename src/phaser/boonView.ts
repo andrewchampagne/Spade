@@ -6,10 +6,12 @@
  */
 import Phaser from 'phaser';
 import type { BoonsState, SwordState } from '../sim/level/abilities.ts';
+import type { WeaponState } from '../sim/level/combat.ts';
 import { BOON } from '../sim/boons.ts';
 import { store } from '../ui/store.ts';
 import { chips, motes, puff, RAMP, registerVfx } from './vfx.ts';
 import { disc, drawGodBoons, line, type GodLayers } from './godBoons.ts';
+import { drawHeroBoons } from './heroBoons.ts';
 
 const TS = 16;
 const VIEW_W = 640;
@@ -81,8 +83,11 @@ export class BoonView {
     this.wash = scene.add.rectangle(0, 0, VIEW_W, VIEW_H, PAL.giltHi, 0).setOrigin(0).setScrollFactor(0).setDepth(112);
   }
 
-  /** `nilX`, `feet`: Nil's snapped position (px); `mapPx` the level's height (px), for Chaos's column. */
-  update(s: BoonsState, nilX: number, feet: number, dt: number, mapPx = VIEW_H): void {
+  /**
+   * `nilX`, `feet`: Nil's snapped position (px); `mapPx` the level's height (px), for Chaos's column; `empower` Athena's
+   * charge on the weapon; `facing` his; `alpha` the sim's interpolation (1 in hit-stop) for Atlas's sphere and the arrows.
+   */
+  update(s: BoonsState, nilX: number, feet: number, dt: number, mapPx = VIEW_H, empower: WeaponState['empower'] = null, facing = 1, alpha = 1): void {
     this.t += dt;
     const g = this.gfx;
     g.clear();
@@ -91,6 +96,7 @@ export class BoonView {
     const reduced = store.settings.value.reducedMotion;
     const cam = this.scene.cameras.main;
     drawGodBoons(this.god, s, nilX, feet, { top: Math.floor(cam.scrollY), bottom: Math.ceil(cam.scrollY + VIEW_H), mapH: mapPx }, this.t, reduced);
+    drawHeroBoons(this.god, s, empower, nilX, feet, facing, alpha, this.t, reduced);
     this.drawSwords(s);
     // Zeus: a jagged white core in a cyan glow along the trail, re-jittered every frame (it crackles).
     for (const b of s.bolts) {

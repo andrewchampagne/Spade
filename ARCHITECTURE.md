@@ -286,7 +286,7 @@ URL flags (`src/debug/flags.ts`), any combination:
 | `?save=local` | localStorage SaveStore |
 | `?debug` | Enables `window.__SPADE__` outside dev |
 
-`window.__SPADE__` (dev or `?debug`): `state()`, `clearLevel()`, `giveBoon(id)`, `setWeapon(id)`, `teleport(x, y)`, `god(on)`, `gold(n)`, `hearts(n)`, `killAll()`, `goto(cardId)`, `seed()`. Playwright drives the e2e runs through it.
+`window.__SPADE__` (dev or `?debug`): `state()`, `clearLevel()`, `giveBoon(id)`, `setWeapon(id)`, `teleport(x, y)`, `god(on)`, `gold(n)`, `hearts(n)`, `rage(v)`, `killAll()`, `goto(cardId)`, `seed()`. Playwright drives the e2e runs through it.
 
 ---
 

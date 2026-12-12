@@ -27,8 +27,11 @@ export interface JuiceHooks {
   trauma(amount: number): void;
   /** A full-screen flash of `color` at `alpha` (≤ 0.5) for `frames` frames (counted at 60 Hz), stepping down. */
   flash(color: number, alpha: number, frames?: number): void;
-  /** An impact frame: two tones (bright things paper, the rest ink) for `frames` frames; a flash waits for it. */
-  impact(frames?: number): void;
+  /**
+   * An impact frame: two tones (bright things paper, the rest ink) for `frames` frames; a flash waits for it. `tone`
+   * gives a big beat its own (Athena's empowered strike): how far it leans (capped) and its ink and paper.
+   */
+  impact(frames?: number, tone?: ImpactTone): void;
   /** A chromatic split of `px` whole pixels, easing out over `seconds`. */
   split(px: number, seconds: number): void;
   /** Drains the colour (0–1), easing back over `seconds`. */
@@ -37,6 +40,13 @@ export interface JuiceHooks {
   rumble(strong: number, weak: number, ms: number, delay?: number): void;
   /** A dithered vignette of `color` that swells to `amount` (0–1) and fades over `seconds` (the last heart's beat). */
   pulse(color: number, amount: number, seconds: number): void;
+}
+
+/** An impact frame's own look: its lean toward the two tones (0–1, capped by `juice.ts`), its ink and its paper. */
+export interface ImpactTone {
+  mix?: number;
+  ink?: number;
+  paper?: number;
 }
 
 const none = (): void => undefined;

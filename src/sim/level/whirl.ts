@@ -13,6 +13,7 @@ import type { HitInfo, RunState, Rng, SimEvent, WeaponDef } from '../../schema/i
 import { SUB } from '../platformer/collide.ts';
 import type { PlayerInput, PlayerState } from '../platformer/controller.ts';
 import { COMBAT, TICK_HZ, WHIRL } from '../tuning.ts';
+import { specialCooldown, specialDamage } from '../trophies.ts';
 import { weaponScale } from './combat.ts';
 import { damageMods, resolveDamage } from './damage.ts';
 import type { HitRegistry, Hittable, TileBox } from './hits.ts';
@@ -107,7 +108,10 @@ export interface WhirlRuntime {
 export const hasWhirl = (def: Pick<WeaponDef, 'special'>): boolean => def.special === 'whirl';
 
 /** The slot of a run with no level (the table): ready if the weapon has the special. */
-export const idleSpecial = (weapon: string): SpecialInfo => (weapon === 'edge' || weapon === 'staff' || weapon === 'hammer' || weapon === 'shotgun' ? { state: 'ready', cooldown: 0, secs: 0 } : { state: 'unclaimed', cooldown: 0, secs: 0 });
+export const idleSpecial = (weapon: string): SpecialInfo =>
+  weapon === 'edge' || weapon === 'staff' || weapon === 'hammer' || weapon === 'shotgun' || weapon === 'cards'
+    ? { state: 'ready', cooldown: 0, secs: 0 }
+    : { state: 'unclaimed', cooldown: 0, secs: 0 };
 
 const centre = (b: TileBox): { x: number; y: number } => ({ x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2 });
 
@@ -178,7 +182,7 @@ export function createWhirl(host: WhirlHost): WhirlRuntime {
     let killed = false;
     for (const h of [...found]) {
       if (distTo(h.box(), w.x, w.y) > r) continue;
-      const out = strike(h, WHIRL.blast.damage, w.x, WHIRL.blast.knockback);
+      const out = strike(h, specialDamage(run, WHIRL.blast.damage), w.x, WHIRL.blast.knockback);
       const c = centre(h.box());
       if (out.blocked) continue;
       killed ||= out.killed;
@@ -212,7 +216,7 @@ export function createWhirl(host: WhirlHost): WhirlRuntime {
       if (distTo(h.box(), w.x, w.y) > r) continue;
       if (w.again.some((a) => a.uid === h.uid)) continue;
       w.again.push({ uid: h.uid, at: w.tick + WHIRL.rehit });
-      const out = strike(h, WHIRL.damage, w.x, WHIRL.knockback);
+      const out = strike(h, specialDamage(run, WHIRL.damage), w.x, WHIRL.knockback);
       impact = true;
       const c = centre(h.box());
       // The spark where the blade meets the body: on the blade's edge, toward the target.
@@ -263,7 +267,7 @@ export function createWhirl(host: WhirlHost): WhirlRuntime {
   /** The catch: the cooldown starts, Nil's hand takes it back. */
   const catchIt = (w: WhirlState, silent: boolean): void => {
     s.whirl = null;
-    s.cd = WHIRL.cooldown;
+    s.cd = specialCooldown(run, WHIRL.cooldown);
     if (silent) return;
     const o = hand();
     ev({ kind: 'cue', id: 'weapon.edge.whirl.catch', x: o.x, y: o.y });
@@ -374,8 +378,8 @@ export function createWhirl(host: WhirlHost): WhirlRuntime {
     },
     slot() {
       if (!enabled) return { state: 'unclaimed', cooldown: 0, secs: 0 };
-      if (s.whirl) return { state: 'cooling', cooldown: 1, secs: Math.ceil(WHIRL.cooldown / TICK_HZ) };
-      if (s.cd > 0) return { state: 'cooling', cooldown: s.cd / WHIRL.cooldown, secs: Math.ceil(s.cd / TICK_HZ) };
+      if (s.whirl) return { state: 'cooling', cooldown: 1, secs: Math.ceil(specialCooldown(run, WHIRL.cooldown) / TICK_HZ) };
+      if (s.cd > 0) return { state: 'cooling', cooldown: s.cd / specialCooldown(run, WHIRL.cooldown), secs: Math.ceil(s.cd / TICK_HZ) };
       return { state: 'ready', cooldown: 0, secs: 0 };
     },
     hashString() {

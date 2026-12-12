@@ -164,6 +164,33 @@ const sun = paint((x, y) => {
   const ang = Math.atan2(dy, dx) / (Math.PI / 4);
   return d <= 7.8 && Math.abs(ang - Math.round(ang)) < 0.12 ? 'Y' : '.';
 });
+/** Atlas (2026-12-11): a sphere of void stone lit from the top left, two fissures of void light, its rim crumbling. */
+const voidSphere = paint((x, y) => {
+  if (y >= 14) return (x === 5 && y === 14) || (x === 10 && y === 15) || (x === 12 && y === 14) ? 'p' : '.';
+  const dx = x + 0.5 - 8;
+  const dy = y + 0.5 - 7;
+  const d = Math.hypot(dx, dy);
+  if (d > 6.9) return '.';
+  if ((x === 13 && (y === 9 || y === 10)) || (x === 2 && y === 9) || (x === 12 && y === 12)) return '.';
+  if (d > 6) return 'k';
+  const crack = (x === 8 && y >= 5 && y <= 8) || (x === 9 && (y === 9 || y === 10)) || (x === 10 && y === 11) || (y === 7 && x >= 9 && x <= 11) ||
+    (x === 6 && (y === 9 || y === 10)) || (x === 5 && y === 11);
+  if (crack) return y <= 8 ? 'w' : 'v';
+  const lit = dx + dy;
+  return lit < -6 ? 'b' : lit < -3 ? 'v' : lit < 2 ? 'm' : 'p';
+});
+/** Artemis (2026-12-11): a pale crescent moon, an arrow across it. */
+const moonArrow = paint((x, y) => {
+  const px = x + 0.5;
+  const py = y + 0.5;
+  if ((y === 1 && x >= 12 && x <= 14) || (x === 14 && (y === 2 || y === 3)) || (x === 13 && y === 2)) return 'w';
+  if ((x === 2 && (y === 13 || y === 14)) || (x === 1 && y === 13) || (x === 3 && y === 14)) return 'c';
+  if (x + y === 16 && x >= 3 && x <= 13) return 's';
+  const inMoon = Math.hypot(px - 7, py - 8) <= 6.4;
+  const inBite = Math.hypot(px - 10, py - 6.6) <= 5.3;
+  if (inMoon && !inBite) return Math.hypot(px - 10, py - 6.6) <= 6.3 ? 'w' : 'b';
+  return '.';
+});
 
 /** The §8.2 emblems (16×16), in CSV order. */
 export const EMBLEMS16: Readonly<Record<string, readonly string[]>> = {
@@ -239,6 +266,13 @@ export const EMBLEMS16: Readonly<Record<string, readonly string[]>> = {
     '..sbTTTTTTTTbs..', '...ssbbbbbbss...', '.....ssssss.....', '................',
   ], N16),
   ra: sun, // sun disk
+  atlas: voidSphere, // a crumbling sphere of void stone
+  athena: sq([ // a gilt owl
+    '................', '..G..........G..', '..GG........GG..', '..GGGGGGGGGGGG..', '.GGYYYGGGGYYYGG.', '.GYwwwYGGYwwwYG.',
+    '.GYwkwYGGYwkwYG.', '.GYwwwYggYwwwYG.', '.GGYYYGooGYYYGG.', '..GGGGGooGGGGG..', '..GgGgGGGGgGgG..', '...GgGgGGgGgG...',
+    '....GGgGGgGG....', '.....GGGGGG.....', '......n..n......', '................',
+  ], N16),
+  artemis: moonArrow, // a crescent moon and an arrow
 };
 
 /** The CSV ranks (§8.1) as 3×5 glyphs ('10' is 5 wide). */

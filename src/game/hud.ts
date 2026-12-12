@@ -10,6 +10,7 @@ import { idleSlot, type AbilityKey } from '../sim/level/abilities.ts';
 import type { LevelSim } from '../sim/level/sim.ts';
 import { idleSpecial } from '../sim/level/whirl.ts';
 import { tier } from '../sim/run.ts';
+import { RAGE } from '../sim/tuning.ts';
 import { floater, showBanner, store, type AbilitySlot, type HudState } from '../ui/store.ts';
 
 /** A Q/E/R slot (§17.2): the level's boon runtime when a level is up (cooldown, seal), else owned = ready. */
@@ -69,6 +70,8 @@ export function hudFromRun(run: RunState, sim: LevelSim | null): HudState {
     boons: run.boons,
     cooldowns: { q: slotFor(run, sim, 'q'), e: slotFor(run, sim, 'e'), r: slotFor(run, sim, 'r') },
     special: sim ? sim.special() : idleSpecial(run.weapon),
+    rage: run.rage ?? 0,
+    unleash: sim && sim.state.rage.left > 0 ? sim.state.rage.left / RAGE.ticks : null,
     // In the open gate the chip says how to leave (the user, 2026-12-09: W, not a touch), even where there are no seals.
     objective: !sim ? null : sim.state.atExit ? EXIT_CHIP
       : objectiveChip(sim.level.seals.length, sim.state.objective.sealsLeft, sim.state.objective.exitOpen, sim.state.objective.arena),
@@ -77,6 +80,10 @@ export function hudFromRun(run: RunState, sim: LevelSim | null): HudState {
 }
 
 const sameSlot = (a: AbilitySlot, b: AbilitySlot): boolean => a.state === b.state && a.secs === b.secs && Math.abs(a.cooldown - b.cooldown) < 1 / 48;
+/** The void bar redraws when it moves a pixel of its 80 (or fills, or starts or stops burning). */
+const sameVoid = (a: HudState, b: HudState): boolean =>
+  (a.unleash === null) === (b.unleash === null) && Math.abs((a.unleash ?? 0) - (b.unleash ?? 0)) < 1 / 80 &&
+  Math.abs(a.rage - b.rage) < 1 / 160 && (a.rage >= 1) === (b.rage >= 1);
 
 /** True when two HUD states draw the same. */
 export function sameHud(a: HudState, b: HudState): boolean {
@@ -84,7 +91,7 @@ export function sameHud(a: HudState, b: HudState): boolean {
     a.n === b.n && a.tier === b.tier && a.potions === b.potions && a.deathDefiance === b.deathDefiance && a.weapon === b.weapon &&
     a.boons.length === b.boons.length && a.boons.every((x, i) => x === b.boons[i]) &&
     sameSlot(a.cooldowns.q, b.cooldowns.q) && sameSlot(a.cooldowns.e, b.cooldowns.e) && sameSlot(a.cooldowns.r, b.cooldowns.r) && sameSlot(a.special, b.special) &&
-    a.objective?.text === b.objective?.text && a.objective?.open === b.objective?.open && a.sealArrow === b.sealArrow;
+    a.objective?.text === b.objective?.text && a.objective?.open === b.objective?.open && a.sealArrow === b.sealArrow && sameVoid(a, b);
 }
 
 /** Hearts per HUD row (`.hud-hearts` wraps at 119 px: 12 hearts of 9 px, 1 px apart). */

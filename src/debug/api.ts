@@ -37,6 +37,8 @@ export interface SpadeDebugApi {
   breakSeal?(i: number): void;
   /** P3-PX: plays VFX `id` at Nil + (dx, dy) tiles (default 2, −1) with `dir` (default his facing): effect review. Returns its screen position (grid px). */
   vfx?(id: string, dx?: number, dy?: number, dir?: number): { x: number; y: number } | null;
+  /** The void bar (2026-12-11): sets it to `v` (0–1, default 1: full, so X unleashes it); returns the bar. */
+  rage?(v?: number): number;
   /** The objective kit's state: seals (kind, live cell, standing), the locked arena, the threat (P2-T08). */
   objectives?(): unknown;
   /** Advance exactly n sim ticks (works while paused). */

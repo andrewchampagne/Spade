@@ -3,7 +3,9 @@
  * chain (index advances when the next side swing starts within `chainWindow` ticks of the last one's end), up and
  * down swings, startup/active/recovery timing scaled by `MoveMods.attackSpeed` (Fenrir), one hit per target per
  * swing through the hittable registry and the damage pipeline (`damage.ts`), pogo off enemies and surfaces, Nil's
- * side-hit recoil, and the feedback events (hit-stop, trauma, sparks, cues).
+ * side-hit recoil, and the feedback events (hit-stop, trauma, sparks, cues). The Boon of Athena's charge (the user,
+ * 2026-12-11) rides here too: for 3 s the next attack that lands deals ×3 with an impact frame, and every hit and
+ * shot of that one swing keeps the boost (`empower`, `boosted`).
  *
  * It wraps the controller without editing it: `pre()` runs before `stepPlayer` (it consumes the press and sets the
  * controller's attack fields, so the facing lock and the pogo check keep working), the controller calls
@@ -13,6 +15,7 @@ import type { HitInfo, PxBox, Rng, RunState, SimEvent, SwingDef, WeaponDef, Weap
 import { moveX, SUB } from '../platformer/collide.ts';
 import { DT, FEEL, type MoveMods, type PlayerInput, type PlayerState } from '../platformer/controller.ts';
 import { T, type TileMap } from '../platformer/tilemap.ts';
+import { BOON } from '../boons.ts';
 import { COMBAT, WARES } from '../tuning.ts';
 import { damageMods, resolveDamage } from './damage.ts';
 import { pxBoxToTiles, type HitRegistry, type Hittable, type TileBox } from './hits.ts';
@@ -56,6 +59,10 @@ export interface WeaponState {
   scale: number;
   /** The cards and missiles in flight (`shots.ts`; the view draws them). */
   readonly shots: Shot[];
+  /** The Boon of Athena's charge on the next attack that lands (ticks left of its total, the multiplier), or null. */
+  empower: { left: number; readonly total: number; readonly mult: number } | null;
+  /** The swing that spent Athena's charge, and its multiplier: every hit and shot of that one swing keeps it. */
+  boosted: { readonly swing: number; readonly mult: number } | null;
 }
 
 export interface WeaponHost {
@@ -87,6 +94,8 @@ export interface WeaponRuntime {
   activeBox(): TileBox | null;
   /** Hurt, respawn, dash: drops the swing (and the buffered press unless `keepBuffer`); the chain restarts. */
   cancel(keepBuffer?: boolean): void;
+  /** The Boon of Athena: the next attack that lands within `ticks` deals ×`mult`. */
+  empower(ticks: number, mult: number): void;
 }
 
 export const swingTicks = (s: SwingDef): number => s.startup + s.active + s.recovery;
@@ -141,12 +150,36 @@ export function createWeapon(host: WeaponHost): WeaponRuntime {
     aim: () => aim,
     solid: (tx, ty) => map.solid(tx, ty),
     scale: () => weaponScale(run),
-    landed: (taken) => {
+    landed: (taken, swing, x, y) => {
       s.hitsLanded++;
+      if (boostFor(swing) > 1) spend(swing, x, y);
       def.hooks?.onHit?.(taken, hookCtx);
     },
+    boost: (swing) => boostFor(swing),
   });
-  const s: WeaponState = { id: def.id, swing: null, chain: 0, lastSideEnd: -1e9, buffer: 0, recoil: 0, recoilDir: 1, swings: 0, hitsLanded: 0, scale: weaponScale(run), shots: shots.state.list };
+  const s: WeaponState = {
+    id: def.id, swing: null, chain: 0, lastSideEnd: -1e9, buffer: 0, recoil: 0, recoilDir: 1, swings: 0, hitsLanded: 0,
+    scale: weaponScale(run), shots: shots.state.list, empower: null, boosted: null,
+  };
+  /** The damage multiplier for a hit of swing `id` (Athena): the one its swing spent, else the live charge, else 1. */
+  const boostFor = (id: number): number => (s.boosted?.swing === id ? s.boosted.mult : s.empower ? s.empower.mult : 1);
+  /** A hit of swing `id` landed at (x, y): a live Athena charge is spent on it, with the impact frame. */
+  const spend = (id: number, x: number, y: number): void => {
+    const e = s.empower;
+    if (!e) return;
+    s.boosted = { swing: id, mult: e.mult };
+    s.empower = null;
+    host.event({ kind: 'vfx', id: 'boon.athena.impact', x, y, dir: p.facing });
+    host.event({ kind: 'cue', id: 'ability.athena.impact', x, y });
+    host.event({ kind: 'hitstop', ticks: BOON.athena.hitstop });
+    host.event({ kind: 'shake', trauma: 0.75 });
+  };
+  /** The pipeline's modifiers for a hit of swing `id`, boosted when Athena's charge rides on it. */
+  const modsFor = (id: number): ReturnType<typeof damageMods> => {
+    const mods = damageMods({ run, levelTick: host.tick() });
+    const mult = boostFor(id);
+    return mult === 1 ? mods : { ...mods, mult };
+  };
   const swingBox = (sw: SwingState): TileBox => {
     s.scale = weaponScale(run);
     return pxBoxToTiles(cx(), feet(), sw.kind === 'side' ? p.facing : 1, scaleBox(sw.def.box, s.scale), box);
@@ -206,7 +239,7 @@ export function createWeapon(host: WeaponHost): WeaponRuntime {
     for (const h of found) {
       if (sw.hit.includes(h.uid)) continue;
       sw.hit.push(h.uid);
-      const mods = damageMods({ run, levelTick: host.tick() });
+      const mods = modsFor(sw.id);
       const roll = mods.critChance > 0 ? host.rng.next() : 1;
       const out = resolveDamage(sw.def.damage, mods, roll, { boss: h.boss ?? false, hp: h.hp?.(), maxHp: h.maxHp?.() });
       const info: HitInfo = {
@@ -225,6 +258,7 @@ export function createWeapon(host: WeaponHost): WeaponRuntime {
         continue;
       }
       s.hitsLanded++;
+      if (mods.mult !== undefined) spend(sw.id, sx, sy);
       cue(`weapon.${def.id}.hit`, sx, sy);
       if (r.killed) cue('player.kill', sx, sy);
       host.event({ kind: 'vfx', id: `hit.spark.${sw.kind}`, x: sx, y: sy, dir: p.facing });
@@ -252,7 +286,7 @@ export function createWeapon(host: WeaponHost): WeaponRuntime {
     let angle = sw.kind === 'up' ? -Math.PI / 2 : sw.kind === 'down' ? Math.PI / 2 : p.facing > 0 ? 0 : Math.PI;
     // A shot that aims at the cursor leaves from the muzzle toward it (not on a down swing: that is the pogo).
     if (d.aimCursor && aim && sw.kind !== 'down' && Math.hypot(aim.x - x, aim.y - y) > 0.4) angle = Math.atan2(aim.y - y, aim.x - x);
-    shots.fire(def.id, d, x, y, angle, p.facing);
+    shots.fire(def.id, d, x, y, angle, p.facing, sw.id);
     // The kick (the Shotgun): a sideways shot shoves Nil back, away from where it went.
     const ax = Math.cos(angle);
     if (d.kick && Math.abs(ax) > 0.3) {
@@ -279,7 +313,7 @@ export function createWeapon(host: WeaponHost): WeaponRuntime {
       if (sw.hit.includes(h.uid)) continue;
       const hb = h.box();
       if (Math.hypot(Math.max(hb.x0 - x, 0, x - hb.x1), Math.max(hb.y0 - y, 0, y - hb.y1)) > r) continue;
-      const mods = damageMods({ run, levelTick: host.tick() });
+      const mods = modsFor(sw.id);
       const roll = mods.critChance > 0 ? host.rng.next() : 1;
       const out = resolveDamage(bl.damage, mods, roll, { boss: h.boss ?? false, hp: h.hp?.(), maxHp: h.maxHp?.() });
       const res = h.onHit({ damage: out.damage, source: 'ability', fromX: x, crit: out.crit, stagger: false, breaksShield: false, knockback: bl.knockback });
@@ -287,6 +321,7 @@ export function createWeapon(host: WeaponHost): WeaponRuntime {
       s.hitsLanded++;
       const cxh = (hb.x0 + hb.x1) / 2;
       const cyh = (hb.y0 + hb.y1) / 2;
+      if (mods.mult !== undefined) spend(sw.id, cxh, cyh);
       cue(`weapon.${def.id}.blasthit`, cxh, cyh);
       if (res.killed) cue('player.kill', cxh, cyh);
       host.event({ kind: 'vfx', id: `${def.id}.blasthit`, x: cxh, y: cyh, dir: cxh >= x ? 1 : -1 });
@@ -306,6 +341,11 @@ export function createWeapon(host: WeaponHost): WeaponRuntime {
     state: s,
     pre(input, canAct) {
       aim = Number.isFinite(input.aimX) && Number.isFinite(input.aimY) ? { x: input.aimX!, y: input.aimY! } : null;
+      // Athena's charge runs out unspent.
+      if (s.empower && --s.empower.left <= 0) {
+        s.empower = null;
+        host.event({ kind: 'vfx', id: 'boon.athena.fade', x: cx(), y: feet() - 0.75, dir: p.facing });
+      }
       const sw = s.swing;
       if (sw && ++sw.tick >= sw.total) end();
       // A held attack throws again the moment the weapon is ready (the Cards), as a fresh press would.
@@ -366,6 +406,10 @@ export function createWeapon(host: WeaponHost): WeaponRuntime {
       if (!keepBuffer) s.buffer = 0;
       p.attackActive = 0;
       p.attackCooldown = 0;
+    },
+    empower(ticks, mult) {
+      s.empower = { left: ticks, total: ticks, mult };
+      s.boosted = null;
     },
   };
 }

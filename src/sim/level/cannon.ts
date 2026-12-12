@@ -13,6 +13,7 @@ import type { HitInfo, RunState, SimEvent, WeaponDef } from '../../schema/index.
 import { SUB } from '../platformer/collide.ts';
 import type { PlayerInput, PlayerState } from '../platformer/controller.ts';
 import { CANNON, COMBAT, TICK_HZ } from '../tuning.ts';
+import { specialCooldown, specialDamage } from '../trophies.ts';
 import { weaponScale } from './combat.ts';
 import { damageMods, resolveDamage } from './damage.ts';
 import type { HitRegistry, Hittable, TileBox } from './hits.ts';
@@ -156,7 +157,7 @@ export function createCannon(host: CannonHost): CannonRuntime {
       const hb = h.box();
       const hx = (hb.x0 + hb.x1) / 2;
       const hy = (hb.y0 + hb.y1) / 2;
-      const res = blow(h, CANNON.blast.damage, CANNON.blast.knockback, x);
+      const res = blow(h, specialDamage(run, CANNON.blast.damage), CANNON.blast.knockback, x);
       if (res.blocked) continue;
       ev({ kind: 'cue', id: 'weapon.shotgun.cannon.blasthit', x: hx, y: hy });
       if (res.killed) ev({ kind: 'cue', id: 'player.kill', x: hx, y: hy });
@@ -184,7 +185,7 @@ export function createCannon(host: CannonHost): CannonRuntime {
     const hy = Math.max(hb.y0, Math.min(hb.y1, b.y));
     // The shove goes the way the ball flies (from just behind it), or away from Nil on a shot straight up or down.
     const fromX = Math.abs(b.vx) > 2 ? b.x - Math.sign(b.vx) * 2 : nilX();
-    const res = blow(h, CANNON.damage, CANNON.knockback, fromX);
+    const res = blow(h, specialDamage(run, CANNON.damage), CANNON.knockback, fromX);
     if (res.blocked) {
       ev({ kind: 'cue', id: 'weapon.shotgun.clang', x: hx, y: hy });
       ev({ kind: 'vfx', id: 'hit.clang', x: hx, y: hy, dir: b.dir });
@@ -246,7 +247,7 @@ export function createCannon(host: CannonHost): CannonRuntime {
     };
     s.ball = ball;
     s.charge = null;
-    s.cd = CANNON.cooldown;
+    s.cd = specialCooldown(run, CANNON.cooldown);
     s.shots++;
     s.kick = CANNON.recoilTicks;
     s.kickDir = ux >= 0 ? 1 : -1;
@@ -316,8 +317,8 @@ export function createCannon(host: CannonHost): CannonRuntime {
     },
     slot() {
       if (!enabled) return { state: 'unclaimed', cooldown: 0, secs: 0 };
-      if (s.charge) return { state: 'cooling', cooldown: 1, secs: Math.ceil(CANNON.cooldown / TICK_HZ) };
-      if (s.cd > 0) return { state: 'cooling', cooldown: s.cd / CANNON.cooldown, secs: Math.ceil(s.cd / TICK_HZ) };
+      if (s.charge) return { state: 'cooling', cooldown: 1, secs: Math.ceil(specialCooldown(run, CANNON.cooldown) / TICK_HZ) };
+      if (s.cd > 0) return { state: 'cooling', cooldown: s.cd / specialCooldown(run, CANNON.cooldown), secs: Math.ceil(s.cd / TICK_HZ) };
       return { state: 'ready', cooldown: 0, secs: 0 };
     },
     hashString() {

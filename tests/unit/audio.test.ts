@@ -65,6 +65,17 @@ describe('audio registry: family fallback (ARCH §4.3)', () => {
     for (const id of emitted) expect(r.cue(id), id).not.toBeNull();
   });
 
+  it('the 2026-12-11 boons and the void form have their own sounds (the user)', () => {
+    const r = audioReg();
+    const own = [
+      'ability.iris', 'ability.atlas', 'ability.atlas.fall', 'ability.atlas.impact', 'ability.athena', 'ability.athena.impact', 'ability.artemis',
+      'rage.full', 'rage.unleash', 'rage.end', 'rage.denied', 'rage.claw', 'rage.claw.hit', 'rage.claw.clang', 'rage.beam.charge',
+      'rage.beam.fire', 'rage.beam.hit', 'rage.beam.ready',
+    ];
+    for (const id of own) expect(r.cue(id)?.id, id).toBe(id);
+    expect(r.cue('ability.artemis.hit'), 'ability.artemis.hit').not.toBeNull();
+  });
+
   it('an override file beats a synth cue of the same id', () => {
     const files = overrideFiles({ '/assets/uiaudio/audio/player.jump.ogg': '/x/jump.ogg', '/assets/core/README.md': 'no' });
     expect([...files]).toEqual([['player.jump', '/x/jump.ogg']]);

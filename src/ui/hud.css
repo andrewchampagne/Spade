@@ -61,6 +61,19 @@
 .hud-frame-key { position: absolute; left: 3px; bottom: -7px; }
 .hud-frame-count { position: absolute; right: -4px; top: -4px; }
 
+/* The void bar (rage.ts) over the Q/E/R cards: a horned mark, an 80 px bar, the X when it is full. */
+.hud-void { position: absolute; left: 8px; bottom: 46px; display: flex; align-items: center; gap: 3px; }
+.hud-void-bar { position: relative; box-sizing: border-box; height: 6px; background: #120a1f; border: 1px solid #3d1d5e; }
+.hud-void-fill { position: absolute; left: 0; top: 0; height: 4px; background: #6a2fa0; box-shadow: inset 0 1px 0 #a35cf0; }
+.hud-void.full .hud-void-bar { border-color: #a35cf0; }
+.hud-void.full .hud-void-fill { background: #b04cff; box-shadow: inset 0 1px 0 #e6b3ff; }
+.hud-void.full { animation: void-pulse 0.8s steps(2) infinite; }
+.hud-void.burning .hud-void-bar { border-color: #e6b3ff; }
+.hud-void.burning .hud-void-fill { background: #b04cff; box-shadow: inset 0 1px 0 #e6b3ff; animation: void-burn 0.25s steps(2) infinite; }
+@keyframes void-pulse { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0.7; } }
+@keyframes void-burn { 0%, 49% { background: #b04cff; } 50%, 100% { background: #e6b3ff; } }
+.reduced-motion .hud-void.full, .reduced-motion .hud-void.burning .hud-void-fill { animation: none; }
+
 /* Bottom-right: owned boons, 12×16, 7 per row (rows grow upward). */
 .hud-br {
   position: absolute;

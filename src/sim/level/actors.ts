@@ -105,6 +105,8 @@ export interface ActorHost {
   killed?(a: ActorRecord): void;
   /** P2-T08: drives an enemy this tick instead of its brain (a Pip-Bearer's flee); true when it did. */
   steer?(a: ActorRecord, ctx: ActorContext): boolean;
+  /** An enemy or boss (not a hazard) took `taken` damage from Nil: the void bar fills on it (`rage.ts`). */
+  dealt?(a: ActorRecord, taken: number): void;
 }
 
 interface Live<S = unknown> extends ActorRecord<S> {
@@ -284,6 +286,7 @@ export class ActorSystem {
     }
     if (r.taken > 0) {
       a.flash = COMBAT.flashTicks;
+      if (a.role !== 'hazard') this.host.dealt?.(a, r.taken);
       if (!a.boss) {
         const kb = knockbackFor(a.size, hit, a.x, a.knockResist);
         if (kb.vx !== 0) a.vx = kb.vx;

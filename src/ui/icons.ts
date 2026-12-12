@@ -434,6 +434,48 @@ const EMBLEMS: Readonly<Record<string, readonly string[]>> = {
     '.Y..YY..Y.',
     '....YY....',
   ],
+  atlas: [ // a crumbling void sphere, crumbs falling (2026-12-11)
+    '..........',
+    '...vvvv...',
+    '..vbwvvv..',
+    '.vbwvvkvp.',
+    '.vbvvkvvp.',
+    '.vvvkvvvp.',
+    '.vvkvvvpp.',
+    '..vkvvpp..',
+    '...vppp...',
+    '..........',
+    '.p...p..p.',
+    '...p...p..',
+  ],
+  athena: [ // Athena's owl
+    '..........',
+    '.G......G.',
+    '.GGGGGGGG.',
+    'GYYYGGYYYG',
+    'GYwkGGYwkG',
+    'GYkkGGYkkG',
+    'gGYYooYYGg',
+    '.gGGooGGg.',
+    '.gTGTTGTg.',
+    '..gGTTGg..',
+    '...gGGg...',
+    '..Y.YY.Y..',
+  ],
+  artemis: [ // a silver bow, an arrow nocked
+    '....bb....',
+    '....t.b...',
+    '....t..b..',
+    '....t...b.',
+    'c.c.t...b.',
+    '.cTTTTTTGw',
+    'c.c.t...b.',
+    '....t...b.',
+    '....t..b..',
+    '....t.b...',
+    '....bb....',
+    '..........',
+  ],
 };
 
 /** A small card frame (w×h) with an emblem centred inside; `face` colours the card stock. */
@@ -705,8 +747,102 @@ const CANNON_EMBLEM = [
   '..........',
 ];
 
+/** The Razor Deck's special on its HUD card (L): the Trump Card, a gilt-framed card swelling with light (10×12 emblem). */
+const TRUMP_EMBLEM = [
+  'l...Y....l',
+  '.GGGGGGGG.',
+  '.GTTTTTTg.',
+  '.GTTYYTTg.',
+  'YGTYYYYTgY',
+  '.GYYwwYYg.',
+  '.GTYYYYTg.',
+  'YGTTYYTTgY',
+  '.GTTTTTTg.',
+  '.gggggggg.',
+  'l....Y...l',
+  '..........',
+];
+
+/**
+ * The courts' trophies (the user, 2026-12-11; `src/sim/trophies.ts`) on their reward cards: attack speed (two gilt
+ * chevrons), damage (an upright blade), special damage (a starburst), special cooldown (an hourglass). 10×12 emblems.
+ */
+const TROPHY_EMBLEMS: Readonly<Record<string, readonly string[]>> = {
+  attackSpeed: [
+    '..........',
+    'GG..YY....',
+    '.GG..YY...',
+    '..GG..YY..',
+    '...GG..YY.',
+    '....GG..YY',
+    '...GG..YY.',
+    '..GG..YY..',
+    '.GG..YY...',
+    'GG..YY....',
+    '..........',
+    '..........',
+  ],
+  damage: [
+    '....l.....',
+    '....sw....',
+    '....sw....',
+    '....sw....',
+    '....sw....',
+    '....sw....',
+    '....sw....',
+    '..GGGGGG..',
+    '...gnng...',
+    '....ng....',
+    '....ng....',
+    '...gYYg...',
+  ],
+  specialDamage: [
+    '....G.....',
+    '....Y.....',
+    '.G..Y..G..',
+    '..Y.Y.Y...',
+    '...YYY....',
+    'GYYYwYYYG.',
+    '...YYY....',
+    '..Y.Y.Y...',
+    '.G..Y..G..',
+    '....Y.....',
+    '....G.....',
+    '..........',
+  ],
+  specialCooldown: [
+    '..........',
+    '.GGGGGGGG.',
+    '..gTTTTg..',
+    '..gaaaag..',
+    '...gaag...',
+    '....ag....',
+    '....ga....',
+    '...gTag...',
+    '..gTTaTg..',
+    '..gaaaag..',
+    '.GGGGGGGG.',
+    '..........',
+  ],
+};
+
+/** The void bar's mark (rage.ts): the demon's horned head, eyes lit (9×8). */
+const VOID_HORNS = grid([
+  'v.......v',
+  'vv.....vv',
+  '.vvvvvvv.',
+  '.vvwvwvv.',
+  '..vvvvv..',
+  '..vdddv..',
+  '...vvv...',
+  '.........',
+]);
+
 /** Boon ids (§8.2) in CSV order: also the order the HUD shows owned boons. */
-export const BOON_ICON_IDS = ['hermes', 'iris', 'fujin', 'fafnir', 'beowulf', 'fenrir', 'loki', 'norns', 'achilles', 'heracles', 'valkyrie', 'zeus', 'ra', 'poseidon', 'chaos', 'chronos'] as const;
+export const BOON_ICON_IDS = [
+  'hermes', 'iris', 'fujin', 'fafnir', 'beowulf', 'fenrir', 'loki', 'norns', 'achilles', 'heracles', 'valkyrie', 'zeus', 'ra', 'poseidon',
+  'chaos', 'chronos', 'atlas', 'athena', 'artemis',
+] as const;
 
 /** Every icon by id. Boons come twice: `boon-<id>` (12×16 mini card) and `slot-<id>` (16×22 Q/E/R card). */
 export const ICONS: Readonly<Record<string, IconGrid>> = (() => {
@@ -726,7 +862,11 @@ export const ICONS: Readonly<Record<string, IconGrid>> = (() => {
     'slot-grenade': cardWith(GRENADE_EMBLEM, 16, 22),
     'slot-laser': cardWith(LASER_EMBLEM, 16, 22),
     'slot-cannon': cardWith(CANNON_EMBLEM, 16, 22),
+    'slot-trump': cardWith(TRUMP_EMBLEM, 16, 22),
+    'void-horns': VOID_HORNS,
   };
+  // A trophy's card: gilt-edged ink stock, so it reads apart from the boons' plum cards.
+  for (const [id, e] of Object.entries(TROPHY_EMBLEMS)) out[`trophy-${id}`] = cardWith(e, 16, 22, 'Y', 'G', 'k');
   for (const id of BOON_ICON_IDS) {
     out[`boon-${id}`] = cardWith(EMBLEMS[id]!, 12, 16);
     out[`slot-${id}`] = cardWith(EMBLEMS[id]!, 16, 22);

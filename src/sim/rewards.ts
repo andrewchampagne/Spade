@@ -9,6 +9,9 @@
  * - ♥ Hearts: +1 max heart for the rest of the run, filled (at the cap: +3 hearts instead).
  * Fallbacks: ♦ with nothing to upgrade offers ♠'s new boons; ♠ with every boon owned offers ♦'s upgrades; neither: gold.
  * Aces (the fountain and its chest), Jokers (the shop), RULES, the Void and the God give none.
+ * A court won (J, Q, K) first offers its trophy (the user, 2026-12-11: "after every face card wins you can permanently
+ * upgrade your attack speed (by 10 percent) your damage (by 10 percent each time), special damage, or special
+ * cooldown"): all four, one taken (`rollTrophy`, `trophies.ts`), then its suit's reward as above.
  * Pure; the `reward` overlay shows the offer and reports the pick. Stream `reward:<card>`.
  */
 import type { RngStreams } from '../core/rng.ts';
@@ -17,10 +20,11 @@ import { boon, canUpgrade, slotPlan, upgradeBoon } from './boons.ts';
 import { parseCard } from './cards.ts';
 import { addMaxHeart, earnGold, heal } from './run.ts';
 import { eligibleBoons, grantBoon, type GrantResult } from './shop.ts';
+import { takeTrophy, TROPHY_IDS, type TrophyId } from './trophies.ts';
 import { HEARTS, REWARD } from './tuning.ts';
 
-/** upgrade: ♦ · boon: ♠ · spoils: ♣ · heart: ♥ · gold: the last fallback. */
-export type RewardKind = 'upgrade' | 'boon' | 'spoils' | 'heart' | 'gold';
+/** upgrade: ♦ · boon: ♠ · spoils: ♣ · heart: ♥ · gold: the last fallback · trophy: a court's, before its suit's. */
+export type RewardKind = 'upgrade' | 'boon' | 'spoils' | 'heart' | 'gold' | 'trophy';
 
 /** What a gate offers. */
 export interface RewardOffer {
@@ -36,6 +40,8 @@ export interface RewardOffer {
   readonly maxHearts: number;
   /** The suit's own reward was not possible (♦ with nothing to upgrade, ♠ with every boon owned). */
   readonly fallback: boolean;
+  /** trophy: the trophies to choose between (one is taken). */
+  readonly trophies?: readonly TrophyId[];
 }
 
 /** What taking it did. */
@@ -51,6 +57,9 @@ export interface RewardResult {
   readonly gold: number;
   readonly gems: number;
   readonly maxHearts: number;
+  /** trophy: the one taken and how many of it the run holds now. */
+  readonly trophy?: TrophyId;
+  readonly count?: number;
 }
 
 /** The suit whose reward a card's exit gives: number cards and courts; null for every other card. */
@@ -89,6 +98,13 @@ export function rollReward(run: RunState, streams: RngStreams, card: CardId): Re
   return { ...o, kind: 'gold', boons: [], gold: REWARD.fallbackGold, fallback: true };
 }
 
+/** A court's trophy (J, Q, K won): all four to choose from; null for every other card. */
+export function rollTrophy(card: CardId): RewardOffer | null {
+  const c = parseCard(card);
+  if (c.kind !== 'face' || !c.suit) return null;
+  return { ...base(card, c.suit), kind: 'trophy', boons: [], trophies: TROPHY_IDS };
+}
+
 /** A warning for a ♠ pick: a third Q/E active swaps out the one held longer ("Replaces Boon of Zeus"). */
 export function rewardWarning(run: RunState, id: BoonId): string | undefined {
   const plan = slotPlan(run, id);
@@ -121,5 +137,10 @@ export function takeReward(run: RunState, streams: RngStreams, offer: RewardOffe
     }
     case 'gold':
       return { ...none, kind: 'gold', gold: earnGold(run, offer.gold) };
+    case 'trophy': {
+      const list = offer.trophies ?? TROPHY_IDS;
+      const id = list[Math.max(0, Math.min(list.length - 1, pick))]!;
+      return { ...none, kind: 'trophy', trophy: id, count: takeTrophy(run, id) };
+    }
   }
 }
