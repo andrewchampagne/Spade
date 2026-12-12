@@ -1,18 +1,19 @@
 /**
- * Chamber 3: the Void Horror, the ink colossus of the Ink Shore (a King's format; the user, 2026-12-11: "each of the
+ * Chamber 3: the Void Horror, the gaunt humanoid horror of the Ink Shore (redrawn 2026-12-12, the user: "more traditional
+ * humanoid horror … mostly blackish purple") (a King's format; the user, 2026-12-11: "each of the
  * first 3 chambers are the similar format as jack queen king, but its done sequentially"). Pure.
  *
  * The court Kings are heavy colossi with an armoured front, slams that send shockwaves, a cleave and a decree; the
  * Void's last chamber before the God is one of them, built in the Void pack after the same shape (packs reach each
  * other by id only), with the bible's Horror folded in (DESIGN_BIBLE §15.1: an ink colossus, its eye the weak point).
- * A Void boss: 900 HP fixed, a modest bar, phase 2 at 50%, a win heals 3 hearts. 80×88 px, no contact damage (he is
+ * A Void boss: 900 HP fixed, a modest bar, phase 2 at 50%, a win heals 3 hearts. 68×100 px, no contact damage (he is
  * ink: Nil wades through him to reach his back). Slow (1.7 tiles/s), and slow to turn: he turns only once Nil has
  * been behind him for 0.3 s between moves, so his back is the place to be.
- * - **Armoured front**: tentacles guard it; melee and shots from in front ring off, except in his recovery (every move
+ * - **Armoured front**: his spurred forearms, held upright before his chest, guard it; melee and shots from in front ring off, except in his recovery (every move
  *   ends with his guard down) or with a shield-breaker. A pogo strikes his eye: ×1.5.
- * - **Tentacle Slam** (84): a tentacle rears over a spot locked on Nil (2.5–9 tiles ahead), slams (2 hearts) and sends a
- *   shockwave along the floor both ways (1 heart: jump it). Phase 2: the other tentacle relocks and slams again.
- * - **Ink Sweep** (78): a tentacle drawn back along the floor, then swept through 1.5–7.5 tiles ahead, 3.5 tall (back out
+ * - **Claw Slam** (84): a long arm rears over a spot locked on Nil (2.5–9 tiles ahead), slams (2 hearts) and sends a
+ *   shockwave along the floor both ways (1 heart: jump it). Phase 2: the other arm relocks and slams again.
+ * - **Ink Sweep** (78): a claw drawn far back and low, then raked along the floor through 1.5–7.5 tiles ahead, 3.5 tall (back out
  *   of reach, or stand on a perch). Phase 2: a second sweep behind him.
  * - **The Gaze** (96, his decree): three pillars rise from the shore while his eye opens; then its beam sweeps the floor
  *   away from him (1 heart) and stops at the first wall it meets: hide behind a pillar. Phase 2: there and back. The
@@ -29,9 +30,10 @@ import { ARENA_X0, ARENA_X1, full } from './spec.ts';
 
 /** His numbers (ticks at 120 Hz, tiles, tiles/s). The code owns them; progress/P3-VOID.md logs changes. */
 export const HORROR = {
-  hitbox: { x: -40, y: -92, w: 80, h: 88 } as PxBox,
+  /** Fits the 2026-12-12 sheet: the body ±33 px, the skull's crown at −105, the eye at (+6, −84). */
+  hitbox: { x: -34, y: -104, w: 68, h: 100 } as PxBox,
   gap: 60,
-  halfW: 2.5,
+  halfW: 2.1,
   walk: 1.7,
   keep: 4.2,
   turn: 36,
@@ -119,7 +121,7 @@ function tickWaves(self: Self, ctx: ActorContext): void {
   });
 }
 
-// ---- Tentacle Slam --------------------------------------------------------------------------------------------------
+// ---- Claw Slam ------------------------------------------------------------------------------------------------------
 
 function lockSpot(self: Self, ctx: ActorContext): void {
   const S = H.slam;
@@ -372,7 +374,7 @@ const BRAIN: BossBrain<HorrorState> = {
     const e = eyeOf(self);
     beat(ctx, 'roar', e.x, e.y, phase);
     vfx(ctx, 'roar', e.x, e.y, self.facing);
-    ctx.emit({ kind: 'light', x: e.x, y: e.y, radius: 6, ticks: 90, color: '#4fd1c5' });
+    ctx.emit({ kind: 'light', x: e.x, y: e.y, radius: 6, ticks: 90, color: '#b04cff' });
   },
   onHit(self, hit: HitInfo, ctx) {
     const s = self.state;
@@ -438,8 +440,8 @@ export const HORROR_DEF: BossDef<HorrorState> = {
   view: {
     sheet: 'void-horror',
     anims: HORROR_ANIMS,
-    light: { color: '#4fd1c5', radius: 6, flicker: true },
-    rim: '#ece6f4',
+    light: { color: '#b04cff', radius: 6, flicker: true },
+    rim: '#e6b3ff',
   },
 };
 

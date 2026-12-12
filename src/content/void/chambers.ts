@@ -8,8 +8,8 @@
  *     Seal does (warded, his bar the trial's progress), calling down Pillars of Judgment; four waves, one per suit (the
  *     run's four biomes sung back by his Hollow Choir); won, he sinks to the floor and one strike claims him.
  *  2. **V-CULTIST**, a Queen's: a fast masked assassin (Dash Slash, Blade Flurry, Candle Blink, the Dagger Fan).
- *  3. **V-HORROR**, a King's: a colossus of ink (Tentacle Slam, Ink Sweep, the Gaze), its front armoured by tentacles,
- *     its eye the pogo target; phase 2 floods the shore with tentacles.
+ *  3. **V-HORROR**, a King's: a gaunt humanoid horror out of the ink (Claw Slam, Ink Sweep, the Gaze), its front
+ *     armoured by its spurred forearms, its eye the pogo target; phase 2 plays each move twice (the beam there and back).
  * Then the God. Every chamber is card layout (DESIGN_BIBLE §5, the user): the 66×46 interior inside the gilt frame, the
  * drop-in at the top-left nook, the exit the bottom-right nook, one flat black-card floor (`FLAT.floorRow`) under open
  * void (the arena view paints each card's sky).
