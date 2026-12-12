@@ -7,9 +7,9 @@ The stream's living status (brief: `docs/phases/PHASE_3_VOID.md`). **Start every
 | Field | Value |
 |---|---|
 | **State** | The user, 2026-12-12: redesign the four Void levels: "spectacular", "heavy shaders", "more universal and void like", "get rid of the card border, i dont like it", platforms "more flat and god like"; the Horror "more detailed and more traditional humanoid horror … mostly blackish purple, with simple colors". The user's picks: the God keeps the fire wrapped in the cosmos; marble-topped slabs with a night-sky body; a white-violet eye. Plan: T10–T16 below. `p3/void` fast-forwarded to `main` (02fc10e) first. |
-| **Last completed** | P3-VO-T12: the cosmos (`arena/cosmos.view.ts`): one palette-dithered pass replacing the far plane: a tilted two-armed galaxy with a gold core and falling shafts (V-BISHOP), an eclipse in a blood corona with the diamond ring (V-CULTIST), a black hole with a photon ring, a streaming accretion disk and its lensed halo, the stars bent round it (V-HORROR); three twinkling starfields, wisps, and veils of starlight at the invisible walls. Mid planes: floating temple ruins (Bishop), the candle ring without the altar card (Cultist), gaunt reaching arms and violet eyes (Horror); 5 near cards kept off the sky's heart. |
-| **Next task** | P3-VO-T13: the heavier post pass (`arena/pipeline.view.ts`): god-rays from each sky's heart, a whole-pixel lens warp near the black hole, sparkle on the brightest pixels, chroma at the edges. Then T14 (GOD) and T15 (the subagent's Horror sheet). |
-| **How to verify** | `npm run typecheck`, `lint`, `test`, `levels:check V-BISHOP V-CULTIST V-HORROR GOD`, `art:build`; dev on 5196 (`?card=V-BISHOP&skipShuffle`); snaps in `artifacts/snaps/redesign/` (before-*, t10-*). |
+| **Last completed** | P3-VO-T13: the heavier post pass (`arena/pipeline.view.ts`): god-rays gathered toward each sky's heart (the galaxy core, the eclipse, the black hole; `Cosmos.heart(cam)`, `Inferno.heart()` for the God), tinted per card and swelling on a windup; a four-point sparkle on the brightest pixels; a whole-pixel chroma fringe toward the view's edges (0.9, at most 2 px in the corners); the black hole's whole-pixel lens. All off when calm (reduced motion). |
+| **Next task** | P3-VO-T14: GOD. Wrap the inferno (`arena/inferno.view.ts` FRAG) in the cosmos: starfield and nebula wisps at its rim, gold god-rays from the burning heart (already wired: `p.light` from `Inferno.heart()`); the table, the ceiling architrave and the Last Hand cards as god-slabs (check `god.view.ts`'s card platforms); snap GOD, the ceiling during the Flip too. Then T15 (the subagent's Horror sheet). |
+| **How to verify** | `npm run typecheck`, `lint`, `test`, `levels:check V-BISHOP V-CULTIST V-HORROR GOD`, `art:build`; dev on 5196 (`?card=V-BISHOP&skipShuffle`); snaps in `artifacts/snaps/redesign/` (before-*, t10-* … t13-*). |
 | **Gotchas** | Never import `src/content/court/**` (rule 3). Art subagents touch only `assets/void/{gen,grids,atlas}/` for their sheet and never commit. 5196 runs from this worktree through a `spade-void-wt` entry in the startup worktree's `.claude/launch.json` (uncommitted there; remove it at the end). |
 
 ## Checklist (from the brief's §5)
@@ -40,7 +40,7 @@ The stream's living status (brief: `docs/phases/PHASE_3_VOID.md`). **Start every
 - [x] P3-VO-T10: frameless: the gilt frame hidden, the slab band drawn, GOD's ceiling hung upside down
 - [x] P3-VO-T11: god-like platforms: the tileset and mechanics (marble top, gold inlay, night body), perch keystones, monoliths
 - [x] P3-VO-T12: the cosmos shader (galaxy, eclipse, black hole; starfields; the wall veils) and the repainted planes
-- [ ] P3-VO-T13: the heavier post pass (god-rays, lens warp, sparkle, edge chroma)
+- [x] P3-VO-T13: the heavier post pass (god-rays, lens warp, sparkle, edge chroma)
 - [ ] P3-VO-T14: GOD: the fire wrapped in the cosmos; the table, ceiling and Last Hand cards as god-slabs
 - [ ] P3-VO-T15: the humanoid Void Horror (art subagent), its hitbox, eye and colours
 - [ ] P3-VO-T16: snaps of all four, docs (the frame decision), Handoff, merge with the user's OK
@@ -96,6 +96,7 @@ The stream's living status (brief: `docs/phases/PHASE_3_VOID.md`). **Start every
 | 2026-12-12 | No card border on the Void and God (the user: "get rid of the card border, i dont like it"; changes the 12-04 lock): the card layout stays under the hood (size, nooks, walls, brains), the gilt frame is hidden by the room view, the frame band beside the terrain is drawn as slab and the walls are invisible | `arena/frame.view.ts`, `room.view.ts` |
 | 2026-12-12 | God-like platforms (the user; a marble top on a night body, their pick): square corners, marble top 4 px + gold inlay + dark rule, star-chart body, gold sides, violet underside rim; one-ways thin marble slabs; underglow and keystones drawn by the room | `assets/void/tiles.ts`, `arena/frame.view.ts` |
 | 2026-12-12 | The chambers' sky is a shader (the user: "heavy shaders", "universal and void like"): galaxy, eclipse, black hole, all `VOID` colours by a 4×4 ordered dither at 640×360 (two ramps per card, cool and hot; stars and veils over them); the painted far plane stays as the no-WebGL fallback; the room's shafts are off under the cosmos; the Horror's teal is gone from its sky (violet) | `arena/cosmos.view.ts`, `sky.view.ts`, `room.view.ts` |
+| 2026-12-12 | The heavier post (the user: "heavy shaders"): god-rays from the sky's heart (14 taps, tint per card, ×1.5 on a windup), sparkle crosses on pixels brighter than 0.78, an edge chroma fringe of 0.9 (1.6 doubled the Bishop's outline in the corner), the black hole's lens pulls whole pixels at its ring; the calm path (reduced motion) turns all four off | `arena/pipeline.view.ts`, `room.view.ts`, `cosmos.view.ts`, `inferno.view.ts` |
 
 ## Session log
 

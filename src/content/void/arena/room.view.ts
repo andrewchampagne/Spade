@@ -53,14 +53,17 @@ interface Look {
   readonly motes: readonly number[];
   /** Motes per second. */
   readonly rate: number;
+  /** The god-rays out of the sky's heart: strength and tint. */
+  readonly rays: number;
+  readonly rayTint: [number, number, number];
 }
 
 /** Each card's grade and air. */
 const LOOK: Readonly<Record<SkyKind, Look>> = {
-  god: { tint: [1.0, 0.97, 1.05], sat: 1.1, contrast: 1.08, vig: 0.6, bloom: 0.9, shimmer: 1, motes: [WHITE, F[2]!, F[1]!, V[4]!], rate: 16 },
-  bishop: { tint: [1.04, 1.0, 0.95], sat: 1.0, contrast: 1.06, vig: 0.55, bloom: 0.75, shimmer: 0.6, motes: [GD[2]!, GD[1]!, GD[0]!], rate: 9 },
-  cultist: { tint: [1.06, 0.95, 0.97], sat: 1.05, contrast: 1.08, vig: 0.6, bloom: 0.75, shimmer: 0.6, motes: [WHITE, BLOOD[1]!, BLOOD[0]!], rate: 10 },
-  horror: { tint: [0.98, 0.97, 1.05], sat: 1.0, contrast: 1.1, vig: 0.65, bloom: 0.7, shimmer: 1, motes: [WHITE, F[2]!, F[1]!], rate: 9 },
+  god: { tint: [1.0, 0.97, 1.05], sat: 1.1, contrast: 1.08, vig: 0.6, bloom: 0.9, shimmer: 1, motes: [WHITE, F[2]!, F[1]!, V[4]!], rate: 16, rays: 0.8, rayTint: [1, 0.6, 0.45] },
+  bishop: { tint: [1.04, 1.0, 0.95], sat: 1.0, contrast: 1.06, vig: 0.55, bloom: 0.75, shimmer: 0.6, motes: [GD[2]!, GD[1]!, GD[0]!], rate: 9, rays: 1, rayTint: [1, 0.86, 0.55] },
+  cultist: { tint: [1.06, 0.95, 0.97], sat: 1.05, contrast: 1.08, vig: 0.6, bloom: 0.75, shimmer: 0.6, motes: [WHITE, BLOOD[1]!, BLOOD[0]!], rate: 10, rays: 0.9, rayTint: [1, 0.4, 0.38] },
+  horror: { tint: [0.98, 0.97, 1.05], sat: 1.0, contrast: 1.1, vig: 0.65, bloom: 0.7, shimmer: 1, motes: [WHITE, F[2]!, F[1]!], rate: 9, rays: 0.9, rayTint: [0.78, 0.55, 1] },
 };
 
 /** The sky's planes: size (px), scroll factor and depth (all behind the backwall, 30). */
@@ -264,6 +267,17 @@ class VoidRoom {
       p.vig = this.look.vig + Math.sin(this.t * 0.6) * 0.05 + warn * 0.12 * (0.5 + 0.5 * Math.sin(this.t * 14)) - this.fallen * 0.25;
       p.bloom = this.look.bloom + this.flare * 0.35 + this.fallen * 0.4;
       p.flash = [...this.flashColor, Math.min(0.5, this.flash)];
+      // The heavier pass: rays out of the sky's heart (brighter while the boss casts), sparkle, the edge fringe, and for
+      // the black hole its lens.
+      const heart = this.cosmos?.heart(cam) ?? this.inferno?.heart() ?? null;
+      if (heart) {
+        p.light = [heart[0] / 640, heart[1] / 360];
+        p.rays = this.look.rays * (1 + this.cast * 0.5 + this.flare * 0.5);
+        p.rayTint = [...this.look.rayTint];
+      } else p.rays = 0;
+      p.sparkle = calm ? 0.3 : 0.55 + 0.15 * Math.sin(this.t * 2.3);
+      p.edge = calm ? 0 : 0.9;
+      p.lens = this.kind === 'horror' && heart ? [heart[0] / 640, heart[1] / 360, calm ? 0 : 2] : [0, 0, 0];
       for (const r of this.ripples) r.age += dt;
       for (let i = this.ripples.length - 1; i >= 0; i--) if (this.ripples[i]!.age >= this.ripples[i]!.life) this.ripples.splice(i, 1);
       for (let i = 0; i < 3; i++) {

@@ -37,6 +37,9 @@ const glsl = (c: number): string => `vec3(${(((c >> 16) & 255) / 255).toFixed(4)
 const ramp = (name: string, cols: readonly number[]): string =>
   `vec3 ${name}(float i) {\n${cols.map((c, k) => (k < cols.length - 1 ? `  if (i < ${k}.5) return ${glsl(c)};` : `  return ${glsl(c)};`)).join('\n')}\n}`;
 
+/** Where each sky's heart sits on the view (px) while the camera is at the arena's middle (the shader's `c`). */
+const HEART: Readonly<Record<Exclude<SkyKind, 'god'>, readonly [number, number]>> = { bishop: [360, 106], cultist: [332, 104], horror: [318, 118] };
+
 /** The chamber modes the shader knows. */
 const MODE: Readonly<Record<Exclude<SkyKind, 'god'>, number>> = { bishop: 0, cultist: 1, horror: 2 };
 
@@ -270,12 +273,14 @@ export class Cosmos {
   readonly pipe: CosmosPipeline | null;
   private readonly quad: Phaser.GameObjects.Image | null;
   private t = 0;
+  private readonly kind: Exclude<SkyKind, 'god'>;
   /** The camera scroll at the arena's middle (the sky's furniture sits where it was painted from there). */
   private readonly mid: { x: number; y: number };
 
   /** `world`: the arena's size (px); `walls`: the arena's inner walls (world px). */
   constructor(scene: Phaser.Scene, kind: Exclude<SkyKind, 'god'>, useShader: boolean, private readonly reduced: () => boolean, world: { w: number; h: number }, private readonly walls: { x0: number; x1: number }) {
     this.mid = { x: (world.w - 640) / 2, y: (world.h - 360) / 2 };
+    this.kind = kind;
     let pipe: CosmosPipeline | null = null;
     let quad: Phaser.GameObjects.Image | null = null;
     const r = scene.game.renderer;
@@ -315,6 +320,12 @@ export class Cosmos {
     p.flare = flare;
     p.scroll = [Math.round(cam.scrollX - this.mid.x), Math.round(cam.scrollY - this.mid.y)];
     p.walls = [Math.round(this.walls.x0 - cam.scrollX), Math.round(this.walls.x1 - cam.scrollX)];
+  }
+
+  /** The sky's heart on the view now (px): it drifts against the camera at the shader's parallax (0.06). */
+  heart(cam: Phaser.Cameras.Scene2D.Camera): [number, number] {
+    const [x, y] = HEART[this.kind];
+    return [x - (cam.scrollX - this.mid.x) * 0.06, y - (cam.scrollY - this.mid.y) * 0.06];
   }
 
   destroy(): void {

@@ -4,6 +4,11 @@
  * (the grid stays exact: no mixels), a soft bloom of the brightest light (the gilt, the void-fire), a chromatic kick, a
  * colour flash (the Flip, the Dealer's fall), a vignette that breathes and a per-card grade. With every knob at rest
  * the pass is an identity. Off with `?nofx`.
+ *
+ * Heavier (the user, 2026-12-12: "heavy shaders"): god-rays streaming out of the sky's heart (the light gathered
+ * along each pixel's line to it: the galaxy's core, the eclipse, the black hole, the inferno's heart), a sparkle cross
+ * on the brightest points, a chromatic fringe growing toward the view's edges, and a lens that pulls whole pixels
+ * round the black hole's ring.
  */
 import Phaser from 'phaser';
 
@@ -29,7 +34,15 @@ uniform vec4 uFlash;
 uniform vec4 uR0;
 uniform vec4 uR1;
 uniform vec4 uR2;
+uniform vec2 uLight;
+uniform float uRays;
+uniform vec3 uRayTint;
+uniform float uSparkle;
+uniform float uEdge;
+uniform vec3 uLens;
 varying vec2 outTexCoord;
+
+float lum(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
 
 vec2 ripple(vec4 r, vec2 uv) {
   if (r.w <= 0.0) return vec2(0.0);
@@ -50,12 +63,48 @@ void main() {
     off.y += sin(uv.x * 48.0 - uTime * 0.9) * uShimmer * 0.5 * edge;
   }
   off += ripple(uR0, uv) + ripple(uR1, uv) + ripple(uR2, uv);
+  if (uLens.z > 0.0) {
+    // The black hole's lens: pixels near its ring are pulled toward it (whole pixels).
+    vec2 d = (uv - uLens.xy) * vec2(1.7778, 1.0);
+    float r = length(d);
+    off -= normalize(d + vec2(0.00001)) * uLens.z * exp(-pow((r - 0.085) / 0.045, 2.0));
+  }
   vec2 suv = uv + floor(off + 0.5) * uTexel;
   vec4 base = texture2D(uMainSampler, suv);
   vec3 c = base.rgb;
-  if (uChroma > 0.0) {
-    c.r = texture2D(uMainSampler, suv + vec2(uChroma * uTexel.x, 0.0)).r;
-    c.b = texture2D(uMainSampler, suv - vec2(uChroma * uTexel.x, 0.0)).b;
+  // The chromatic kick, plus a fringe that grows toward the view's edges (whole pixels).
+  vec2 e = uv - 0.5;
+  float fringe = floor(uEdge * dot(e, e) * 4.0 + 0.5);
+  float ch = uChroma + fringe;
+  if (ch > 0.0) {
+    float sx = e.x < 0.0 && uChroma <= 0.0 ? -1.0 : 1.0;
+    c.r = texture2D(uMainSampler, suv + vec2(ch * sx * uTexel.x, 0.0)).r;
+    c.b = texture2D(uMainSampler, suv - vec2(ch * sx * uTexel.x, 0.0)).b;
+  }
+  if (uRays > 0.0) {
+    // God-rays: the bright light met on the way to the sky's heart, gathered and spilled outward from it.
+    vec2 toL = uLight - suv;
+    vec3 acc = vec3(0.0);
+    float wgt = 1.0;
+    for (int i = 0; i < 14; i++) {
+      vec2 s = suv + toL * (float(i) / 14.0);
+      acc += max(texture2D(uMainSampler, s).rgb - 0.42, 0.0) * wgt;
+      wgt *= 0.88;
+    }
+    float fall = 1.0 - smoothstep(0.0, 0.9, length(toL * vec2(1.7778, 1.0)));
+    c += acc * uRayTint * uRays * fall * 0.22;
+  }
+  if (uSparkle > 0.0) {
+    // A four-point sparkle on the brightest points: their light runs out 3 px along each axis.
+    float g = 0.0;
+    for (int k = 1; k < 4; k++) {
+      float f = 1.0 - float(k) * 0.27;
+      vec2 ox = vec2(float(k) * uTexel.x, 0.0);
+      vec2 oy = vec2(0.0, float(k) * uTexel.y);
+      g += (max(lum(texture2D(uMainSampler, suv + ox).rgb) - 0.78, 0.0) + max(lum(texture2D(uMainSampler, suv - ox).rgb) - 0.78, 0.0)
+          + max(lum(texture2D(uMainSampler, suv + oy).rgb) - 0.78, 0.0) + max(lum(texture2D(uMainSampler, suv - oy).rgb) - 0.78, 0.0)) * f;
+    }
+    c += vec3(0.95, 0.9, 1.0) * g * uSparkle * 1.6;
   }
   if (uBloom > 0.0) {
     vec3 b = vec3(0.0);
@@ -94,6 +143,15 @@ export class VoidPipeline extends Phaser.Renderer.WebGL.Pipelines.PostFXPipeline
   chroma = 0;
   shimmer = 0;
   flash: [number, number, number, number] = [1, 1, 1, 0];
+  /** The sky's heart in view uv (0…1, top-left origin, like the ripples), its rays' strength and tint. */
+  light: [number, number] = [0.5, 0.3];
+  rays = 0;
+  rayTint: [number, number, number] = [1, 1, 1];
+  sparkle = 0;
+  /** The fringe's width at the view's corners (px). */
+  edge = 0;
+  /** The lens: its centre (view uv) and its pull (px). */
+  lens: [number, number, number] = [0, 0, 0];
   readonly ripples: [Ripple, Ripple, Ripple] = [
     [0, 0, 0, 0],
     [0, 0, 0, 0],
@@ -119,6 +177,12 @@ export class VoidPipeline extends Phaser.Renderer.WebGL.Pipelines.PostFXPipeline
     this.set4f('uR0', ...this.ripples[0]);
     this.set4f('uR1', ...this.ripples[1]);
     this.set4f('uR2', ...this.ripples[2]);
+    this.set2f('uLight', ...this.light);
+    this.set1f('uRays', this.rays);
+    this.set3f('uRayTint', ...this.rayTint);
+    this.set1f('uSparkle', this.sparkle);
+    this.set1f('uEdge', this.edge);
+    this.set3f('uLens', ...this.lens);
   }
 }
 

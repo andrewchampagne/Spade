@@ -494,6 +494,11 @@ export class Inferno {
     }
   }
 
+  /** The fire's heart on the view now (px), for the post pass's god-rays. */
+  heart(): [number, number] {
+    return [this.center.x, this.center.y];
+  }
+
   destroy(): void {
     this.quad?.destroy();
     this.sparks.destroy();
