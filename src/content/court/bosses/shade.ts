@@ -4,11 +4,13 @@
  * queen style fight where hes fast, but the attacks can be different"; then "make him more human looking, and slightly
  * faster? he can have a little less health though. when hes doing those wall attacks make sure he flies up so you cant
  * really attack him. make him fast paced when it comes to his fighting technique as well"; then "make his character
- * design more like a shady assassin rather than the backwards legs"). A hooded assassin of shadow, two white eyes in the
- * slit of his hood, a dagger in each hand, fought in limbo (`../levels/limbo.ts`, `../arena/limbo.view.ts`): a white void over a black floor,
+ * design more like a shady assassin rather than the backwards legs"; then "change the shades character model so he looks
+ * similar to nil, but just black and with the white eyes? same simlar attacks, but he also has an black edge similar to
+ * nils edge that he will attack with as one of his attacks"). Nil's shadow: Nil's hooded, cloaked shape (1.5× his size),
+ * all black, two white eyes in the dark of the hood, a black Edge in his hand, fought in limbo (`../levels/limbo.ts`, `../arena/limbo.view.ts`): a white void over a black floor,
  * inverting to black over white in phase 2, no platforms. The Queens' rules (no contact damage, phase 2 at 50%, every
  * tell ≥ 54 ticks with a glint) at a faster tempo: a short gap, a quick stalk that keeps him 2.5–6 tiles off, windups at
- * or near the floor, short recoveries. Five moves, each ending with his guard open:
+ * or near the floor, short recoveries. Six moves, each ending with his guard open:
  * - **Rend** (54-tick tell: a sprinter's crouch, the dagger glinting; a line on the floor locks where he will stop). He
  *   lunges low along the floor through Nil's spot and rakes upward at the end; re-aims (a new line) and goes again:
  *   3 lunges, phase 2 four. Answer: jump each lunge (he runs low); after the last rake he is spent.
@@ -26,6 +28,10 @@
  *   ones along the floor (jump them) and HIGH ones from the ceiling down to just over a standing Nil's head (stay on the
  *   ground); each lane flashes first. Low-then-high pairs are spaced for a landing. Then he drops back to the floor,
  *   spent: that is the window.
+ * - **The Black Edge** (60: the Edge hoisted high behind his head, the tip glinting). He steps in and cleaves it down into
+ *   the floor in front of him, and the cut runs on as a black crescent skimming the floor toward Nil; he wrenches it
+ *   out, heaves it up and cleaves again: 2 cleaves, phase 2 three, re-aimed at Nil each time. Answer: stay out of the
+ *   cleave and jump each crescent. The last leaves the Edge in the floor: he is spent.
  * Deterministic: `ctx.rng` only (the choice). Pure.
  */
 import type { Actor, ActorContext, AttackDef, BossBrain, BossDef, CueDef, CueLayer, PxBox } from '../../../schema/index.ts';
@@ -43,8 +49,8 @@ const FX = 'court.shade';
 export const SHADE = {
   /** Less than a Knave's (the user: "a little less health"); he fights like a Queen (× tier by the framework). Was 300. */
   hp: 240,
-  /** His body: the sprite stands ≈ 52 px with the hood; the daggers, the scarf and the coat's tail are left out. */
-  hitbox: { x: -7, y: -50, w: 14, h: 50 } as PxBox,
+  /** His body: the sprite stands ≈ 44 px to the hood's crown; the Edge, the scarf and the cloak's flare are left out. */
+  hitbox: { x: -8, y: -42, w: 16, h: 42 } as PxBox,
   /** Idle ticks between moves (was 34: "fast paced"). */
   gap: 16,
   halfW: 0.5,
@@ -56,7 +62,7 @@ export const SHADE = {
   /** Hands: one crack every `every` ticks under Nil, bursting `warn` ticks later, up for `up`, `tall` tiles high. */
   grasp: { windup: 56, plunge: 34, count: [5, 7] as const, every: [20, 16] as const, warn: [28, 24] as const, up: 20, half: 0.55, tall: 3.2, recover: [48, 44] as const, damage: 1 },
   /** The drop: sunk at `sink`, the eyes track `above` tiles over Nil's head from `eyes`, lock at `lock`; a drop falls at `fall`, `budget` ticks to land, then `land` ticks; phase 2 re-sinks after it (`again`: sink, track, locked). */
-  ambush: { windup: 64, sink: 12, eyes: 18, lock: 48, above: 4.2, fall: 36, budget: 44, land: 18, shock: 2.2, again: { sink: 12, track: 36, drop: 50 }, eyeToFeet: 2.95, recover: [50, 46] as const, damage: 1 },
+  ambush: { windup: 64, sink: 12, eyes: 18, lock: 48, above: 4.2, fall: 36, budget: 44, land: 18, shock: 2.2, again: { sink: 12, track: 36, drop: 50 }, eyeToFeet: 2.35, recover: [50, 46] as const, damage: 1 },
   /** The slabs: launch [tick, high?] per phase, `speed`, `w` wide; a low slab is `low` tall, a high one stops `gap` over the floor; `aim` ticks of lane flash. `fly`: he rises `up` tiles over the floor at `rise` tiles/s through the windup (drifting at most `drift` tiles toward the room's middle), hangs there untouchable, and drops back at `fall` in the recover. */
   sig: {
     windup: 84,
@@ -73,6 +79,15 @@ export const SHADE = {
     recover: [72, 66] as const,
     damage: 1,
   },
+  /**
+   * The Black Edge: his direction locks at `lock`; each cleave steps him `step` tiles in over `cut` ticks (the blade live
+   * from `hit[0]` to `hit[1]` in `box`), launching a crescent at `hit[0]` from `from` tiles ahead; then `heft` ticks to
+   * heave it up again (re-aimed at Nil). A crescent runs at `speed`, `w` wide and `tall` high (a jump clears it).
+   */
+  edge: {
+    windup: 60, lock: 44, cleaves: [2, 3] as const, cut: 24, hit: [4, 12] as const, heft: 26, step: 0.9,
+    box: { x0: -0.4, x1: 3.0, y0: -3.6, y1: 0 }, from: 2.2, speed: [19, 22] as const, w: 1.0, tall: 1.35, recover: [54, 48] as const, damage: 1,
+  },
   shake: { cut: 0.08, lunge: 0.12, land: 0.22, slam: 0.16, slash: 0.06 },
 } as const;
 
@@ -83,6 +98,13 @@ export interface Bar {
   x: number;
   dir: 1 | -1;
   high: boolean;
+  at: number;
+}
+/** A crescent of the Black Edge skimming the floor: its centre x, travel direction, the feet line it runs on, its clock. */
+export interface Crescent {
+  x: number;
+  dir: 1 | -1;
+  y: number;
   at: number;
 }
 /** A hand: where its crack opened (x, the ground's feet line), its clock (crack → burst at `warn` → gone at warn + up + 10). */
@@ -110,6 +132,8 @@ export interface ShadeState {
   hopped: boolean;
   bars: Bar[];
   hands: Hand[];
+  /** The Black Edge's crescents in flight (they outlive the move: stepped every tick). */
+  waves: Crescent[];
   /** The eyes in the dark (eye line, world tiles), and whether they have locked. */
   eyes: { x: number; y: number; lock: boolean } | null;
   /** The rend's line on the floor (x0 → x1 on the feet line y). */
@@ -122,7 +146,7 @@ export type Self = Actor<ShadeState>;
 
 export const newShadeState = (): ShadeState => ({
   stage: 'idle', attack: '', last: '', phase: 1, hidden: false, aloft: false, dir: 1, tx: 0, leg: 0, mode: 'done', k: 0, hopped: false,
-  bars: [], hands: [], eyes: null, line: null, warn: null,
+  bars: [], hands: [], waves: [], eyes: null, line: null, warn: null,
 });
 
 /** Active lengths (the moves' own clocks fit inside; time left over is spent, guard open). */
@@ -142,8 +166,10 @@ const AGAIN = A.again.drop;
 const L = SHADE.sig;
 const travel = (i: 0 | 1): number => Math.ceil((ARENA.width / L.speed[i]) * 120);
 const sigActive = (i: 0 | 1): number => L.waves[i]!.at(-1)![0] + travel(i) + 6;
+const D = SHADE.edge;
+const edgeActive = (i: 0 | 1): number => D.cleaves[i] * (D.cut + D.heft) - D.heft + 10;
 
-const MOVES = ['rend', 'flurry', 'grasp', 'ambush', 'sig'] as const;
+const MOVES = ['rend', 'flurry', 'grasp', 'ambush', 'sig', 'edge'] as const;
 
 export function shadeAttacks(): Record<string, AttackDef> {
   const one = (id: string, windup: number, active: number, recover: number, weight: number): AttackDef => ({ id, weight, windup, active, recover, damage: 1 });
@@ -153,11 +179,13 @@ export function shadeAttacks(): Record<string, AttackDef> {
     grasp: one('grasp', G.windup, graspActive(0), G.recover[0], 2.2),
     ambush: one('ambush', A.windup, dropLen, A.recover[0], 2),
     sig: one('sig', L.windup, sigActive(0), L.recover[0], 1.3),
+    edge: one('edge', D.windup, edgeActive(0), D.recover[0], 2.4),
     rend2: one('rend2', R.windup, rendActive(R.legs[1]), R.recover[1], 3),
     flurry2: one('flurry2', F.windup, flurryActive(1), F.recover[1], 3),
     grasp2: one('grasp2', G.windup, graspActive(1), G.recover[1], 2.2),
     ambush2: one('ambush2', A.windup, dropLen + AGAIN + dropLen, A.recover[1], 2),
     sig2: one('sig2', L.windup, sigActive(1), L.recover[1], 1.3),
+    edge2: one('edge2', D.windup, edgeActive(1), D.recover[1], 2.4),
   };
 }
 
@@ -166,6 +194,7 @@ function weightOf(move: string, dx: number): number {
   if (move === 'flurry') return dx < 6 ? 3.2 : 1.6;
   if (move === 'grasp') return dx < 6 ? 2.2 : 1.6;
   if (move === 'ambush') return 2;
+  if (move === 'edge') return dx > 3 ? 2.6 : 1.4;
   return 1.3;
 }
 
@@ -180,6 +209,7 @@ export function makeShade(): BossBrain<ShadeState> {
   const clear = (s: ShadeState): void => {
     s.bars = [];
     s.hands = [];
+    s.waves = [];
     s.eyes = null;
     s.line = null;
     s.warn = null;
@@ -591,6 +621,79 @@ export function makeShade(): BossBrain<ShadeState> {
   }
 
   // ---------------------------------------------------------------------------------------------------------------
+  // The Black Edge.
+
+  /** The crescents run on along the floor (every tick, whatever he is doing) until they reach a wall. */
+  function stepWaves(self: Self, ctx: ActorContext): void {
+    const s = self.state;
+    if (s.waves.length === 0) return;
+    const speed = D.speed[s.phase >= 2 ? 1 : 0] / 120;
+    for (const w of s.waves) {
+      w.x += w.dir * speed;
+      w.at++;
+      ctx.attackBox(self, worldAt(self, w.x - D.w / 2, w.x + D.w / 2, w.y - D.tall, w.y), D.damage);
+      if (w.at % 6 === 0) vfx(ctx, 'wave', w.x, w.y, w.dir);
+    }
+    s.waves = s.waves.filter((w) => w.x > ARENA.minX + D.w / 2 && w.x < ARENA.maxX - D.w / 2);
+  }
+
+  const EDGE_BOX = front(D.box.x0, D.box.x1, D.box.y0, D.box.y1);
+
+  function edge(self: Self, stage: Stage, t: number, ctx: ActorContext, two: boolean): void {
+    const s = self.state;
+    self.vx = 0;
+    if (stage === 'windup') {
+      play(self, 'edgeWindup');
+      if (t < D.lock) {
+        faceNil(self, ctx, 0.2);
+        s.dir = self.facing;
+      }
+      if (t === D.lock) {
+        self.facing = s.dir;
+        cue(ctx, 'mark', self.x, self.y - 3);
+      }
+      return;
+    }
+    if (stage === 'recover') {
+      play(self, 'recover');
+      return;
+    }
+    const n = D.cleaves[two ? 1 : 0];
+    const cycle = D.cut + D.heft;
+    const j = Math.floor(t / cycle);
+    const k = t % cycle;
+    if (j >= n || (j === n - 1 && k >= D.cut)) {
+      // The last cleave left the Edge in the floor: spent.
+      play(self, 'recover');
+      return;
+    }
+    self.facing = s.dir;
+    if (k < D.cut) {
+      play(self, 'cleave');
+      if (k < 6 && canStep(self, ctx, SHADE.halfW, s.dir)) self.vx = s.dir * (D.step / 6) * 120;
+      if (k === D.hit[0]) {
+        const x = clampX(self.x + s.dir * D.from, 0.8);
+        s.waves.push({ x, dir: s.dir, y: footAt(ctx, x, self.y - 0.2), at: 0 });
+        vfx(ctx, 'cleave', self.x, self.y, s.dir);
+        cue(ctx, 'cleave', self.x + s.dir * 2, self.y - 1);
+        beat(ctx, 'slam', self.x + s.dir * 2, self.y, 1);
+        ctx.emit({ kind: 'shake', trauma: SHADE.shake.slam });
+      }
+      if (k >= D.hit[0] && k < D.hit[1]) ctx.attackBox(self, EDGE_BOX, D.damage);
+      return;
+    }
+    // Wrenched out and heaved up again, turning to Nil (the new way locks halfway up).
+    play(self, 'heft');
+    const u = k - D.cut;
+    if (u === 0) vfx(ctx, 'glint', self.x, self.y - 1.5, self.facing);
+    if (u < D.heft / 2) {
+      faceNil(self, ctx, 0.2);
+      s.dir = self.facing;
+    }
+    if (u === Math.floor(D.heft / 2)) cue(ctx, 'mark', self.x, self.y - 3);
+  }
+
+  // ---------------------------------------------------------------------------------------------------------------
 
   const grounded = (self: Self): void => {
     self.gravity = 1;
@@ -606,6 +709,7 @@ export function makeShade(): BossBrain<ShadeState> {
     },
     idle(self, ctx) {
       const s = self.state;
+      stepWaves(self, ctx);
       grounded(self);
       s.stage = 'idle';
       s.attack = '';
@@ -649,6 +753,7 @@ export function makeShade(): BossBrain<ShadeState> {
       const s = self.state;
       const id = base(atk.id);
       const two = id !== atk.id;
+      stepWaves(self, ctx);
       if (!s.hidden && !s.aloft) self.gravity = 1;
       self.collides = true;
       s.stage = stage;
@@ -666,6 +771,7 @@ export function makeShade(): BossBrain<ShadeState> {
       else if (id === 'flurry') flurry(self, stage, t, ctx, two);
       else if (id === 'grasp') grasp(self, stage, t, ctx, two);
       else if (id === 'ambush') ambush(self, stage, t, ctx, two);
+      else if (id === 'edge') edge(self, stage, t, ctx, two);
       else limbo(self, stage, t, ctx, two);
     },
     onPhase(self, phase, ctx) {
@@ -715,6 +821,9 @@ const CLIPS: Readonly<Record<string, Anim>> = {
   cast: { frames: 4, fps: 10 },
   recover: { frames: 6, fps: 8, loop: false },
   leap: { frames: 4, fps: 14, loop: false },
+  edgeWindup: { frames: 8, fps: 12, loop: false },
+  cleave: { frames: 6, fps: 30, loop: false },
+  heft: { frames: 4, fps: 16, loop: false },
 };
 export const SHADE_ANIMS: Readonly<Record<string, Anim>> = {
   ...CLIPS,
@@ -749,6 +858,10 @@ function shadeCues(): CueDef[] {
       tone('triangle', 247, 1.0, 0.035, { attack: 0.8, freqEnd: 494, cutoff: 900, cutoffEnd: 3000 }),
       noise(900, 1.0, 0.05, { attack: 0.8, q: 0.6, freqEnd: 5000 }),
     ], { jitter: 0.01 }),
+    // The Black Edge: a long draw of breath and a ringing blade; the cleave, a heavy chop and a hiss along the floor.
+    c('edge.tell', [noise(3400, 0.5, 0.06, { attack: 0.35, q: 1.2, freqEnd: 6400 }), tone('triangle', 1245, 0.6, 0.03, { attack: 0.3, vibrato: [10, 14] }), tone('sine', 58, 0.6, 0.09, { attack: 0.3, freqEnd: 70 })], { jitter: 0.03 }),
+    c('edge.attack', [noise(2000, 0.3, 0.14, { q: 0.6, freqEnd: 260 }), tone('sine', 82, 0.3, 0.1, { freqEnd: 41 })]),
+    c('cleave', [noise(5200, 0.16, 0.14, { q: 0.9, freqEnd: 900 }), noise(300, 0.35, 0.14, { at: 0.03, q: 0.6 }), tone('sine', 55, 0.4, 0.14, { at: 0.03, freqEnd: 36 }), tone('triangle', 1661, 0.3, 0.03, { freqEnd: 1108 })], { duck: [3, 0.25], jitter: 0.06 }),
     c('sig.attack', [tone('sine', 110, 0.6, 0.12, { freqEnd: 55 }), noise(2400, 0.5, 0.06, { q: 0.6, freqEnd: 600 })], { duck: [3, 0.25] }),
     // Moments.
     c('lunge', [noise(2600, 0.22, 0.13, { q: 0.6, freqEnd: 500 }), tone('sine', 123, 0.2, 0.06, { freqEnd: 62 })], { jitter: 0.08 }),
@@ -776,7 +889,7 @@ function shadeCues(): CueDef[] {
   ];
   // Phase 2's moves sound like phase 1's.
   for (const cue of [...out]) {
-    const m = cue.id.match(/^boss\.[^.]+\.(rend|flurry|grasp|ambush|sig)\.(tell|attack)$/);
+    const m = cue.id.match(/^boss\.[^.]+\.(rend|flurry|grasp|ambush|sig|edge)\.(tell|attack)$/);
     if (m) out.push({ ...cue, id: `boss.${SHADE_ID}.${m[1]}2.${m[2]}` });
   }
   return out;
@@ -805,7 +918,7 @@ export const SHADE_DEF: BossDef<ShadeState> = {
   gap: SHADE.gap,
   brain: SHADE_BRAIN,
   view: {
-    // `assets/court/grids/court-shade.grid.ts`: 96×64 frames, feet on the bottom row, facing right.
+    // `assets/court/grids/court-shade.grid.ts`: 96×64 frames, feet on the bottom row, facing right (Nil's rig, 1.5×).
     sheet: 'court-shade',
     anims: SHADE_ANIMS,
   },

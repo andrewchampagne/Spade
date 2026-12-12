@@ -4,7 +4,7 @@
  * never additive (light on white would vanish). The windup glints stay `#fff4c8`. His hazards themselves (slabs, hands,
  * eyes, lines) are drawn by the room from his state; these are the moments: the charge, the lunge's go and its
  * afterimages, the rake, the crack and the burst of a hand, the plunge, the sink and the drop, the landing, the decree,
- * the roar and the shatter. No screen flash.
+ * the Black Edge's cleave and its crescents' spray, the roar and the shatter. No screen flash.
  */
 import { registerVfx, type Fx } from '../../../phaser/vfx.ts';
 import { unpackTick } from './fxCodes.ts';
@@ -103,6 +103,31 @@ registerVfx(`${P}.thrust`, (fx, x, y, dir) => {
   fx.lines(x + f * 30, y - 30, 5, 4, 26, ink()[0]!, 0.1, f > 0 ? 0 : Math.PI, 0.25);
   fx.burst(x + f * 34, y - 30, { n: 6, ramp: ink(), speed: [40, 110], angle: f > 0 ? 0 : Math.PI, spread: 0.5, life: [0.12, 0.25], drag: 3, sizes: [[2, 1], [1, 1]] });
   fx.juice.kick(f * 2, 0);
+});
+
+// The Black Edge: ink drawn up the hoisted blade to its tip; the cleave bites the floor; the crescents throw ink.
+registerVfx(`${P}.charge.edge`, (fx, x, y, dir) => {
+  const { f, t } = unpackTick(dir);
+  fx.burst(x + f * 2, y - 52, { n: 2, ramp: ink(), speed: [8, 26], life: [0.15, 0.3], jitter: 12, sizes: [[1, 1]] });
+  if (t % 18 === 0) fx.star(x - f * 2, y - 60, 4, GLINT, 0.08);
+});
+registerVfx(`${P}.cleave`, (fx, x, y, dir) => {
+  const f = dir < 0 ? -1 : 1;
+  for (let c = 0; c < 3; c++)
+    for (let i = 0; i <= 7; i++) {
+      const a = (118 - (176 * i) / 7) * D2R;
+      const r = 26 + c * 4;
+      const px = x + f * (4 + Math.cos(a) * r);
+      const py = y - 26 - Math.sin(a) * r;
+      fx.gash(px, py, Math.atan2(Math.cos(a), f * Math.sin(a)), 9, ink()[c === 1 ? 0 : 1]!, 0.14);
+    }
+  inkRoll(fx, x + f * 30, y, 1.1);
+  shards(fx, x + f * 30, y - 1, 10, 0.9);
+  fx.juice.kick(f * 2, 2);
+});
+registerVfx(`${P}.wave`, (fx, x, y, dir) => {
+  const f = dir < 0 ? -1 : 1;
+  fx.burst(x - f * 6, y - 3, { n: 3, ramp: ink(), speed: [20, 60], angle: f > 0 ? Math.PI + 0.5 : -0.5, spread: 0.6, life: [0.15, 0.3], g: 300, jitter: 3, sizes: [[1, 1], [2, 1]] });
 });
 
 // Limbo Lines: lifting off the floor (ink falling away under him), and touching down again.

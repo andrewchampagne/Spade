@@ -40,9 +40,9 @@ const at = (boss: ActorRecord, attack: string, stage: string, t = 0) => (): bool
 };
 
 describe('the Shade: the rules', () => {
-  it('has less health than before (240, was 300), five moves in each phase, every windup ≥ 54', () => {
+  it('has less health than before (240, was 300), six moves in each phase, every windup ≥ 54', () => {
     expect(SHADE_DEF.hp).toBe(240);
-    expect(SHADE_DEF.phases[0]!.attacks).toEqual(['rend', 'flurry', 'grasp', 'ambush', 'sig']);
+    expect(SHADE_DEF.phases[0]!.attacks).toEqual(['rend', 'flurry', 'grasp', 'ambush', 'sig', 'edge']);
     for (const p of SHADE_DEF.phases) for (const a of p.attacks) expect(SHADE_DEF.attacks[a]).toBeDefined();
     for (const a of Object.values(SHADE_DEF.attacks)) expect(windupOf(a)).toBeGreaterThanOrEqual(54);
   });
@@ -50,7 +50,7 @@ describe('the Shade: the rules', () => {
   it('every cue the brain can emit is registered', () => {
     const cues = new Set(BOSS_CONTENT.cues.map((c) => c.id));
     for (const a of Object.keys(SHADE_DEF.attacks)) for (const k of ['tell', 'attack']) expect(cues.has(`boss.${SHADE_ID}.${a}.${k}`)).toBe(true);
-    for (const k of ['roar', 'defeat', 'shatter', 'lunge', 'cut', 'thrust', 'mark', 'lift', 'touch', 'land', 'bar', 'barHigh']) expect(cues.has(`boss.${SHADE_ID}.${k}`)).toBe(true);
+    for (const k of ['roar', 'defeat', 'shatter', 'lunge', 'cut', 'thrust', 'mark', 'lift', 'touch', 'land', 'bar', 'barHigh', 'cleave']) expect(cues.has(`boss.${SHADE_ID}.${k}`)).toBe(true);
   });
 
   it('is deterministic and uses every move', () => {
@@ -65,7 +65,7 @@ describe('the Shade: the rules', () => {
     };
     const a = run(11);
     expect(run(11).h).toBe(a.h);
-    expect([...a.seen].sort()).toEqual(['ambush', 'flurry', 'grasp', 'rend', 'sig']);
+    expect([...a.seen].sort()).toEqual(['ambush', 'edge', 'flurry', 'grasp', 'rend', 'sig']);
   });
 });
 
@@ -110,5 +110,33 @@ describe('Flurry: in to arm\'s length, then the cuts', () => {
     // (The first active tick still shows the stance; the dash runs; the guard is open for the move's last ticks.)
     expect(clips.filter((c) => c !== 'stance' && c !== 'run')).toEqual(['slashA', 'slashB', 'rake', 'recover']);
     expect(r.nilHits.length).toBeGreaterThan(hits);
+  });
+});
+
+describe('the Black Edge: cleaves that run on along the floor', () => {
+  it('cleaves twice, each launching a crescent toward Nil that hits a standing Nil; the crescents die at the wall', () => {
+    const { r, boss } = rig(7, false);
+    expect(until(r, at(boss, 'edge', 'windup'))).toBeLessThan(12000);
+    // Nil stands 8 tiles off, on whichever side has the room.
+    r.nil.x = boss.x - 8 > ARENA.minX + 2 ? boss.x - 8 : boss.x + 8;
+    r.nil.y = ARENA.floorY;
+    const way = Math.sign(r.nil.x - boss.x);
+    const hits = r.nilHits.length;
+    let launched = 0;
+    let seen = 0;
+    const clips = new Set<string>();
+    until(r, () => {
+      const w = st(boss).waves;
+      if (w.length > seen) launched += w.length - seen;
+      seen = w.length;
+      for (const c of w) expect(c.dir).toBe(way);
+      if (machine(boss).stage === 'active') clips.add(boss.anim);
+      return at(boss, 'edge', 'recover')();
+    }, 600);
+    expect(launched).toBe(SHADE.edge.cleaves[0]);
+    expect(clips.has('cleave') && clips.has('heft')).toBe(true);
+    expect(r.nilHits.length).toBeGreaterThan(hits);
+    until(r, () => st(boss).waves.length === 0, 600);
+    expect(st(boss).waves).toEqual([]);
   });
 });

@@ -6,7 +6,7 @@
  * slabs (the Shade's phase-2 clips carry a white outline); when he falls it turns white again. Nil keeps his colours,
  * the only colour in limbo. It also draws the Shade's hazards from his state, so they sit exactly on their hitboxes:
  * the slabs of Limbo Lines and the lanes flashing before them, the fissures and the hands of Hands Below, the eyes in
- * the dark, the rend's line on the floor. Reads the sim; never writes it. Registers the Shade's VFX.
+ * the dark, the rend's line on the floor, the Black Edge's crescents. Reads the sim; never writes it. Registers the Shade's VFX.
  */
 import Phaser from 'phaser';
 import type { LevelSim } from '../../../sim/level/sim.ts';
@@ -285,6 +285,30 @@ export const buildLimbo = (): RoomBuilder => (env) => {
         const u = h.at - warn;
         const rise = u < 4 ? u / 4 : u < G.up ? 1 : Math.max(0, 1 - (u - G.up) / 10);
         hand(x, y, Math.round(G.tall * TS), Math.round((1 - rise) * G.tall * TS), ink);
+      }
+      // The Black Edge's crescents: a black blade of the void skimming the floor, its leading edge tall and curved, a thin
+      // line of paper along its inside, trailing echoes.
+      const D = SHADE.edge;
+      const cw = Math.round(D.w * TS * 1.4);
+      const ch = D.tall * TS;
+      for (const w of s.waves) {
+        const lead = Math.round(w.x * TS + w.dir * (D.w * TS) / 2);
+        const yb = Math.round(w.y * TS);
+        for (let e = 0; e <= 3; e++) {
+          haz.fillStyle(ink, e === 0 ? 1 : 0.2 / e);
+          for (let i = 0; i < cw; i++) {
+            const u = i / cw;
+            const hgt = Math.round(ch * Math.pow(1 - u, 0.55) * (0.55 + 0.45 * Math.sqrt(Math.min(1, (u + 0.12) * 3))));
+            if (hgt <= 0) continue;
+            haz.fillRect(lead - w.dir * (i + e * 6) - (w.dir > 0 ? 1 : 0), yb - hgt, 1, hgt);
+          }
+        }
+        haz.fillStyle(paper, 1);
+        for (let i = 3; i < cw - 4; i++) {
+          const u = i / cw;
+          const hgt = Math.round(ch * Math.pow(1 - u, 0.55) * (0.55 + 0.45 * Math.sqrt(Math.min(1, (u + 0.12) * 3))));
+          if (hgt > 5) haz.fillRect(lead - w.dir * i - (w.dir > 0 ? 1 : 0), yb - hgt + 2, 1, 1);
+        }
       }
       // The eyes in the dark: a hole torn in the air (an inked blot in the white limbo, a ring in the black), two eyes.
       if (s.eyes) {
