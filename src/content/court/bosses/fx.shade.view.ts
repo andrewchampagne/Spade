@@ -67,7 +67,7 @@ registerVfx(`${P}.trail`, (fx, x, y, dir) => {
 });
 registerVfx(`${P}.rake`, (fx, x, y, dir) => {
   const f = dir < 0 ? -1 : 1;
-  // A rising arc of talon gashes in front, ink, three claws wide.
+  // A rising arc of dagger gashes in front, ink.
   for (let c = 0; c < 3; c++)
     for (let i = 0; i <= 6; i++) {
       const a = (-50 + (130 * i) / 6) * D2R;
@@ -79,6 +79,39 @@ registerVfx(`${P}.rake`, (fx, x, y, dir) => {
   fx.juice.kick(f * 2, 0);
 });
 registerVfx(`${P}.glint`, (fx, x, y, dir) => fx.star(x + dir * 12, y - 14, 5, GLINT, 0.1));
+
+// Flurry: ink drawn to the guard hand; a downward cut, a thrust, each a quick arc of gashes in front.
+registerVfx(`${P}.charge.flurry`, (fx, x, y, dir) => {
+  const { f, t } = unpackTick(dir);
+  fx.burst(x + f * 12, y - 34, { n: 2, ramp: ink(), speed: [8, 24], life: [0.15, 0.3], jitter: 10, sizes: [[1, 1]] });
+  if (t % 18 === 0) fx.star(x - f * 4, y - 26, 4, GLINT, 0.08);
+});
+registerVfx(`${P}.slash`, (fx, x, y, dir) => {
+  const f = dir < 0 ? -1 : 1;
+  for (let c = 0; c < 2; c++)
+    for (let i = 0; i <= 5; i++) {
+      const a = (120 - (160 * i) / 5) * D2R;
+      const r = 19 + c * 4;
+      const px = x + f * (6 + Math.cos(a) * r);
+      const py = y - 30 - Math.sin(a) * r;
+      fx.gash(px, py, Math.atan2(Math.cos(a), f * Math.sin(a)), 7, ink()[c]!, 0.1);
+    }
+  fx.juice.kick(f * 1.5, 0);
+});
+registerVfx(`${P}.thrust`, (fx, x, y, dir) => {
+  const f = dir < 0 ? -1 : 1;
+  fx.lines(x + f * 30, y - 30, 5, 4, 26, ink()[0]!, 0.1, f > 0 ? 0 : Math.PI, 0.25);
+  fx.burst(x + f * 34, y - 30, { n: 6, ramp: ink(), speed: [40, 110], angle: f > 0 ? 0 : Math.PI, spread: 0.5, life: [0.12, 0.25], drag: 3, sizes: [[2, 1], [1, 1]] });
+  fx.juice.kick(f * 2, 0);
+});
+
+// Limbo Lines: lifting off the floor (ink falling away under him), and touching down again.
+registerVfx(`${P}.lift`, (fx, x, y) => {
+  inkRoll(fx, x, y, 0.9);
+  fx.burst(x, y - 4, { n: 12, ramp: ink(), speed: [20, 70], angle: Math.PI / 2, spread: 1.6, life: [0.3, 0.6], g: 200, drag: 1, jitter: 8, sizes: [[1, 1], [2, 1]] });
+  fx.ring(x, y - 2, 4, 34, ink()[0]!, 0.25, 1);
+});
+registerVfx(`${P}.touch`, (fx, x, y) => inkRoll(fx, x, y, 0.8));
 
 // Hands Below.
 registerVfx(`${P}.plunge`, (fx, x, y, dir) => {
