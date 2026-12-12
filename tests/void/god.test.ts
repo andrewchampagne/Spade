@@ -153,6 +153,59 @@ describe('the God of Spades: the rules (BIBLE §14, §15.2)', () => {
   });
 });
 
+describe('the stalk (the user, 2026-12-12: "more fluid and quick, like fighting a queen assassin but a little slower")', () => {
+  /** Runs the fight `ticks` with Nil pacing the slab, recording where he is and what he plays. */
+  function watch(seed: number, ticks: number) {
+    const r = rig({ seed, invulnerable: true });
+    const god = withGod(r);
+    const xs: number[] = [];
+    const anims = new Set<string>();
+    const windups: number[][] = [];
+    let cur: number[] | null = null;
+    r.step(ticks, (t) => {
+      r.nil.x = full(33) + Math.sin(t / 180) * 22;
+      xs.push(god.x);
+      anims.add(god.anim);
+      const m = machine(god);
+      if (m.stage === 'windup' && m.attack?.id !== 'reveal') (cur ??= []).push(god.x);
+      else if (cur) {
+        windups.push(cur);
+        cur = null;
+      }
+    });
+    return { r, god, xs, anims, windups };
+  }
+
+  it('moves perch to perch between beats, swooping and blinking, inside the walls', () => {
+    const { r, xs, anims } = watch(5, 4000);
+    const K = GOD.stalk;
+    for (const x of xs) {
+      expect(x).toBeGreaterThanOrEqual(ARENA_X0 + K.margin - 0.05);
+      expect(x).toBeLessThanOrEqual(ARENA_X1 - K.margin + 0.05);
+    }
+    // He covers ground: far more than the old lean-after-Nil drift.
+    const travel = xs.slice(1).reduce((a, x, i) => a + Math.abs(x - xs[i]!), 0);
+    expect(travel).toBeGreaterThan(60);
+    expect(anims.has('swoop')).toBe(true);
+    expect(anims.has('blinkOut') && anims.has('blinkIn')).toBe(true);
+    expect(r.events.filter((e) => e.kind === 'vfx' && e.id === 'void.god.blink').length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('swoops no faster than his cap, a little slower than a Queen', () => {
+    const { xs } = watch(9, 3000);
+    // A blink is a jump; every other tick's step stays under the swoop's peak (with the arc and rounding).
+    const steps = xs.slice(1).map((x, i) => Math.abs(x - xs[i]!) * 120).filter((v) => v < 200);
+    expect(Math.max(...steps)).toBeLessThanOrEqual(GOD.stalk.speed * 1.15);
+    expect(GOD.stalk.speed).toBeLessThan(32);
+  });
+
+  it('holds still through every windup (a fair point to read the tell from)', () => {
+    const { windups } = watch(3, 4000);
+    expect(windups.length).toBeGreaterThan(3);
+    for (const w of windups) expect(Math.max(...w) - Math.min(...w)).toBeLessThan(0.35);
+  });
+});
+
 describe('Hellfire: five Chaos geysers near Nil (the user, 2026-12-08)', () => {
   it('marks five beams 0.7 s apart, each within 3.5 tiles of Nil, each erupting 0.9 s after its outline', () => {
     expect(HELLFIRE.count).toBe(5);

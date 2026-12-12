@@ -9,7 +9,13 @@
  * slanted ember eyes and a jagged grin of void-fire; spiked pauldrons; a narrow, hard torso (pectorals, abdominals,
  * ribs) with a spade burned into the sternum and void-fire veins; long arms on a two-joint rig (shoulder, elbow) with
  * gilt bracers and bone talons; a sash with a spade buckle, then torn rags burning into void-fire (he floats). Faces
- * right; light from the upper right. 128×144 frames; the hurtbox's foot line is y = 137, centred on x = 64.
+ * right; light from the upper right.
+ *
+ * Higher definition (the user, 2026-12-12: "a higher definition final boss"): 176×200 frames. Every shape is still
+ * given in the old 128×144 design units, but the canvas samples them at ×1.375 (`S`), so edges, limbs and talons are
+ * drawn with more pixels rather than upscaled; the 1-px passes (rim, outline, glint, the talons' light, the burning
+ * edge) and the bitmaps (eyes, sigil, buckle) work in real pixels. The hurtbox's foot line is y = 190 (design 137),
+ * centred on x = 88 (design 64).
  */
 import { UNIVERSAL, VOID } from '../../../src/content/palettes.ts';
 
@@ -19,9 +25,14 @@ export const GOD_PALETTE: readonly string[] = [
   '#000000', ...V['void']!, ...V['goldEdge']!, V['voidFire']![1]!, V['voidFire']![2]!, ...V['bone']!, V['dealer']![2]!, UNIVERSAL.ramps['glint']![0]!,
 ];
 
-export const W = 128;
-export const H = 144;
+export const W = 176;
+export const H = 200;
+/** Design units → pixels: x·S, y·S + OY (the design's foot line, 137, lands on pixel row 190). */
+const S = 1.375;
+const OY = 1.625;
+/** The foot line in design units, and in pixels (the sheet's origin: `H − FEET_PX` px above the bottom). */
 const FEET = 137;
+export const FEET_PX = 190;
 
 const INK = 1;
 const V1 = 2;
@@ -54,19 +65,34 @@ function hash(n: number): number {
   return (h ^ (h >>> 16)) >>> 0;
 }
 
+/** A design point's pixel, and a pixel's centre in design units. */
+const pxOf = (p: Pt): [number, number] => [Math.floor(p[0] * S), Math.floor(p[1] * S + OY)];
+const designOf = (x: number, y: number): Pt => [(x + 0.5) / S, (y + 0.5 - OY) / S];
+
 class Canvas {
   readonly px = new Uint8Array(W * H);
+  /** A pixel's colour (pixel coordinates). */
   get(x: number, y: number): number {
     return x < 0 || y < 0 || x >= W || y >= H ? 0 : this.px[y * W + x]!;
   }
   set(x: number, y: number, c: number): void {
     if (x >= 0 && y >= 0 && x < W && y < H) this.px[y * W + x] = c;
   }
-  /** Calls `f` on every pixel centre in the box; a non-zero result is painted. */
+  /** The colour under a design point. */
+  at(x: number, y: number): number {
+    const [px, py] = pxOf([x, y]);
+    return this.get(px, py);
+  }
+  /** Paints the pixel under a design point. */
+  dot(p: Pt, c: number): void {
+    const [px, py] = pxOf(p);
+    this.set(px, py, c);
+  }
+  /** Calls `f` with the design-unit centre of every pixel in the design box; a non-zero result is painted. */
   each(x0: number, y0: number, x1: number, y1: number, f: (x: number, y: number) => number): void {
-    for (let y = Math.max(0, Math.floor(y0)); y <= Math.min(H - 1, Math.ceil(y1)); y++) {
-      for (let x = Math.max(0, Math.floor(x0)); x <= Math.min(W - 1, Math.ceil(x1)); x++) {
-        const c = f(x + 0.5, y + 0.5);
+    for (let y = Math.max(0, Math.floor(y0 * S + OY)); y <= Math.min(H - 1, Math.ceil(y1 * S + OY)); y++) {
+      for (let x = Math.max(0, Math.floor(x0 * S)); x <= Math.min(W - 1, Math.ceil(x1 * S)); x++) {
+        const c = f((x + 0.5) / S, (y + 0.5 - OY) / S);
         if (c > 0) this.px[y * W + x] = c;
       }
     }
@@ -163,12 +189,16 @@ function limb(c: Canvas, a: Pt, b: Pt, r: (t: number) => number, fill?: (t: numb
   });
 }
 
-/** Pastes a small bitmap: one string per row, '.' skipped, other chars are base-36 palette indices. */
-function stamp(c: Canvas, x: number, y: number, rows: readonly string[]): void {
+/**
+ * Pastes a small bitmap at the pixel of design point `at`, offset (dx, dy) pixels: one string per row, '.' skipped,
+ * other chars base-36 palette indices.
+ */
+function stamp(c: Canvas, at: Pt, dx: number, dy: number, rows: readonly string[]): void {
+  const [x, y] = pxOf(at);
   rows.forEach((row, j) => {
     for (let i = 0; i < row.length; i++) {
       const ch = row[i]!;
-      if (ch !== '.') c.set(Math.round(x) + i, Math.round(y) + j, parseInt(ch, 36));
+      if (ch !== '.') c.set(x + dx + i, y + dy + j, parseInt(ch, 36));
     }
   });
 }
@@ -178,17 +208,20 @@ const add = (a: Pt, b: Pt): Pt => [a[0] + b[0], a[1] + b[1]];
 const dirOf = (a: number): Pt => [Math.cos(a), Math.sin(a)];
 
 /** A card (w × h) centred at (cx, cy), turned by `a` radians: a gilt border, a black back, a small gold pip. */
-function card(c: Canvas, cx: number, cy: number, a: number, w = 9, h = 13): void {
+function card(c: Canvas, dcx: number, dcy: number, a: number, dw = 9, dh = 13): void {
+  // In pixels: the centre and the size scaled by S.
+  const cx = dcx * S;
+  const cy = dcy * S + OY;
+  const w = dw * S;
+  const h = dh * S;
   const inside = (x: number, y: number): boolean => {
     const [u, v] = rot([x - cx, y - cy], -a);
     return Math.abs(u) <= w / 2 && Math.abs(v) <= h / 2;
   };
   const r = Math.hypot(w, h) / 2 + 1;
   const mask = new Set<number>();
-  c.each(cx - r, cy - r, cx + r, cy + r, (x, y) => {
-    if (inside(x, y)) mask.add(Math.floor(y) * W + Math.floor(x));
-    return 0;
-  });
+  for (let y = Math.max(0, Math.floor(cy - r)); y <= Math.min(H - 1, Math.ceil(cy + r)); y++)
+    for (let x = Math.max(0, Math.floor(cx - r)); x <= Math.min(W - 1, Math.ceil(cx + r)); x++) if (inside(x + 0.5, y + 0.5)) mask.add(y * W + x);
   const has = (x: number, y: number): boolean => mask.has(y * W + x);
   for (const k of mask) {
     const x = k % W;
@@ -204,15 +237,16 @@ function card(c: Canvas, cx: number, cy: number, a: number, w = 9, h = 13): void
     const [u, v] = rot([x + 0.5 - cx, y + 0.5 - cy], -a);
     c.set(x, y, edge ? (u - v > 0 ? G1 : G0) : V1);
   }
-  if (w >= 8) for (const [dx, dy] of [[-1, -1], [0, -1], [-1, 0], [0, 0]] as const) c.set(Math.round(cx) + dx, Math.round(cy) + dy, dx === 0 && dy === -1 ? G2 : G1);
+  // The pip: a little gold spade.
+  if (dw >= 8) for (const [dx, dy] of [[0, -2], [-1, -1], [0, -1], [1, -1], [-1, 0], [0, 0], [1, 0], [0, 1]] as const) c.set(Math.round(cx) + dx, Math.round(cy) + dy, dy === -2 || (dx === 1 && dy === -1) ? G2 : G1);
 }
 
 // ── Small bitmaps ──────────────────────────────────────────────────────────────────────────────────────────────
 
-/** The buckle's spade (5×6). */
-const SPADE_S = ['..9..', '.989.', '88899', '88889', '..8..', '.888.'];
-/** The spade burned into the sternum (7×8): `x` its edge, `y` its core (coloured by how hot he burns). */
-const SIGIL = ['...x...', '..xyx..', '.xyyyx.', 'xyyyyyx', 'xyyyyyx', '.x.y.x.', '...y...', '..xxx..'];
+/** The buckle's spade (7×8; anchored 3 px left of its centre). */
+const SPADE_S = ['...9...', '..899..', '.88899.', '8888899', '8888889', '.88.88.', '...8...', '.88888.'];
+/** The spade burned into the sternum (9×11; 4 px left of centre): `x` its edge, `y` its core (coloured by how hot he burns). */
+const SIGIL = ['....x....', '...xyx...', '..xyyyx..', '.xyyyyyx.', 'xyyyyyyyx', 'xyyyyyyyx', 'xyyxyxyyx', '.xx.y.xx.', '....y....', '...xyx...', '..xxxxx..'];
 
 // ── The pose ───────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -228,11 +262,11 @@ export interface Arm {
 }
 
 export interface Pose {
-  /** Whole-figure vertical offset (px; negative = up). */
+  /** Whole-figure vertical offset (sheet px, so whole numbers move him by whole pixels; negative = up). */
   readonly bob: number;
-  /** Shear of the figure about the foot line: px at the crown's height (+ = forward/right). */
+  /** Shear of the figure about the foot line: design units at the crown's height (+ = forward/right). */
   readonly lean: number;
-  /** Head offset (px) and its tilt (radians; negative = tipped back). */
+  /** Head offset (sheet px) and its tilt (radians; negative = tipped back). */
   readonly head?: Pt;
   readonly tilt?: number;
   readonly eyes: Eyes;
@@ -257,7 +291,19 @@ export interface Pose {
    * (the skull mask and the crown); between, the unveil: the hood burning away from its peak down (the share left).
    */
   readonly hood?: number;
+  /**
+   * The blink (the user, 2026-12-12: "more fluid and quick, like fighting a queen assassin"): `squeeze` narrows the
+   * whole figure toward its centre line (1 whole … 0.05 a sliver); `ghost` burns it into void-fire and thins it out
+   * (0 none … 1 a wisp).
+   */
+  readonly squeeze?: number;
+  readonly ghost?: number;
 }
+
+/** The figure's frame: design points shear with `lean` about the foot line and drop with `bob` (sheet px). */
+const placeOf = (p: Pose) => (q: Pt): Pt => [q[0] + (p.lean * (FEET - q[1])) / 120, q[1] + p.bob / S];
+/** The head's centre in design units (the hood and the unveil's burn line follow it). */
+const headOf = (p: Pose): Pt => add(placeOf(p)(HEAD), [(p.head?.[0] ?? 0) / S, (p.head?.[1] ?? 0) / S]);
 
 /** The shoulders (under the pauldrons), the head's centre, and the arm's two lengths. */
 const SH_R: Pt = [81, 61];
@@ -280,13 +326,39 @@ export function paintPose(p: Pose): Canvas {
   const bare = k < 1 ? figure(p, false) : null;
   const hooded = k > 0 ? figure(p, true) : null;
   let fig = (bare ?? hooded)!;
-  if (bare && hooded) fig = { c: burnAway(bare.c, hooded.c, add([64 + (p.lean * (FEET - HEAD[1])) / 120, HEAD[1] + p.bob], p.head ?? [0, 0]), k), glintAt: bare.glintAt };
+  if (bare && hooded) fig = { c: burnAway(bare.c, hooded.c, headOf(p), k), glintAt: bare.glintAt };
   const c = fig.c;
   rim(c);
   outline(c);
+  if ((p.squeeze ?? 1) < 1 || (p.ghost ?? 0) > 0) wisp(c, p.squeeze ?? 1, p.ghost ?? 0);
   // The telegraph glint goes on last, unoutlined, so it flashes against the dark.
   if (fig.glintAt) glint(c, fig.glintAt);
   return c;
+}
+
+/**
+ * The blink: the figure narrowed toward its centre line (columns sampled from further out) and, as `ghost` rises,
+ * burnt to void-fire (a white-hot core line, fire at its edges, violet within) and eaten from the hood and the flames
+ * toward the chest along a ragged edge, until only a wisp is left. Solid colours, no speckle.
+ */
+function wisp(c: Canvas, squeeze: number, ghost: number): void {
+  const src = new Uint8Array(c.px);
+  const cx = W / 2;
+  const from = (x: number, y: number): number => {
+    const sx = Math.round(cx + (x + 0.5 - cx) / squeeze - 0.5);
+    return sx < 0 || sx >= W || y < 0 || y >= H ? 0 : src[y * W + sx]!;
+  };
+  const mid = 100;
+  c.map((x, y) => {
+    const v = from(x, y);
+    if (!v || ghost <= 0) return v;
+    const reach = (1 - ghost * 0.85) * 100 + (hash(x * 13 + Math.round(ghost * 10)) % 6);
+    if (Math.abs(y - mid) > reach) return 0;
+    if (ghost < 0.3) return v;
+    if (Math.abs(x + 0.5 - cx) < 1) return F1;
+    const edge = !from(x + 1, y) || !from(x - 1, y) || !from(x, y - 1) || !from(x, y + 1);
+    return edge ? F0 : V4;
+  });
 }
 
 /**
@@ -294,9 +366,11 @@ export function paintPose(p: Pose): Canvas {
  * of the hood left), the bare one above it; the hood's cut edge burns (void-fire, then embers), sparks lift off it.
  */
 function burnAway(bare: Canvas, hooded: Canvas, hc: Pt, k: number): Canvas {
-  const top = hc[1] - 31;
+  // From the rounded crown down to the capelet's hem (design units), as a pixel row per pixel column.
+  const top = hc[1] - 23.5;
   const bottom = hc[1] + 20;
-  const line = (x: number): number => top + (1 - k) * (bottom - top) + Math.sin(x * 0.8 + k * 9) * 1.6 + (hash(x * 5 + Math.round(k * 20)) % 3);
+  const line = (x: number): number =>
+    (top + (1 - k) * (bottom - top)) * S + OY + Math.sin((x / S) * 0.8 + k * 9) * 2.2 + (hash(x * 5 + Math.round(k * 20)) % 3);
   const c = new Canvas();
   c.map((x, y) => {
     const e = line(x);
@@ -304,14 +378,15 @@ function burnAway(bare: Canvas, hooded: Canvas, hc: Pt, k: number): Canvas {
     const h = hooded.get(x, y);
     if (y < e) return b;
     // The cut edge of the cloth (where the hood differs from what it covers) burns.
-    if (h !== b && h !== 0 && y < e + 1.5) return F1;
-    if (h !== b && h !== 0 && y < e + 3) return F0;
+    if (h !== b && h !== 0 && y < e + 2) return F1;
+    if (h !== b && h !== 0 && y < e + 4) return F0;
     return h;
   });
   // Sparks and ash lifting off the burning edge.
-  for (let i = 0; i < 9; i++) {
-    const x = Math.round(hc[0] - 13 + (hash(i * 41 + Math.round(k * 50)) % 27));
-    const y = Math.round(line(x) - 2 - (hash(i * 17 + 3) % 9));
+  const [hx] = pxOf(hc);
+  for (let i = 0; i < 12; i++) {
+    const x = Math.round(hx - 18 + (hash(i * 41 + Math.round(k * 50)) % 37));
+    const y = Math.round(line(x) - 2 - (hash(i * 17 + 3) % 12));
     if (hooded.get(x, Math.round(line(x)) + 1) !== bare.get(x, Math.round(line(x)) + 1) && c.get(x, y) === 0) c.set(x, y, i % 3 === 0 ? F1 : i % 3 === 1 ? F0 : V4);
   }
   return c;
@@ -320,12 +395,12 @@ function burnAway(bare: Canvas, hooded: Canvas, hc: Pt, k: number): Canvas {
 /** The figure (no rim, outline or glint yet) and where its telegraph glint goes. */
 function figure(p: Pose, hooded: boolean): { c: Canvas; glintAt: Pt | null } {
   const c = new Canvas();
-  const T = (q: Pt): Pt => [q[0] + (p.lean * (FEET - q[1])) / 120, q[1] + p.bob];
+  const T = placeOf(p);
   const Ts = (pts: readonly Pt[]): Pt[] => pts.map(T);
   const part = p.part ?? 'whole';
   const flare = p.flare ?? [0, 0];
   const heat = Math.max(0, Math.min(1, p.vein ?? 0.3));
-  const hc: Pt = add(T(HEAD), p.head ?? [0, 0]);
+  const hc: Pt = headOf(p);
   let glintAt: Pt | null = null;
 
   if (part !== 'crown') {
@@ -340,7 +415,7 @@ function figure(p: Pose, hooded: boolean): { c: Canvas; glintAt: Pt | null } {
       [74.5, 95], [76.5, 88], [79.5, 80], [82.5, 72], [84.5, 64], [83, 59], [78, 56.5], [71, 54],
     ]);
     poly(c, torso, V2);
-    const onSkin = (col: number) => (x: number, y: number): number => (SKIN.has(c.get(Math.floor(x), Math.floor(y))) ? col : 0);
+    const onSkin = (col: number) => (x: number, y: number): number => (SKIN.has(c.at(x, y)) ? col : 0);
     // The far (left) flank in shadow, a lit band down the near (right) flank.
     poly(c, Ts([[40, 56], [52, 58], [55, 72], [56, 96], [40, 96]]), onSkin(V1));
     poly(c, Ts([[76, 60], [90, 58], [90, 96], [74, 96], [75, 84], [78, 72]]), onSkin(V3));
@@ -362,19 +437,23 @@ function figure(p: Pose, hooded: boolean): { c: Canvas; glintAt: Pt | null } {
     }
     stroke(c, Ts([[58, 57.5], [51, 59.5]]), 0.6, 0.5, onSkin(V3));
     stroke(c, Ts([[70, 57.5], [77, 59.5]]), 0.6, 0.5, onSkin(V3));
+    // Finer than the old sheet could hold: the serratus notches down the near flank, the obliques' line into the
+    // waist, and the lower edge of each abdominal block in shadow.
+    for (const k of [0, 1, 2]) stroke(c, Ts([[80.5 - k * 0.7, 66 + k * 4.2], [77.5 - k * 0.6, 67.6 + k * 4.2]]), 0.45, 0.4, onSkin(V2));
+    stroke(c, Ts([[74.5, 80], [72.5, 87], [70.5, 92]]), 0.45, 0.4, onSkin(V1));
+    stroke(c, Ts([[53.5, 80], [55.5, 87], [57.5, 92]]), 0.45, 0.4, onSkin(V1));
+    for (const y of [80.4, 86.4]) stroke(c, Ts([[65.8, y], [69.5, y - 0.3]]), 0.42, 0.4, onSkin(V1));
     // Veins of void-fire from the sigil across the chest and down the belly.
     veins(c, T, heat);
     // The sigil: a spade burned into the sternum.
-    const sg = T([64, 62]);
     const edge = (heat > 0.25 ? F0 : V4).toString(36);
     const core = (heat > 0.55 ? F1 : heat > 0.25 ? F0 : V4).toString(36);
-    stamp(c, sg[0] - 3, sg[1], SIGIL.map((r) => r.replaceAll('x', edge).replaceAll('y', core)));
+    stamp(c, T([64, 61.5]), -4, 0, SIGIL.map((r) => r.replaceAll('x', edge).replaceAll('y', core)));
 
     // ── The sash and its spade buckle ──
     poly(c, Ts([[52.5, 93], [75.5, 93], [76.5, 98.5], [51.5, 98.5]]), V1);
     stroke(c, Ts([[52.5, 93.4], [75.5, 93.4]]), 0.5, 0.5, G0);
-    const bk = T([64, 95.5]);
-    stamp(c, bk[0] - 2, bk[1] - 3, SPADE_S);
+    stamp(c, T([64, 95.5]), -3, -4, SPADE_S);
 
     // ── The near arm, in front of the body ──
     if (part === 'whole' || part === 'shards') {
@@ -413,8 +492,9 @@ function figure(p: Pose, hooded: boolean): { c: Canvas; glintAt: Pt | null } {
 
   // ── Death: cracks, then he comes apart ──
   if (p.cracks) cracks(c, T);
-  if (part === 'shards') breakBelow(c, (x) => 97 + p.bob + Math.sin(x * 0.7) * 3 + (hash(x) % 4));
-  if (part === 'upper') breakBelow(c, (x) => 74 + p.bob + Math.sin(x * 0.9) * 2 + (hash(x * 3) % 3));
+  const fx = (x: number): number => Math.floor(x * 1.4);
+  if (part === 'shards') breakBelow(c, (x) => 97 + p.bob / S + Math.sin(x * 0.7) * 3 + (hash(fx(x)) % 4) * 0.75);
+  if (part === 'upper') breakBelow(c, (x) => 74 + p.bob / S + Math.sin(x * 0.9) * 2 + (hash(fx(x) * 3) % 3) * 0.75);
   if (part === 'shards') shards(c, 18, 98, 134, 1);
   if (part === 'upper') shards(c, 12, 80, 140, 2);
   if (part === 'crown') for (const [x, y, a] of [[30, 100], [94, 112], [46, 132], [104, 86]].map(([x, y], i) => [x!, y!, (i - 1.5) * 0.7] as const)) card(c, x, y, a);
@@ -428,59 +508,70 @@ function capelet(c: Canvas, T: (q: Pt) => Pt): void {
   // Folds from the throat; the hem lit on the near side.
   for (const [a, b] of [[[2, 11], [5, 16]], [[-2, 11], [-5, 16.5]], [[-6, 11], [-11, 16]]] as const) stroke(c, P([a, b]), 0.55, 0.5, INK);
   stroke(c, P([[7, 16.2], [14.5, 16.6]]), 0.5, 0.5, V3);
-  const k = T([HEAD[0] + 1, HEAD[1] + 11]);
-  stamp(c, k[0] - 2, k[1] - 1, SPADE_S);
+  // A lit edge down the near fold, and the clasp.
+  stroke(c, P([[3, 11.2], [6, 15.8]]), 0.45, 0.4, V2);
+  stamp(c, T([HEAD[0] + 1, HEAD[1] + 11]), -3, -2, SPADE_S);
 }
 
 /**
- * The hood: a deep cowl over the head, its peak a spade's point (gilt at the tip), the near side catching the light;
- * the face opening (toward where he looks) pure shadow edged in gilt, with only the ember eyes burning in it.
+ * The hood: a deep, rounded cowl over the head (the user, 2026-12-12: "his hood isnt as pointy"; it was a spade's
+ * point), its crown curving back with a soft lift and a gilt stitch, the near side catching the light; the face
+ * opening (toward where he looks) pure shadow edged in gilt, with only the ember eyes burning in it.
  */
 function hood(c: Canvas, hc: Pt, tilt: number, eyes: Eyes): void {
   const P = (pts: readonly Pt[]): Pt[] => pts.map((q) => add(hc, rot(q, tilt)));
   const local = (x: number, y: number): Pt => rot([x - hc[0], y - hc[1]], -tilt);
   const shell = P([
-    [-1, -30], [3, -25], [7.5, -18], [10.2, -10.5], [11.3, -3], [10.8, 4], [9.5, 9.5], [10.5, 12],
-    [-10.5, 12], [-11.5, 8.5], [-12.8, 1.5], [-12.8, -5.5], [-11.2, -12.5], [-8.2, -19], [-4.6, -25],
+    [-4.5, -22.4], [-1.5, -21.6], [1.8, -20.9], [5, -19.4], [7.8, -16.6], [9.9, -12.3], [11.1, -6.8], [11.4, -1.2],
+    [10.8, 4], [9.5, 9.5], [10.5, 12],
+    [-10.5, 12], [-11.5, 8.5], [-12.8, 1.5], [-13.1, -4.8], [-12.4, -10.8], [-10.6, -15.4], [-8.2, -19], [-6.3, -21.2],
   ]);
   poly(c, shell, (x, y) => {
     const [u, v] = local(x, y);
     // The near (right) side a step lighter, the back in shadow; the brow's fold lit over the opening.
     return u > 6.5 && v < 8 ? V2 : u < -8.5 ? INK : V1;
   });
-  // Folds: down the back of the cowl, and the brow's lip over the opening.
-  stroke(c, P([[-2, -26], [-6.5, -14], [-8.5, -2], [-8, 8]]), 0.55, 0.5, INK);
-  stroke(c, P([[1, -21], [-1.5, -13]]), 0.5, 0.5, INK);
+  // Folds: down the back of the cowl (each with a lit lip), across the crown, and the brow's lip over the opening.
+  stroke(c, P([[-4.5, -20.5], [-7.8, -13.5], [-9.2, -2], [-8.4, 8]]), 0.55, 0.5, INK);
+  stroke(c, P([[-3.6, -20.2], [-6.9, -13.4], [-8.2, -3]]), 0.42, 0.4, V2);
+  stroke(c, P([[0.5, -19.6], [-1.8, -13.6]]), 0.5, 0.5, INK);
+  stroke(c, P([[1.4, -19.2], [-0.8, -13.8]]), 0.4, 0.4, V2);
+  stroke(c, P([[6.6, -15.6], [8.6, -9.4]]), 0.45, 0.4, V1);
   stroke(c, P([[-3.5, -13.2], [1.5, -14.6], [7, -11.2]]), 0.6, 0.5, V2);
   // The opening: shadow so deep nothing of the face shows.
   const mouth = P([[-4.5, -9], [-0.5, -11.5], [4.2, -10.8], [7.6, -7], [8.6, -1], [7.6, 5], [4.6, 9], [0, 10.6], [-3.6, 8.6], [-5.6, 3], [-6.2, -3]]);
-  const inMouth = (x: number, y: number): boolean => inPoly(mouth, x + 0.5, y + 0.5);
+  // Pixel coordinates from here: the opening, then its gilt trim.
+  const inMouth = (x: number, y: number): boolean => inPoly(mouth, ...designOf(x, y));
   poly(c, mouth, INK);
   // Gilt trim round the opening: brighter on the near side.
-  const [x0, y0, x1, y1] = bbox(mouth);
+  const [x0, y0] = pxOf(bbox(mouth).slice(0, 2) as unknown as Pt);
+  const [x1, y1] = pxOf(bbox(mouth).slice(2, 4) as unknown as Pt);
   const trim: [number, number, number][] = [];
-  for (let y = Math.floor(y0) - 1; y <= y1 + 1; y++)
-    for (let x = Math.floor(x0) - 1; x <= x1 + 1; x++) {
+  for (let y = y0 - 1; y <= y1 + 1; y++)
+    for (let x = x0 - 1; x <= x1 + 1; x++) {
       if (inMouth(x, y) || c.get(x, y) === 0) continue;
       // The lip of the cowl (brow and sides), not round the chin: a hood, not a visor.
-      const [u, v] = local(x + 0.5, y + 0.5);
+      const [u, v] = local(...designOf(x, y));
       if (v < 5 && (inMouth(x + 1, y) || inMouth(x - 1, y) || inMouth(x, y + 1) || inMouth(x, y - 1))) trim.push([x, y, u > 2 ? G1 : G0]);
     }
   for (const [x, y, col] of trim) c.set(x, y, col);
-  const tip = P([[-1, -29.4]])[0]!;
-  c.set(Math.round(tip[0]), Math.round(tip[1]), G2);
-  c.set(Math.round(tip[0]), Math.round(tip[1]) + 1, G1);
+  // A gilt stitch where the crown lifts.
+  c.dot(P([[-4.3, -21.6]])[0]!, G1);
   // The eyes, set back in the dark (a pixel further into the opening than the bare face's).
   hoodEyes(c, [hc[0] + 1, hc[1] - 1], eyes);
 }
 
 /** The ember eyes alone, at the bare face's sizes (no grin: the hood hides it). */
 function hoodEyes(c: Canvas, at: Pt, eyes: Eyes): void {
-  const [x, y] = [Math.round(at[0]), Math.round(at[1])];
-  const S = EYE_SHAPES[eyes];
+  eyePair(c, at, eyes, 1);
+}
+
+/** Both eyes about a design point: the far one left of the nose, the near one right (`dx` nudges the far one in). */
+function eyePair(c: Canvas, at: Pt, eyes: Eyes, dx = 0): void {
+  const [far, near] = EYE_SHAPES[eyes];
   const off = eyes === 'blaze' ? -1 : 0;
-  stamp(c, x - 5, y - 2 + off, S[0].map(eyeCol));
-  stamp(c, x + (eyes === 'bright' || eyes === 'blaze' ? 1 : 2), y - 2 + off, S[1].map(eyeCol));
+  stamp(c, at, -8 + dx, -3 + off, far.map(eyeCol));
+  stamp(c, at, eyes === 'bright' || eyes === 'blaze' ? 1 : 2, -3 + off, near.map(eyeCol));
 }
 
 /** An arm: the upper arm (deltoid, biceps), the forearm (a gilt bracer at the wrist), the hand. Returns its joints. */
@@ -525,6 +616,8 @@ function hand(c: Canvas, wr: Pt, ang: number, kind: HandKind, far: boolean): voi
     const tip = add(mid, [Math.cos(fb) * len * 0.55, Math.sin(fb) * len * 0.55]);
     stroke(c, [k, mid], 1.05, 0.85, V2);
     stroke(c, [mid, tip], 0.85, 0.3, B1);
+    // The knuckle catches the light on the near hand.
+    if (!far) c.dot(mid, V3);
   }
   // The thumb, toward the body.
   const ta = ang - 0.95 * sign;
@@ -535,8 +628,9 @@ function hand(c: Canvas, wr: Pt, ang: number, kind: HandKind, far: boolean): voi
   // The talons lit from the upper right, grey underneath.
   const lit: [number, number][] = [];
   const dark: [number, number][] = [];
-  for (let y = Math.floor(wr[1] - 16); y <= wr[1] + 16; y++) {
-    for (let x = Math.floor(wr[0] - 16); x <= wr[0] + 16; x++) {
+  const [wx, wy] = pxOf(wr);
+  for (let y = wy - 23; y <= wy + 23; y++) {
+    for (let x = wx - 23; x <= wx + 23; x++) {
       if (c.get(x, y) !== B1) continue;
       const out = (dx: number, dy: number): boolean => !BONE.has(c.get(x + dx, y + dy));
       if (out(1, -1) || out(0, -1) || out(1, 0)) lit.push([x, y]);
@@ -554,18 +648,19 @@ function pauldron(c: Canvas, T: (q: Pt) => Pt, side: 1 | -1): void {
   poly(c, pts, side === 1 ? V2 : V1);
   // The gilt edge along its upper side, brighter on the lit (near) pauldron.
   stroke(c, [pts[0]!, pts[1]!, pts[2]!, pts[3]!], 0.75, 0.55, side === 1 ? G1 : G0);
-  c.set(Math.round(pts[3]![0]), Math.round(pts[3]![1]), side === 1 ? G2 : G1);
-  // A ridge down its middle.
+  c.dot(pts[3]!, side === 1 ? G2 : G1);
+  // A ridge down its middle; on the near one, a thin gilt filigree curling under it.
   stroke(c, [T([X(16), 58]), T([X(27), 52])], 0.5, 0.5, side === 1 ? V3 : V2);
+  if (side === 1) stroke(c, [T([X(17), 60.5]), T([X(20.5), 59.4]), T([X(23.5), 57.6]), T([X(24.5), 59])], 0.4, 0.35, G0);
 }
 
-/** The ember eyes (far, near) by look: `f` ember, `b` a lick of void-fire over a blazing eye. */
+/** The ember eyes (far, near) by look, slanting down to the nose: `f` ember, `b` a lick of void-fire over a blazing eye. */
 const EYE_SHAPES: Readonly<Record<Eyes, readonly [readonly string[], readonly string[]]>> = {
-  steady: [['ff..', '.fff'], ['..ff', 'fff.']],
-  bright: [['ff...', 'ffff.', '..ff.'], ['...ff', '.ffff', '.ff..']],
-  narrow: [['ff..', '.ff.'], ['..ff', '.ff.']],
-  blaze: [['b....', 'fff..', 'ffff.', '..ff.'], ['....b', '..fff', '.ffff', '.ff..']],
-  dim: [['f.', '.f'], ['.f', 'f.']],
+  steady: [['ff....', '.ffff.', '..fff.'], ['....ff', '.ffff.', '.fff..']],
+  bright: [['ff.....', 'ffff...', '.fffff.', '..fff..'], ['.....ff', '...ffff', '.fffff.', '..fff..']],
+  narrow: [['ff....', '.ffff.'], ['....ff', '.ffff.']],
+  blaze: [['b......', 'ff.....', 'ffff...', '.fffff.', '..fff..'], ['......b', '.....ff', '...ffff', '.fffff.', '..fff..']],
+  dim: [['ff.', '.ff'], ['.ff', 'ff.']],
   none: [[], []],
 };
 const eyeCol = (r: string): string => r.replaceAll('f', EMBER.toString(36)).replaceAll('b', F1.toString(36));
@@ -580,16 +675,13 @@ function face(c: Canvas, hc: Pt, eyes: Eyes): void {
   // Sockets: angled down to the nose.
   poly(c, P([[-6, -2.6], [-1, -0.6], [-1.2, 2.2], [-5.6, 1.2]]), INK);
   poly(c, P([[1, -0.6], [6, -2.6], [5.6, 1.2], [1.2, 2.2]]), INK);
-  const [x, y] = [Math.round(hc[0]), Math.round(hc[1])];
-  const [far, near] = EYE_SHAPES[eyes];
-  const off = eyes === 'blaze' ? -1 : 0;
-  stamp(c, x - 6, y - 2 + off, far.map(eyeCol));
-  stamp(c, x + (eyes === 'bright' || eyes === 'blaze' ? 1 : 2), y - 2 + off, near.map(eyeCol));
+  eyePair(c, hc, eyes);
   // The grin: a jagged seam of void-fire, wider when he blazes.
+  const [x, y] = pxOf(hc);
   if (eyes !== 'none' && eyes !== 'dim') {
     const wide = eyes === 'blaze' ? 1 : 0;
-    for (let i = -3 - wide; i <= 3 + wide; i++) c.set(x + i, y + 6 + (Math.abs(i) % 2), i === 0 ? F1 : F0);
-    if (wide) for (let i = -2; i <= 2; i += 2) c.set(x + i, y + 8, F0);
+    for (let i = -4 - wide; i <= 4 + wide; i++) c.set(x + i, y + 8 + (Math.abs(i) % 2), i === 0 ? F1 : F0);
+    if (wide) for (const i of [-3, -1, 1, 3]) c.set(x + i, y + 10, F0);
   }
 }
 
@@ -613,8 +705,7 @@ function crown(c: Canvas, o: Pt, tilt: number): void {
       return u > tip0[0] + (br[0] - tip0[0]) * k - 0.9 ? G1 : V1;
     });
     // The point gilt.
-    const tip = pts[1]!;
-    c.set(Math.round(tip[0]), Math.round(tip[1]), G2);
+    c.dot(pts[1]!, G2);
   }
   // The band: gilt, an ember set in its middle.
   const band = P([[-7.5, -10.4], [7.5, -10.4], [7.5, -8.2], [-7.5, -8.2]]);
@@ -623,7 +714,8 @@ function crown(c: Canvas, o: Pt, tilt: number): void {
     return v < -9.4 ? (u > 2 ? G2 : G1) : u < -3 ? G0 : G1;
   });
   const gem = add(o, rot([0, -9.3], tilt));
-  c.set(Math.round(gem[0]), Math.round(gem[1]), EMBER);
+  c.dot(gem, EMBER);
+  c.dot(add(gem, [0.75, 0]), EMBER);
 }
 
 /** Void-fire veins from the sigil: across the chest, up the throat, down the belly. Dim violet at rest; burning hot. */
@@ -638,7 +730,7 @@ function veins(c: Canvas, T: (q: Pt) => Pt, heat: number): void {
   ];
   for (const l of lines) {
     stroke(c, l.map(T), 0.55, 0.45, (x, y, t) => {
-      if (!SKIN.has(c.get(Math.floor(x), Math.floor(y)))) return 0;
+      if (!SKIN.has(c.at(x, y))) return 0;
       return hot && t < 0.4 ? F1 : col;
     });
   }
@@ -656,6 +748,9 @@ function rags(c: Canvas, T: (q: Pt) => Pt, wisp: number, flare: Pt): void {
     const sway = Math.sin(ph) * 1.8;
     const pts = [T([x0, 96]), T([x0 + spread * 0.35 + sway * 0.3, 96 + len * 0.42]), T([x0 + spread * 0.75 + sway, 96 + len * 0.78]), T([x0 + spread + sway * 1.5, 96 + len])];
     stroke(c, pts, 3.1, 0.6, (_x, _y, t) => (t > 0.86 ? F0 : t > 0.78 ? V4 : i % 3 === 1 ? V1 : V2));
+    // Frayed: a second, shorter tongue torn off the hem beside the tip.
+    const fork = T([x0 + spread * 0.75 + sway + (i % 2 ? 1.6 : -1.6), 96 + len * 0.78]);
+    stroke(c, [fork, add(fork, [(i % 2 ? 1.2 : -1.2) + sway * 0.3, len * 0.16])], 1.1, 0.4, (_x, _y, t) => (t > 0.55 ? F0 : V4));
   }
   // The front fall of the sash: a longer strip down the middle, lit on its near edge.
   const sway = Math.sin((wisp * Math.PI) / 2 + 0.6) * 1.2;
@@ -678,15 +773,15 @@ function flames(c: Canvas, T: (q: Pt) => Pt, frame: number, lift: number, flare:
   for (let i = 0; i < 4; i++) {
     const x = x0 + 4 + (hash(i * 31 + 7) % Math.round(x1 - x0 - 8));
     const y = 140 - ((frame + i * 2) % 4) * 2;
-    const [mx, my] = T([x + Math.sin(frame + i) * 2, y]);
-    if (my < 144) stamp(c, mx, my, i % 2 ? ['a', 'b'] : ['ab']);
+    const m = T([x + Math.sin(frame + i) * 2, y]);
+    if (m[1] < 144) stamp(c, m, 0, 0, i % 2 ? ['a', 'b'] : ['ab']);
   }
 }
 
-/** The telegraph glint: a 3×3 plus. */
+/** The telegraph glint: a 5×5 four-point star. */
 function glint(c: Canvas, at: Pt): void {
-  const [x, y] = [Math.round(at[0]), Math.round(at[1])];
-  for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]] as const) c.set(x + dx, y + dy, GLINT);
+  const [x, y] = pxOf(at);
+  for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [2, 0], [-2, 0], [0, 2], [0, -2]] as const) c.set(x + dx, y + dy, GLINT);
 }
 
 /** Jagged void-fire cracks through the body. */
@@ -700,7 +795,7 @@ function cracks(c: Canvas, T: (q: Pt) => Pt): void {
   ];
   for (const l of lines) {
     stroke(c, l.map(T), 1.1, 0.7, (x, y, _t, k) => {
-      const v = c.get(Math.floor(x), Math.floor(y));
+      const v = c.at(x, y);
       if (!SKIN.has(v) && v !== V4 && v !== G0 && v !== G1) return 0;
       return k < 0.5 ? F1 : F0;
     });
@@ -711,10 +806,11 @@ function cracks(c: Canvas, T: (q: Pt) => Pt): void {
 function breakBelow(c: Canvas, edge: (x: number) => number): void {
   c.map((x, y, v) => {
     if (!v) return 0;
-    const e = edge(x);
-    if (y > e) return 0;
-    if (y > e - 1.5) return F1;
-    if (y > e - 3) return F0;
+    const [dx, dy] = designOf(x, y);
+    const e = edge(dx);
+    if (dy > e) return 0;
+    if (dy > e - 1.1) return F1;
+    if (dy > e - 2.2) return F0;
     return v;
   });
 }
@@ -748,8 +844,8 @@ function rim(c: Canvas): void {
     const right = c.get(x + 1, y) === 0;
     const top = c.get(x, y - 1) === 0;
     if (right && top) return B2;
-    if (right) return y < 100 ? B1 : V5;
-    if (top && x >= 62) return V5;
+    if (right) return y < 100 * S + OY ? B1 : V5;
+    if (top && x >= 62 * S) return V5;
     if (top) return V4;
     return v;
   });

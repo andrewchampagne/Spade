@@ -13,6 +13,11 @@
  *   revealed per cycle: he reaches through it for 3 s, the only time he can be hurt; every fourth beat the **Ace of
  *   Spades** sweeps the whole arena after a 1.5 s tell, one safe platform marked by a glowing card back.
  * - Defeat: gravity is restored and the exit chute's gates open (the arena view shatters his deck). Pure.
+ * - **The stalk** (the user, 2026-12-12: "more fluid and quick, like fighting a queen assassin but a little slower"):
+ *   between beats he takes a new perch on Nil's side, 5–11 tiles off, swooping there (fast out, easing in, an arc away
+ *   from Nil's floor, up to 20 tiles/s; the Queens' dash runs 32) or, for a long way or one move in three, blinking
+ *   (folding into a sliver of void-fire and out again). He holds still through every windup, steps back after a
+ *   Deal, and swoops or blinks onto the revealed card in The Last Hand. His body still never hurts.
  */
 import type { Actor, ActorContext, AttackDef, BossBrain, BossDef } from '../../schema/index.ts';
 import { SUB } from '../../sim/platformer/collide.ts';
@@ -53,9 +58,15 @@ export const GOD = {
   reveal: secs(3),
   aceTell: secs(1.5),
   aceSweep: secs(0.75),
-  /** How far he leans after Nil (0 = never, 1 = right over him), and his easing rate (1/s). */
-  follow: 0.35,
+  /** His easing rate (1/s) onto a perch while he holds it. */
   ease: 2.4,
+  /**
+   * The stalk: a perch `near`–`far` tiles from Nil, `rise` tiles at most off his hover row (away from Nil's floor);
+   * swoops at up to `speed` tiles/s (never under `minTicks`), arcing `arc` tiles; a blink one move in `1/blink`, always
+   * past `blinkFar` tiles, each half `blinkTicks` (the clip: 5 frames at 24 fps); `cross` the chance he crosses over
+   * Nil; after a Deal he steps `backStep` tiles away in `stepTicks`; `margin` keeps him off the walls.
+   */
+  stalk: { near: 5, far: 11, rise: 0.5, speed: 20, minTicks: 30, arc: 0.8, blink: 0.33, blinkFar: 14, blinkTicks: 25, cross: 0.3, backStep: 2.5, stepTicks: 40, margin: 8 },
 } as const;
 
 /** Phase 3's beats in order: reveal, Hellfire, reveal, the Ace. */
@@ -107,6 +118,22 @@ export interface GodState {
   tick: number;
   /** Ticks of the unveil played (The Last Hand's start: the hood burns away). */
   unveil: number;
+  /** The stalk: the perch he holds (x in tiles; `rise` tiles off his hover row), ticks of this idle gap, the move under way. */
+  perchX: number;
+  rise: number;
+  idleT: number;
+  move: Move | null;
+}
+
+/** A move between perches: a swoop, a blink, or a step (a swoop that keeps him facing Nil), over `dur` ticks. */
+export interface Move {
+  kind: 'swoop' | 'blink' | 'step';
+  t: number;
+  dur: number;
+  fx: number;
+  fy: number;
+  tx: number;
+  ty: number;
 }
 
 /** A Fisher–Yates shuffle with the level's stream. */
@@ -152,7 +179,7 @@ function aim(ctx: ActorContext, x: number, y: number, speed: number, spread = 0)
 }
 
 /** Where the dealt card floats (beside him, on Nil's side, at his chest; the view draws it there), in tiles. */
-const hand = (self: Actor<GodState>): { x: number; y: number } => ({ x: self.x + self.facing * 2.1, y: self.y - 5.2 });
+const hand = (self: Actor<GodState>): { x: number; y: number } => ({ x: self.x + self.facing * 2.9, y: self.y - 7.1 });
 
 /**
  * His speed (tiles/s) toward a target `d` tiles off: eased, but never under one sub-unit a tick while he is off it. The
@@ -172,14 +199,85 @@ function glide(self: Actor<GodState>, tx: number, ty: number): void {
   self.vy = easeTo(ty - self.y);
 }
 
-/** Where he hovers between beats: over the table, leaning after Nil; high at the back in The Last Hand. */
+/** His hover row (feet, full grid): over the table, near the ceiling while the Flip holds, higher in The Last Hand. */
+const row = (s: GodState): number => full(s.phase >= 3 ? TABLE.god.highY : s.inverted ? TABLE.god.downY : TABLE.god.upY);
+/** Which way is away from Nil's floor (the perches rise that way and the swoops arc that way). */
+const away = (s: GodState): number => (s.inverted ? 1 : -1);
+const LO = ARENA_X0 + GOD.stalk.margin;
+const HI = ARENA_X1 - GOD.stalk.margin;
+const clampX = (x: number): number => Math.max(LO, Math.min(HI, x));
+
+/** Holds his perch: eases onto it (the row follows the Flip) with a slow drift. */
 function hover(self: Actor<GodState>, ctx: ActorContext): void {
   const s = self.state;
-  const home = full(TABLE.god.x) + 0.5;
-  const lean = home + (ctx.player.x - home) * GOD.follow;
-  const tx = Math.max(ARENA_X0 + 8, Math.min(ARENA_X1 - 8, s.phase >= 3 ? home : lean));
-  const ty = full(s.phase >= 3 ? TABLE.god.highY : s.inverted ? TABLE.god.downY : TABLE.god.upY) + Math.sin(ctx.tick / 70) * TABLE.god.bob;
-  glide(self, tx, ty);
+  glide(self, clampX(s.perchX), row(s) + away(s) * s.rise + Math.sin(ctx.tick / 70) * TABLE.god.bob);
+}
+
+/**
+ * Picks his next perch and how he gets there: on the side of Nil he is on (now and then across), `near`–`far` tiles
+ * off; a blink one move in three or when it is far, else a swoop timed so it peaks at `speed`.
+ */
+function stalk(self: Actor<GodState>, ctx: ActorContext): void {
+  const s = self.state;
+  const K = GOD.stalk;
+  const p = ctx.player;
+  const d = K.near + ctx.rng.next() * (K.far - K.near);
+  let side = self.x >= p.x ? 1 : -1;
+  if (ctx.rng.next() < K.cross) side = -side;
+  let x = p.x + side * d;
+  if (x < LO || x > HI) x = p.x - side * d;
+  x = clampX(x);
+  // Never a token move: at least 3 tiles, else the other way along the perch line.
+  if (Math.abs(x - self.x) < 3) x = clampX(self.x + (x >= self.x ? -1 : 1) * (3 + ctx.rng.next() * 3));
+  s.perchX = x;
+  s.rise = ctx.rng.next() * K.rise;
+  const blink = ctx.rng.next() < K.blink || Math.abs(x - self.x) > K.blinkFar;
+  go(self, blink ? 'blink' : 'swoop', x, row(s) + away(s) * s.rise);
+}
+
+/** The ticks a swoop of `d` tiles takes: eased out it peaks at twice its average speed, so 2d / speed. */
+const swoopTicks = (d: number): number => Math.max(GOD.stalk.minTicks, Math.ceil(((2 * d) / GOD.stalk.speed) * TICK_HZ));
+
+/** Starts a move to (tx, ty). */
+function go(self: Actor<GodState>, kind: Move['kind'], tx: number, ty: number, dur?: number): void {
+  const t = dur ?? (kind === 'blink' ? 2 * GOD.stalk.blinkTicks : swoopTicks(Math.hypot(tx - self.x, ty - self.y)));
+  self.state.move = { kind, t: 0, dur: t, fx: self.x, fy: self.y, tx, ty };
+}
+
+/**
+ * Steps the move under way; false when there is none. A swoop or step flies the eased path (set as a velocity, so the
+ * framework moves him); a blink folds him out, puts him on the perch at its middle, and folds him in.
+ */
+function moving(self: Actor<GodState>, ctx: ActorContext, animate: boolean): boolean {
+  const s = self.state;
+  const m = s.move;
+  if (!m) return false;
+  const u = Math.min(1, ++m.t / m.dur);
+  if (m.kind === 'blink') {
+    const half = GOD.stalk.blinkTicks;
+    self.vx = 0;
+    self.vy = 0;
+    if (m.t === half) {
+      ctx.emit({ kind: 'vfx', id: 'void.god.blink', x: self.x, y: self.y, dir: -1 });
+      self.x = m.tx;
+      self.y = m.ty;
+      ctx.emit({ kind: 'vfx', id: 'void.god.blink', x: self.x, y: self.y, dir: 1 });
+    }
+    self.anim = clip(s, m.t < half ? 'blinkOut' : 'blinkIn');
+    if (m.t >= half) face(self, ctx);
+  } else {
+    const e = 1 - (1 - u) * (1 - u);
+    const x = m.fx + (m.tx - m.fx) * e;
+    const y = m.fy + (m.ty - m.fy) * e + away(s) * GOD.stalk.arc * Math.sin(Math.PI * u);
+    self.vx = (x - self.x) * TICK_HZ;
+    self.vy = (y - self.y) * TICK_HZ;
+    const fast = Math.hypot(self.vx, self.vy) > 6;
+    if (m.kind === 'swoop' && fast && Math.abs(self.vx) > 0.5) self.facing = self.vx > 0 ? 1 : -1;
+    else face(self, ctx);
+    if (animate) self.anim = clip(s, m.kind === 'swoop' && fast ? 'swoop' : 'idle');
+  }
+  if (u >= 1) s.move = null;
+  return true;
 }
 
 /** The unveil's length (its clip: 10 frames at 10 fps), played in the idle after the roar into The Last Hand. */
@@ -298,8 +396,8 @@ function resolve(self: Actor<GodState>, id: string, t: number, ctx: ActorContext
       if (t !== 0 && t !== 20) break;
       const off = t === 0 ? 0 : 0.16;
       for (let i = 0; i < 7; i++) {
-        const v = aim(ctx, self.x, self.y - 4, 8.5, (i - 3) * 0.32 + off);
-        shot('god-bullet', self.x, self.y - 4, v.vx, v.vy, { radius: 4, life: 320 });
+        const v = aim(ctx, self.x, self.y - 5.5, 8.5, (i - 3) * 0.32 + off);
+        shot('god-bullet', self.x, self.y - 5.5, v.vx, v.vy, { radius: 4, life: 320 });
       }
       break;
     }
@@ -331,6 +429,7 @@ export const GOD_BRAIN: BossBrain<GodState> = {
       deck: shuffle(ctx), drawn: null, beats: 0, phase: 1,
       inverted: false, flipIn: GOD.firstFlip, warn: 0, bladeIn: GOD.bladeEvery, blade: null,
       cycle: 0, reveal: -1, last: -1, open: false, safe: -1, ace: null, dealt: false, tick: 0, unveil: 0,
+      perchX: self.x, rise: 0, idleT: 0, move: null,
     };
   },
 
@@ -339,11 +438,22 @@ export const GOD_BRAIN: BossBrain<GodState> = {
     // After the roar into The Last Hand, the hood burns away (the unveil), then his true face.
     const s = self.state;
     if (s.phase >= 3 && s.unveil < UNVEIL_TICKS) {
+      // The unveil: he holds his place while the hood burns.
       if (s.unveil++ === 0) ctx.emit({ kind: 'vfx', id: 'void.god.unveil', x: self.x, y: self.y });
       self.anim = 'unveil';
-    } else self.anim = clip(s, 'idle');
-    face(self, ctx);
-    hover(self, ctx);
+      s.move = null;
+      s.idleT = 0;
+      face(self, ctx);
+      hover(self, ctx);
+    } else {
+      // The stalk: one new perch each gap between beats.
+      if (s.idleT++ === 0) stalk(self, ctx);
+      if (!moving(self, ctx, true)) {
+        self.anim = clip(s, 'idle');
+        face(self, ctx);
+        hover(self, ctx);
+      }
+    }
     world(self, ctx);
   },
 
@@ -363,6 +473,16 @@ export const GOD_BRAIN: BossBrain<GodState> = {
     const s = self.state;
     s.tick = t;
     self.gravity = 0;
+    s.idleT = 0;
+    // A move cut short by the beat ends where it was going (he holds still through the windup: a fair point to read).
+    if (stage === 'windup' && t === 0 && s.move) {
+      if (s.move.kind === 'blink' && s.move.t < GOD.stalk.blinkTicks) {
+        self.x = s.move.tx;
+        self.y = s.move.ty;
+      }
+      s.move = null;
+      s.perchX = self.x;
+    }
     world(self, ctx);
     if (a.id === 'reveal') {
       // He reaches through the revealed card: hovers just over its platform, hurtable only while it is open.
@@ -372,18 +492,39 @@ export const GOD_BRAIN: BossBrain<GodState> = {
         s.reveal = k;
         s.last = k;
         ctx.emit({ kind: 'cue', id: 'boss.god.reveal.flip', x: self.x, y: self.y });
+        // Onto the card: a swoop when it is near, a blink across the arena (either lands inside the windup).
+        const card = platform(k);
+        const tx = (card.x0 + card.x1) / 2;
+        const far = Math.abs(tx - self.x) > 6;
+        go(self, far ? 'blink' : 'swoop', tx, card.y - 0.35, far ? undefined : Math.min(a.windup - 6, swoopTicks(Math.abs(tx - self.x))));
+        s.perchX = tx;
+        s.rise = 0;
       }
       const c = platform(Math.max(0, s.reveal));
+      s.open = stage === 'active';
+      if (stage === 'windup' && s.move) {
+        const swoop = s.move.kind === 'swoop';
+        moving(self, ctx, true);
+        if (swoop) self.anim = clip(s, 'swoop');
+        return;
+      }
       if (stage === 'recover') hover(self, ctx);
       else glide(self, (c.x0 + c.x1) / 2, c.y - 0.35);
       face(self, ctx);
-      s.open = stage === 'active';
       self.anim = clip(s, stage === 'recover' ? 'settle' : 'reach');
       if (stage === 'recover' && t === a.recover - 1) s.reveal = -1;
       return;
     }
-    face(self, ctx);
-    hover(self, ctx);
+    // After a Deal he steps back from Nil (still facing him), then holds the new spot.
+    if (stage === 'recover' && t === 0 && DEAL.includes(a.id)) {
+      const tx = clampX(self.x + (self.x >= ctx.player.x ? 1 : -1) * GOD.stalk.backStep);
+      s.perchX = tx;
+      go(self, 'step', tx, row(s) + away(s) * s.rise, GOD.stalk.stepTicks);
+    }
+    if (!moving(self, ctx, false)) {
+      face(self, ctx);
+      hover(self, ctx);
+    }
     if (a.id === 'ace') {
       // The Ace of Spades: a blade over the whole arena; one card back glows: the only safe place.
       if (stage === 'windup') {
@@ -464,13 +605,17 @@ export const GOD_BRAIN: BossBrain<GodState> = {
 
 /** His clips that come both hooded and bare. */
 const MOVES = {
-  idle: { frames: 12, fps: 8 },
+  idle: { frames: 12, fps: 10 },
   cast: { frames: 10, fps: 12, loop: false },
-  attack: { frames: 6, fps: 14, loop: false },
-  settle: { frames: 6, fps: 10, loop: false },
-  summon: { frames: 6, fps: 12, loop: false },
-  channel: { frames: 8, fps: 10 },
-  lower: { frames: 6, fps: 10, loop: false },
+  attack: { frames: 8, fps: 20, loop: false },
+  settle: { frames: 6, fps: 14, loop: false },
+  summon: { frames: 6, fps: 16, loop: false },
+  channel: { frames: 8, fps: 12 },
+  lower: { frames: 6, fps: 14, loop: false },
+  // The stalk: the swoop loops while he dashes; each half of a blink is `GOD.stalk.blinkTicks` (5 frames at 24 fps).
+  swoop: { frames: 4, fps: 14 },
+  blinkOut: { frames: 5, fps: 24, loop: false },
+  blinkIn: { frames: 5, fps: 24, loop: false },
 } as const;
 
 export const GOD_DEF: BossDef<GodState> = {
@@ -487,7 +632,8 @@ export const GOD_DEF: BossDef<GodState> = {
   attacks: GOD_ATTACKS,
   // A phantom: his body never hurts; his cards, blades and fire do.
   contactDamage: 0,
-  hitbox: { x: -26, y: -112, w: 52, h: 108 },
+  // The 176×200 sheet (the user, 2026-12-12: "a higher definition final boss"): the old box × 1.375.
+  hitbox: { x: -36, y: -154, w: 72, h: 148 },
   gold: 0,
   heal: 0,
   gap: GOD.gap,
@@ -504,10 +650,10 @@ export const GOD_DEF: BossDef<GodState> = {
       hurt: { frames: 3, fps: 16, loop: false },
       roar: { frames: 8, fps: 14, loop: false },
       unveil: { frames: 10, fps: 10, loop: false },
-      reach: { frames: 8, fps: 8 },
+      reach: { frames: 8, fps: 10 },
       death: { frames: 8, fps: 8, loop: false },
     },
-    origin: { x: 0, y: 7 },
+    origin: { x: 0, y: 10 },
     glow: { color: '#ffd9a0', radius: 4 },
     light: { color: '#a35cf0', radius: 6 },
   },

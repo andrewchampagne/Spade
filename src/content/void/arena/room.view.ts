@@ -323,6 +323,10 @@ class VoidRoom {
       this.flashColor = [0.75, 0.45, 1];
       this.flash = 0.18;
     } else if (kind === 'ward') this.chroma = Math.max(this.chroma, 1.5);
+    else if (kind === 'blink') {
+      this.ripples.push({ x, y: y - 80, age: 0, life: 0.6, amp: 3 });
+      this.chroma = Math.max(this.chroma, 1.2);
+    }
     else if (kind === 'fall') {
       this.ripples.push({ x, y: y - 60, age: 0, life: 2.2, amp: 7 });
       this.chroma = 4;

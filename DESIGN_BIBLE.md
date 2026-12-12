@@ -638,7 +638,7 @@ Armoured front (frontal hits blocked unless the weapon breaks shields); his back
 | **Void Horror** (`v-horror`), L, a gaunt humanoid | That Which Sleeps Between Cards | HP shared by **3 eye stalks** (M 24×32) that open in 4 s windows (only open eyes take damage). **Tentacles** from ink-crack tells (0.6 s), 1 heart. **Gaze beam** (1.0 s eye glow) sweeps the arena over 2 s, heavy; pillars rise 0.5 s before it to hide behind | Tentacles double; the beam sweeps both ways |
 
 ### 15.2 The God of Spades (`god`)
-Always the last card. "The Dealer": across the table, the silhouette was him. **2,700 HP, 3 phases**, a wide 220×7 bar with phase notches. XL 80×112, floating at the arena's back.
+Always the last card. "The Dealer": across the table, the silhouette was him. **2,700 HP, 3 phases**, a wide 220×7 bar with phase notches. XL 72×148, floating; stalks between beats (swoops, blinks).
 
 | Phase | Name | Mechanics |
 |---|---|---|

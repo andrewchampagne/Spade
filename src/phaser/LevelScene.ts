@@ -203,7 +203,7 @@ export class LevelScene extends Phaser.Scene {
 
     // Camera.
     const cam = this.cameras.main;
-    this.rig = new CameraRig(VIEW_W, VIEW_H, W * TS, H * TS, free ? FREE_PAST : undefined);
+    this.rig = new CameraRig(VIEW_W, VIEW_H, W * TS, H * TS, free ? FREE_PAST : undefined, level.def.cameraLift ?? 0);
     if (data.overview) {
       const zoom = Math.min(VIEW_W / ((W + 2) * TS), VIEW_H / ((H + 2) * TS));
       cam.setZoom(zoom);

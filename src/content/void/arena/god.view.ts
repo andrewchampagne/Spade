@@ -269,9 +269,9 @@ export class GodFightView {
     }
     if (fx) {
       // Embers lifting off his flames.
-      if (Math.random() < dt * (calm ? 5 : 12)) fx.burst(src.x + (Math.random() - 0.5) * 34, src.y - 8 - Math.random() * 18, { n: 1, ramp: VOIDFIRE, speed: [8, 26], angle: -Math.PI / 2, spread: 0.7, life: [0.5, 1.1], g: -30, shape: 'mote', glow: 1, flicker: 6 });
+      if (Math.random() < dt * (calm ? 5 : 12)) fx.burst(src.x + (Math.random() - 0.5) * 47, src.y - 11 - Math.random() * 25, { n: 1, ramp: VOIDFIRE, speed: [8, 26], angle: -Math.PI / 2, spread: 0.7, life: [0.5, 1.1], g: -30, shape: 'mote', glow: 1, flicker: 6 });
       // A gust of void-fire as he turns.
-      if (this.last && this.last.facing !== a.facing) motes(fx, src.x, src.y - 70, 8, VOIDFIRE, 40, 30);
+      if (this.last && this.last.facing !== a.facing) motes(fx, src.x, src.y - 96, 8, VOIDFIRE, 40, 30);
     }
     this.last = { x: src.x, y: src.y, facing: a.facing };
   }
@@ -417,24 +417,24 @@ export class GodFightView {
     const feet = Math.round(a.y * TS);
     const stage = a.stage;
     // The umbra: the void darkens behind him, so his silhouette and its pale rim stand off the fire; the gold aura only
-    // while his weak point is open.
+    // while his weak point is open. Sized to the 176×200 sheet (the old one × 1.375).
     this.umbra
       .setVisible(a.dying === 0)
-      .setPosition(x, feet - 62)
-      .setDisplaySize(250, 270)
+      .setPosition(x, feet - 85)
+      .setDisplaySize(340, 370)
       .setAlpha(0.62 + Math.sin(T * 1.7) * 0.04);
     this.aura
       .setVisible(a.dying === 0 && s.open)
-      .setPosition(x, feet - 58)
-      .setDisplaySize(230, 230)
+      .setPosition(x, feet - 80)
+      .setDisplaySize(316, 316)
       .setTint(GD[1]!)
       .setAlpha(0.5 + Math.sin(T * 1.7) * 0.05);
 
     // The Deal: the card floating face-up over his raised hand, bobbing; it flashes as it resolves.
     if (s.drawn && (stage === 'windup' || stage === 'active')) {
-      // The sim's `hand` (2.1, 5.2 tiles): the card's centre.
-      const hx = x + a.facing * 34 - 9;
-      const hy = feet - 96 + Math.round(Math.sin(T * 5) * 1.5);
+      // The sim's `hand` (2.9, 7.1 tiles): the card's centre.
+      const hx = x + a.facing * 46 - 9;
+      const hy = feet - 127 + Math.round(Math.sin(T * 5) * 1.5);
       const k = stage === 'windup' ? clamp01(s.tick / GOD.dealTell) : 1;
       this.glow.fillStyle(GD[1]!, 0.12 + 0.18 * k).fillRect(hx - 6, hy - 6, 30, 38);
       cardFace(this.front, hx, hy, s.drawn, stage === 'active' ? 0.6 : 1);
@@ -615,6 +615,12 @@ export class GodFightView {
     if (kind === 'ward') {
       fx.ring(x, y, 3, 16, GD[1]!, 0.18, 1);
       fx.star(x, y, 4, GD[2]!, 0.12);
+    } else if (kind === 'blink') {
+      // The blink (the stalk): a sliver of void-fire folding shut where he was and open where he lands.
+      fx.ring(x, y - 80, 4, 40, F[2]!, 0.25, 2);
+      motes(fx, x, y - 80, 12, VOIDFIRE, 50, 60);
+      sparks(fx, x, y - 80, -Math.PI / 2, 8, 0.8, VOIDFIRE);
+      fx.light(x, y - 80, 90, F[1]!, 0.45);
     } else if (kind === 'flip') {
       fx.ring(x, y - 60, 10, 260, GD[1]!, 0.6, 2);
       confetti(fx, x, y - 60, 24, 1.4);

@@ -35,11 +35,12 @@ export const TABLE = {
   /**
    * The God's hover (feet): his x, and his feet row upright, while the Flip has Nil on the ceiling, and in The Last
    * Hand; `spawnY` the level's spawn row. Low enough that Nil can just walk under him (the user, 2026-12-09: "make him
-   * lower to the ground just enough so you can walk under him barely"): his flames end 3–6 px under his feet line, so
-   * upright and in The Last Hand ~33 px of air is left over Nil's floor (the slab, the card platforms), Nil's sprite
-   * 30 px tall; on the ceiling, the same air over his hood's peak (127 px over his feet). `bob` (tiles) his drift.
+   * lower to the ground just enough so you can walk under him barely"): on the 176×200 sheet (2026-12-12) his flames
+   * end up to 10 px under his feet line, so upright and in The Last Hand ~31 px of air is left over Nil's floor (the
+   * slab, the card platforms), Nil's sprite 30 px tall; on the ceiling, ~35 px over his hood's crown (160 px over his
+   * feet). His perches only rise from these rows (`GOD.stalk.rise`, away from Nil's floor). `bob` (tiles) his drift.
    */
-  god: { x: 33, upY: 15.6, downY: 10.1, highY: 12.6, spawnY: 14, bob: 0.15 },
+  god: { x: 33, upY: 15.4, downY: 12.2, highY: 12.4, spawnY: 14, bob: 0.15 },
   /** The Last Hand: five one-way card platforms on row `row`, each [x0, x1] inclusive. */
   cards: { row: 15, spans: [[2, 9], [15, 22], [28, 35], [41, 48], [54, 61]] as readonly (readonly [number, number])[] },
 } as const;

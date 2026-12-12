@@ -156,6 +156,11 @@ export interface LevelDef {
   readonly arenas?: readonly ArenaDef[];
   /** Camera rooms (optional). */
   readonly rooms?: readonly CameraRoom[];
+  /**
+   * Px the camera frames higher than usual over Nil (on top of its 2-tile grounded lift), for a tall boss floating
+   * over the floor: the God of Spades' 200 px sheet (the user's OK, 2026-12-12). Default 0.
+   */
+  readonly cameraLift?: number;
   /** Rank-7 pursuit override (otherwise the suit's default). */
   readonly pursuit?: PursuitDef;
   /** Song id; defaults to the biome's explore/combat pair. */
