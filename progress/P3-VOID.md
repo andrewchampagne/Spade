@@ -7,8 +7,8 @@ The stream's living status (brief: `docs/phases/PHASE_3_VOID.md`). **Start every
 | Field | Value |
 |---|---|
 | **State** | The user, 2026-12-12: redesign the four Void levels: "spectacular", "heavy shaders", "more universal and void like", "get rid of the card border, i dont like it", platforms "more flat and god like"; the Horror "more detailed and more traditional humanoid horror … mostly blackish purple, with simple colors". The user's picks: the God keeps the fire wrapped in the cosmos; marble-topped slabs with a night-sky body; a white-violet eye. Plan: T10–T16 below. `p3/void` fast-forwarded to `main` (02fc10e) first. |
-| **Last completed** | P3-VO-T10: frameless (`arena/frame.view.ts`): the gilt frame hidden, the frame's band cells beside the terrain drawn as slab with the tileset (finished edges), GOD's top band hung upside down as the Flip's ceiling; card layout kept under the hood. |
-| **Next task** | P3-VO-T11: the god-like platforms (`assets/void/tiles.ts`: marble top, gold inlay, star-flecked night body, square corners; perches and pillars). An art subagent is redrawing `void-horror` (T15) meanwhile; review its sheet before fitting the hitbox. |
+| **Last completed** | P3-VO-T11: god-like platforms (`assets/void/tiles.ts`): square-cornered slabs, a 4-px marble top over a gold inlay, a star-chart night body, gold sides, a violet underside rim; one-ways as thin floating marble slabs, a cracked marble ledge; the room adds a violet underglow under every slab and a gold-capped keystone under each floating slab (`arena/frame.view.ts`). |
+| **Next task** | P3-VO-T12: the cosmos shader (`arena/cosmos.view.ts`: galaxy for V-BISHOP, eclipse for V-CULTIST, black hole for V-HORROR; parallax stars; the wall veils) replacing the far plane, and the mid and near planes repainted (`sky.view.ts`). An art subagent is redrawing `void-horror` (T15) meanwhile. |
 | **How to verify** | `npm run typecheck`, `lint`, `test`, `levels:check V-BISHOP V-CULTIST V-HORROR GOD`, `art:build`; dev on 5196 (`?card=V-BISHOP&skipShuffle`); snaps in `artifacts/snaps/redesign/` (before-*, t10-*). |
 | **Gotchas** | Never import `src/content/court/**` (rule 3). Art subagents touch only `assets/void/{gen,grids,atlas}/` for their sheet and never commit. 5196 runs from this worktree through a `spade-void-wt` entry in the startup worktree's `.claude/launch.json` (uncommitted there; remove it at the end). |
 
@@ -38,7 +38,7 @@ The stream's living status (brief: `docs/phases/PHASE_3_VOID.md`). **Start every
 ## The user's 2026-12-12 ask: the Void redesign (frameless, cosmic, god-like; a humanoid Horror)
 
 - [x] P3-VO-T10: frameless: the gilt frame hidden, the slab band drawn, GOD's ceiling hung upside down
-- [ ] P3-VO-T11: god-like platforms: the tileset and mechanics (marble top, gold inlay, night body), perch keystones, monoliths
+- [x] P3-VO-T11: god-like platforms: the tileset and mechanics (marble top, gold inlay, night body), perch keystones, monoliths
 - [ ] P3-VO-T12: the cosmos shader (galaxy, eclipse, black hole; starfields; the wall veils) and the repainted planes
 - [ ] P3-VO-T13: the heavier post pass (god-rays, lens warp, sparkle, edge chroma)
 - [ ] P3-VO-T14: GOD: the fire wrapped in the cosmos; the table, ceiling and Last Hand cards as god-slabs
@@ -94,6 +94,7 @@ The stream's living status (brief: `docs/phases/PHASE_3_VOID.md`). **Start every
 | 2026-12-11 | The `void-horror` sheet, painted by code (192×128, 15 colours, 88 frames in the 11 `HORROR_ANIMS` clips): an ink colossus under a hood of tentacles, two bone-plated front tentacles as the guard, a glossy dripping back, one teal eye; the rig hangs off the eye, which sits at (+6, −84) px (frame 102, 44) through the gaze and the end of its windup, where the beam leaves; recover drops the guard and dims the eye | `assets/void/gen/horror.ts`, `grids/void-horror.grid.ts` |
 | 2026-12-12 | `p3/void` merged into `main` with `--no-ff` (the user's OK): the three chambers in sequence, their sheets, the faces | branch |
 | 2026-12-12 | No card border on the Void and God (the user: "get rid of the card border, i dont like it"; changes the 12-04 lock): the card layout stays under the hood (size, nooks, walls, brains), the gilt frame is hidden by the room view, the frame band beside the terrain is drawn as slab and the walls are invisible | `arena/frame.view.ts`, `room.view.ts` |
+| 2026-12-12 | God-like platforms (the user; a marble top on a night body, their pick): square corners, marble top 4 px + gold inlay + dark rule, star-chart body, gold sides, violet underside rim; one-ways thin marble slabs; underglow and keystones drawn by the room | `assets/void/tiles.ts`, `arena/frame.view.ts` |
 
 ## Session log
 

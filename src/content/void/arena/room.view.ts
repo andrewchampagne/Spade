@@ -144,7 +144,7 @@ class VoidRoom {
     const worldH = sim.level.h * 16;
     const mid = { x: (worldW - 640) / 2, y: (worldH - 360) / 2 };
     const glowKey = glowTexture(scene);
-    this.unframed = unframe(scene, sim, 'void-tiles', V[0]!, kind === 'god');
+    this.unframed = unframe(scene, sim, 'void-tiles', kind === 'god', glowKey, { glow: V[4]!, gold: GD[0]!, goldLit: GD[1]!, marble: BONE[1]!, shade: BONE[0]!, gem: F[2]!, ink: V[0]! });
     this.inferno = kind === 'god' ? new Inferno(scene, !NOFX, reduced, { w: worldW, h: worldH }) : null;
     const fire = !!this.inferno?.pipe;
     PLANES.forEach((pl, i) => {

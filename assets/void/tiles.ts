@@ -5,11 +5,13 @@
  * `npm run art:build`, in the formats the view reads (8×6 blob frames, no gutter; the `MECH` layout of
  * `src/phaser/placeholderArt.ts`; the biome's `void-tiles` key implies `void-mech`).
  *
- * The look: obsidian card stock, a deep black-violet printed with a faint card-back lattice (8-px diamonds, so it
- * tiles seamlessly), every exposed edge trimmed in a gilt border like the edge of a black playing card (a bright top
- * line, a gold band, a dark inner rule), rounded outer corners, the gilt turning inner corners. Mechanics: thin gilt
- * card planks, violet crystal spikes with void-fire tips, a cracked card ledge, the void-fire sea, a gold chain and
- * ladder, gold bars, and a starry ink backwall for the corner nooks. `VOID` colours only. Deterministic.
+ * The look (the user, 2026-12-12: platforms "more flat and god like"; a marble top on a night body): flat slabs
+ * with crisp square corners. A pale marble top face (the `bone` ramp, faint veins) over a gold inlay line, the body
+ * dark obsidian cut from the night sky (a faint star-chart lattice of 16-px diamonds with a small star at each node,
+ * world-periodic so tiles join), a gold trim down the sides and a dim violet rim on the underside, where the room
+ * view's underglow catches. Mechanics: thin floating marble slabs for the one-ways, a cracked marble ledge, violet
+ * crystal spikes with void-fire tips, the void-fire sea, a gold chain and ladder, gold bars, and a starry ink backwall
+ * for the corner nooks. `VOID` colours only. Deterministic.
  * Influence: Ansimuz Living-Tissue (glowing edges against a dark body), the Midnight card back on the table.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -36,6 +38,9 @@ const G2 = c('goldEdge', 2);
 const F0 = c('voidFire', 0);
 const F1 = c('voidFire', 1);
 const F2 = c('voidFire', 2);
+const B0 = c('bone', 0);
+const B1 = c('bone', 1);
+const B2 = c('bone', 2);
 
 /** A 0–1 hash of integers (the mix `tools/art/kit.ts` uses). */
 function hash(...n: number[]): number {
@@ -50,16 +55,31 @@ function hash(...n: number[]): number {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
-/** The card-back lattice (8-px diamonds, world-periodic so tiles join): lines, a dot in every other diamond. */
-function stock(x: number, y: number): RGBA {
-  const a = (x + y) & 7;
-  const b = (x - y + 64) & 7;
-  if (a === 0 || b === 0) return LINE;
-  if (a === 4 && b === 4) return ((x >> 3) + (y >> 3)) & 1 ? DOT : DEEP;
-  return DEEP;
+/** The night body (16-px period, so tiles join): a faint diamond star chart, a small star at each node, two fixed stars. */
+function night(x: number, y: number): RGBA {
+  const lx = x & 15;
+  const ly = y & 15;
+  // The node star at (8, 8): a lit heart and four short arms.
+  const dx = Math.abs(lx - 8);
+  const dy = Math.abs(ly - 8);
+  if (dx === 0 && dy === 0) return B1;
+  if ((dx === 0 && dy === 1) || (dy === 0 && dx === 1)) return DOT;
+  if ((lx === 0 && ly === 0) || (lx === 3 && ly === 12) || (lx === 13 && ly === 3)) return LINE;
+  if (lx === 11 && ly === 13) return VIO;
+  const a = (x + y) & 15;
+  const b = (x - y + 64) & 15;
+  return a === 0 || b === 0 ? LINE : DEEP;
 }
 
-/** One blob frame for reduced mask `m` into `img` at (ox, oy). */
+/** The marble top face, `d` px under the surface (0 lit … 3 shadow), with faint diagonal veins. */
+function marble(x: number, d: number): RGBA {
+  if (d === 0) return hash(31, x) < 0.12 ? LILAC : B2;
+  if (d === 3) return B0;
+  const vein = (x * 3 + d * 5) % 13 === 0 || (x * 7 + d * 3) % 17 === 0;
+  return vein ? B0 : B1;
+}
+
+/** One blob frame for reduced mask `m` into `img` at (ox, oy): square corners, the marble top, gold sides. */
 function paintBlob(img: Image, ox: number, oy: number, m: number): void {
   const open = { n: !(m & N), s: !(m & S), w: !(m & W), e: !(m & E) };
   const inner = {
@@ -70,10 +90,8 @@ function paintBlob(img: Image, ox: number, oy: number, m: number): void {
     for (let x = 0; x < TS; x++) {
       const xr = TS - 1 - x;
       const yr = TS - 1 - y;
-      // Rounded outer corners (2 px), like a card's.
-      if ((open.n && open.w && x + y < 2) || (open.n && open.e && xr + y < 2) || (open.s && open.w && x + yr < 2) || (open.s && open.e && xr + yr < 2)) continue;
       let d = 99;
-      let side: 'top' | 'side' | 'bottom' = 'top';
+      let side = 'top' as 'top' | 'side' | 'bottom';
       const offer = (v: number, k: 'top' | 'side' | 'bottom'): void => {
         if (v < d || (v === d && k === 'top')) {
           d = v;
@@ -84,35 +102,29 @@ function paintBlob(img: Image, ox: number, oy: number, m: number): void {
       if (open.s) offer(yr, 'bottom');
       if (open.w) offer(x, 'side');
       if (open.e) offer(xr, 'side');
-      // Inner corners: the gilt turns the corner in a 3×3 notch.
+      // Inner corners: the edge turns the corner in a notch as deep as its band.
       const notch = (cx: number, cy: number, fromTop: boolean): void => {
-        if (cx > 3 || cy > 3) return;
-        offer(Math.max(cx, cy) - 1, fromTop ? 'top' : 'bottom');
+        const deep = fromTop ? 6 : 3;
+        if (cx >= deep || cy >= deep) return;
+        offer(Math.max(cx, cy), fromTop ? 'top' : 'bottom');
       };
       if (inner.nw) notch(x, y, true);
       if (inner.ne) notch(xr, y, true);
       if (inner.sw) notch(x, yr, false);
       if (inner.se) notch(xr, yr, false);
-      if (d < 0) continue;
       let col: RGBA;
-      if (side === 'top') {
-        // The gilt top: a bright line with a few glints, the gold band, a dark rule, then the stock.
-        if (d === 0) col = hash(31, x) < 0.2 ? G2 : G1;
-        else if (d === 1) col = G1;
-        else if (d === 2) col = G0;
-        else if (d === 3) col = INK;
-        else col = stock(x, y);
-      } else if (side === 'side') {
-        if (d === 0) col = G0;
-        else if (d === 1) col = hash(32, y) < 0.3 ? G1 : G0;
-        else if (d === 2) col = INK;
-        else col = stock(x, y);
-      } else {
-        if (d === 0) col = G0;
-        else if (d === 1) col = INK;
-        else if (d === 2) col = hash(33, x) < 0.5 ? LINE : DEEP;
-        else col = stock(x, y);
-      }
+      if (side === 'top' && d < 6) {
+        // The marble face (4 px), the gold inlay with a few glints, a dark rule; then the night body.
+        if (d < 4) col = marble(x, d);
+        else if (d === 4) col = hash(34, x) < 0.18 ? G2 : G1;
+        else col = INK;
+      } else if (side === 'side' && d < 3) {
+        // A marble edge, a gold trim, a dark rule.
+        col = d === 0 ? (y < 6 ? B1 : B0) : d === 1 ? (hash(32, y) < 0.25 ? G1 : G0) : INK;
+      } else if (side === 'bottom' && d < 3) {
+        // The underside: a dim violet rim (the underglow catches it), a gold line, a dark rule.
+        col = d === 0 ? VIO : d === 1 ? G0 : INK;
+      } else col = night(x, y);
       img.px(ox + x, oy + y, col);
     }
 }
@@ -135,17 +147,17 @@ function paintMech(): Image {
     });
   };
 
-  // '=' one-way: a thin black card lying flat, gilt on top, a dark face, a gold underline, two gold rivets.
-  frame(MECH.oneway, (p, r) => {
-    r(0, 0, TS, 1, G1);
-    for (let x = 0; x < TS; x++) if (hash(40, x) < 0.2) p(x, 0, G2);
-    r(0, 1, TS, 1, G0);
-    r(0, 2, TS, 2, DEEP);
-    for (let x = 1; x < TS; x += 4) p(x, 2, LINE);
-    r(0, 4, TS, 1, G0);
-    r(0, 5, TS, 1, INK);
-    p(3, 3, G1);
-    p(12, 3, G1);
+  // '=' one-way: a thin floating marble slab: the marble face, the gold inlay, a sliver of night, a gold underline, the
+  // violet rim the underglow catches.
+  frame(MECH.oneway, (p) => {
+    for (let x = 0; x < TS; x++) {
+      for (let d = 0; d < 3; d++) p(x, d, marble(x, d === 2 ? 3 : d));
+      p(x, 3, hash(40, x) < 0.2 ? G2 : G1);
+      p(x, 4, INK);
+      p(x, 5, (x & 7) === 3 ? DOT : DEEP);
+      p(x, 6, G0);
+      p(x, 7, VIO);
+    }
   });
 
   // '^' spikes: three violet crystal shards, void-fire at the tips (hazards glow at their tips); painted up, turned.
@@ -172,19 +184,19 @@ function paintMech(): Image {
   spikeFrame(MECH.spikeLeft, (x, y) => [y, TS - 1 - x]);
   spikeFrame(MECH.spikeRight, (x, y) => [y, x]);
 
-  // '-' a cracked card ledge; the shake frame opens the cracks and drops a gilt chip.
+  // '-' a cracked marble ledge; the shake frame opens the cracks and drops a chip of marble.
   const ledge = (shake: boolean) => (p: Plot, r: Rect): void => {
-    r(0, 0, TS, 1, G1);
-    r(0, 1, TS, 1, G0);
-    r(0, 2, TS, 5, DEEP);
-    r(0, 7, TS, 1, G0);
-    for (const [x0, y0] of [[4, 1], [10, 2], [13, 1]] as const)
-      for (let k = 0; k < 5; k++) p(x0 + ((k * 3 + x0) % 2), y0 + k, shake ? INK : LINE);
+    for (let x = 0; x < TS; x++) for (let d = 0; d < 3; d++) p(x, d, marble(x, d === 2 ? 3 : d));
+    r(0, 3, TS, 1, G0);
+    r(0, 4, TS, 3, DEEP);
+    r(0, 7, TS, 1, VIO);
+    for (const [x0, y0] of [[4, 0], [10, 1], [13, 0]] as const)
+      for (let k = 0; k < 6; k++) p(x0 + ((k * 3 + x0) % 2), y0 + k, shake ? INK : B0);
     if (shake) {
       p(7, 0, undefined);
       p(4, 0, INK);
-      p(11, 8, G0);
-      p(12, 9, G0);
+      p(11, 8, B1);
+      p(12, 9, B0);
     }
   };
   frame(MECH.crumble, ledge(false));
