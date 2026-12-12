@@ -126,7 +126,7 @@ const aceFace: FacePainter = (g, c: CardInfo) => {
 const JOKER_INK = {
   red: { hat: [SHOP.ramps['redCanvas']![2]!, SHOP.ramps['redCanvas']![3]!, SHOP.ramps['redCanvas']![4]!], word: FACE_COLORS.red, name: 'The Red Joker' },
   black: { hat: [SHOP.ramps['blackCanvas']![1]!, SHOP.ramps['blackCanvas']![3]!, SHOP.ramps['blackCanvas']![4]!], word: FACE_COLORS.black, name: 'The Black Joker' },
-  loki: { hat: [SHOP.ramps['lokiCanvas']![2]!, SHOP.ramps['lokiCanvas']![3]!, SHOP.ramps['lokiCanvas']![4]!], word: SHOP.ramps['lokiCanvas']![3]!, name: "Loki's Joker" },
+  loki: { hat: [SHOP.ramps['lokiCanvas']![2]!, SHOP.ramps['lokiCanvas']![3]!, SHOP.ramps['lokiCanvas']![4]!], word: SHOP.ramps['lokiCanvas']![1]!, name: "Loki's Joker" },
 } as const;
 
 /** Motley's mask for a variant at 2× detail (60×52, drawn at that size): Loki's is split comedy | tragedy. */

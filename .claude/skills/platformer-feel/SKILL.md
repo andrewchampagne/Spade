@@ -31,7 +31,7 @@ The demo's controller, its `FEEL` constants unchanged, extended with vines, rope
 - **Forces and attachments** (updrafts, bounce, gusts, vines, ropes, the God's gravity flip) are sim modules; their numbers live in the biome's bible §.
 
 ## Camera (BIBLE §3.2)
-Critically damped follow, look-ahead, vertical dead zone, look up/down, optional room clamps with eased changes, trauma shake. Edges: a free level clamps to its bound (≤ 1 tile shows); a card level (shop, Void, God, RULES) shows up to 3 tiles past its gilt frame onto the felt; a level smaller than the view is centred (free: over the far backdrop). Zoom is **always 1 in play** (only the dive ease may zoom).
+Critically damped follow, look-ahead, vertical dead zone, look up/down, optional room clamps with eased changes, trauma shake. Edges: a free level clamps to its bound (≤ 1 tile shows); a card level (shop, Void, God, RULES) shows up to 3 tiles past its frame (RULES: the gilt onto the felt; the rest frameless, onto their own sky); a level smaller than the view is centred (free: over the far backdrop). Zoom is **always 1 in play** (only the dive ease may zoom).
 
 ## Phaser view pitfalls
 - `pixelArt: true`, `roundPixels: true`, no antialias. Draw at `snap(lerp(prev, cur, alpha))`: interpolate first, then snap. Snapping in the sim, or before interpolating, jitters by a pixel.
