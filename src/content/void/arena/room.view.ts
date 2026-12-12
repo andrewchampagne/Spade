@@ -21,6 +21,7 @@ import { GodFightView } from './god.view.ts';
 import { HorrorFightView } from './horror.view.ts';
 import { Inferno } from './inferno.view.ts';
 import { glowTexture, hex, Pix } from './paint.view.ts';
+import { unframe, type Unframed } from './frame.view.ts';
 import { attachVoidPass, detachVoidPass, type VoidPipeline } from './pipeline.view.ts';
 import { paintFar, paintMid, paintNear, paintRays, type Plane, type SkyKind, type SkyLight } from './sky.view.ts';
 
@@ -122,6 +123,8 @@ class VoidRoom {
   readonly fight: FightView | null;
   /** GOD: the fiery void behind everything (replaces the far plane and the shafts while its shader runs). */
   private readonly inferno: Inferno | null;
+  /** The card border, gone (the user, 2026-12-12): the frame hidden, the slab band drawn. */
+  private readonly unframed: Unframed;
   private lastStage = '';
   private t = 0;
   private moteDebt = 0;
@@ -141,6 +144,7 @@ class VoidRoom {
     const worldH = sim.level.h * 16;
     const mid = { x: (worldW - 640) / 2, y: (worldH - 360) / 2 };
     const glowKey = glowTexture(scene);
+    this.unframed = unframe(scene, sim, 'void-tiles', V[0]!, kind === 'god');
     this.inferno = kind === 'god' ? new Inferno(scene, !NOFX, reduced, { w: worldW, h: worldH }) : null;
     const fire = !!this.inferno?.pipe;
     PLANES.forEach((pl, i) => {
@@ -342,6 +346,7 @@ class VoidRoom {
     this.dead = true;
     this.fight?.destroy();
     this.inferno?.destroy();
+    this.unframed.destroy();
     for (const o of this.objs) o.destroy();
   }
 }

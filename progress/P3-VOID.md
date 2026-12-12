@@ -6,11 +6,11 @@ The stream's living status (brief: `docs/phases/PHASE_3_VOID.md`). **Start every
 
 | Field | Value |
 |---|---|
-| **State** | The user, 2026-12-11: "finish up the void, where each of the first 3 chambers are the similar format as jack queen king, but its done sequentially". Done on `p3/void` (T04–T09): the hand plays in a fixed order, a court in miniature: **V-BISHOP** a Jack-style trial (warded over four suit waves, Pillars of Judgment, one strike claims him), **V-CULTIST** a Queen-style duel (Dash Slash, Blade Flurry, Candle Blink, the Dagger Fan), **V-HORROR** a King-style colossus (armoured front, Tentacle Slam, Ink Sweep, the Gaze), then the God. All three have their sheets, cues, fight views and tests; the four cards have portrait faces. Merged into `main` with `--no-ff` (the user's OK, 2026-12-12). |
-| **Last completed** | P3-VO-T08: the hand end to end: each chamber snapped with its real sprite (`artifacts/snaps/vbishop-final-beam.png`, `vcultist-sprite-{dash,fan,flurry}.png`, `vhorror-sprite-{slam,gaze}.png`), the faces (`void-faces.png`), the God's victory (`god-victory.png`); checks green (921 tests, levels 4/4). |
-| **Next task** | The gate (brief §7): a debug run from the 54th discard through the hand to victory (the stub deal and flips onto the faces, each chamber start to finish, VICTORY), then tune the fight lengths (brief §6 step 4, BIBLE §11.2) with a late-run kit and the base kit. Open: the table sequences (Request 7, Phase 4), the Horror's art notes (an X guard, a stronger slam splash, a fuller death puddle), Ra 20% untested. |
-| **How to verify** | `npm run typecheck`, `lint`, `test`, `levels:check V-BISHOP V-CULTIST V-HORROR GOD`, `art:build`; dev on 5196 (`?card=V-BISHOP&skipShuffle`, `?void=bishop`). |
-| **Gotchas** | Never import `src/content/court/**` (rule 3): the Void's kits are its own, after the courts' shapes. Art subagents touch only `assets/void/{gen,grids,atlas}/` for their sheet and never commit. The Browser pane launches from the primary worktree's `launch.json`. |
+| **State** | The user, 2026-12-12: redesign the four Void levels: "spectacular", "heavy shaders", "more universal and void like", "get rid of the card border, i dont like it", platforms "more flat and god like"; the Horror "more detailed and more traditional humanoid horror … mostly blackish purple, with simple colors". The user's picks: the God keeps the fire wrapped in the cosmos; marble-topped slabs with a night-sky body; a white-violet eye. Plan: T10–T16 below. `p3/void` fast-forwarded to `main` (02fc10e) first. |
+| **Last completed** | P3-VO-T10: frameless (`arena/frame.view.ts`): the gilt frame hidden, the frame's band cells beside the terrain drawn as slab with the tileset (finished edges), GOD's top band hung upside down as the Flip's ceiling; card layout kept under the hood. |
+| **Next task** | P3-VO-T11: the god-like platforms (`assets/void/tiles.ts`: marble top, gold inlay, star-flecked night body, square corners; perches and pillars). An art subagent is redrawing `void-horror` (T15) meanwhile; review its sheet before fitting the hitbox. |
+| **How to verify** | `npm run typecheck`, `lint`, `test`, `levels:check V-BISHOP V-CULTIST V-HORROR GOD`, `art:build`; dev on 5196 (`?card=V-BISHOP&skipShuffle`); snaps in `artifacts/snaps/redesign/` (before-*, t10-*). |
+| **Gotchas** | Never import `src/content/court/**` (rule 3). Art subagents touch only `assets/void/{gen,grids,atlas}/` for their sheet and never commit. 5196 runs from this worktree through a `spade-void-wt` entry in the startup worktree's `.claude/launch.json` (uncommitted there; remove it at the end). |
 
 ## Checklist (from the brief's §5)
 
@@ -34,6 +34,16 @@ The stream's living status (brief: `docs/phases/PHASE_3_VOID.md`). **Start every
 - [x] P3-VO-T07: chamber 3, the Void Horror (King format): brain, cues, fight view, tests, the `void-horror` sheet
 - [x] P3-VO-T08: the hand end to end (snaps of each chamber), progress, Handoff
 - [x] P3-VO-T09: the four Void faces (`faces.view.ts`); the table sequences stay the framework's stub (Request 7)
+
+## The user's 2026-12-12 ask: the Void redesign (frameless, cosmic, god-like; a humanoid Horror)
+
+- [x] P3-VO-T10: frameless: the gilt frame hidden, the slab band drawn, GOD's ceiling hung upside down
+- [ ] P3-VO-T11: god-like platforms: the tileset and mechanics (marble top, gold inlay, night body), perch keystones, monoliths
+- [ ] P3-VO-T12: the cosmos shader (galaxy, eclipse, black hole; starfields; the wall veils) and the repainted planes
+- [ ] P3-VO-T13: the heavier post pass (god-rays, lens warp, sparkle, edge chroma)
+- [ ] P3-VO-T14: GOD: the fire wrapped in the cosmos; the table, ceiling and Last Hand cards as god-slabs
+- [ ] P3-VO-T15: the humanoid Void Horror (art subagent), its hitbox, eye and colours
+- [ ] P3-VO-T16: snaps of all four, docs (the frame decision), Handoff, merge with the user's OK
 
 ## Requests (framework changes for Phase 4)
 
@@ -83,6 +93,7 @@ The stream's living status (brief: `docs/phases/PHASE_3_VOID.md`). **Start every
 | 2026-12-11 | The Void faces: landscape portraits on black stock edged in gilt; an arched window onto the void with the boss's own frame at 1× (the Bishop idle, the Cultist roaring, the Horror idle, the God hooded; a bust when taller than the window), the window lined in the boss's light; serif roman numerals I–III (the blackletter I read as a J) or the God's spade; the name, and the bible's epithet in small caps | `faces.view.ts`, `index.view.ts` |
 | 2026-12-11 | The `void-horror` sheet, painted by code (192×128, 15 colours, 88 frames in the 11 `HORROR_ANIMS` clips): an ink colossus under a hood of tentacles, two bone-plated front tentacles as the guard, a glossy dripping back, one teal eye; the rig hangs off the eye, which sits at (+6, −84) px (frame 102, 44) through the gaze and the end of its windup, where the beam leaves; recover drops the guard and dims the eye | `assets/void/gen/horror.ts`, `grids/void-horror.grid.ts` |
 | 2026-12-12 | `p3/void` merged into `main` with `--no-ff` (the user's OK): the three chambers in sequence, their sheets, the faces | branch |
+| 2026-12-12 | No card border on the Void and God (the user: "get rid of the card border, i dont like it"; changes the 12-04 lock): the card layout stays under the hood (size, nooks, walls, brains), the gilt frame is hidden by the room view, the frame band beside the terrain is drawn as slab and the walls are invisible | `arena/frame.view.ts`, `room.view.ts` |
 
 ## Session log
 
