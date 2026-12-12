@@ -101,21 +101,35 @@ export const VOID: Palette = {
   darkness: 0.6,
 };
 
+/**
+ * Motley's big top, bright and whimsical (the user, 2026-12-12: "a little more brightly colored and whimsical"):
+ * candy-striped canvas, painted wood, bright gilt, a cream stripe, party colours for bunting, balloons, bulbs and
+ * fireworks, and a twilight sky per Joker (Red: a sunset; Black: a moonlit night; Loki: an aurora), darkest first.
+ */
 export const SHOP: Palette = {
-  name: "Motley's tent",
+  name: "Motley's big top",
   ramps: {
-    wood: ['#2a1a14', '#4a2e20', '#6e4630'],
-    candle: ['#7a4a14', '#e0a040', '#ffd88a'],
-    inkParch: ['#0d0a10', '#ecdfc2'],
-    masks: ['#c8ccd8', '#f0d38a'],
-    redCanvas: ['#1e0408', '#3a0a12', '#6a1420', '#a0202c', '#d84a4a', '#ff9a8a'],
-    blackCanvas: ['#050408', '#0b0a12', '#1c1a2a', '#2e2a40', '#4a4560', '#e6f0ff'],
-    lokiCanvas: ['#04140c', '#0a2a1a', '#144a2c', '#1f7040', '#3aa860', '#b8f070'],
-    trim: ['#8a6a2a', '#c9a352'],
-    silverTrim: ['#6e7480', '#b8c0cc'],
+    wood: ['#4a2418', '#8a4a2c', '#c87a44'],
+    candle: ['#d06a1a', '#ffb038', '#fff09a'],
+    inkParch: ['#0d0a10', '#fff4dc'],
+    masks: ['#d4dcf0', '#ffd860'],
+    redCanvas: ['#4a0a24', '#9a1638', '#e0304a', '#ff5e5e', '#ff9a86', '#ffd8c4'],
+    blackCanvas: ['#100c1e', '#241c3c', '#3c3462', '#625a8e', '#a49cd0', '#f6f2ff'],
+    lokiCanvas: ['#082a1c', '#0f5a34', '#1e9a4c', '#46d06c', '#a4f084', '#eeffc8'],
+    trim: ['#b8761e', '#ffcc3a', '#fff2a0'],
+    silverTrim: ['#8a92b8', '#dfe6fa', '#ffffff'],
+    cream: ['#d8b48c', '#f0d6b0', '#fff3dc'],
+    party: ['#ff4f7b', '#ffd23f', '#3fd8c8', '#8a7bff', '#ff8f3a', '#86e05a'],
+    teal: ['#17706e', '#3fd8c8', '#b0fff2'],
+    pink: ['#9a1e50', '#ff4f7b', '#ffb0c8'],
+    violet: ['#3e2a8a', '#8a7bff', '#d0c8ff'],
+    redSky: ['#1c1240', '#2f1a5c', '#4c2276', '#762a86', '#a8368a', '#dc4c88', '#ff7a80', '#ffb486'],
+    blackSky: ['#0a0e2a', '#121a44', '#1c2a62', '#28407e', '#365a98', '#4a7ab0', '#6aa0c4', '#a8d0dc'],
+    lokiSky: ['#0a1430', '#122046', '#1a2e5a', '#1e4466', '#22606e', '#2e8478', '#58b088', '#a8dca0'],
   },
-  lights: ['#e0a040'],
-  darkness: 0.5,
+  fog: '#a8368a',
+  lights: ['#ffb038'],
+  darkness: 0.18,
 };
 
 export const TABLE: Palette = {

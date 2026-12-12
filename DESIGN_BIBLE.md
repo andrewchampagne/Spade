@@ -42,7 +42,7 @@ The game's design in one place: intent plus **starting values**. Written in Phas
 | **1. Fun first: simple, pretty, smooth** (the user, Phase 1) | See §1.2. When two designs compete, pick the simpler one that feels better in the hands |
 | **2. Hollow Knight mood, a shade darker** | Dark readable silhouettes with a few bright features; deep parallax; fog; quiet melancholy; pogo combat; dense, carved, "full" levels |
 | **3. A splash of Hades** | The table as hub, god boons, a jester shopkeeper, the fountain room, title cards, a run summary, punchy combat audio |
-| **4. Every card is a place** (the deck feel) | The card is the doorway: the dive into its face (the miniature), rank = scale and setup, suit = biome and creatures, N pip seals, the corner index carved as the exit gate; shop, RULES keep the gilt frame; Void, God: frameless |
+| **4. Every card is a place** (the deck feel) | The card is the doorway: the dive into its face (the miniature), rank = scale and setup, suit = biome and creatures, N pip seals, the corner index carved as the exit gate; RULES keeps the gilt frame; shop, Void, God: frameless |
 | **5. Physical deck, honest odds** | Real shuffle physics, but the seeded RNG owns the order; gambles are fair and shown |
 
 ### 1.2 Fun-first rules (every stream checks its work against these)
@@ -191,7 +191,7 @@ After the 54th discard the table, candles and room dissolve into a violet starfi
 
 ### 5.1 Layouts and sizes (code: `src/sim/level/size.ts`)
 - **`free`** (2–10, J/Q/K, A): any rectangle; carve the silhouette (L, ring, tower, islands) from solid mass. A 2-tile bound of the biome's deep bedrock (impassable, not gilt) wraps it.
-- **`card`** (Jokers, Void ×3, God, RULES): fixed sizes, frame included (Joker 54×38 and Void/God 70×50 landscape, RULES 27×37 portrait); the 2-tile gilt frame (Void and God: hidden, 2026-12-12); 3×4 corner-index nooks stamped clear (top-left drop-in, bottom-right exit).
+- **`card`** (Jokers, Void ×3, God, RULES): fixed sizes, frame included (Joker 54×38 and Void/God 70×50 landscape, RULES 27×37 portrait); the 2-tile gilt frame (hidden in the shop, Void and God, 2026-12-12); 3×4 corner-index nooks stamped clear (top-left drop-in, bottom-right exit).
 
 Free sizes grow with rank in buckets. Grid = the interior, ≥ 20×12; air = cells not `#`/`%`; both checked. Higher ranks sit toward a bucket's top. The view is 40×22.5 tiles.
 
@@ -347,7 +347,7 @@ Names: "Boon of Hermes", "Boon of the Norns" and so on. Emblems: winged sandal, 
 ## 9. Joker shop: Motley's carnival tent
 
 ### 9.1 The space (landscape 54×38)
-A pocket-dimension carnival tent with Hollow Knight melancholy: harlequin canvas, lanterns, bunting of tiny cards, bells, candle-lit stalls, dark silhouettes around warm light. Left to right: the drop-in (top-left index), **wares** on a boardwalk, **Motley's** wagon stage, the **boon altar** (2 pedestals + Fool's Fortune), the exit tent-flap (bottom-right index). No enemies; Q/E/R do nothing; striking Motley makes him bark.
+A bright, whimsical big top (the user, 2026-12-12; frameless): candy stripes, gilt, party bunting, lanterns; open at the back onto a twilight fair (Ferris wheel, balloons, fireworks). Left to right: the drop-in (top-left index), **wares** on a boardwalk, **Motley's** wagon stage, the **boon altar** (2 pedestals + Fool's Fortune), the exit tent-flap (bottom-right index). No enemies; Q/E/R do nothing; striking Motley makes him bark.
 
 **Motley:** tall, thin, a belled three-pointed hat, two faces on one head that swivel: **comedy** (gold, grin) when Nil can afford the nearest ware, **tragedy** (silver) when not. **Variants:** Red Joker (crimson, gold), Black Joker (ink, silver), Loki's Joker (green, gold; serpent hat); same layout and stock.
 
@@ -461,7 +461,7 @@ Layers: the sunset gradient with violet ranges; cliffs with rope bridges and pra
 
 All in `src/content/palettes.ts`:
 - **`VOID`:** black-violet with gold edges, void-fire, bone, blood, eye teal, the Dealer's ember. Darkness 0.6.
-- **`SHOP`:** shared wood, candle-gold, ink and parchment, Motley's masks (comedy gold, tragedy silver); a canvas ramp per variant (Red, Black, Loki) and gilt or silver trim.
+- **`SHOP`:** painted wood, candle-gold, ink, cream, party colours, Motley's masks (gold, silver); per variant a canvas, sky, accent and gilt or silver trim.
 - **`TABLE`:** the demo's felt, room, walnut, brass, candles, the Dealer, the Midnight card back. Faces: parchment stock with a gilt-dark frame; ♥ ♦ in heart red, ♠ ♣ in panel plum.
 - **`UI`:** ink and plum panels, gilt, parchment text, status (heart, danger, heal), suit accents (always shown with the glyph).
 - **`UNIVERSAL`** (any sprite): ink `#0d0a10`, hit flash white, **telegraph glint `#fff4c8`**, gold, damage pop.

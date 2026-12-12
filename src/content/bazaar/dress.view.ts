@@ -16,6 +16,7 @@ import { registerVfx, type Fx } from '../../phaser/vfx.ts';
 import { BOONS } from '../../sim/boons.ts';
 import { FRAME } from '../../sim/level/build.ts';
 import type { BoonId } from '../../schema/index.ts';
+import { installBigTop } from './bigtop.view.ts';
 import { SPOTS, WARE_ORDER } from './shop/layout.ts';
 import type { IconPix } from './icons.ts';
 import { emblemIcon, wareArt } from './icons.view.ts';
@@ -55,6 +56,8 @@ function dress(fx: Fx, xT: number, yT: number, dir: number): void {
   const variant = VARIANTS[Math.max(0, Math.min(2, dir - 1))]!;
   const d: Dressing = { scene, variant, items: new Map(), cabinet: null, frame: 0 };
   live.set(scene, d);
+  // The bright big top (2026-12-12): no card border, the canopy and poles, the carnival behind.
+  installBigTop(scene, variant);
   void xT;
   void yT;
   const sheet = (name: string): string => `bazaar-${name}-${variant}`;

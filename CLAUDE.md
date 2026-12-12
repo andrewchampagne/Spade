@@ -1,6 +1,6 @@
 # SPADE v2
 
-A card-deck roguelike platformer. On page load, a physics-driven 3D deck sits on a candlelit table: shuffle it, then draw. Every card is a hand-built **2D level** in **16-bit pixel art**, with Hollow Knight's mood (a shade darker) and a splash of Hades. Levels are **free-form, themed per card** (not bounded by the card; rolled mob spawns), but the **deck-of-cards feel stays**: you dive into the card, rank = scale and setup, suit = biome, pip seals, the corner index as the exit gate; the shop, Void, God and RULES keep the card's size, and the shop and RULES its gilt frame (the user, 2026-12-04; the Void and God frameless, 2026-12-12; `DESIGN_BIBLE.md` §5).
+A card-deck roguelike platformer. On page load, a physics-driven 3D deck sits on a candlelit table: shuffle it, then draw. Every card is a hand-built **2D level** in **16-bit pixel art**, with Hollow Knight's mood (a shade darker) and a splash of Hades. Levels are **free-form, themed per card** (not bounded by the card; rolled mob spawns), but the **deck-of-cards feel stays**: you dive into the card, rank = scale and setup, suit = biome, pip seals, the corner index as the exit gate; the shop, Void, God and RULES keep the card's size, and RULES its gilt frame (the user, 2026-12-04; the shop, Void and God frameless, 2026-12-12; `DESIGN_BIBLE.md` §5).
 - Number cards are levels (break N pip seals to open the exit); the suit is the biome.
 - Faces are minibosses, Aces are fountain sanctums, Jokers are Motley's shop.
 - After the deck comes the 4-card Void hand and the God of Spades.

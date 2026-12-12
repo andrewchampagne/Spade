@@ -6,7 +6,7 @@
  *   `idle` (2, the bulbs chase), `spent` (1, dark reels, the tragedy face);
  * - `bazaar-wagon-<v>` 128×112: Motley's wagon stage, the painted box over the stage block and a curtained
  *   proscenium behind him;
- * - `bazaar-garland-<v>` 64×16: a sagging string of card pennants for the open tent;
+ * - `bazaar-garland-<v>` 64×16: a sagging string of pennants in the party colours across the big top;
  * - `bazaar-decor-<v>` 16×16: edge decor (`top` candles, coins, a card, a bell; `bottom` pennant bunting and
  *   tassels; `side` tassels) with `topGlow` for the candle flames;
  * - `bazaar-lantern` 16×24 (shared): a paper carnival lantern, hanging and standing, with glow frames.
@@ -150,15 +150,29 @@ function wagon(): Pix {
   return p;
 }
 
+/**
+ * The garland's own palette (2026-12-12, the bright big top): the string in wood, pennants in the party colours with
+ * a cream one between, each lit on its upper edge.
+ */
+function garlandPalette(): string[] {
+  return ['#000000', r['wood']![0]!, ...r['party']!, r['cream']![2]!, ...r['party']!.map((c) => mixHex(c, '#ffffff', 0.35))];
+}
+const mixHex = (a: string, b: string, t: number): string => {
+  const ch = (s: string, i: number): number => parseInt(s.slice(1 + i * 2, 3 + i * 2), 16);
+  return `#${[0, 1, 2].map((i) => Math.round(ch(a, i) * (1 - t) + ch(b, i) * t).toString(16).padStart(2, '0')).join('')}`;
+};
+
 function garland(): Pix {
   const p = new Pix(64, 16);
   const sag = (x: number): number => Math.round(1 + 6 * Math.sin((x / 63) * Math.PI));
-  for (let x = 0; x < 64; x++) p.p(x, sag(x), k('w'));
+  for (let x = 0; x < 64; x++) p.p(x, sag(x), 1);
+  // Seven pennants: party colours (indices 2–7) with cream (8) every other one; a lit top row (9–14).
+  const cols = [2, 8, 3, 8, 4, 5, 6];
   for (let i = 0; i < 7; i++) {
     const x = 4 + i * 9;
     const y = sag(x + 2) + 1;
-    const col = ['3', 'P', 't'][i % 3]!;
-    for (let j = 0; j < 5; j++) p.r(x + Math.floor(j / 2), y + j, 5 - 2 * Math.floor(j / 2), 1, k(col));
+    const col = cols[i]!;
+    for (let j = 0; j < 5; j++) p.r(x + Math.floor(j / 2), y + j, 5 - 2 * Math.floor(j / 2), 1, j === 0 && col !== 8 ? col + 7 : col);
   }
   return p;
 }
@@ -312,7 +326,8 @@ export function wagonSheet(v: Variant): GridSheet {
   return { id: `bazaar-wagon-${v}`, palette: palette(v), frameW: 128, frameH: 112, clips: { idle: [wagon().rows()] } };
 }
 export function garlandSheet(v: Variant): GridSheet {
-  return { id: `bazaar-garland-${v}`, palette: palette(v), frameW: 64, frameH: 16, clips: { idle: [garland().rows()] } };
+  void v;
+  return { id: `bazaar-garland-${v}`, palette: garlandPalette(), frameW: 64, frameH: 16, clips: { idle: [garland().rows()] } };
 }
 export function decorSheet(v: Variant): GridSheet {
   const d = decor();
