@@ -8,7 +8,7 @@
  */
 import { buildLevel, FRAME } from '../src/sim/level/build.ts';
 import { bucketFor, airCells } from '../src/sim/level/size.ts';
-import { rollThreat, themeErrors, validateLevel } from '../src/sim/level/validate.ts';
+import { placesBoss, rollThreat, themeErrors, validateLevel } from '../src/sim/level/validate.ts';
 import { cardId, isCardId, parseCard } from '../src/sim/cards.ts';
 import type { NumberRank, Suit } from '../src/schema/index.ts';
 import { ALL_CARDS, loadRegistry } from './levels-lib.ts';
@@ -35,7 +35,7 @@ for (const id of ids) {
   const r = validateLevel(built, reg);
   const errors = [...r.errors];
   let threat = '';
-  if (card.kind === 'number' && !def.test) {
+  if (card.kind === 'number' && !def.test && !placesBoss(def, reg)) {
     const roll = rollThreat(def, card, reg, opts);
     errors.push(...roll.errors);
     threat = ` threat ${roll.mean.toFixed(1)} (${roll.min}–${roll.max})/${roll.budget}`;

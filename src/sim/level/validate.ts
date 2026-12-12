@@ -599,11 +599,21 @@ export interface ValidateOptions {
   readonly boonKits?: boolean;
 }
 
+/**
+ * A number level that places a boss (the 7s' limbo, the Shade; the user, 2026-12-12): the boss is its objective, so it
+ * has no seals, no rank setup, no rolled threat budget; the exit opens when the boss falls (`sim.ts`).
+ */
+export function placesBoss(def: LevelDef, reg: Registry): boolean {
+  const ids = [...(def.entities ?? []).map((e) => e.id), ...Object.values(def.legend ?? {}).map((v) => (typeof v === 'string' ? v : v.id))];
+  return ids.some((id) => reg.boss(id) !== undefined);
+}
+
 export function validateLevel(level: BuiltLevel, reg: Registry, opts: ValidateOptions = {}): ValidationReport {
   const errors = [...level.errors];
   const warnings: string[] = [];
   const { def, card, w: W, h: H, iw, ih } = level;
   const rank = card.kind === 'number' ? (card.rank as number) : null;
+  const bossRoom = rank !== null && placesBoss(def, reg);
   const ix = (x: number): number => x - FRAME;
   const nodeCell = (n: number): number => (n >= W * H ? n - W * H : n);
 
@@ -648,7 +658,8 @@ export function validateLevel(level: BuiltLevel, reg: Registry, opts: ValidateOp
   }
 
   // ---- seals: exactly N; in a free level spread out (≥ 5 apart, ≥ 6 from 'S')
-  if (rank !== null && level.seals.length !== rank) errors.push(`${level.seals.length} seals; ${card.id} needs exactly ${rank}`);
+  if (rank !== null && !bossRoom && level.seals.length !== rank) errors.push(`${level.seals.length} seals; ${card.id} needs exactly ${rank}`);
+  if (bossRoom && level.seals.length) errors.push(`${level.seals.length} seals; a boss room has none (the boss is the objective)`);
   if (level.layout === 'free' && level.seals.length) {
     const startCell = def.grid.some((row) => row.includes('S')) ? ([ix(level.start.x + 1), ix(level.start.y + 2)] as const) : null;
     errors.push(...sealSpreadErrors(level.seals.map((s) => [ix(s.x), ix(s.y)] as const), startCell));
@@ -663,7 +674,7 @@ export function validateLevel(level: BuiltLevel, reg: Registry, opts: ValidateOp
 
   // ---- setup, roles, mob share (number cards; skipped for test levels). The budget is `rollThreat`'s (levels:check).
   let threat: ValidationReport['threat'] = null;
-  if (rank !== null && !def.test) {
+  if (rank !== null && !def.test && !bossRoom) {
     const enemies = level.entities.map((e) => ({ e, info: reg.entityInfo(e.id, e.props) })).filter(({ info }) => info.kind === 'enemy');
     threat = { total: enemies.reduce((s, { info }) => s + info.threat, 0), budget: threatBudget(rank) };
     const allowed = new Set(def.allowRoles ?? []);

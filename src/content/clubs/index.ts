@@ -20,7 +20,6 @@ import LEVEL_3C from './levels/3C.ts';
 import LEVEL_4C from './levels/4C.ts';
 import LEVEL_5C from './levels/5C.ts';
 import LEVEL_6C from './levels/6C.ts';
-import LEVEL_7C from './levels/7C.ts';
 import LEVEL_8C from './levels/8C.ts';
 import LEVEL_9C from './levels/9C.ts';
 import LEVEL_10C from './levels/10C.ts';
@@ -35,7 +34,8 @@ const clubs: ContentPack = {
   enemies: [enemy(GLOWMITE_DEF), enemy(WISP_DEF), enemy(LANTERN_MONK), enemy(MOSSBACK_DEF), enemy(CANDLEWARDEN_DEF), enemy(QUARTZ_HULK_DEF), enemy(LANTERN_REVENANT_DEF), enemy(STALACTITE_DEF), enemy(SPORELING_DEF), enemy(TALLOW_PILGRIM_DEF)],
   props: CLUBS_PROPS,
   cues: CLUBS_CUES,
-  levels: [LEVEL_2C, LEVEL_3C, LEVEL_4C, LEVEL_5C, LEVEL_6C, LEVEL_7C, LEVEL_8C, LEVEL_9C, LEVEL_10C],
+  // 7♣ is the Shade's limbo now (the court pack, `court/levels/limbo.ts`; the user, 2026-12-12).
+  levels: [LEVEL_2C, LEVEL_3C, LEVEL_4C, LEVEL_5C, LEVEL_6C, LEVEL_8C, LEVEL_9C, LEVEL_10C],
 };
 
 export default clubs;

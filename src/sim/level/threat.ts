@@ -37,9 +37,10 @@ export interface ThreatHost {
   event(e: { kind: 'cue'; id: string } | { kind: 'shake'; trauma: number }): void;
 }
 
-/** The level's pursuit: its own `pursuit`, else every rank-7 number card's suit default; else none. */
+/** The level's pursuit: its own `pursuit`, else every rank-7 number card's suit default; else none (a level without seals has none: it never wakes). */
 export function pursuitFor(level: BuiltLevel): PursuitDef | null {
   if (level.def.pursuit) return level.def.pursuit;
+  if (level.seals.length === 0) return null;
   const c = level.card;
   if (c.kind !== 'number' || c.rank !== 7) return null;
   const suit = (c.suit ?? 'C') as keyof typeof OBJECTIVES.threatFrom;

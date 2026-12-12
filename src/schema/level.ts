@@ -29,9 +29,10 @@ export type LevelLayout = 'free' | 'card';
  * hollow: one great carved chamber · shaft: tall and narrow, a descent or climb · gallery: long and wide, a crossing ·
  * tower: a climb up or around a central structure · warren: small rooms joined by tunnels · loop: a ring route back
  * near the start · fork: two branches that rejoin, seals split · terraces: a stepped diagonal · islands: separate
- * masses joined by the biome's traversal · hub: a central room with spokes out to the seals.
+ * masses joined by the biome's traversal · hub: a central room with spokes out to the seals · arena: one open boss
+ * room, no seals (the 7s' limbo: the boss is the objective).
  */
-export type ShapeArchetype = 'hollow' | 'shaft' | 'gallery' | 'tower' | 'warren' | 'loop' | 'fork' | 'terraces' | 'islands' | 'hub';
+export type ShapeArchetype = 'hollow' | 'shaft' | 'gallery' | 'tower' | 'warren' | 'loop' | 'fork' | 'terraces' | 'islands' | 'hub' | 'arena';
 
 /** A rectangle in interior tiles. */
 export interface TileRect {

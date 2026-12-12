@@ -23,7 +23,6 @@ import LEVEL_3D from './levels/3D.ts';
 import LEVEL_4D from './levels/4D.ts';
 import LEVEL_5D from './levels/5D.ts';
 import LEVEL_6D from './levels/6D.ts';
-import LEVEL_7D from './levels/7D.ts';
 import LEVEL_8D from './levels/8D.ts';
 import LEVEL_9D from './levels/9D.ts';
 import LEVEL_10D from './levels/10D.ts';
@@ -39,7 +38,8 @@ const diamonds: ContentPack = {
   props: DIAMONDS_PROPS,
   cues: DIAMONDS_CUES,
   // The Weald is out of doors: glyphs standing in open air (':') lose their backwall square (`levels/sky.ts`).
-  levels: [LEVEL_2D, LEVEL_3D, LEVEL_4D, LEVEL_5D, LEVEL_6D, LEVEL_7D, LEVEL_8D, LEVEL_9D, LEVEL_10D].map(openSky),
+  // 7♦ is the Shade's limbo now (the court pack, `court/levels/limbo.ts`; the user, 2026-12-12).
+  levels: [LEVEL_2D, LEVEL_3D, LEVEL_4D, LEVEL_5D, LEVEL_6D, LEVEL_8D, LEVEL_9D, LEVEL_10D].map(openSky),
 };
 
 export default diamonds;
