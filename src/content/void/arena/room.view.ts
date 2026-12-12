@@ -60,7 +60,7 @@ interface Look {
 
 /** Each card's grade and air. */
 const LOOK: Readonly<Record<SkyKind, Look>> = {
-  god: { tint: [1.0, 0.97, 1.05], sat: 1.1, contrast: 1.08, vig: 0.6, bloom: 0.9, shimmer: 1, motes: [WHITE, F[2]!, F[1]!, V[4]!], rate: 16, rays: 0.8, rayTint: [1, 0.6, 0.45] },
+  god: { tint: [1.0, 0.97, 1.05], sat: 1.1, contrast: 1.08, vig: 0.6, bloom: 0.9, shimmer: 1, motes: [WHITE, F[2]!, F[1]!, V[4]!], rate: 16, rays: 1.1, rayTint: [1, 0.8, 0.42] },
   bishop: { tint: [1.04, 1.0, 0.95], sat: 1.0, contrast: 1.06, vig: 0.55, bloom: 0.75, shimmer: 0.6, motes: [GD[2]!, GD[1]!, GD[0]!], rate: 9, rays: 1, rayTint: [1, 0.86, 0.55] },
   cultist: { tint: [1.06, 0.95, 0.97], sat: 1.05, contrast: 1.08, vig: 0.6, bloom: 0.75, shimmer: 0.6, motes: [WHITE, BLOOD[1]!, BLOOD[0]!], rate: 10, rays: 0.9, rayTint: [1, 0.4, 0.38] },
   horror: { tint: [0.98, 0.97, 1.05], sat: 1.0, contrast: 1.1, vig: 0.65, bloom: 0.7, shimmer: 1, motes: [WHITE, F[2]!, F[1]!], rate: 9, rays: 0.9, rayTint: [0.78, 0.55, 1] },
