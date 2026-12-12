@@ -20,6 +20,7 @@ import { installBigTop } from './bigtop.view.ts';
 import { SPOTS, WARE_ORDER } from './shop/layout.ts';
 import type { IconPix } from './icons.ts';
 import { emblemIcon, wareArt } from './icons.view.ts';
+import { SHOP } from '../palettes.ts';
 
 const TS = 16;
 const VARIANTS = ['red', 'black', 'loki'] as const;
@@ -49,6 +50,40 @@ export function iconTexture(scene: Phaser.Scene, key: string, icon: IconPix): st
   });
   t.refresh();
   return key;
+}
+
+/**
+ * An item on its stall, outlined so it reads over the stripes and the night sky (the user, 2026-12-12: "can you make
+ * the items have outlines so theyre easier to see?"): a solid ink ring (8-neighbour), then a rounded cream rim
+ * (4-neighbour) outside it. The icon grows by 2 px a side.
+ */
+function outlined(icon: IconPix): IconPix {
+  const w = icon.w + 4;
+  const h = icon.h + 4;
+  const px: string[] = new Array<string>(w * h).fill('');
+  for (let y = 0; y < icon.h; y++) for (let x = 0; x < icon.w; x++) px[(y + 2) * w + x + 2] = icon.px[y * icon.w + x] ?? '';
+  const ring = (colour: string, diag: boolean): void => {
+    const solid = px.map((c) => c !== '');
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        if (solid[y * w + x]) continue;
+        let near = false;
+        for (let dy = -1; dy <= 1 && !near; dy++)
+          for (let dx = -1; dx <= 1; dx++) {
+            if ((!dx && !dy) || (!diag && dx && dy)) continue;
+            const nx = x + dx;
+            const ny = y + dy;
+            if (nx >= 0 && ny >= 0 && nx < w && ny < h && solid[ny * w + nx]) {
+              near = true;
+              break;
+            }
+          }
+        if (near) px[y * w + x] = colour;
+      }
+  };
+  ring(SHOP.ramps.inkParch![0]!, true);
+  ring(SHOP.ramps.cream![2]!, false);
+  return { w, h, px };
 }
 
 function dress(fx: Fx, xT: number, yT: number, dir: number): void {
@@ -118,9 +153,9 @@ function offer(fx: Fx, x: number, y: number, key: string, icon: IconPix, lift: n
   if (!d) return;
   const id = cell(x, y);
   d.items.get(id)?.img.destroy();
-  const tex = iconTexture(d.scene, key, icon);
+  const tex = iconTexture(d.scene, `${key}-outlined`, outlined(icon));
   const cx = Math.floor(x) * TS + TS / 2;
-  const top = (Math.floor(y) + 1) * TS - lift;
+  const top = (Math.floor(y) + 1) * TS - lift + 2;
   const img = d.scene.add.image(cx, top, tex).setOrigin(0.5, 1).setDepth(52);
   d.items.set(id, { img, y: top });
 }
