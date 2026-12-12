@@ -102,6 +102,9 @@ export const VOID_LEVELS: readonly LevelDef[] = [
     grid: godTable(),
     legend: {},
     entities: [{ id: 'god', x: TABLE.god.x, y: TABLE.god.spawnY }, stage(TABLE.stage.x, TABLE.stage.y, 'god-stage')],
+    // The God's 176×200 sheet stands ~200 px over the slab: the view frames 48 px higher so his hood and the Deal's
+    // card stay clear of the boss bar (the user's OK, 2026-12-12).
+    cameraLift: 48,
     // The chute's arena, empty: it only puts the exit gates on an arena edge (the validator's rule). Nil can enter it
     // only once the God has fallen; it locks and clears at once (a clang, the clear flourish).
     arenas: [{ id: 'chute', rect: { x: TABLE.chute.x0, y: TABLE.chute.gateRow + 1, w: TABLE.chute.x1 - TABLE.chute.x0 + 1, h: IH - TABLE.chute.gateRow - 1 }, trigger: 'enter', waves: [] }],

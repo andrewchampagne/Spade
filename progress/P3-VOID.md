@@ -6,11 +6,11 @@ The stream's living status (brief: `docs/phases/PHASE_3_VOID.md`). **Start every
 
 | Field | Value |
 |---|---|
-| **State** | The user's 2026-12-12 Void redesign is done on `p3/void` (T10–T16): no card border (the frame hidden, its band drawn as slab), flat god-like slabs (marble top, gold inlay, night body), a shader cosmos per chamber (galaxy, eclipse, black hole) and round the God's fire, a heavier post (god-rays, sparkle, edge fringe, lens), the Horror redrawn as a gaunt humanoid. Merged into `main` with `--no-ff` (the user's OK, 2026-12-12). |
-| **Last completed** | P3-VO-T16: after-snaps of all four against the before ones (`artifacts/snaps/redesign/before-after.png`); the frame decision in `DESIGN_BIBLE.md` §0, §5.1 and §15.1 (61,412 B, under the cap), `CLAUDE.md` line 3 and the `card-level-authoring` skill. |
-| **Next task** | The gate (brief §7): a debug run from the 54th discard through the hand to VICTORY (each chamber start to finish), then tune the fight lengths (brief §6 step 4, BIBLE §11.2) with a late-run kit and the base kit. Open: the table sequences (Request 7, Phase 4); the Horror's art notes (the face hollow sits a px right of the eye, the far hand hides in the guard, gazeWindup 3–4 swing the near arm flat, 3 splash px touch the frame edge on slam 1); Ra 20% untested. |
-| **How to verify** | `npm run typecheck`, `lint`, `test`, `levels:check V-BISHOP V-CULTIST V-HORROR GOD`, `art:build`; dev on 5196 (`?card=V-BISHOP&skipShuffle`); snaps in `artifacts/snaps/redesign/` (before-*, t10-* … t15-*). |
-| **Gotchas** | Never import `src/content/court/**` (rule 3). Art subagents touch only `assets/void/{gen,grids,atlas}/` for their sheet and never commit (their edits reload the dev page mid-check). Dev on 5196 for this worktree: `npm run dev -- --port 5196 --strictPort` (`.claude/launch.json` has no entry for it). |
+| **State** | P3-VO-T17 done (the user's 2026-12-12 ask, on branch `claude/god-spades-animation-f5a235` from `main` a4db971): the God's hood rounded; he stalks like a slower Queen between beats (swoops, blinks, a step back after a Deal; still through windups; the kit unchanged); quicker clips with an overshoot; a 176×200 sheet (shapes sampled at ×1.375, finer detail, 16 colours); the camera frames 48 px higher in GOD (`LevelDef.cameraLift`, the user's OK). Not merged. |
+| **Last completed** | P3-VO-T17: the painter, grid, brain, view and hover rows; 3 stalk tests; snaps `artifacts/snaps/god-t17/`; bible §15.2's size line (61,431 B, under the cap). |
+| **Next task** | The user playtests the God (`?card=GOD&skipShuffle`). Then the gate (brief §7): a debug run from the 54th discard through the hand to VICTORY, then tune the fight lengths (brief §6 step 4, BIBLE §11.2). Open: phases 2–3 of the new God unseen in the browser (tests cover them); the table sequences (Request 7); the Horror's art notes (the face hollow a px right of the eye, the far hand in the guard, gazeWindup 3–4's flat near arm, 3 splash px on the frame edge on slam 1); Ra 20% untested. |
+| **How to verify** | `npm run typecheck`, `lint`, `test`, `e2e`, `levels:check GOD`, `art:build`; dev on 5196 (`?card=GOD&skipShuffle&god`); snaps in `artifacts/snaps/god-t17/`. |
+| **Gotchas** | Never import `src/content/court/**` (rule 3). The God's poses take `bob`/`head` in sheet px and `lean` in design units; `stamp` anchors on a design point plus a px offset. `npm run e2e` starts its own server: stop any dev server on 5196 first. Art subagents touch only `assets/void/{gen,grids,atlas}/` and never commit. |
 
 ## Checklist (from the brief's §5)
 
@@ -45,6 +45,10 @@ The stream's living status (brief: `docs/phases/PHASE_3_VOID.md`). **Start every
 - [x] P3-VO-T15: the humanoid Void Horror (art subagent), its hitbox, eye and colours
 - [x] P3-VO-T16: snaps of all four, docs (the frame decision), Handoff, merge with the user's OK
 
+## The user's 2026-12-12 ask: the God's hood, motion and definition
+
+- [x] P3-VO-T17: a rounded hood; an assassin's stalk (swoops and blinks between beats) with quicker clips; a 176×200 sheet; the camera lifted in his arena
+
 ## Requests (framework changes for Phase 4)
 
 | # | What | Why | Priority | State |
@@ -56,6 +60,7 @@ The stream's living status (brief: `docs/phases/PHASE_3_VOID.md`). **Start every
 | 5 | Keep `rollVoidOrder` fixed (Bishop, Cultist, Horror, God) and update the bible's §4.6 and §15.1 to match | The user, 2026-12-11: the chambers play in sequence; changed in `src/sim/deck/deck.ts` at the user's ask; the bible is at its cap, so its text still says "hidden order" | Medium | Open |
 | 6 | Share the court bosses' kits (a stalk, dash, flurry, blink kit; a slam/shockwave, armoured-front kit) as framework helpers | The Void's chambers copy the courts' shapes (`cultist.ts`, `horror.ts`) because packs may not import each other | Low | Open |
 | 7 | Wire `TableSequenceApi.deal`/`flip` to the Void hand's card meshes (`src/game/voidHand.ts`), and play `god.reveal` for the God's flip | Registering `void.deal` today replaces the stub's four dealt cards with a timer (the API's `deal` is a stand-in), and the flow never plays `god.reveal`; VOID keeps the stub until then, flipping onto its painted faces | Medium | Open |
+| 8 | `LevelDef.cameraLift` (px the camera frames higher over Nil), read by `CameraRig` | The God's 176×200 sheet put his hood behind the boss bar; GOD sets 48 | — | Applied in T17 with the user's OK (2026-12-12): `src/schema/level.ts`, `src/phaser/camera.ts`, `LevelScene.ts`; Phase 4 to note in ARCHITECTURE |
 
 ## Known bugs
 
@@ -100,6 +105,12 @@ The stream's living status (brief: `docs/phases/PHASE_3_VOID.md`). **Start every
 | 2026-12-12 | The God keeps the fire wrapped in the cosmos (the user's pick): the tunnel's walls dim by 0.45 past 140–300 px from the heart, where stars (three fields, the brightest with a 1-px cross) and violet wisps take over, parallax 0.04–0.12; brighter than first tried (dim violet stars vanished under the post and the God's umbra); the dealt slabs dressed like the arena's (underglow, keystone) | `arena/inferno.view.ts`, `god.view.ts`, `room.view.ts` |
 | 2026-12-12 | The `void-horror` sheet redrawn (the user: "more traditional humanoid horror … mostly blackish purple, with simple colors … focus more on the detail"; an art subagent, reviewed): 192×128 frames and every `HORROR_ANIMS` clip kept; a gaunt hunched humanoid (cracked long skull, slit eye, ribs, spine ridge, digitigrade legs, too-long spurred arms with three hooked claws, hair and shroud tatters); the guard is his forearms held upright; the Gaze splits the face on one great eye at the locked `EYE` (102, 44); 12 colours (void ramp, void-fire, glint, flash, bone[0] on claw tips only) | `assets/void/gen/horror.ts`, `grids/void-horror.grid.ts` |
 | 2026-12-12 | The Horror fitted to his new art: hitbox 68×100 from (−34, −104) (was 80×88 from (−40, −92); the crown sits at −105), `halfW` 2.5 → 2.1; light and roar light teal → `#b04cff`, rim `#e6b3ff`; tells white-violet on an ink bed; an umbra and a halo-only violet rim (radius 4; white-violet in the Gaze, white when struck) so the blackish figure reads on his violet shore; the move prose: Claw Slam, the Ink Sweep a low rake | `horror.ts`, `arena/horror.view.ts`, `faces.view.ts`, `chambers.ts`, `levels.ts` |
+| 2026-12-12 | The hood rounded (the user: "his hood isnt as pointy"): a soft cowl whose crown curves back with a slight lift, its peak 22 design px over the head (was a 30 px spade point); the unveil burns from the new crown | `assets/void/gen/god.ts` |
+| 2026-12-12 | Higher definition (the user: "a higher definition final boss"; their pick, bigger and more detailed): 176×200 frames, shapes still in the old 128×144 units sampled at ×1.375, so edges and talons gain pixels; finer serratus, obliques, folds, knuckles, frayed rags, a pauldron filigree; larger eyes, sigil and buckle; 16 colours; 177 frames, atlas 2123×5024 | `gen/god.ts`, `grids/void-god.grid.ts` |
+| 2026-12-12 | The stalk (the user: "more fluid and quick, like fighting a queen assassin but a little slower"; their pick, the kit unchanged): each idle gap a perch 5–11 tiles from Nil (cross over him 30%), rising ≤ 0.5 tile away from Nil's floor; a swoop eased out over 2d/20 s (peak 20 tiles/s, the Queens dash at 32), arcing 0.8 tile, or a blink (one in three, or past 14 tiles: 25 ticks out, 25 in); still through every windup; a 2.5-tile step back after a Deal; a swoop or blink onto the revealed card. `GOD.follow` gone | `god.ts` `GOD.stalk` |
+| 2026-12-12 | Quicker clips: idle 10 fps, attack 8 frames at 20 (a cock back, the whip, an overshoot), settle 14, summon 16, channel 12, lower 14, reach 10; new `swoop` (4 at 14), `blinkOut`/`blinkIn` (5 at 24), each with a `*Bare` twin | `god.ts` MOVES, the grid |
+| 2026-12-12 | Fitted to the bigger body: hitbox 72×148 from (−36, −154) (was 52×108), origin y 10, the Deal's hand (2.9, 7.1) tiles, the fan's muzzle 5.5 up; hover rows upY 15.4, downY 12.2, highY 12.4 (~31 px under his flames, ~35 over his crown on the ceiling); the view's umbra, aura, card, embers and gust × 1.375; a `void.god.blink` beat | `spec.ts`, `god.ts`, `arena/god.view.ts`, `room.view.ts` |
+| 2026-12-12 | The camera frames 48 px higher in GOD (`LevelDef.cameraLift`, a framework field, the user's OK): at 200 px his hood sat behind the boss bar | `levels.ts`, Request 8 |
 
 ## Session log
 
@@ -112,3 +123,4 @@ The stream's living status (brief: `docs/phases/PHASE_3_VOID.md`). **Start every
 | 5 | 2026-12-12 | Merged into `main` (the user's OK) |
 | 6 | 2026-12-12 | P3-VO-T10–T16 (the user's ask: the Void redesign): frameless arenas, marble-and-night slabs with keystones, the cosmos shader (galaxy, eclipse, black hole; starfields, wall veils), the heavier post (god-rays, sparkle, fringe, lens), GOD's fire wrapped in the cosmos, the Horror redrawn as a gaunt humanoid (an art subagent) with his hitbox, light, tells, umbra and rim fitted; the frame decision in the bible, CLAUDE.md and the skill |
 | 7 | 2026-12-12 | The redesign merged into `main` (the user's OK) |
+| 8 | 2026-12-12 | P3-VO-T17 (the user's ask, on `claude/god-spades-animation-f5a235`): the rounded hood, the stalk (swoops, blinks) and quicker clips, the 176×200 sheet, the camera lift; 3 stalk tests; e2e green |

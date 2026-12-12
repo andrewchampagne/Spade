@@ -81,12 +81,14 @@ export class CameraRig {
     private readonly cardH: number,
     /** How far (px) the view may go past the card's edge: 3 tiles onto the felt (card layout); −16 for a free level, so at most 1 tile of its 2-tile bound shows. */
     private readonly past: number = CAMERA.pastFrame,
+    /** The level's extra lift (px, `LevelDef.cameraLift`): the view frames that much higher over Nil. */
+    private readonly lift = 0,
   ) {}
 
   /** Jumps straight to the target (level start, teleports). */
   snap(t: CameraTarget): void {
     this.cx = t.x;
-    this.targetY = t.feet - CAMERA.groundedLift;
+    this.targetY = t.feet - CAMERA.groundedLift - this.lift;
     this.cy = this.targetY;
     this.vx.v = this.vy.v = 0;
     this.ahead = 0;
@@ -126,7 +128,7 @@ export class CameraRig {
   update(t: CameraTarget, dt: number): void {
     this.t += dt;
     // Vertical: grounded → 2 tiles above the feet; airborne → only leave the dead zone.
-    const want = t.feet - CAMERA.groundedLift;
+    const want = t.feet - CAMERA.groundedLift - this.lift;
     if (t.grounded) this.targetY = want;
     else if (want - this.targetY > CAMERA.deadZoneY) this.targetY = want - CAMERA.deadZoneY;
     else if (this.targetY - want > CAMERA.deadZoneY) this.targetY = want + CAMERA.deadZoneY;

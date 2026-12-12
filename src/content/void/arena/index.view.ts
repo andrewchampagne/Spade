@@ -10,7 +10,7 @@ import { installVoidRoom, voidBeat, voidEvent } from './room.view.ts';
 const sceneOf = (fx: { gfx: Phaser.GameObjects.Graphics }): Phaser.Scene => fx.gfx.scene;
 
 registerVfx('void.arena.install', (fx) => installVoidRoom(sceneOf(fx), fx));
-for (const k of ['flip', 'deal', 'ward', 'fall']) registerVfx(`void.god.${k}`, (fx, x, y) => voidBeat(sceneOf(fx), k, x, y));
+for (const k of ['flip', 'deal', 'ward', 'fall', 'blink']) registerVfx(`void.god.${k}`, (fx, x, y) => voidBeat(sceneOf(fx), k, x, y));
 // The chambers' room beats (`../beat.ts`) and their bosses' one-shots (`void.<boss>.<id>`, each id its own entry).
 for (const k of CHAMBER_BEATS) registerVfx(`void.chamber.${k}`, (fx, x, y) => voidBeat(sceneOf(fx), `chamber.${k}`, x, y));
 const ONE_SHOTS: Readonly<Record<string, readonly string[]>> = {

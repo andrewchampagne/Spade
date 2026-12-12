@@ -1,14 +1,20 @@
 /**
  * The God of Spades (VOID stream): the final boss, the Dealer revealed. Code-painted by `assets/void/gen/god.ts`;
- * this file lists each clip's poses. 128×144 frames, facing right, the hurtbox's foot line at y = 137 on x = 64;
- * flames trail up to 6 px below. 16 colours: the void ramp, gold, void-fire, bone, the ember eyes, the glint.
+ * this file lists each clip's poses. 176×200 frames (the user, 2026-12-12: "a higher definition final boss"), facing
+ * right, the hurtbox's foot line at y = 190 on x = 88; flames trail up to 9 px below. 16 colours: the void ramp, gold,
+ * void-fire, bone, the ember eyes, the glint.
  *
  * Smooth motion (the user, 2026-12-09: "give him smoother animations"): each clip is tweened between key poses
  * (`mix`), so a move eases in and out over many frames instead of snapping between two. The arms are a two-joint rig
  * (shoulder and elbow angles), so a tween swings them in arcs. A breathing idle whose head trails the body and whose
  * veins pulse; the Deal's dip and rise; the throw's follow-through and a settle that lands exactly on the idle's first
  * frame; Hellfire's summon, its channelling loop and the lowering of his arms; the roar's crouch and burst. The figure
- * moves by whole pixels (bob, lean, head); limbs, talons, rags and flames move freely.
+ * moves by whole pixels (bob, head); limbs, talons, rags and flames move freely.
+ *
+ * Quicker, an assassin's motion (the user, 2026-12-12: "more fluid and quick, like fighting a queen assassin but a
+ * little slower"): sharper eases (`snap`) and an overshoot (`back`) for follow-through, faster clips (`god.ts` MOVES),
+ * and the stalk's clips: `swoop` (leaning into a dash, arms and rags streaming back), `blinkOut` and `blinkIn` (he
+ * folds into a sliver of void-fire and out again).
  */
 import type { GridSheet } from '../../../src/schema/art.ts';
 import { encode, GOD_PALETTE, H, paintPose, W, type Arm, type Pose } from '../gen/god.ts';
@@ -21,6 +27,9 @@ const lp = (a: P2, b: P2, t: number): P2 => [lerp(a[0], b[0], t), lerp(a[1], b[1
 /** Ease in and out; ease out. */
 const smooth = (t: number): number => t * t * (3 - 2 * t);
 const out = (t: number): number => 1 - (1 - t) * (1 - t);
+/** A sharp ease out (most of the move in the first frames); and one that overshoots a little and comes back. */
+const snap = (t: number): number => 1 - (1 - t) ** 3;
+const back = (t: number): number => 1 + 2.4 * (t - 1) ** 3 + 1.4 * (t - 1) ** 2;
 
 /** The elbows fold mid-swing (by sin πt), so an arm passing level keeps its talons inside the frame. */
 const fold = (p: Pose, t: number, k = 0.9): Pose => ({ ...p, right: { ...p.right, ea: p.right.ea + Math.sin(PI * t) * k }, left: { ...p.left, ea: p.left.ea - Math.sin(PI * t) * k } });
@@ -44,21 +53,22 @@ function mix(a: Pose, b: Pose, t: number): Pose {
   };
 }
 
-// ── idle: 12 frames, a slow breath (the body rises 2 px, the head trails it a frame, the talons sway, the veins pulse) ──
+// ── idle: 12 frames, a predator's ready sway (the body rises 3 px and rocks forward, the head trails it a frame, the
+// talons flex, the veins pulse) ──
 const IDLE_N = 12;
-const breath = (k: number): number => -Math.round(1 - Math.cos((2 * PI * k) / IDLE_N));
+const breath = (k: number): number => -Math.round(1.5 * (1 - Math.cos((2 * PI * k) / IDLE_N)));
 function idle(f: number): Pose {
   const th = (2 * PI * f) / IDLE_N;
   const bob = breath(f);
   return {
     bob,
-    lean: 0,
+    lean: Math.round(1 + Math.sin(th - 0.6)),
     head: [0, Math.max(-1, Math.min(1, breath(f - 1) - bob))],
-    tilt: Math.sin(th + 0.8) * 0.03,
+    tilt: 0.04 + Math.sin(th + 0.8) * 0.035,
     eyes: 'steady',
-    right: { sa: 1.05 + Math.sin(th) * 0.04, ea: 0.55 + Math.sin(th - 0.7) * 0.07, ha: 0.15 + Math.sin(th - 1.2) * 0.12, hand: 'claw' },
-    left: { sa: 2.09 - Math.sin(th + 0.5) * 0.035, ea: -0.55 - Math.sin(th + 0.2) * 0.06, ha: -0.15 - Math.sin(th - 0.4) * 0.1, hand: 'claw' },
-    flare: [Math.round(1 + Math.sin(th) * 1.2), Math.round(1 + Math.sin(th + 1.5) * 1.2)],
+    right: { sa: 1.02 + Math.sin(th) * 0.06, ea: 0.6 + Math.sin(th - 0.7) * 0.1, ha: 0.15 + Math.sin(th - 1.2) * 0.18, hand: 'claw' },
+    left: { sa: 2.09 - Math.sin(th + 0.5) * 0.05, ea: -0.55 - Math.sin(th + 0.2) * 0.08, ha: -0.15 - Math.sin(th - 0.4) * 0.14, hand: 'claw' },
+    flare: [Math.round(2 + Math.sin(th) * 1.5), Math.round(1 + Math.sin(th + 1.5) * 1.2)],
     wisp: f / 3,
     vein: 0.22 + 0.12 * (1 - Math.cos(th)),
   };
@@ -72,25 +82,37 @@ const HIGH: Pose = {
   right: { sa: -1.15, ea: 0.55, ha: -0.25, hand: 'pinch' },
   left: { sa: 1.95, ea: -0.25, ha: -0.3, hand: 'claw' },
 };
+/** The Deal's windup (0.8 s at 12 fps): a quick dip, the card whipped up in two frames past its mark, then held. */
 const cast: Pose[] = [
-  mix(REST, DIP, 0.5),
-  DIP,
-  fold(mix(DIP, HIGH, out(0.35)), out(0.35)),
-  fold(mix(DIP, HIGH, out(0.7)), out(0.7)),
-  { ...HIGH, bob: -2, wisp: 2.5 },
-  { ...HIGH, bob: -2, wisp: 3 },
+  mix(REST, DIP, 0.7),
+  { ...DIP, bob: 2, wisp: 0.5 },
+  fold(mix(DIP, HIGH, snap(0.55)), 0.55),
+  fold(mix(DIP, HIGH, back(0.85)), 0.2),
+  { ...HIGH, bob: -3, wisp: 2.5 },
+  { ...HIGH, bob: -2, wisp: 3, right: { ...HIGH.right, ha: -0.15 } },
   { ...HIGH, wisp: 3.5 },
   { ...HIGH, wisp: 4, glint: true },
-  { ...HIGH, wisp: 4.5, glint: true },
+  { ...HIGH, wisp: 4.5, glint: true, right: { ...HIGH.right, ha: -0.15 } },
   { ...HIGH, wisp: 5 },
 ];
 
 const WHIP: Pose = { bob: 0, lean: 2, eyes: 'bright', wisp: 5, flare: [7, 0], vein: 0.8, right: { sa: 0.45, ea: 0.35, ha: 0, hand: 'open' }, left: { sa: 2.2, ea: -0.2, ha: -0.2, hand: 'open' } };
 const REACHED: Pose = { ...WHIP, lean: 3, eyes: 'steady', wisp: 5.5, flare: [10, 0], vein: 0.6, right: { sa: 0.7, ea: 0.35, ha: 0.1, hand: 'open' } };
 const THROWN = mix(REACHED, REST, 0.3);
-const attack: Pose[] = [WHIP, REACHED, { ...REACHED, wisp: 6 }, { ...REACHED, lean: 2, wisp: 6.5 }, { ...mix(REACHED, REST, 0.15), wisp: 7 }, { ...THROWN, wisp: 7.5 }];
-/** The recovery: from the throw's last frame to the idle's first, easing. */
-const settle: Pose[] = Array.from({ length: 6 }, (_, k) => ({ ...mix(THROWN, REST, smooth((k + 1) / 6)), wisp: (k + 1) * 0.5 }));
+/** The throw (8 frames at 20 fps): a 1-frame cock back, the whip in two, past its reach, back, the recoil. */
+const COCK: Pose = { ...HIGH, lean: -2, bob: -2, wisp: 4.5, right: { ...HIGH.right, sa: -1.45, ea: 0.75 }, glint: false };
+const attack: Pose[] = [
+  COCK,
+  { ...fold(mix(COCK, WHIP, 0.55), 0.55, 0.6), wisp: 5 },
+  WHIP,
+  { ...mix(WHIP, REACHED, back(0.75)), wisp: 5.5 },
+  { ...REACHED, lean: 4, wisp: 6 },
+  { ...REACHED, wisp: 6.5 },
+  { ...mix(REACHED, REST, 0.15), wisp: 7 },
+  { ...THROWN, wisp: 7.5 },
+];
+/** The recovery: from the throw's last frame to the idle's first, snapping most of the way early. */
+const settle: Pose[] = Array.from({ length: 6 }, (_, k) => ({ ...mix(THROWN, REST, snap((k + 1) / 6)), wisp: (k + 1) * 0.5 }));
 
 // ── Hellfire: both arms rise (the summon), the channelling loop while the beams erupt, the arms lowered ──
 const SUMMON: Pose = {
@@ -109,7 +131,7 @@ function viaMid(a: Pose, b: Pose, t: number): Pose {
   const k = u * u;
   return { ...m, right: { ...m.right, ea: lerp(MIDUP.right.ea, b.right.ea, k) }, left: { ...m.left, ea: lerp(MIDUP.left.ea, b.left.ea, k) } };
 }
-const summon: Pose[] = Array.from({ length: 6 }, (_, k) => ({ ...viaMid(REST, SUMMON, (k + 1) / 6), wisp: k * 0.5 }));
+const summon: Pose[] = Array.from({ length: 6 }, (_, k) => ({ ...viaMid(REST, SUMMON, out((k + 1) / 6)), wisp: k * 0.5 }));
 function channel(f: number): Pose {
   const th = (2 * PI * f) / 8;
   return {
@@ -159,6 +181,33 @@ const dying = (f: number): Pose => ({
 });
 const death: Pose[] = [dying(0), { ...dying(0), lean: -7, bob: 1 }, { ...dying(0), lean: -4 }, dying(1), { ...dying(1), bob: 1 }, dying(2), { ...dying(2), bob: 2 }, dying(3)];
 
+// ── the stalk: the swoop (4 frames, looping) and the blink (5 out, 5 in) ──
+/** Leaning hard into the dash, the head low and forward, the arms swept back, rags and flames streaming behind. */
+function swoopPose(f: number): Pose {
+  const th = (2 * PI * f) / 4;
+  return {
+    bob: -1 + (f % 2), lean: 10, head: [2, 2], tilt: 0.2, eyes: 'bright', wisp: f * 0.75, lift: 4 + Math.round(Math.sin(th)), vein: 0.6,
+    flare: [10 + Math.sin(th) * 1.5, 0],
+    right: { sa: 2.25 + Math.sin(th) * 0.05, ea: 0.45 + Math.sin(th + 1) * 0.08, ha: 0.25, hand: 'claw' },
+    left: { sa: 2.6 - Math.sin(th + 0.5) * 0.04, ea: 0.3, ha: 0.2, hand: 'claw' },
+  };
+}
+/** Arms folding in across the chest as he draws into himself. */
+const FOLD: Pose = {
+  ...REST, bob: -2, lean: -1, head: [0, 1], tilt: 0.12, eyes: 'narrow', flare: [0, 0], lift: 2, vein: 0.7,
+  right: { sa: 1.75, ea: 1.35, ha: 0.3, hand: 'claw' },
+  left: { sa: 1.4, ea: -1.35, ha: -0.3, hand: 'claw' },
+};
+const blinkOut: Pose[] = [
+  mix(REST, FOLD, 0.6),
+  { ...FOLD, squeeze: 0.72, wisp: 1 },
+  { ...FOLD, bob: -4, squeeze: 0.42, ghost: 0.35, wisp: 2 },
+  { ...FOLD, bob: -6, squeeze: 0.2, ghost: 0.65, wisp: 3 },
+  { ...FOLD, bob: -8, squeeze: 0.07, ghost: 0.85, wisp: 4 },
+];
+/** Out of the sliver and straight into the idle's first pose. */
+const blinkIn: Pose[] = [blinkOut[4]!, blinkOut[3]!, blinkOut[2]!, { ...mix(FOLD, REST, 0.45), squeeze: 0.8, wisp: 2 }, { ...mix(FOLD, REST, back(0.8)), wisp: 1 }];
+
 // ── the unveil (the start of The Last Hand, after the roar): arms flung wide, the hood burns away from its peak ──
 const unveil: Pose[] = [1, 0.88, 0.74, 0.6, 0.46, 0.32, 0.18, 0.05, 0, 0].map((k, f) => ({
   // The arms come down the way Hellfire lowers them (elbows high, through MIDUP), so the talons stay in the frame.
@@ -171,6 +220,7 @@ const unveil: Pose[] = [1, 0.88, 0.74, 0.6, 0.46, 0.32, 0.18, 0.05, 0, 0].map((k
 const hooded = (poses: Pose[]): Pose[] => poses.map((p) => ({ ...p, hood: 1 }));
 const idles = Array.from({ length: IDLE_N }, (_, f) => idle(f));
 const channels = Array.from({ length: 8 }, (_, f) => channel(f));
+const swoops = Array.from({ length: 4 }, (_, f) => swoopPose(f));
 
 /**
  * The hooded clips carry the plain names (the framework plays `idle` in the intro and `roar` at each phase change;
@@ -187,6 +237,9 @@ const clips: Record<string, Pose[]> = {
   lower: hooded(lower),
   hurt: hooded(hurt),
   roar: hooded(roar),
+  swoop: hooded(swoops),
+  blinkOut: hooded(blinkOut),
+  blinkIn: hooded(blinkIn),
   unveil,
   idleBare: idles,
   castBare: cast,
@@ -195,6 +248,9 @@ const clips: Record<string, Pose[]> = {
   summonBare: summon,
   channelBare: channels,
   lowerBare: lower,
+  swoopBare: swoops,
+  blinkOutBare: blinkOut,
+  blinkInBare: blinkIn,
   reach: Array.from({ length: 8 }, (_, f) => reach(f)),
   death,
 };
