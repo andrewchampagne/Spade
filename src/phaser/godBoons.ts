@@ -229,30 +229,92 @@ function drawGeyser(L: GodLayers, c: ChaosState, vp: GodViewport, t: number, red
   }
 }
 
-// ---- Chronos: a clock face around Nil whose dots burn away clockwise as the three seconds run out.
+// ---- Chronos: the god's own dial around Nil (the user, 2026-12-10: "more mysterious and mystical, as if it were
+// Chronos himself giving you this power"). A ring of runes turns slowly against the clock; inside it the dial's beads
+// burn away clockwise behind a glinting ember with a fading tail; an hourglass hangs over his head and drains with
+// the seconds; sand motes spiral in toward him. Steel ramp and the glint only (the screen is grey meanwhile).
+/** Twelve 3×3 runes (bit 8 = top-left … bit 0 = bottom-right), the dial's hours. */
+const RUNES = [0b010111010, 0b101010101, 0b111001111, 0b100111001, 0b011110011, 0b111101111,
+  0b010101010, 0b110010011, 0b001111100, 0b101111101, 0b010110010, 0b111010111] as const;
+function rune(g: G, x: number, y: number, bits: number): void {
+  for (let i = 0; i < 9; i++) if (bits & (1 << (8 - i))) g.fillRect(x + (i % 3), y + Math.floor(i / 3), 1, 1);
+}
 function drawClock(L: GodLayers, s: BoonsState, nilX: number, feet: number, t: number, reduced: boolean): void {
   const k = s.chronos;
   if (!k) return;
   const g = L.front;
   const used = k.total - k.left;
   const ease = Math.min(1, used / 14);
+  const fadeOut = Math.min(1, k.left / 12);
   const R = Math.round(26 * (1.7 - 0.7 * (1 - (1 - ease) ** 2)));
   const cx = nilX;
   const cy = feet - 19;
   const frac = k.left / k.total;
-  // The last half second: the ring blinks (a steady dim one under reduced motion).
-  const blink = k.left < 60 && !reduced && Math.floor(t * 8) % 2 === 0;
-  const N = 36;
+  const slow = reduced ? 0 : t;
+  // The last half second: the dial gutters (a steady dim one under reduced motion).
+  const blink = k.left < 30 && !reduced && Math.floor(t * 10) % 2 === 0;
+  const A = (blink ? 0.5 : 1) * fadeOut;
+  // The runes: twelve hours turning slowly backward, each breathing in its own time.
+  const RR = R + 9;
+  for (let h = 0; h < 12; h++) {
+    const a = -Math.PI / 2 + (h / 12) * Math.PI * 2 - slow * 0.35;
+    const glow = 0.65 + 0.3 * Math.sin(slow * 2.2 + h * 1.7);
+    g.fillStyle(h % 3 === 0 ? P.glint : P.cHi, glow * A * ease);
+    rune(g, cx + Math.round(RR * Math.cos(a)) - 1, cy + Math.round(RR * Math.sin(a)) - 1, RUNES[h]!);
+  }
+  // The dial: beads still to come shine and breathe; spent ones linger as ash.
+  const N = 48;
   for (let i = 0; i < N; i++) {
     const a = -Math.PI / 2 + (i / N) * Math.PI * 2;
     const live = i / N < frac;
-    g.fillStyle(live ? P.cHi : P.cLo, live ? (blink ? 0.45 : 0.95) : 0.5);
-    g.fillRect(cx + Math.round(R * Math.cos(a)), cy + Math.round(R * Math.sin(a)), 2, 2);
+    const px = cx + Math.round(R * Math.cos(a));
+    const py = cy + Math.round(R * Math.sin(a));
+    if (live) g.fillStyle(P.cHi, (0.7 + 0.25 * Math.sin(slow * 3 + i * 0.5)) * A);
+    else g.fillStyle(P.cLo, 0.35 * A);
+    g.fillRect(px, py, live && i % 4 === 0 ? 2 : 1, live && i % 4 === 0 ? 2 : 1);
   }
-  g.fillStyle(P.glint, 1);
-  for (let h = 0; h < 12; h++) {
-    const a = -Math.PI / 2 + (h / 12) * Math.PI * 2;
-    line(g, cx + Math.cos(a) * (R + 3), cy + Math.sin(a) * (R + 3), cx + Math.cos(a) * (R + (h % 3 === 0 ? 7 : 5)), cy + Math.sin(a) * (R + (h % 3 === 0 ? 7 : 5)), 1);
+  // The ember at the burn front, with its tail of cooling sparks behind it (counter-clockwise, where time went).
+  const fa = -Math.PI / 2 + frac * Math.PI * 2;
+  for (let j = 1; j <= 6; j++) {
+    const a = fa + j * 0.06;
+    g.fillStyle(j < 3 ? P.glint : P.cMid, (0.8 - j * 0.12) * A);
+    g.fillRect(cx + Math.round(R * Math.cos(a)), cy + Math.round(R * Math.sin(a)), 1, 1);
+  }
+  const ex = cx + Math.round(R * Math.cos(fa));
+  const ey = cy + Math.round(R * Math.sin(fa));
+  g.fillStyle(P.white, A).fillRect(ex - 1, ey, 3, 1).fillRect(ex, ey - 1, 1, 3);
+  g.fillStyle(P.glint, 0.35 * A).fillRect(ex - 2, ey, 1, 1).fillRect(ex + 2, ey, 1, 1).fillRect(ex, ey - 2, 1, 1).fillRect(ex, ey + 2, 1, 1);
+  // The hourglass inside the dial, over his head: the top bulb empties as the bottom fills, a thread of sand between.
+  const hx = cx - 3;
+  const hy = cy - 21 - (reduced ? 0 : Math.round(Math.sin(t * 1.6)));
+  // Rows 0 and 9 are the caps; [left wall, right wall] per row between; the neck is rows 4–5.
+  const WALLS: readonly (readonly [number, number])[] = [[1, 5], [1, 5], [2, 4], [3, 3], [3, 3], [2, 4], [1, 5], [1, 5]];
+  g.fillStyle(P.cHi, A).fillRect(hx, hy, 7, 1).fillRect(hx, hy + 9, 7, 1);
+  g.fillStyle(P.cMid, A);
+  WALLS.forEach(([l, r], i) => {
+    g.fillRect(hx + l, hy + 1 + i, 1, 1);
+    if (r !== l) g.fillRect(hx + r, hy + 1 + i, 1, 1);
+  });
+  // Sand (glint): the top bulb (rows 1–3) empties from its top, the bottom (rows 6–8) fills from its floor.
+  g.fillStyle(P.glint, A);
+  const sand = (row: number): void => {
+    const [l, r] = WALLS[row - 1]!;
+    g.fillRect(hx + l + 1, hy + row, Math.max(1, r - l - 1), 1);
+  };
+  const top = Math.ceil(frac * 3);
+  for (let row = 4 - top; row <= 3; row++) sand(row);
+  const bot = Math.min(3, Math.floor((1 - frac) * 3.2));
+  for (let row = 8; row > 8 - bot; row--) sand(row);
+  if (frac > 0.02 && (reduced || Math.floor(t * 12) % 3 !== 0)) g.fillRect(hx + 3, hy + 4, 1, 2);
+  // Sand motes drifting in on a slow spiral, from the runes to his heart.
+  if (!reduced) {
+    for (let m = 0; m < 10; m++) {
+      const life = (t * 0.6 + m / 10) % 1;
+      const rr = RR - life * (RR - 6);
+      const a = m * 2.399 + life * 2.4;
+      g.fillStyle(m % 2 ? P.glint : P.cHi, Math.sin(life * Math.PI) * 0.8 * A);
+      g.fillRect(cx + Math.round(rr * Math.cos(a)), cy + Math.round(rr * Math.sin(a)), 1, 1);
+    }
   }
 }
 

@@ -137,7 +137,7 @@ describe('the levels reach the sim', () => {
     const { run } = fresh(['valkyrie', 'chronos']);
     upgradeBoon(run, 'valkyrie'); // Lv 2: 20 a strike
     upgradeBoon(run, 'chronos');
-    upgradeBoon(run, 'chronos'); // Lv 3: 4.1 s
+    upgradeBoon(run, 'chronos'); // Lv 3: 3.1 s
     const sim = createLevelSim(level, run, reg, 1);
     const step = (n: number, inp: Partial<PlayerInput> = {}): void => {
       for (let i = 0; i < n; i++) {
@@ -155,7 +155,7 @@ describe('the levels reach the sim', () => {
     expect(sim.state.dummies[0]!.total).toBe(5 * 20);
     const e = run.slots.e === 'chronos' ? { abilityE: true } : { abilityQ: true };
     step(1, e);
-    expect(sim.boons.state.chronos).toMatchObject({ total: secs(4.1) });
+    expect(sim.boons.state.chronos).toMatchObject({ total: secs(3.1) });
   });
 });
 
