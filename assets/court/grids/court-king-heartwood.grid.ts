@@ -103,7 +103,7 @@ const STRANDS: readonly { n: readonly [number, number, number]; w: number }[] = 
   { n: [0.9, 0.55, -0.6], w: 0.06 },
 ].map((s) => {
   const l = Math.hypot(...s.n);
-  return { n: [s.n[0] / l, s.n[1] / l, s.n[2] / l] as const, w: s.w };
+  return { n: [s.n[0]! / l, s.n[1]! / l, s.n[2]! / l] as const, w: s.w };
 });
 /** The roots beneath: the angle (degrees) where each leaves the orb, its length and its thickness. */
 const ROOTS: readonly (readonly [number, number, number])[] = [

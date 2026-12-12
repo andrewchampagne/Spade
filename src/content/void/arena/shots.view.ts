@@ -51,6 +51,8 @@ export const SHOT_LOOKS: Readonly<Record<string, ShotLook>> = {
   'god-knave': { frames: 4, fps: 12, kind: 'floor', face: 'x', trail: true },
   'god-wave': { frames: 4, fps: 14, kind: 'floor', face: 'x', trail: true },
   'god-blade': { frames: 2, fps: 10, kind: 'free', trail: true },
+  // The Void Cultist's Dagger Fan (`../cultist.ts`): spins end over end (painted eighth-turns; nothing rotates).
+  'void-dagger': { frames: 8, fps: 24, kind: 'free', trail: true },
 };
 
 const shotKey = (sprite: string, i: number): string => `void-shot-${sprite}-${i}`;
@@ -296,6 +298,33 @@ function blade(i: number): Pix {
   return p;
 }
 
+/**
+ * V-CULTIST A thrown dagger, eighth-turn `i` of its spin: a broad curved bone blade (a pale spine, violet along its
+ * edge, a white point), a short gilt guard and grip, cut out in ink. 15×15.
+ */
+function dagger(i: number): Pix {
+  const p = new Pix(15, 15);
+  const a = (i * Math.PI) / 4;
+  const c = Math.cos(a);
+  const s = Math.sin(a);
+  // u runs along the blade (the point at +6), v across it (the edge at +1); the blade bows back toward its point.
+  const put = (u: number, v: number, col: number): void => p.set(Math.round(7 + c * u - s * v), Math.round(7 + s * u + c * v), col);
+  put(-3, 0, GD[0]!);
+  put(-2, 0, GD[1]!);
+  put(-1, 0, GD[1]!);
+  put(0, -1, GD[0]!);
+  put(0, 0, GD[2]!);
+  put(0, 1, GD[0]!);
+  for (let u = 1; u <= 6; u++) {
+    const bow = u >= 4 ? -(u - 3) * 0.5 : 0;
+    if (u <= 3) put(u, bow - 1, BONE[1]!);
+    put(u, bow, u === 6 ? WHITE : BONE[2]!);
+    if (u < 6) put(u, bow + 1, u === 1 ? BONE[1]! : F[2]!);
+  }
+  outline(p, INK);
+  return p;
+}
+
 const PAINT: Readonly<Record<string, (i: number) => Pix>> = {
   'god-orb': orb,
   'god-scythe': scythe,
@@ -306,6 +335,7 @@ const PAINT: Readonly<Record<string, (i: number) => Pix>> = {
   'god-knave': knave,
   'god-wave': wave,
   'god-blade': blade,
+  'void-dagger': dagger,
 };
 
 /** Every frame of a shot (the review sheet's way in; no Phaser needed). */

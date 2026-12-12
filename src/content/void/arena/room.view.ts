@@ -14,7 +14,11 @@ import { motes, type Fx } from '../../../phaser/vfx.ts';
 import { VOID } from '../../palettes.ts';
 import type { GodState } from '../god.ts';
 import { SUB } from '../../../sim/platformer/collide.ts';
+import { BishopFightView } from './bishop.view.ts';
+import { CultistFightView } from './cultist.view.ts';
+import type { FightView } from './fight.view.ts';
 import { GodFightView } from './god.view.ts';
+import { HorrorFightView } from './horror.view.ts';
 import { Inferno } from './inferno.view.ts';
 import { glowTexture, hex, Pix } from './paint.view.ts';
 import { attachVoidPass, detachVoidPass, type VoidPipeline } from './pipeline.view.ts';
@@ -115,7 +119,7 @@ class VoidRoom {
   private readonly drifts: Drift[] = [];
   private readonly rays: Phaser.GameObjects.Image;
   private readonly ripples: { x: number; y: number; age: number; life: number; amp: number }[] = [];
-  readonly fight: GodFightView | null;
+  readonly fight: FightView | null;
   /** GOD: the fiery void behind everything (replaces the far plane and the shafts while its shader runs). */
   private readonly inferno: Inferno | null;
   private lastStage = '';
@@ -151,10 +155,11 @@ class VoidRoom {
       for (const l of plane.lights) {
         const x = Math.round(cx - pl.w / 2 + l.x);
         const y = Math.round(cy - pl.h / 2 + l.y);
-        // Faint: the colossus watches; the fight in front stays the brightest thing on screen.
+        // Faint, and just above its own plane (behind the backwall, the actors and Nil): the colossus watches; the
+        // fight in front stays the brightest thing on screen, and dark bodies (the Cultist) never wash out under it.
         const base = l.kind === 'eye' ? 0.3 : l.kind === 'candle' ? 0.45 : 0.3;
         const size = Math.round(l.size * (l.kind === 'eye' ? 1.3 : 2));
-        const img = scene.add.image(x, y, glowKey).setDisplaySize(size, size).setTint(l.color).setAlpha(base).setBlendMode(Phaser.BlendModes.ADD).setScrollFactor(pl.f).setDepth(99);
+        const img = scene.add.image(x, y, glowKey).setDisplaySize(size, size).setTint(l.color).setAlpha(base).setBlendMode(Phaser.BlendModes.ADD).setScrollFactor(pl.f).setDepth(pl.depth + 1);
         this.objs.push(img);
         this.glows.push({ img, light: l, base, seed: (x * 31 + y * 17) % 97 });
       }
@@ -180,7 +185,13 @@ class VoidRoom {
       p.vigColor = [0.02, 0.008, 0.04];
       p.bloom = this.look.bloom;
     }
-    this.fight = kind === 'god' ? new GodFightView(scene, sim, () => (this.dead ? null : this.fx), reduced, !NOFX) : null;
+    const live = (): Fx | null => (this.dead ? null : this.fx);
+    this.fight =
+      kind === 'god' ? new GodFightView(scene, sim, live, reduced, !NOFX)
+      : kind === 'bishop' ? new BishopFightView(scene, sim, live, reduced, !NOFX)
+      : kind === 'cultist' ? new CultistFightView(scene, sim, live, reduced, !NOFX)
+      : kind === 'horror' ? new HorrorFightView(scene, sim, live, reduced, !NOFX)
+      : null;
   }
 
   /** The God, if he is here. */
@@ -289,8 +300,42 @@ class VoidRoom {
       this.flash = 0.5;
       this.fallen = 0.001;
     }
+    else if (kind.startsWith('chamber.')) this.chamberBeat(kind.slice(8), x, y);
     this.inferno?.beat(kind);
     this.fight?.beat(kind, x, y);
+  }
+
+  /** A chamber boss's beat (`void.chamber.*`, `../beat.ts`): the room's light answers it. */
+  private chamberBeat(kind: string, x: number, y: number): void {
+    if (kind === 'tell') this.chroma = Math.max(this.chroma, 0.8);
+    else if (kind === 'strike') {
+      this.chroma = Math.max(this.chroma, 1.4);
+      this.flashColor = [1, 0.95, 0.85];
+      this.flash = Math.max(this.flash, 0.08);
+    } else if (kind === 'slam') {
+      this.ripples.push({ x, y, age: 0, life: 1.1, amp: 4 });
+      this.chroma = Math.max(this.chroma, 2);
+    } else if (kind === 'begin' || kind === 'won') {
+      this.ripples.push({ x, y, age: 0, life: 1.5, amp: 5 });
+      this.chroma = 2.5;
+      this.flashColor = kind === 'won' ? [1, 0.96, 0.85] : [0.85, 0.6, 1];
+      this.flash = 0.22;
+    } else if (kind === 'roar') {
+      this.ripples.push({ x, y, age: 0, life: 1.4, amp: 6 });
+      this.chroma = 3;
+      this.flashColor = [1, 0.5, 0.6];
+      this.flash = 0.2;
+    } else if (kind === 'defeat') {
+      this.ripples.push({ x, y, age: 0, life: 2, amp: 7 });
+      this.chroma = 4;
+      this.flashColor = [1, 0.97, 0.9];
+      this.flash = 0.45;
+    }
+  }
+
+  /** A one-shot from the chamber boss's brain (`void.<boss>.<id>`) for its fight view. */
+  event(id: string, x: number, y: number, dir: number): void {
+    this.fight?.event?.(id, x, y, dir);
   }
 
   destroy(): void {
@@ -334,6 +379,11 @@ export function installVoidRoom(scene: Phaser.Scene, fx: Fx): void {
     if (active === room) active = null;
   });
   active = room;
+}
+
+/** A chamber boss's one-shot (`void.<boss>.<id>`) at world px, for the scene's room (ignored before it is installed). */
+export function voidEvent(scene: Phaser.Scene, id: string, x: number, y: number, dir: number): void {
+  if (active && active.scene === scene && !active.dead) active.event(id, x, y, dir);
 }
 
 /** A God beat at world px, for the scene's room (ignored before it is installed). */

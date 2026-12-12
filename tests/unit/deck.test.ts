@@ -191,14 +191,7 @@ describe("Loki's Joker", () => {
 });
 
 describe('Void hand (§4.6)', () => {
-  it('three bosses in a seeded hidden order, then the God', () => {
-    const a = rollVoidOrder(new RngStreams(1));
-    expect(a).toHaveLength(4);
-    expect(a[3]).toBe('GOD');
-    expect([...a.slice(0, 3)].sort()).toEqual(['V-BISHOP', 'V-CULTIST', 'V-HORROR']);
-    expect(rollVoidOrder(new RngStreams(1))).toEqual(a);
-    const seen = new Set<string>();
-    for (let i = 0; i < 50; i++) seen.add(rollVoidOrder(new RngStreams(i)).join());
-    expect(seen.size).toBe(6);
+  it('in sequence (the user, 2026-12-11): the trial, the assassin, the colossus, then the God, every seed', () => {
+    for (let i = 0; i < 20; i++) expect(rollVoidOrder(new RngStreams(i))).toEqual(['V-BISHOP', 'V-CULTIST', 'V-HORROR', 'GOD']);
   });
 });

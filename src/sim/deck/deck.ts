@@ -150,11 +150,13 @@ export function applyLoki(deck: DeckState, rng: Rng): [CardId, CardId] | null {
   return [replaced, joker];
 }
 
-/** The Void hand (§4.6, §15): Bishop, Cultist, Horror in a hidden seeded order (`void` stream), then the God. */
-export function rollVoidOrder(streams: RngStreams): VoidCardId[] {
-  const three: VoidCardId[] = ['V-BISHOP', 'V-CULTIST', 'V-HORROR'];
-  streams.get('void').shuffle(three);
-  return [...three, 'GOD'];
+/**
+ * The Void hand (§4.6, §15), in a FIXED order (the user, 2026-12-11: "each of the first 3 chambers are the similar format
+ * as jack queen king, but its done sequentially"; this replaces the hidden seeded order): the Bishop's trial (a Jack's
+ * format), the Cultist (a Queen's), the Horror (a King's), then the God. `streams` is kept for the callers' shape.
+ */
+export function rollVoidOrder(_streams?: RngStreams): VoidCardId[] {
+  return ['V-BISHOP', 'V-CULTIST', 'V-HORROR', 'GOD'];
 }
 
 /** HP tier for the n-th playing card (1-based): 0 for 1–18, 1 for 19–36, 2 for 37–54. */

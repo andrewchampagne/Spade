@@ -211,7 +211,7 @@ export function ghastClips(k: GhastKit, g: GhastSpec): Record<string, Frame[]> {
     const render = (i: number, two: boolean): Frame => {
       const s = shots[i]!;
       const { f: f0, eyes } = bodies[i]!;
-      let f = f0.slice();
+      let f: Frame = f0.slice();
       // The eyes streak opposite the motion (over the hood's dark, never over the robe's lit folds).
       if (s.trail) {
         const [vx, vy, len] = s.trail;

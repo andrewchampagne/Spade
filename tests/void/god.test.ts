@@ -299,11 +299,13 @@ describe('the Void levels (card layout)', () => {
     expect(report.ok).toBe(true);
   });
 
-  it('the three flat arenas are one floor across the card', () => {
+  it('the three chambers stand on one flat floor across the card (the user, 2026-12-08: "flat but with the textures")', () => {
     for (const id of ['V-BISHOP', 'V-CULTIST', 'V-HORROR']) {
       const g = VOID_LEVELS.find((l) => l.id === id)!.grid;
-      const solidRows = g.map((row) => row.replace(/\./g, '').length > 0 && /^[.#]*$/.test(row) && row.includes('#'));
-      expect(solidRows.filter(Boolean).length, id).toBe(2);
+      const floorRows = g.filter((row) => /^[#!]+\.*$/.test(row)).length;
+      expect(floorRows, id).toBe(2);
+      expect(g.slice(0, -2).every((row) => !row.includes('#')), id).toBe(true);
     }
   });
+
 });
