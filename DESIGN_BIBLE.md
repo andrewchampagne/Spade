@@ -42,7 +42,7 @@ The game's design in one place: intent plus **starting values**. Written in Phas
 | **1. Fun first: simple, pretty, smooth** (the user, Phase 1) | See §1.2. When two designs compete, pick the simpler one that feels better in the hands |
 | **2. Hollow Knight mood, a shade darker** | Dark readable silhouettes with a few bright features; deep parallax; fog; quiet melancholy; pogo combat; dense, carved, "full" levels |
 | **3. A splash of Hades** | The table as hub, god boons, a jester shopkeeper, the fountain room, title cards, a run summary, punchy combat audio |
-| **4. Every card is a place** (the deck feel) | The card is the doorway: the dive into its face (the miniature), rank = scale and setup, suit = biome and creatures, N pip seals, the corner index carved as the exit gate; shop, Void, God, RULES keep the gilt frame |
+| **4. Every card is a place** (the deck feel) | The card is the doorway: the dive into its face (the miniature), rank = scale and setup, suit = biome and creatures, N pip seals, the corner index carved as the exit gate; shop, RULES keep the gilt frame; Void, God: frameless |
 | **5. Physical deck, honest odds** | Real shuffle physics, but the seeded RNG owns the order; gambles are fair and shown |
 
 ### 1.2 Fun-first rules (every stream checks its work against these)
@@ -191,7 +191,7 @@ After the 54th discard the table, candles and room dissolve into a violet starfi
 
 ### 5.1 Layouts and sizes (code: `src/sim/level/size.ts`)
 - **`free`** (2–10, J/Q/K, A): any rectangle; carve the silhouette (L, ring, tower, islands) from solid mass. A 2-tile bound of the biome's deep bedrock (impassable, not gilt) wraps it.
-- **`card`** (Jokers, Void ×3, God, RULES): unchanged. Fixed sizes, frame included (Joker 54×38 and Void/God 70×50 landscape, RULES 27×37 portrait); the 2-tile gilt frame; 3×4 corner-index nooks stamped clear (top-left drop-in, bottom-right exit).
+- **`card`** (Jokers, Void ×3, God, RULES): fixed sizes, frame included (Joker 54×38 and Void/God 70×50 landscape, RULES 27×37 portrait); the 2-tile gilt frame (Void and God: hidden, 2026-12-12); 3×4 corner-index nooks stamped clear (top-left drop-in, bottom-right exit).
 
 Free sizes grow with rank in buckets. Grid = the interior, ≥ 20×12; air = cells not `#`/`%`; both checked. Higher ranks sit toward a bucket's top. The view is 40×22.5 tiles.
 
@@ -629,13 +629,13 @@ Armoured front (frontal hits blocked unless the weapon breaks shields); his back
 ## 15. The Void and the God of Spades
 
 ### 15.1 Void rules
-4-card hand (§4.6). Arenas: full card landscape 70×50, black cards edged in gold, violet void-fire, floating card debris (Void palette §12.6). Each Void boss: **900 HP fixed (no tier)**, **2 phases** (phase 2 at 50%), a modest bar. A win heals 3 hearts. Ra deals 20%.
+4-card hand (§4.6). Arenas: 70×50, frameless (the user, 2026-12-12): marble slabs over a shader cosmos (Void palette §12.6). Each Void boss: **900 HP fixed (no tier)**, **2 phases** (phase 2 at 50%), a modest bar. A win heals 3 hearts. Ra deals 20%.
 
 | Boss | Look | Phase 1 kit | Phase 2 adds |
 |---|---|---|---|
 | **Void Bishop** (`v-bishop`), L 48×72, levitates | Prelate of the Hollow Choir | **Censer swing** (0.6 s): slow-smoke arc 2 s (slows 40%). **Litany** (0.7 s chant): 3 expanding rune rings at 6 tiles/s, each with a gap. **Pillars of Judgment** (0.8 s target glow): 3 beam columns at Nil, heavy. **Excommunicate** (1.0 s glyph over Nil): seals a boon 8 s (§8.2; none owned → Litany) | 2 choir wisps (30 HP) that heal him 10 HP/s each until killed |
 | **Void Cultist** (`v-cultist`), M 24×40 | The Thousand-Masked | **Blinks** between 4 candles (0.45 s smoke). **Dagger fan** (0.5 s): 5 daggers. **Tether** (0.7 s chain glint): get > 8 tiles away within 2 s or be pulled in for a stab. **Ritual:** kneels 6 s; deal 60 damage to interrupt, else a void spawn (M, 60 HP) | Blinks twice as often; a Ritual every cycle |
-| **Void Horror** (`v-horror`), XL background colossus | That Which Sleeps Between Cards | HP shared by **3 eye stalks** (M 24×32) that open in 4 s windows (only open eyes take damage). **Tentacles** from ink-crack tells (0.6 s), 1 heart. **Gaze beam** (1.0 s eye glow) sweeps the arena over 2 s, heavy; pillars rise 0.5 s before it to hide behind | Tentacles double; the beam sweeps both ways |
+| **Void Horror** (`v-horror`), L, a gaunt humanoid | That Which Sleeps Between Cards | HP shared by **3 eye stalks** (M 24×32) that open in 4 s windows (only open eyes take damage). **Tentacles** from ink-crack tells (0.6 s), 1 heart. **Gaze beam** (1.0 s eye glow) sweeps the arena over 2 s, heavy; pillars rise 0.5 s before it to hide behind | Tentacles double; the beam sweeps both ways |
 
 ### 15.2 The God of Spades (`god`)
 Always the last card. "The Dealer": across the table, the silhouette was him. **2,700 HP, 3 phases**, a wide 220×7 bar with phase notches. XL 80×112, floating at the arena's back.

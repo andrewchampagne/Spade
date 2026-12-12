@@ -3,11 +3,12 @@
  * painted once per scene with `Pix` from the `VOID` ramps. Influences: Hollow Knight's colossal faint silhouettes and
  * Terraria's layered starry skies, Hades' rim light. Three planes per card:
  * - far (scroll 0.04): a dithered nebula river over deep ink and a starfield; for GOD a still of the inferno, the endless
- *   fire (`inferno.view.ts` draws it live with its shader and replaces this plane; this is the fallback without WebGL);
+ *   fire. Both are fallbacks without WebGL: the inferno (`inferno.view.ts`) and the chambers' cosmos (`cosmos.view.ts`)
+ *   replace this plane live;
  * - mid (0.12): giant black cards tumbling at the fire's edge, rim-lit by it (GOD; the user, 2026-12-09: the fiery void
- *   "instead of the god in the background"), a drowned cathedral of black cards (V-BISHOP), a ring of blood candles
- *   (V-CULTIST), tentacles and teal eyes (V-HORROR);
- * - near (0.32): drifting black cards edged in gilt;
+ *   "instead of the god in the background"), floating temple ruins rim-lit by the galaxy (V-BISHOP), a ring of blood
+ *   candles (V-CULTIST), gaunt arms reaching up and pale violet eyes (V-HORROR);
+ * - near (0.32): a few drifting black cards edged in gilt (the deck's last trace);
  * plus light shafts (additive). Each plane returns its glowing points (eyes, candles, stars) for the room's lights.
  */
 import { VOID } from '../../palettes.ts';
@@ -22,7 +23,6 @@ const G = R['goldEdge']!.map(hex);
 const F = R['voidFire']!.map(hex);
 const BONE = R['bone']!.map(hex);
 const BLOOD = R['blood']!.map(hex);
-const TEAL = R['eyeTeal']!.map(hex);
 const DEALER = R['dealer']!.map(hex);
 
 /** Each card's accent: the nebula's bright edge and the colossus's lights. */
@@ -30,7 +30,7 @@ const ACCENT: Readonly<Record<SkyKind, { neb: number[]; light: number; seed: num
   god: { neb: [V[2]!, V[3]!, V[4]!, F[1]!], light: DEALER[2]!, seed: 1301 },
   bishop: { neb: [V[2]!, V[3]!, G[0]!, G[1]!], light: G[1]!, seed: 2203 },
   cultist: { neb: [V[2]!, BLOOD[0]!, V[3]!, BLOOD[1]!], light: BLOOD[1]!, seed: 3307 },
-  horror: { neb: [V[2]!, TEAL[0]!, V[3]!, TEAL[1]!], light: TEAL[1]!, seed: 4409 },
+  horror: { neb: [V[2]!, F[0]!, V[3]!, F[1]!], light: F[2]!, seed: 4409 },
 };
 
 /** A glowing point on a plane (px in the plane's texture), for the room to light. */
@@ -169,23 +169,51 @@ export function paintMid(kind: SkyKind, w: number, h: number): Plane {
       card(p, w * x, h * y, s, s * 1.4, ang, V[0]!, BLOOD[0]!, V[1]!);
     rimToward(p, BLOOD[1]!, cx, h / 2 - 30);
   } else if (kind === 'bishop') {
-    // A drowned cathedral of black cards: spires and arches, lit windows.
-    for (let i = 0; i < 9; i++) {
-      const x = Math.round((i + 0.5) * (w / 9) + (r() - 0.5) * 20);
-      const sw = 26 + Math.floor(r() * 22);
-      const top = Math.round(h * (0.28 + r() * 0.3));
-      p.rect(x - sw / 2, top, sw, h - top, V[1]!);
-      p.poly([[x - sw / 2, top], [x, top - 40 - r() * 50], [x + sw / 2, top]], V[1]!);
-      for (let k = 0; k < 3; k++) {
-        const wy = top + 18 + k * 28;
-        p.oval(x, wy, 3, 5, G[0]!);
-        if (r() < 0.5) lights.push({ x, y: wy, color: G[1]!, size: 18, kind: 'candle' });
+    // Floating temple ruins far off under the galaxy (the user, 2026-12-12: "god like"): islands of dark stone hung in
+    // the void, colonnades and broken columns on them, a pediment or two, debris drifting; their edges facing the
+    // galaxy's core (`cosmos.view.ts`, a little right of the view's middle, high up) catch its gold.
+    const isles: readonly (readonly [number, number, number, number, boolean])[] = [
+      [96, 322, 92, 5, false], [262, 268, 70, 4, true], [548, 334, 116, 6, true], [690, 250, 64, 3, false],
+    ];
+    for (const [x0, y0, w0, n, roof] of isles) {
+      // The island: a flat slab and a jagged root of rock tapering under it.
+      p.rect(x0, y0, w0, 6, V[1]!);
+      const root: [number, number][] = [[x0 + 2, y0 + 6]];
+      for (let k = 1; k < 6; k++) root.push([x0 + (w0 * k) / 6, y0 + 10 + r() * 26 * Math.sin((k / 6) * Math.PI)]);
+      root.push([x0 + w0 - 2, y0 + 6]);
+      p.poly(root, V[1]!);
+      // The colonnade: n columns, some whole (a capital, a base), some broken short with a jagged top.
+      const gap = (w0 - 12) / Math.max(1, n - 1);
+      const tall = 30 + Math.floor(r() * 14);
+      let whole = 0;
+      for (let k = 0; k < n; k++) {
+        const cx = Math.round(x0 + 6 + k * gap);
+        const broken = !roof && r() < 0.5;
+        const ht = broken ? Math.round(tall * (0.35 + r() * 0.4)) : tall;
+        p.rect(cx - 3, y0 - ht, 6, ht, V[1]!);
+        p.rect(cx - 4, y0 - 3, 8, 3, V[1]!);
+        if (!broken) {
+          p.rect(cx - 5, y0 - ht - 3, 10, 3, V[1]!);
+          whole++;
+        } else for (let j = -3; j < 3; j++) if (r() < 0.5) p.set(cx + j, y0 - ht - 1, 0, 0);
+      }
+      if (roof && whole) {
+        // An entablature and a pediment over the colonnade.
+        p.rect(x0 + 1, y0 - tall - 7, w0 - 2, 4, V[1]!);
+        p.poly([[x0 - 1, y0 - tall - 7], [x0 + w0 / 2, y0 - tall - 7 - Math.round(w0 * 0.22)], [x0 + w0 + 1, y0 - tall - 7]], V[1]!);
+        lights.push({ x: Math.round(x0 + w0 / 2), y: y0 - tall - 12, color: G[1]!, size: 16, kind: 'candle' });
+      }
+      // Debris drifting round it.
+      for (let k = 0; k < 5; k++) {
+        const dx = x0 + r() * w0;
+        const dy = y0 - 10 - r() * 60;
+        p.rect(dx, dy, 2 + Math.floor(r() * 5), 2 + Math.floor(r() * 4), V[1]!);
       }
     }
+    rimToward(p, G[0]!, 408, 150);
     p.rim(V[3]!);
   } else if (kind === 'cultist') {
-    // A great ring of candles turning far off, round a black altar card.
-    card(p, cx, h * 0.62, 70, 98, 0, V[1]!, BLOOD[0]!, BLOOD[0]!);
+    // A great ring of candles turning far off round the eclipse.
     for (let k = 0; k < 18; k++) {
       const a = (k / 18) * Math.PI * 2;
       const x = Math.round(cx + Math.cos(a) * 240);
@@ -196,25 +224,41 @@ export function paintMid(kind: SkyKind, w: number, h: number): Plane {
     }
     p.rim(V[3]!);
   } else {
-    // The deep: tentacles rising from below, eyes opening in the dark.
-    for (let i = 0; i < 7; i++) {
-      const base = Math.round((i + 0.5) * (w / 7));
-      const len = h * (0.45 + r() * 0.4);
-      const sway = (r() - 0.5) * 2;
-      for (let y = 0; y < len; y++) {
-        const t = y / len;
-        const x = base + Math.sin(t * 5 + i) * 22 * t * sway;
-        const half = Math.max(1, Math.round(14 * (1 - t)));
-        p.rect(Math.round(x - half), h - 1 - y, half * 2, 1, V[1]!);
+    // The deep under the black hole: long gaunt arms reaching up out of the dark, splayed fingers, and pale violet eyes
+    // opening between them (the Horror is a humanoid now, the user 2026-12-12).
+    for (let i = 0; i < 6; i++) {
+      const base = Math.round((i + 0.5) * (w / 6) + (r() - 0.5) * 40);
+      const reach = h * (0.38 + r() * 0.3);
+      const lean = (r() - 0.5) * 0.7;
+      const elbow = 0.45 + r() * 0.2;
+      let x = base;
+      let y = h - 1;
+      const bend = (r() < 0.5 ? -1 : 1) * (0.25 + r() * 0.25);
+      for (let k = 0; k < reach; k++) {
+        const t = k / reach;
+        const ang = lean + (t > elbow ? bend : 0);
+        x += Math.sin(ang);
+        y -= Math.cos(ang);
+        const half = t < elbow ? 3.5 - t * 1.5 : 2;
+        p.rect(Math.round(x - half), Math.round(y), Math.max(2, Math.round(half * 2)), 1, V[1]!);
+      }
+      // The hand: a palm and four long fingers splayed upward.
+      p.oval(Math.round(x), Math.round(y), 3, 3, V[1]!);
+      for (let f = 0; f < 4; f++) {
+        const fa = lean + bend - 0.75 + f * 0.5;
+        const len = 10 + r() * 6;
+        for (let k = 0; k < len; k++) p.set(Math.round(x + Math.sin(fa) * k), Math.round(y - 2 - Math.cos(fa) * k), V[1]!);
       }
     }
     p.rim(V[3]!);
     for (let k = 0; k < 9; k++) {
       const x = 30 + Math.floor(r() * (w - 60));
       const y = 30 + Math.floor(r() * (h * 0.6));
-      p.oval(x, y, 4, 2, TEAL[0]!);
-      p.rect(x - 1, y, 2, 1, TEAL[1]!);
-      lights.push({ x, y, color: TEAL[1]!, size: 22, kind: 'eye' });
+      p.rect(x - 3, y, 7, 1, F[0]!);
+      p.rect(x - 1, y, 3, 1, F[2]!);
+      p.set(x, y - 1, F[1]!);
+      p.set(x, y + 1, F[1]!);
+      lights.push({ x, y, color: F[2]!, size: 20, kind: 'eye' });
     }
   }
   return { pix: p, lights };
@@ -224,12 +268,16 @@ export function paintMid(kind: SkyKind, w: number, h: number): Plane {
 export function paintNear(kind: SkyKind, w: number, h: number): Plane {
   const p = new Pix(w, h);
   const r = rng(ACCENT[kind].seed + 41);
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i < 5; i++) {
     const s = 18 + Math.floor(r() * 26);
     let x = 30 + r() * (w - 60);
     let y = 30 + r() * (h - 60);
-    // GOD: keep the fire's throat clear (a black card there reads as a hole in the sky).
-    for (let k = 0; k < 8 && kind === 'god' && ((x - w / 2) / (w * 0.32)) ** 2 + ((y - h / 2) / (h * 0.34)) ** 2 < 1; k++) {
+    // Keep the sky's heart clear (a black card there reads as a hole in it): the fire's throat (GOD), the galaxy's
+    // core, the eclipse, the black hole (the chambers' cosmos sits a little right of the middle, high up).
+    const hx = kind === 'god' ? w / 2 : w / 2 + 40;
+    const hy = kind === 'god' ? h / 2 : h / 2 - 74;
+    const [rx, ry] = kind === 'god' ? [0.32, 0.34] : [0.26, 0.24];
+    for (let k = 0; k < 12 && ((x - hx) / (w * rx)) ** 2 + ((y - hy) / (h * ry)) ** 2 < 1; k++) {
       x = 30 + r() * (w - 60);
       y = 30 + r() * (h - 60);
     }
@@ -244,7 +292,7 @@ export function paintNear(kind: SkyKind, w: number, h: number): Plane {
 export function paintRays(kind: SkyKind, w: number, h: number): Pix {
   const p = new Pix(w, h);
   const r = rng(ACCENT[kind].seed + 59);
-  const col = kind === 'god' ? V[3]! : kind === 'bishop' ? G[0]! : kind === 'cultist' ? BLOOD[0]! : TEAL[0]!;
+  const col = kind === 'god' || kind === 'horror' ? V[3]! : kind === 'bishop' ? G[0]! : BLOOD[0]!;
   for (let k = 0; k < 6; k++) {
     const x0 = r() * w;
     const width = 14 + r() * 30;

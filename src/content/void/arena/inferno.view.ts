@@ -13,6 +13,9 @@
  *   God is struck, blaze while he casts, all open at once when he roars; they close one by one when he falls.
  * - **The swallowed deck**: cards spiral into the vortex, shrinking through painted sizes (no runtime scaling).
  * - **Comets**: sparks of orange streak out of the core; more while he casts (dim, so they never read as shots).
+ * - **The cosmos round it** (the user, 2026-12-12: keep the fire, add the cosmos): where the tunnel's walls fall away,
+ *   three twinkling starfields and violet nebula wisps, drifting a little with the camera; the post pass gathers gold
+ *   god-rays from the burning heart (`heart()`).
  */
 import Phaser from 'phaser';
 import { UNIVERSAL, VOID } from '../../palettes.ts';
@@ -22,6 +25,7 @@ const R = VOID.ramps;
 const V = R['void']!.map(hex);
 const GD = R['goldEdge']!.map(hex);
 const BLOOD = R['blood']!.map(hex);
+const BONE = R['bone']!.map(hex);
 const EMBER = hex(R['dealer']![2]!);
 const ORANGE = hex(UNIVERSAL.ramps['gold']![0]!);
 const WHITE = 0xffffff;
@@ -30,6 +34,9 @@ const WHITE = 0xffffff;
 export const INFERNO_VIOLET: readonly number[] = [V[0]!, V[1]!, V[2]!, V[3]!, V[4]!, V[5]!];
 /** Its fire, index 1 up (0 = no fire): crimson, red, orange, then the heart's ember and white-gold. */
 export const INFERNO_FIRE: readonly number[] = [V[0]!, BLOOD[0]!, BLOOD[1]!, ORANGE, EMBER, GD[2]!];
+
+/** The cosmos's stars, dim → bright (index 1 up). */
+export const INFERNO_STARS: readonly number[] = [V[0]!, V[4]!, BONE[1]!, BONE[2]!, WHITE];
 
 /** The tunnel at a pixel (shared by the shader's GLSL and the still): its violet walls and its fire, both 0…≈1. */
 export const INFERNO = {
@@ -47,6 +54,12 @@ export const INFERNO = {
   /** Heat under `heatCut` is no fire (crisp licks, no crimson speckle); above, `heatScale` steps per unit. */
   heatCut: 0.12,
   heatScale: 4.6,
+  /** The cosmos: it takes over between these radii (px from the heart); the walls dim by `outerDim` there. */
+  outer: [140, 300] as const,
+  outerDim: 0.45,
+  /** Nebula wisps: a smoothstep window on screen-space noise, × wispGain on the violet walls. */
+  wisp: [0.42, 0.74] as const,
+  wispGain: 0.9,
 } as const;
 
 const glsl = (c: number): string => `vec3(${(((c >> 16) & 255) / 255).toFixed(4)}, ${(((c >> 8) & 255) / 255).toFixed(4)}, ${((c & 255) / 255).toFixed(4)})`;
@@ -65,6 +78,7 @@ uniform vec2 uCenter;
 uniform float uSurge;
 uniform float uSpin;
 uniform float uCalm;
+uniform vec2 uScroll;
 varying vec2 outTexCoord;
 
 // Integer lattice hash (the mod-289 permutation polynomial: exact in float32 however deep the tunnel runs).
@@ -101,6 +115,27 @@ vec3 violet(float i) {
   if (i < 4.5) return ${glsl(INFERNO_VIOLET[4]!)};
   return ${glsl(INFERNO_VIOLET[5]!)};
 }
+vec3 star(float i) {
+  if (i < 1.5) return ${glsl(INFERNO_STARS[1]!)};
+  if (i < 2.5) return ${glsl(INFERNO_STARS[2]!)};
+  if (i < 3.5) return ${glsl(INFERNO_STARS[3]!)};
+  return ${glsl(INFERNO_STARS[4]!)};
+}
+// One starfield: at most one star per cell, at a hashed spot; the brightest get a 1-px cross. 0 = none.
+float stars(vec2 p, float cell, float keep, float seed) {
+  vec2 c = floor(p / cell);
+  float h = hash(c + vec2(seed, seed * 3.0));
+  if (h < keep) return 0.0;
+  vec2 o = floor(vec2(hash(c + vec2(seed + 7.0, 1.0)), hash(c + vec2(2.0, seed + 19.0))) * (cell - 2.0)) + 1.0;
+  vec2 q = floor(p) - c * cell - o;
+  float k = (h - keep) / (1.0 - keep);
+  float tw = 0.6 + 0.4 * sin(uTime * (1.3 + k * 3.0) + h * 60.0);
+  float b = (0.75 + k * 0.9) * tw;
+  float m = abs(q.x) + abs(q.y);
+  if (m < 0.5) return b;
+  if (k > 0.7 && m < 1.5) return b * 0.45;
+  return 0.0;
+}
 vec3 fire(float i) {
   if (i < 1.5) return ${glsl(INFERNO_FIRE[1]!)};
   if (i < 2.5) return ${glsl(INFERNO_FIRE[2]!)};
@@ -130,6 +165,13 @@ void main() {
   float fade = 1.0 - 0.6 * smoothstep(170.0, 380.0, r);
   float walls = tongues * (0.5 + 0.5 * ring) * (0.4 + 0.6 * exp(-r / 240.0));
   float w = (${INFERNO.wallFloor.toFixed(3)} + walls * ${INFERNO.wallGain.toFixed(3)} * (1.0 + uSurge * ${INFERNO.wallSurge.toFixed(3)})) * fade * (1.0 - uCalm * 0.55);
+  // The cosmos round the tunnel's mouth: the walls dim, nebula wisps drift, stars shine (all with a little parallax).
+  float outer = smoothstep(${INFERNO.outer[0].toFixed(1)}, ${INFERNO.outer[1].toFixed(1)}, r);
+  vec2 np = (px + uScroll * 0.06) / vec2(70.0, 55.0) + vec2(0.0, uTime * 0.004);
+  float wisp = smoothstep(${INFERNO.wisp[0].toFixed(3)}, ${INFERNO.wisp[1].toFixed(3)}, pfbm(np, 289.0)) * outer;
+  w = w * (1.0 - ${INFERNO.outerDim.toFixed(3)} * outer) + wisp * ${INFERNO.wispGain.toFixed(3)};
+  float st = max(stars(px + uScroll * 0.04, 7.0, 0.94, 3.0), max(stars(px + uScroll * 0.08, 13.0, 0.9, 11.0), stars(px + uScroll * 0.12, 23.0, 0.84, 29.0)));
+  st *= outer;
   // Fire: the hottest crests of the flames lick crimson and orange through the violet; the heart at infinity burns.
   float lick = smoothstep(${INFERNO.lick[0].toFixed(3)}, ${INFERNO.lick[1].toFixed(3)}, flame) * (0.3 + 0.7 * ring) * (0.4 + 0.6 * exp(-r / 200.0));
   float core = exp(-r / (${INFERNO.coreR.toFixed(1)} + uSurge * 8.0)) * ${INFERNO.coreGain.toFixed(3)};
@@ -150,6 +192,13 @@ void main() {
     gl_FragColor = vec4(fire(hi), 1.0);
     return;
   }
+  if (st > 0.0) {
+    float si = floor(st * 4.0 + dz);
+    if (si >= 1.0) {
+      gl_FragColor = vec4(star(si), 1.0);
+      return;
+    }
+  }
   float t = w * 4.0;
   float i = floor(t);
   if (fract(t) > dz) i += 1.0;
@@ -165,6 +214,7 @@ export class InfernoPipeline extends Phaser.Renderer.WebGL.Pipelines.PostFXPipel
   surge = 0;
   calm = 0;
   center: [number, number] = [320, 150];
+  scroll: [number, number] = [0, 0];
 
   constructor(game: Phaser.Game) {
     super({ game, name: INFERNO_PIPELINE, fragShader: FRAG });
@@ -177,6 +227,7 @@ export class InfernoPipeline extends Phaser.Renderer.WebGL.Pipelines.PostFXPipel
     this.set1f('uSurge', this.surge);
     this.set1f('uCalm', this.calm);
     this.set2f('uCenter', ...this.center);
+    this.set2f('uScroll', ...this.scroll);
   }
 }
 
@@ -293,6 +344,8 @@ export class Inferno {
   private roarKick = 0;
   /** The vanishing point on screen (px) while the camera sits at the arena's middle: a little above the view's centre. */
   private readonly center = { x: 320, y: 150 };
+  /** The vanishing point on the view now (px), after its drift with the camera. */
+  private readonly vp = { x: 320, y: 150 };
   /** The camera scroll at the arena's middle. */
   private readonly mid: { x: number; y: number };
 
@@ -371,7 +424,10 @@ export class Inferno {
       this.pipe.surge = this.surge;
       this.pipe.calm = cue.fallen;
       this.pipe.center = [Math.round(vx), Math.round(vy)];
+      this.pipe.scroll = [Math.round(cam.scrollX - this.mid.x), Math.round(cam.scrollY - this.mid.y)];
     }
+    this.vp.x = vx;
+    this.vp.y = vy;
     this.watch(dt, cam, cue, calm);
     this.swallow(dt, vx, vy, cue, calm);
     this.streak(dt, vx, vy, cue, calm);
@@ -492,6 +548,11 @@ export class Inferno {
         w.phase = 0.6;
       }
     }
+  }
+
+  /** The fire's heart on the view now (px), for the post pass's god-rays. */
+  heart(): [number, number] {
+    return [this.vp.x, this.vp.y];
   }
 
   destroy(): void {

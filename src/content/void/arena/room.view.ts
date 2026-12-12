@@ -14,13 +14,16 @@ import { motes, type Fx } from '../../../phaser/vfx.ts';
 import { VOID } from '../../palettes.ts';
 import type { GodState } from '../god.ts';
 import { SUB } from '../../../sim/platformer/collide.ts';
+import { ARENA_X0, ARENA_X1 } from '../spec.ts';
 import { BishopFightView } from './bishop.view.ts';
+import { Cosmos } from './cosmos.view.ts';
 import { CultistFightView } from './cultist.view.ts';
 import type { FightView } from './fight.view.ts';
 import { GodFightView } from './god.view.ts';
 import { HorrorFightView } from './horror.view.ts';
 import { Inferno } from './inferno.view.ts';
 import { glowTexture, hex, Pix } from './paint.view.ts';
+import { unframe, type Unframed } from './frame.view.ts';
 import { attachVoidPass, detachVoidPass, type VoidPipeline } from './pipeline.view.ts';
 import { paintFar, paintMid, paintNear, paintRays, type Plane, type SkyKind, type SkyLight } from './sky.view.ts';
 
@@ -33,7 +36,6 @@ const GD = R['goldEdge']!.map(hex);
 const F = R['voidFire']!.map(hex);
 const BONE = R['bone']!.map(hex);
 const BLOOD = R['blood']!.map(hex);
-const TEAL = R['eyeTeal']!.map(hex);
 const WHITE = 0xffffff;
 
 /** The card ids this runtime dresses. */
@@ -51,14 +53,17 @@ interface Look {
   readonly motes: readonly number[];
   /** Motes per second. */
   readonly rate: number;
+  /** The god-rays out of the sky's heart: strength and tint. */
+  readonly rays: number;
+  readonly rayTint: [number, number, number];
 }
 
 /** Each card's grade and air. */
 const LOOK: Readonly<Record<SkyKind, Look>> = {
-  god: { tint: [1.0, 0.97, 1.05], sat: 1.1, contrast: 1.08, vig: 0.6, bloom: 0.9, shimmer: 1, motes: [WHITE, F[2]!, F[1]!, V[4]!], rate: 16 },
-  bishop: { tint: [1.04, 1.0, 0.95], sat: 1.0, contrast: 1.06, vig: 0.55, bloom: 0.75, shimmer: 0.6, motes: [GD[2]!, GD[1]!, GD[0]!], rate: 9 },
-  cultist: { tint: [1.06, 0.95, 0.97], sat: 1.05, contrast: 1.08, vig: 0.6, bloom: 0.75, shimmer: 0.6, motes: [WHITE, BLOOD[1]!, BLOOD[0]!], rate: 10 },
-  horror: { tint: [0.95, 1.02, 1.05], sat: 0.95, contrast: 1.1, vig: 0.65, bloom: 0.6, shimmer: 1, motes: [WHITE, TEAL[1]!, TEAL[0]!], rate: 9 },
+  god: { tint: [1.0, 0.97, 1.05], sat: 1.1, contrast: 1.08, vig: 0.6, bloom: 0.9, shimmer: 1, motes: [WHITE, F[2]!, F[1]!, V[4]!], rate: 16, rays: 1.1, rayTint: [1, 0.8, 0.42] },
+  bishop: { tint: [1.04, 1.0, 0.95], sat: 1.0, contrast: 1.06, vig: 0.55, bloom: 0.75, shimmer: 0.6, motes: [GD[2]!, GD[1]!, GD[0]!], rate: 9, rays: 1, rayTint: [1, 0.86, 0.55] },
+  cultist: { tint: [1.06, 0.95, 0.97], sat: 1.05, contrast: 1.08, vig: 0.6, bloom: 0.75, shimmer: 0.6, motes: [WHITE, BLOOD[1]!, BLOOD[0]!], rate: 10, rays: 0.9, rayTint: [1, 0.4, 0.38] },
+  horror: { tint: [0.98, 0.97, 1.05], sat: 1.0, contrast: 1.1, vig: 0.65, bloom: 0.7, shimmer: 1, motes: [WHITE, F[2]!, F[1]!], rate: 9, rays: 0.9, rayTint: [0.78, 0.55, 1] },
 };
 
 /** The sky's planes: size (px), scroll factor and depth (all behind the backwall, 30). */
@@ -122,6 +127,12 @@ class VoidRoom {
   readonly fight: FightView | null;
   /** GOD: the fiery void behind everything (replaces the far plane and the shafts while its shader runs). */
   private readonly inferno: Inferno | null;
+  /** The chambers: the cosmos (galaxy, eclipse, black hole) behind everything (replaces the far plane and the shafts). */
+  private readonly cosmos: Cosmos | null;
+  /** The chamber boss's casts brighten the sky's heart (eased 0…1). */
+  private cast = 0;
+  /** The card border, gone (the user, 2026-12-12): the frame hidden, the slab band drawn. */
+  private readonly unframed: Unframed;
   private lastStage = '';
   private t = 0;
   private moteDebt = 0;
@@ -141,11 +152,14 @@ class VoidRoom {
     const worldH = sim.level.h * 16;
     const mid = { x: (worldW - 640) / 2, y: (worldH - 360) / 2 };
     const glowKey = glowTexture(scene);
+    this.unframed = unframe(scene, sim, 'void-tiles', kind === 'god', glowKey, { glow: V[4]!, gold: GD[0]!, goldLit: GD[1]!, marble: BONE[1]!, shade: BONE[0]!, gem: F[2]!, ink: V[0]! });
     this.inferno = kind === 'god' ? new Inferno(scene, !NOFX, reduced, { w: worldW, h: worldH }) : null;
     const fire = !!this.inferno?.pipe;
+    this.cosmos = kind !== 'god' ? new Cosmos(scene, kind, !NOFX, reduced, { w: worldW, h: worldH }, { x0: ARENA_X0 * 16, x1: ARENA_X1 * 16 }) : null;
+    const cosmos = !!this.cosmos?.pipe;
     PLANES.forEach((pl, i) => {
-      // The fire takes the far plane's place.
-      if (fire && i === 0) return;
+      // The fire (GOD) or the cosmos (the chambers) takes the far plane's place.
+      if ((fire || cosmos) && i === 0) return;
       const plane = pl.paint(kind, pl.w, pl.h);
       const key = `void-sky-${i}`;
       plane.pix.texture(scene, key);
@@ -166,7 +180,7 @@ class VoidRoom {
     });
     const rays = paintRays(kind, 736, 448);
     rays.texture(scene, 'void-sky-rays');
-    this.rays = scene.add.image(Math.round(320 + mid.x * 0.08), Math.round(180 + mid.y * 0.08), 'void-sky-rays').setOrigin(0.5).setScrollFactor(0.08).setDepth(5).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.5).setVisible(!fire);
+    this.rays = scene.add.image(Math.round(320 + mid.x * 0.08), Math.round(180 + mid.y * 0.08), 'void-sky-rays').setOrigin(0.5).setScrollFactor(0.08).setDepth(5).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.5).setVisible(!fire && !cosmos);
     this.objs.push(this.rays);
     // Small cards drifting down through the air between the sky and the terrain, turning over as they fall.
     const frames = driftFrames(scene, kind);
@@ -253,6 +267,17 @@ class VoidRoom {
       p.vig = this.look.vig + Math.sin(this.t * 0.6) * 0.05 + warn * 0.12 * (0.5 + 0.5 * Math.sin(this.t * 14)) - this.fallen * 0.25;
       p.bloom = this.look.bloom + this.flare * 0.35 + this.fallen * 0.4;
       p.flash = [...this.flashColor, Math.min(0.5, this.flash)];
+      // The heavier pass: rays out of the sky's heart (brighter while the boss casts), sparkle, the edge fringe, and for
+      // the black hole its lens.
+      const heart = this.cosmos?.heart(cam) ?? this.inferno?.heart() ?? null;
+      if (heart) {
+        p.light = [heart[0] / 640, heart[1] / 360];
+        p.rays = this.look.rays * (1 + this.cast * 0.5 + this.flare * 0.5);
+        p.rayTint = [...this.look.rayTint];
+      } else p.rays = 0;
+      p.sparkle = calm ? 0.3 : 0.55 + 0.15 * Math.sin(this.t * 2.3);
+      p.edge = calm ? 0 : 0.9;
+      p.lens = this.kind === 'horror' && heart ? [heart[0] / 640, heart[1] / 360, calm ? 0 : 2] : [0, 0, 0];
       for (const r of this.ripples) r.age += dt;
       for (let i = this.ripples.length - 1; i >= 0; i--) if (this.ripples[i]!.age >= this.ripples[i]!.life) this.ripples.splice(i, 1);
       for (let i = 0; i < 3; i++) {
@@ -275,6 +300,11 @@ class VoidRoom {
         nilX: ((p.x + p.w / 2) / SUB) * 16 - cam.scrollX,
         nilY: ((p.y + p.h / 2) / SUB) * 16 - cam.scrollY,
       });
+    }
+    if (this.cosmos) {
+      const boss = this.sim.state.actors.find((x) => (x.defId === 'v-bishop' || x.defId === 'v-cultist' || x.defId === 'v-horror') && !x.dead);
+      this.cast = ease(this.cast, boss?.stage === 'windup' ? 1 : 0, 3, dt);
+      this.cosmos.update(dt, cam, this.cast);
     }
     this.fight?.update(this.t, dt, cam);
   }
@@ -342,6 +372,8 @@ class VoidRoom {
     this.dead = true;
     this.fight?.destroy();
     this.inferno?.destroy();
+    this.cosmos?.destroy();
+    this.unframed.destroy();
     for (const o of this.objs) o.destroy();
   }
 }

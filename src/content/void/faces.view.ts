@@ -50,7 +50,7 @@ interface Portrait {
 const PORTRAITS: Readonly<Record<string, Portrait>> = {
   'V-BISHOP': { sheet: 'void-bishop', frame: 'idle/0', numeral: 1, name: 'The Bishop', epithet: 'Prelate of the Hollow Choir', glow: VOID.ramps['voidFire']![2]! },
   'V-CULTIST': { sheet: 'void-cultist', frame: 'roar/5', numeral: 2, name: 'The Cultist', epithet: 'The Thousand-Masked', glow: '#c0263b' },
-  'V-HORROR': { sheet: 'void-horror', frame: 'idle/0', numeral: 3, name: 'The Horror', epithet: 'That Which Sleeps Between Cards', glow: VOID.ramps['eyeTeal']![1]! },
+  'V-HORROR': { sheet: 'void-horror', frame: 'idle/0', numeral: 3, name: 'The Horror', epithet: 'That Which Sleeps Between Cards', glow: VOID.ramps['voidFire']![1]! },
   GOD: { sheet: 'void-god', frame: 'idle/0', numeral: 0, name: 'The God\nof Spades', epithet: 'The Dealer', glow: VOID.ramps['goldEdge']![1]! },
 };
 

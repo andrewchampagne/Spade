@@ -86,9 +86,9 @@ const HORROR: LevelDef = {
   legend: {},
   entities: [{ id: 'v-horror', x: SHORE.horror.x, y: SHORE.horror.y }, stageHere],
   notes:
-    'Chamber 3 of the Void hand, a King\'s fight (the user, 2026-12-11). The sky: teal eyes opening in the deep. That Which ' +
-    'Sleeps wades out of the ink: tentacle slams to jump, sweeps, and the Gaze, a beam to hide from behind the pillars it ' +
-    'raises; phase 2 floods the shore with tentacles.',
+    'Chamber 3 of the Void hand, a King\'s fight (the user, 2026-12-11). The sky: a black hole, violet eyes opening in the ' +
+    'deep. That Which Sleeps, a gaunt humanoid horror, wades out of the ink: claw slams to jump, sweeps, and the Gaze, a ' +
+    'beam to hide from behind the pillars it raises; phase 2 plays each move twice.',
 };
 
 export const VOID_LEVELS: readonly LevelDef[] = [

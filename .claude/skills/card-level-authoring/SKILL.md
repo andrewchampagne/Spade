@@ -1,6 +1,6 @@
 ---
 name: card-level-authoring
-description: How to author SPADE's levels, free-form and themed per card — the two layouts (free for number cards, courts and the Ace sanctum; card frame for the shop, Void, God and RULES), the LevelDef format and glyphs (S start, E index-gate exit, P seals), size buckets, shape archetypes and the theme rules, rolled mob slots and threat budgets, the seal spread rule, the nine rank setups, the "full, not floaty" Hollow Knight rules, levels:check and levels:preview --seed, and the review checklist. Use before writing or changing any src/content/*/levels/*.ts file, or the level builder, roll and validator.
+description: How to author SPADE's levels, free-form and themed per card — the two layouts (free for number cards, courts and the Ace sanctum; card layout for the shop, Void, God and RULES, the Void and God frameless), the LevelDef format and glyphs (S start, E index-gate exit, P seals), size buckets, shape archetypes and the theme rules, rolled mob slots and threat budgets, the seal spread rule, the nine rank setups, the "full, not floaty" Hollow Knight rules, levels:check and levels:preview --seed, and the review checklist. Use before writing or changing any src/content/*/levels/*.ts file, or the level builder, roll and validator.
 ---
 
 # Level authoring
@@ -12,7 +12,7 @@ BIBLE §5 (layouts, buckets, S/E, seals, themes, full rules), §6 (setups, budge
 
 ## Two layouts (`LevelDef.layout`, default by kind)
 - **`free`** (2–10, J/Q/K, A): any rectangle (rows equal; pad with `#`), wrapped in a 2-tile bedrock bound. Carve the shape from solid mass.
-- **`card`** (Jokers, Void, God, RULES): unchanged: exactly the card's interior, gilt frame, corner nooks (top-left drop-in, bottom-right exit) left `.`; `S`/`E` are errors.
+- **`card`** (Jokers, Void, God, RULES): unchanged: exactly the card's interior, gilt frame (hidden in the Void and God: the user, 2026-12-12), corner nooks (top-left drop-in, bottom-right exit) left `.`; `S`/`E` are errors.
 
 ## Free format
 - `S` = start: Nil drops in through card dust onto the first floor at or below it.

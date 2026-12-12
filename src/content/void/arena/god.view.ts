@@ -159,6 +159,8 @@ export class GodFightView {
   private readonly erupted = new Set<string>();
   private t = 0;
   private frame = 0;
+  /** The Last Hand's slabs dressed as the arena's floating ones (`frame.view.ts`): underglows and a keystone each. */
+  private readonly stones: Phaser.GameObjects.Image[] = [];
 
   constructor(private readonly scene: Phaser.Scene, private readonly sim: LevelSim, private readonly fx: () => Fx | null, private readonly reduced: () => boolean, fxOn: boolean) {
     this.under = glowLayer(scene, 58, fxOn, { radius: 10, strength: 1.25, ink: 0.75 });
@@ -474,7 +476,22 @@ export class GodFightView {
     }
 
     // The Last Hand.
+    this.keystones(s.dealt);
     if (s.dealt) this.lastHand(a, s, T, vp);
+  }
+
+  /** The dealt slabs get the floating slabs' dressing while they stand (made once, when first dealt). */
+  private keystones(show: boolean): void {
+    if (show && this.stones.length === 0 && this.scene.textures.exists('void-keystone')) {
+      const glowKey = glowTexture(this.scene);
+      for (let k = 0; k < TABLE.cards.spans.length; k++) {
+        const c = platform(k);
+        for (let x = c.x0; x < c.x1; x += 2)
+          this.stones.push(this.scene.add.image((x + 1) * TS, c.y * TS + 10, glowKey).setDisplaySize(52, 18).setTint(V[4]!).setAlpha(0.3).setBlendMode(Phaser.BlendModes.ADD).setDepth(39));
+        this.stones.push(this.scene.add.image(Math.round(((c.x0 + c.x1) / 2) * TS - 4.5), c.y * TS + 8, 'void-keystone').setOrigin(0).setDepth(40));
+      }
+    }
+    for (const o of this.stones) o.setVisible(show);
   }
 
   private lastHand(a: ActorRecord, s: GodState, T: number, vp: View): void {
@@ -618,6 +635,7 @@ export class GodFightView {
     this.shots.destroy();
     for (const g of [this.back, this.glow, this.front, this.hud, this.hudGlow]) g.destroy();
     for (const g of this.ghosts) g.img.destroy();
+    for (const o of this.stones) o.destroy();
     this.halo?.destroy();
     this.aura.destroy();
     this.umbra.destroy();
