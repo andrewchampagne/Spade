@@ -12,6 +12,7 @@ import { CRYSTAL_DEF } from './crystal.ts';
 import { kingCues } from './cues.ts';
 import { KH_CONTENT } from './kh.ts';
 import { QUEEN_CONTENT } from './queens.ts';
+import { SHADE_CUES, SHADE_DEF } from './shade.ts';
 import { TRIAL_CUES, TRIAL_SEALS } from './trial.ts';
 
 export const BOSS_CONTENT: {
@@ -19,12 +20,13 @@ export const BOSS_CONTENT: {
   readonly enemies: readonly EnemyDef<never>[];
   readonly cues: readonly CueDef[];
 } = {
-  bosses: [KING_BENEATH_DEF as unknown as BossDef<never>, KING_PALE_DEF as unknown as BossDef<never>, IRON_OAK_DEF as unknown as BossDef<never>, ...KH_CONTENT.bosses, ...(TRIAL_SEALS as unknown as BossDef<never>[]), ...QUEEN_CONTENT.bosses],
+  bosses: [KING_BENEATH_DEF as unknown as BossDef<never>, KING_PALE_DEF as unknown as BossDef<never>, IRON_OAK_DEF as unknown as BossDef<never>, ...KH_CONTENT.bosses, ...(TRIAL_SEALS as unknown as BossDef<never>[]), ...QUEEN_CONTENT.bosses, SHADE_DEF as unknown as BossDef<never>],
   enemies: [CRYSTAL_DEF as unknown as EnemyDef<never>, ...KH_CONTENT.enemies],
   cues: [
     ...KH_CONTENT.cues,
     ...TRIAL_CUES,
     ...QUEEN_CONTENT.cues,
+    ...SHADE_CUES,
     ...kingCues('king-beneath', { low: 55, bright: 1568, growl: 'triangle' }, []),
     ...kingCues('king-of-the-pale-throne', { low: 82, bright: 1319, growl: 'sine' }, []),
     ...kingCues('iron-oak-king', { low: 62, bright: 1175, growl: 'saw' }, ['charge']),

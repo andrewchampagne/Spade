@@ -10,6 +10,7 @@ import { buriedThrone, ironOakHall, paleThrone, STAGE_X } from './rooms.ts';
 import { KH } from './kh.ts';
 import { JC, JD, JH, JS } from './trials.ts';
 import { QC, QD, QH, QS } from './queens.ts';
+import { LIMBO_LEVELS } from './limbo.ts';
 
 const place = (boss: string) => [{ id: boss, x: INTERIOR.boss.x, y: INTERIOR.boss.y }, { id: 'court-stage', x: STAGE_X, y: 0 }] as const;
 
@@ -50,5 +51,5 @@ const KD: LevelDef = {
     'lane for the cavalry charge (its glow telegraphs the lane), balconies at both ends, a gallery overhead.',
 };
 
-/** The Kings, the Jacks' swarm trials (`trials.ts`), the Queens' halls (`queens.ts`). */
-export const LEVELS: readonly LevelDef[] = [KC, KS, KD, KH, JC, JS, JD, JH, QC, QS, QD, QH];
+/** The Kings, the Jacks' swarm trials (`trials.ts`), the Queens' halls (`queens.ts`), the 7s' limbo (`limbo.ts`). */
+export const LEVELS: readonly LevelDef[] = [KC, KS, KD, KH, JC, JS, JD, JH, QC, QS, QD, QH, ...LIMBO_LEVELS];
