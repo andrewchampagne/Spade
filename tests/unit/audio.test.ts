@@ -1,13 +1,14 @@
 // P2-T14: the pure parts of the audio engine (registry fallback, patterns, scheduler timing, DSP, measuring)
 // and the core pack's cues and songs.
 import { describe, expect, it } from 'vitest';
-import { hash01, karplusStrong, noiseSamples, pulseHarmonics } from '../../src/audio/dsp.ts';
+import { driveCurve, hash01, karplusStrong, noiseSamples, pulseHarmonics, roomImpulse } from '../../src/audio/dsp.ts';
+import { muffleSpan, MUFFLE_OPEN } from '../../src/audio/mixer.ts';
 import { encodeWav, measure, seamJump } from '../../src/audio/measure.ts';
 import {
   compileSong, dueUntil, loopPosition, midiToFreq, noteToMidi, parseSteps, stepDuration, stepTime, tokenize,
 } from '../../src/audio/pattern.ts';
 import { AudioRegistry, cueCandidates, overrideFiles, type FamilyOf } from '../../src/audio/registry.ts';
-import { cueLength } from '../../src/audio/sfx.ts';
+import { cachedCurve, cueLength } from '../../src/audio/sfx.ts';
 import core from '../../src/content/core/index.ts';
 import { createRegistry } from '../../src/content/registry.ts';
 import type { SongDef } from '../../src/schema/index.ts';
@@ -260,5 +261,40 @@ describe('core cues and songs (BIBLE §16)', () => {
     const motif = [74, 77, 76, 81];
     const at = box.findIndex((_, i) => motif.every((m, j) => box[i + j] === m));
     expect(at).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe('the P4-SFX mix tools: muffle, room, drive (the user, 2026-12-12)', () => {
+  it('a deeper or longer muffle wins; a shallower, shorter one inside it is ignored', () => {
+    const idle = { cutoff: MUFFLE_OPEN, holdUntil: 0, until: 0 };
+    const a = muffleSpan(idle, 400, 0.2, 0.5, 1)!;
+    expect(a.cutoff).toBe(400);
+    expect(a.until).toBeCloseTo(1 + 0.015 + 0.2 + 0.5, 6);
+    const st = { ...a };
+    expect(muffleSpan(st, 800, 0.05, 0.1, 1.05)).toBeNull();
+    const deeper = muffleSpan(st, 300, 0.05, 0.1, 1.05)!;
+    expect(deeper.cutoff).toBe(300);
+    expect(deeper.until).toBeCloseTo(a.until, 6);
+    const longer = muffleSpan(st, 800, 0.6, 0.6, 1.1)!;
+    expect(longer.cutoff).toBe(400);
+    expect(longer.until).toBeGreaterThan(a.until);
+    expect(muffleSpan(st, 900, 0.1, 0.1, 5)!.cutoff).toBe(900);
+  });
+  it('the room is a stereo tail that decays and darkens', () => {
+    const [l, r] = roomImpulse(8000, 1.2);
+    expect(l!.length).toBe(r!.length);
+    expect(l!.some((x, i) => x !== r![i])).toBe(true);
+    const rms = (a: Float32Array, from: number, to: number): number => Math.sqrt(a.subarray(from, to).reduce((s, x) => s + x * x, 0) / (to - from));
+    expect(rms(l!, 100, 1000)).toBeGreaterThan(rms(l!, 8000, 9000) * 20);
+    expect(l!.reduce((s, x) => s + x * x, 0)).toBeCloseTo(1, 5);
+  });
+  it('drive saturates but keeps the ends at ±1; curves are cached', () => {
+    const clean = driveCurve(0);
+    const hot = driveCurve(1);
+    expect(hot[hot.length - 1]).toBeCloseTo(1, 6);
+    expect(hot[0]).toBeCloseTo(-1, 6);
+    const q = Math.round(clean.length * 0.6);
+    expect(hot[q]!).toBeGreaterThan(clean[q]! * 2);
+    expect(cachedCurve(0.51)).toBe(cachedCurve(0.5));
   });
 });

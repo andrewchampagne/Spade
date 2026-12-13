@@ -37,11 +37,13 @@ export interface Flags {
   hair: boolean;
   /** `?debug`: `window.__SPADE__` outside dev, and the tick/fps overlay. */
   debug: boolean;
+  /** `?sounds`: the sound board instead of the game (P4-SFX). */
+  sounds: boolean;
 }
 
 const KNOWN = new Set([
   'card', 'seed', 'skipShuffle', 'fresh', 'boons', 'weapon', 'hearts', 'gold', 'tier',
-  'void', 'god', 'hitboxes', 'overview', 'save', 'hair', 'debug',
+  'void', 'god', 'hitboxes', 'overview', 'save', 'hair', 'debug', 'sounds',
 ]);
 
 /** Number cards 2–10, courts, Aces, Jokers (incl. Loki's), RULES, the Void hand. */
@@ -108,6 +110,7 @@ export function parseFlags(search: string, warn: (msg: string) => void = () => {
     save: saveRaw === 'local' ? 'local' : 'memory',
     hair: bool('hair'),
     debug: bool('debug'),
+    sounds: bool('sounds'),
   };
 }
 

@@ -42,6 +42,10 @@ async function boot(): Promise<void> {
   if (!stage || !uiRoot) throw new Error('#stage or #ui missing from index.html');
 
   installAudioEngine();
+  if (flags.sounds) {
+    (await import('./debug/soundBoard.tsx')).mountSoundBoard();
+    return;
+  }
   const { api, resolveReady } = installDebugApi(flags);
   const seed0 = flags.seed ?? seedFromEntropy(crypto.getRandomValues(new Uint32Array(1))[0]!);
   // The deck exists from boot (shuffling is free); the run starts at the first draw (DESIGN_BIBLE §4.1).

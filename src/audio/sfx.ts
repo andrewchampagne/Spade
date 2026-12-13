@@ -5,7 +5,7 @@
  * (C:\dev\Spade\src\audio\sfx.ts) live on as data in src/content/core/cues.ts (`table.*`).
  */
 import type { CueDef, CueLayer } from '../schema/index.ts';
-import { noiseSamples } from './dsp.ts';
+import { driveCurve, noiseSamples } from './dsp.ts';
 
 export interface CueOpts {
   /** Context time to start (default: now). */
@@ -16,9 +16,20 @@ export interface CueOpts {
   readonly pan?: number;
   /** 0–1 random source for jitter (default Math.random; offline renders pass a seeded one). */
   readonly rand?: () => number;
+  /** The shared room's send input (`Mixer.room`); a cue's `room` sends there. */
+  readonly room?: AudioNode;
 }
 
 const noiseCache = new WeakMap<BaseAudioContext, AudioBuffer>();
+const curveCache = new Map<number, Float32Array>();
+
+/** The waveshaper curve for a drive amount (rounded to 1/20 so the cache stays small). */
+export function cachedCurve(drive: number): Float32Array {
+  const k = Math.round(Math.max(0, Math.min(1, drive)) * 20) / 20;
+  let c = curveCache.get(k);
+  if (!c) curveCache.set(k, (c = driveCurve(k)));
+  return c;
+}
 
 /** Two seconds of shared white noise per context. */
 export function noiseBuffer(ctx: BaseAudioContext): AudioBuffer {
@@ -58,6 +69,11 @@ export function playCue(ctx: BaseAudioContext, dest: AudioNode, def: CueDef, o: 
   const t0 = o.when ?? ctx.currentTime;
   const rand = o.rand ?? Math.random;
   const out = output(ctx, dest, o.gain ?? 1, o.pan ?? 0);
+  if (def.room && o.room) {
+    const send = ctx.createGain();
+    send.gain.value = Math.min(1, def.room);
+    out.connect(send).connect(o.room);
+  }
   const spread = def.jitter ?? 0;
   const base = 1 + (rand() * 2 - 1) * spread;
   let end = t0;
@@ -78,12 +94,21 @@ function playLayer(ctx: BaseAudioContext, out: AudioNode, l: CueLayer, t: number
   const h = Math.max(0, l.hold ?? 0);
   const d = Math.max(0.005, l.decay);
   const end = t + a + h + d;
+  // Driven layers hit the shaper at full scale and take their gain after it, so drive is independent of level.
+  const peak = l.drive ? 1 : l.gain;
   const env = ctx.createGain();
   env.gain.setValueAtTime(0, t);
-  env.gain.linearRampToValueAtTime(l.gain, t + a);
-  if (h > 0) env.gain.setValueAtTime(l.gain, t + a + h);
+  env.gain.linearRampToValueAtTime(peak, t + a);
+  if (h > 0) env.gain.setValueAtTime(peak, t + a + h);
   env.gain.exponentialRampToValueAtTime(0.0001, end);
-  env.connect(out);
+  if (l.drive) {
+    const shaper = ctx.createWaveShaper();
+    shaper.curve = cachedCurve(l.drive) as Float32Array<ArrayBuffer>;
+    shaper.oversample = '2x';
+    const post = ctx.createGain();
+    post.gain.value = l.gain;
+    env.connect(shaper).connect(post).connect(out);
+  } else env.connect(out);
   if (l.wave === 'noise') {
     const src = ctx.createBufferSource();
     src.buffer = noiseBuffer(ctx);

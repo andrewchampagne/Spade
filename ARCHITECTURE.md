@@ -258,35 +258,34 @@ Camera: a free level clamps to its bound (≤ 1 tile shows), a card level shows 
 
 ## 9. Audio engine
 
-- `src/audio/api.ts` (frozen): `audio.play(cueId, { x?, y?, gain? })`, `audio.music(songId)`, `audio.layer('combat', on)`, `audio.duck(db, seconds)`, `audio.setVolumes({ master, music, sfx })`, `audio.unlock()` (first user gesture).
-- `engine.ts`: one `AudioContext`; buses master → music, sfx, ui; ducking by gain ramps.
-- `sfx.ts`: plays a `CueDef` (`src/schema/pack.ts`): layered oscillators/noise with envelopes and sweeps; ports the demo's card cues. A file in `assets/<pack>/audio/<cueId>.ogg` overrides a cue of the same id.
-- `sequencer.ts`: plays a `SongDef`: a 100 ms look-ahead scheduler; voices pulse (duty), triangle, saw, noise drums, pluck (Karplus–Strong), pad; per-voice echo (delay + feedback). The combat layer is a second pattern set faded with gain (DESIGN_BIBLE §16.2).
+- `src/audio/api.ts` (frozen): `audio.play(cueId, { x?, y?, gain? })`, `audio.music(songId)`, `audio.layer('combat', on)`, `audio.duck(db, seconds)`, `audio.setVolumes({ master, music, sfx })`, `audio.unlock()` (first gesture).
+- `engine.ts`: one `AudioContext`; buses master → music, sfx, ui (`mixer.ts`: duck, muffle, room).
+- `sfx.ts`: plays a `CueDef` (`src/schema/pack.ts`): layered oscillators/noise with envelopes, sweeps and drive. `assets/<pack>/audio/<cueId>.ogg` overrides the cue of that id.
+- `playlist.ts`: the music, two recorded tracks looped with crossfades; `sequencer.ts` (synth `SongDef`s) is for offline renders.
 - `registry.ts` (frozen): cues and songs by id with family fallback (§4.3).
 
 ---
 
 ## 10. Debug
 
-URL flags (`src/debug/flags.ts`), any combination:
+URL flags (`src/debug/flags.ts`), combinable:
 
 | Flag | Effect |
 |---|---|
-| `?card=7H` | Skip the table; play that card (any id incl. `J*` variants as `JH`, `AS`, `JK1`, `RULES`, `V-BISHOP`, `GOD`) |
+| `?card=7H` | Skip the table; play that card (any id: `JH`, `AS`, `JK1`, `RULES`, `V-BISHOP`, `GOD`) |
 | `?seed=N` | Run seed |
-| `?skipShuffle` | Table starts squared, auto-draw |
+| `?skipShuffle` | Squared table, auto-draw |
 | `?fresh` | Force a fresh profile (RULES) |
-| `?boons=iris,fujin` | Grant boons |
-| `?weapon=hammer` | Start weapon |
+| `?boons=iris,fujin`, `?weapon=hammer` | Grant boons; start weapon |
 | `?hair` | Nil's hair, not hood |
-| `?hearts=`, `?gold=`, `?tier=1..3` | Set values (`?tier=2` starts the run at n = 18, `3` at n = 36) |
-| `?void=bishop` | Jump into a Void boss; `?god` jumps to the God (Nil invincible) |
-| `?hitboxes` | Draw hitboxes and hurtboxes |
-| `?overview` | Level camera shows the whole level |
+| `?hearts=`, `?gold=`, `?tier=1..3` | Set values (`?tier=2` starts at n = 18, `3` at 36) |
+| `?void=bishop` | A Void boss; `?god` the God (Nil invincible) |
+| `?hitboxes` | Draw hit/hurtboxes |
+| `?overview` | Camera shows the whole level |
 | `?save=local` | localStorage SaveStore |
-| `?debug` | Enables `window.__SPADE__` outside dev |
+| `?debug` | Enables `window.__SPADE__` outside dev; `?sounds`: the sound board |
 
-`window.__SPADE__` (dev or `?debug`): `state()`, `clearLevel()`, `giveBoon(id)`, `setWeapon(id)`, `teleport(x, y)`, `god(on)`, `gold(n)`, `hearts(n)`, `rage(v)`, `killAll()`, `goto(cardId)`, `seed()`. Playwright drives the e2e runs through it.
+`window.__SPADE__` (dev or `?debug`): `state()`, `clearLevel()`, `giveBoon(id)`, `setWeapon(id)`, `teleport(x, y)`, `god(on)`, `gold(n)`, `hearts(n)`, `rage(v)`, `killAll()`, `goto(cardId)`, `seed()`; Playwright drives e2e with it.
 
 ---
 

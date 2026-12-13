@@ -3,7 +3,7 @@
  * the same buses as the game into an `OfflineAudioContext`, deterministically (seeded jitter), and measures it.
  * Browser only. From a Playwright page on the dev server: `const m = await import('/src/audio/offline.ts')`.
  */
-import { createMixer, duck } from './mixer.ts';
+import { createMixer, cueBus, cueMix, newMixState } from './mixer.ts';
 import { encodeWav, measure, seamJump, type Levels } from './measure.ts';
 import { audioRegistry } from './engine.ts';
 import { Sequencer } from './sequencer.ts';
@@ -25,10 +25,10 @@ const channels = (b: AudioBuffer): Float32Array[] => Array.from({ length: b.numb
 export async function renderCue(id: string, seed = 1): Promise<AudioBuffer> {
   const r = audioRegistry().cue(id);
   if (!r || r.kind !== 'synth') throw new Error(`no synth cue '${id}'`);
-  const len = cueLength(r.def) + 0.35;
+  const len = cueLength(r.def) + (r.def.room ? 1.3 : 0.35);
   const ctx = new OfflineAudioContext(2, Math.ceil(len * RATE), RATE);
   const mix = createMixer(ctx);
-  playCue(ctx, r.def.bus === 'ui' ? mix.ui : mix.sfx, r.def, { when: 0.02, rand: seeded(seed) });
+  playCue(ctx, cueBus(mix, r.def, r.id), r.def, { when: 0.02, rand: seeded(seed), room: mix.room });
   return ctx.startRendering();
 }
 
@@ -51,12 +51,12 @@ export async function renderSong(
   if (o.combatAt !== undefined) seq.setCombat(true, o.combatAt);
   seq.schedule(seconds);
   const rand = seeded(7);
-  const ducking = { until: 0, db: 0 };
+  const st = newMixState();
   for (const [cid, at] of o.cues ?? []) {
     const r = reg.cue(cid);
     if (r?.kind !== 'synth') continue;
-    playCue(ctx, r.def.bus === 'ui' ? mix.ui : mix.sfx, r.def, { when: at, rand });
-    if (r.def.duck) duck(mix, ducking, r.def.duck[0], r.def.duck[1], at);
+    playCue(ctx, cueBus(mix, r.def, r.id), r.def, { when: at, rand, room: mix.room });
+    cueMix(mix, st, r.def, at);
   }
   return ctx.startRendering();
 }

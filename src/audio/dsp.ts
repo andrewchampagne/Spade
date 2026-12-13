@@ -89,3 +89,44 @@ export function pulseHarmonics(duty: number, count = 64): { readonly real: Float
 export function dbToGain(db: number): number {
   return 10 ** (db / 20);
 }
+
+/**
+ * The shared room's impulse (P4-SFX): two channels of decaying noise, darkening as it fades (a one-pole lowpass
+ * that closes from `bright` to a tenth of it), after a short pre-delay, so big hits and bosses get a stone-hall tail.
+ * `seconds` is the time to fall 60 dB. Each channel is seeded apart (stereo width) and normalised to unit energy, so a
+ * send of 1 returns a tail about as loud as the dry sound (a ConvolverNode with `normalize = false`).
+ */
+export function roomImpulse(sampleRate: number, seconds = 1.2, opts: { readonly predelay?: number; readonly bright?: number } = {}): Float32Array[] {
+  const pre = Math.round((opts.predelay ?? 0.012) * sampleRate);
+  const len = pre + Math.round(seconds * sampleRate);
+  const bright = opts.bright ?? 0.55;
+  return [0x51ade, 0x7ab1e].map((seed) => {
+    const n = noiseSamples(len, seed);
+    const out = new Float32Array(len);
+    let y = 0;
+    let energy = 0;
+    for (let i = pre; i < len; i++) {
+      const t = (i - pre) / sampleRate;
+      const env = Math.exp((-6.9 * t) / seconds);
+      const k = bright * (1 - 0.9 * Math.min(1, t / seconds));
+      y += k * (n[i]! - y);
+      out[i] = y * env;
+      energy += out[i]! * out[i]!;
+    }
+    const g = energy > 0 ? 1 / Math.sqrt(energy) : 1;
+    for (let i = pre; i < len; i++) out[i] = out[i]! * g;
+    return out;
+  });
+}
+
+/** A tanh waveshaper curve for `drive` 0–1 (gain 1 at 0, hard grit at 1), normalised so ±1 maps to ±1. */
+export function driveCurve(drive: number, size = 1024): Float32Array {
+  const k = 1 + Math.max(0, Math.min(1, drive)) * 24;
+  const norm = Math.tanh(k);
+  const c = new Float32Array(size);
+  for (let i = 0; i < size; i++) {
+    const x = (i / (size - 1)) * 2 - 1;
+    c[i] = Math.tanh(k * x) / norm;
+  }
+  return c;
+}
