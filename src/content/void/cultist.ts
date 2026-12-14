@@ -24,6 +24,7 @@ import { BOSS } from '../../sim/tuning.ts';
 import { beat } from './beat.ts';
 import { CANDLES, clampX } from './chambers.ts';
 import { ARENA_X0, ARENA_X1, full, IH } from './spec.ts';
+import { appear as reform, bossCue, conjure, dash as rush, defeat, fling, glint, later, mark, noise, roar, shatter, swipe, tone, topOf, vanish, withPhase2, type BossVoice } from '../core/bossKit.ts';
 
 /** Her numbers (ticks at 120 Hz, tiles, tiles/s). The code owns them; progress/P3-VOID.md logs changes. */
 export const CULTIST = {
@@ -545,26 +546,39 @@ export const CULTIST_DEF: BossDef<CultistState> = {
   },
 };
 
-// ---- Cues (`boss.v-cultist.*`): steel and whispers; candle hiss for the smoke; a rattle of masks for the fan.
-const tone = (wave: CueLayer['wave'], freq: number, decay: number, gain: number, o: Partial<CueLayer> = {}): CueLayer => ({ wave, freq, attack: 0.004, decay, gain, ...o });
-const noise = (freq: number, decay: number, gain: number, o: Partial<CueLayer> = {}): CueLayer => ({ wave: 'noise', freq, attack: 0.002, decay, gain, ...o });
-const steel = (freq: number): CueDef['layers'] => [noise(5200, 0.25, 0.05, { attack: 0.12, q: 2, freqEnd: 8000 }), tone('sine', freq, 0.3, 0.035, { attack: 0.15, freqEnd: freq * 1.5 })];
+// ---- Cues (`boss.v-cultist.*`; P4-SFX, on the boss kit `../core/bossKit.ts`): steel and whispers; candle smoke; a
+// rattle of masks for the fan. B half-diminished, a hollow square growl, the long hall of the Void.
 
-export const CULTIST_CUES: readonly CueDef[] = [
-  { id: 'boss.v-cultist.dash.tell', bus: 'sfx', jitter: 0.03, layers: steel(660) },
-  { id: 'boss.v-cultist.dash2.tell', bus: 'sfx', jitter: 0.03, layers: steel(700) },
-  { id: 'boss.v-cultist.flurry.tell', bus: 'sfx', jitter: 0.03, layers: steel(740) },
-  { id: 'boss.v-cultist.flurry2.tell', bus: 'sfx', jitter: 0.03, layers: steel(780) },
-  { id: 'boss.v-cultist.blink.tell', bus: 'sfx', jitter: 0.03, layers: [noise(1800, 0.35, 0.05, { attack: 0.1, q: 0.8, freqEnd: 600 })] },
-  { id: 'boss.v-cultist.blink2.tell', bus: 'sfx', jitter: 0.03, layers: [noise(1900, 0.35, 0.05, { attack: 0.1, q: 0.8, freqEnd: 600 })] },
-  { id: 'boss.v-cultist.fan.tell', bus: 'sfx', jitter: 0.02, layers: [noise(3800, 0.5, 0.05, { attack: 0.3, q: 3 }), tone('triangle', 520, 0.6, 0.03, { attack: 0.4, vibrato: [7, 20] })] },
-  { id: 'boss.v-cultist.fan2.tell', bus: 'sfx', jitter: 0.02, layers: [noise(4000, 0.5, 0.05, { attack: 0.3, q: 3 }), tone('triangle', 560, 0.6, 0.03, { attack: 0.4, vibrato: [7, 20] })] },
-  { id: 'boss.v-cultist.mark', bus: 'sfx', jitter: 0.03, layers: [tone('sine', 1320, 0.25, 0.035), tone('triangle', 990, 0.3, 0.03, { at: 0.03 })] },
-  { id: 'boss.v-cultist.cut', bus: 'sfx', jitter: 0.06, layers: [noise(6000, 0.12, 0.09, { q: 1.4, freqEnd: 2500 }), tone('saw', 1800, 0.08, 0.025, { freqEnd: 900 })] },
-  { id: 'boss.v-cultist.vanish', bus: 'sfx', jitter: 0.04, layers: [noise(2400, 0.4, 0.06, { q: 0.7, freqEnd: 500 }), tone('sine', 300, 0.35, 0.04, { freqEnd: 140 })] },
-  { id: 'boss.v-cultist.aim', bus: 'sfx', jitter: 0.03, layers: [tone('triangle', 1560, 0.3, 0.035), noise(7000, 0.2, 0.03, { q: 4 })] },
-  { id: 'boss.v-cultist.throw', bus: 'sfx', jitter: 0.04, layers: [noise(4200, 0.2, 0.08, { q: 1, freqEnd: 1800 }), tone('triangle', 900, 0.15, 0.03, { freqEnd: 1400 })] },
-  { id: 'boss.v-cultist.roar', bus: 'sfx', jitter: 0.01, duck: [6, 0.6], layers: [noise(900, 1.0, 0.1, { q: 0.5, freqEnd: 300 }), tone('saw', 180, 1.1, 0.06, { cutoff: 800, cutoffEnd: 2400, vibrato: [5, 12] }), tone('sine', 90, 1.2, 0.12)] },
-  { id: 'boss.v-cultist.defeat', bus: 'sfx', jitter: 0.02, duck: [8, 0.7], layers: [noise(3000, 0.9, 0.12, { q: 0.6, freqEnd: 600 }), tone('sine', 660, 1.0, 0.06, { freqEnd: 1320 }), tone('sine', 110, 1.0, 0.14, { freqEnd: 60 })] },
-  { id: 'boss.v-cultist.shatter', bus: 'sfx', jitter: 0.03, layers: [noise(4600, 0.9, 0.16, { q: 0.6, freqEnd: 900 }), tone('triangle', 1400, 0.8, 0.05, { freqEnd: 700 })] },
+const VOICE: BossVoice = { id: 'v-cultist', root: 123.5, chord: [0, 3, 6, 10], growl: 'square', grit: 0.3, hall: 0.45, air: 4000 };
+const c = (event: string, layers: readonly CueLayer[], o: Partial<Omit<CueDef, 'id' | 'layers'>> = {}, trim = 1): CueDef => bossCue(VOICE, event, layers, o, trim);
+/** A whisper: breath through two narrow, wavering filters. */
+const whisper = (at: number, len: number, k = 1): CueLayer[] => [
+  noise(VOICE.air * 1.2, len, 0.05 * k, { at, attack: len * 0.4, q: 3, freqEnd: VOICE.air * 0.8 }),
+  noise(VOICE.air * 0.7, len, 0.04 * k, { at: at + 0.04, attack: len * 0.4, q: 4, freqEnd: VOICE.air * 1.1 }),
 ];
+
+export const CULTIST_CUES: readonly CueDef[] = withPhase2([
+  // Dash Slash (60): steel drawn under a whisper (the line locks with `mark`); the streak; `cut` at its end.
+  c('dash.tell', [...glint(VOICE, 0.5), ...whisper(0, 0.4)]),
+  c('dash.attack', rush(VOICE, 1.1)),
+  // Blade Flurry (56): two flicks of steel; she closes in; the cuts (`cut`).
+  c('flurry.tell', [...glint(VOICE, 0.45), noise(6400, 0.05, 0.05, { at: 0.1, q: 1.6, repeat: { times: 2, every: 0.13 } })]),
+  c('flurry.attack', rush(VOICE, 0.7)),
+  // Candle Blink (72): a whisper; she melts into the smoke (`vanish` at 18), the mark locks (`mark` at 40); she re-forms
+  // at 48 (heard here, 0.4 s in); the cut.
+  c('blink.tell', [...whisper(0, 0.3, 1.4), ...later(reform(VOICE), 0.24)], {}, 1.25),
+  c('blink.attack', [noise(VOICE.air * 2, 0.08, 0.06, { q: 1, freqEnd: VOICE.air }), tone('triangle', topOf(VOICE, 4), 0.12, 0.02)], {}, 4),
+  // The Dagger Fan (96): the masks rattle as her power gathers; the aim locks (`aim` at 72); five daggers fly (`throw`),
+  // each ending in an `impact`.
+  c('fan.tell', [...conjure(VOICE, 0.8), noise(3200, 0.03, 0.05, { at: 0.1, q: 3, repeat: { times: 8, every: 0.07 } })]),
+  c('fan.attack', [noise(VOICE.air, 0.1, 0.08, { q: 1, freqEnd: VOICE.air * 1.5 })], {}, 3),
+  c('aim', [...mark(VOICE), noise(7000, 0.2, 0.03, { q: 4 })]),
+  c('throw', [0, 0.025, 0.05, 0.075, 0.1].flatMap((at) => later(fling(VOICE, 0.8), at)), {}, 1.6),
+  c('impact', [noise(5200, 0.04, 0.1, { q: 1.6 }), tone('triangle', topOf(VOICE, 3), 0.1, 0.03, { freqEnd: topOf(VOICE, 3) * 0.7 })], { jitter: 0.12, room: 0.15 }, 2.8),
+  c('cut', swipe(VOICE)),
+  c('vanish', [...vanish(VOICE), ...whisper(0.05, 0.3)]),
+  c('mark', mark(VOICE)),
+  roar(VOICE, whisper(0.1, 0.9, 1.5)),
+  defeat(VOICE, whisper(0.3, 1.4, 1.2)),
+  shatter(VOICE),
+], ['dash', 'flurry', 'blink', 'fan']);

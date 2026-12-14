@@ -5,7 +5,7 @@
  */
 import { PACKS, registry as content } from '../content/packs.ts';
 import { installAudio, type AudioApi, type PlayOpts, type Volumes } from './api.ts';
-import { createMixer, DEFAULT_VOLUMES, duck, setVolumes, type DuckState, type Mixer } from './mixer.ts';
+import { createMixer, cueBus, cueMix, DEFAULT_VOLUMES, duck, newMixState, setVolumes, type Mixer } from './mixer.ts';
 import { AudioRegistry, overrideFiles, type FamilyOf } from './registry.ts';
 import { Playlist } from './playlist.ts';
 import { playBuffer, playCue } from './sfx.ts';
@@ -29,7 +29,7 @@ export class AudioEngine implements AudioApi {
   private wanted: string | null = null;
   private playlist: Playlist | null = null;
   private combat = false;
-  private readonly duckState: DuckState = { until: 0, db: 0 };
+  private readonly mixState = newMixState();
   private readonly lastPlayed = new Map<string, number>();
   private ends: number[] = [];
   private listener: { x: number; y: number } | null = null;
@@ -83,16 +83,17 @@ export class AudioEngine implements AudioApi {
     if (this.ends.length >= MAX_CUES) return;
     this.lastPlayed.set(r.id, now);
     const def = r.kind === 'synth' ? r.def : content.cue(r.id);
-    const bus = (def?.bus ?? (r.id.startsWith('ui.') ? 'ui' : 'sfx')) === 'ui' ? mix.ui : mix.sfx;
+    const bus = cueBus(mix, def, r.id);
     const { pan, gain } = this.place(opts);
+    const room = mix.room;
     let end = now;
     if (r.kind === 'file') {
       const buf = this.file(ctx, r.url);
       if (buf) end = playBuffer(ctx, bus, buf, { pan, gain });
-      else if (def) end = playCue(ctx, bus, def, { pan, gain }); // still decoding: the synth stands in once
-    } else end = playCue(ctx, bus, r.def, { pan, gain });
+      else if (def) end = playCue(ctx, bus, def, { pan, gain, room }); // still decoding: the synth stands in once
+    } else end = playCue(ctx, bus, r.def, { pan, gain, room });
     this.ends.push(end);
-    if (def?.duck) this.duck(def.duck[0], def.duck[1]);
+    cueMix(mix, this.mixState, def);
   }
 
   /** Pan and distance gain for a world position, relative to the listener (the camera centre). */
@@ -164,7 +165,7 @@ export class AudioEngine implements AudioApi {
   }
 
   duck(db: number, seconds: number): void {
-    if (this.mix && this.context) duck(this.mix, this.duckState, db, seconds);
+    if (this.mix && this.context) duck(this.mix, this.mixState.duck, db, seconds);
   }
 
   setVolumes(v: Partial<Volumes>): void {

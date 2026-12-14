@@ -104,6 +104,8 @@ export interface CueLayer {
   readonly vibrato?: readonly [number, number];
   /** Plays the layer `times` times, `every` seconds apart (riffle bursts, bubbles); each repeat re-rolls the jitter. P2-T14. */
   readonly repeat?: { readonly times: number; readonly every: number };
+  /** Saturation, 0–1 (a tanh waveshaper after the envelope): grit and 16-bit crunch on thumps and roars. P4-SFX. */
+  readonly drive?: number;
 }
 
 /** A synthesised sound effect (ARCHITECTURE §9). Phase 2 may extend the voice fields until the `slice` tag. */
@@ -118,6 +120,13 @@ export interface CueDef {
   readonly jitter?: number;
   /** Ducks the music bus when played: [dB, seconds] (DESIGN_BIBLE §16.3: big hits 6 dB for 0.25 s). P2-T14. */
   readonly duck?: readonly [number, number];
+  /**
+   * The Hollow Knight "underwater" moment (P4-SFX, the user 2026-12-12): lowpasses the music and sfx buses to
+   * `cutoff` Hz in 15 ms, holds `hold` s, then glides open over `release` s. The cue itself plays clear.
+   */
+  readonly muffle?: readonly [cutoff: number, hold: number, release: number];
+  /** Send to the shared room (a dark ~1.2 s tail), 0–1. P4-SFX. */
+  readonly room?: number;
 }
 
 /** A sequencer instrument (ARCHITECTURE §9). 'bell' (an FM music box) is a P2-T14 addition. */

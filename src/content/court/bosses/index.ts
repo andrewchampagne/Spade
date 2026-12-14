@@ -27,9 +27,10 @@ export const BOSS_CONTENT: {
     ...TRIAL_CUES,
     ...QUEEN_CONTENT.cues,
     ...SHADE_CUES,
-    ...kingCues('king-beneath', { low: 55, bright: 1568, growl: 'triangle' }, []),
-    ...kingCues('king-of-the-pale-throne', { low: 82, bright: 1319, growl: 'sine' }, []),
-    ...kingCues('iron-oak-king', { low: 62, bright: 1175, growl: 'saw' }, ['charge']),
+    // The Kings' voices (P4-SFX): K♣ stone in E minor under the earth; K♠ a cold ghost in open fifths, a long hall; K♦ iron in D minor.
+    ...kingCues({ id: 'king-beneath', root: 82.4, chord: [0, 3, 7], growl: 'triangle', grit: 0.55, hall: 0.45, air: 1800 }),
+    ...kingCues({ id: 'king-of-the-pale-throne', root: 92.5, chord: [0, 7, 14], growl: 'sine', grit: 0.3, hall: 0.55, air: 3000 }),
+    ...kingCues({ id: 'iron-oak-king', root: 73.4, chord: [0, 3, 7], growl: 'saw', grit: 0.7, hall: 0.35, air: 2000 }, ['charge']),
     { id: 'enemy.court-falling-crystal.tell', bus: 'sfx', jitter: 0.04, layers: [
       { wave: 'triangle', freq: 1760, attack: 0.3, decay: 0.3, hold: 0.2, gain: 0.04, freqEnd: 2093, vibrato: [18, 30] },
       { wave: 'noise', freq: 1400, attack: 0.4, decay: 0.2, gain: 0.05, filter: 'highpass', q: 0.7 },

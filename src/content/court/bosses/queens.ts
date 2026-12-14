@@ -1,98 +1,85 @@
 /**
  * The four Queens' boss content (the user, 2026-12-10: "make the queen levels a very fast attacking assassin type"): their
  * `BossDef`s (`lanterns.ts`, `mourning.ts`, `thorns.ts`, `wolves.ts`, on `queenKit.ts`) and their cues. `./index.ts`
- * spreads these into the court pack. One builder voices all four (each Queen her own low note, bright note and wave):
- * `<dash|flurry|shadow|sig>[2].tell` and `.attack`, `cut` (every blade stroke: a sharp shing), `vanish`, `appear`,
- * `mark` (a mark or a line locking: a soft high tick), `roar`, `defeat`, `shatter`, plus each signature's own sounds.
+ * spreads these into the court pack. One builder voices all four on the boss kit (`../../core/bossKit.ts`, P4-SFX), each
+ * Queen in her own key, chord and blade: `<dash|flurry|shadow|sig>[2].tell` and `.attack`, `cut` (every blade stroke),
+ * `vanish`, `appear`, `mark` (a mark or a line locking), `roar`, `defeat`, `shatter`, plus each signature's own sounds.
  * Pure data.
  */
 import type { BossDef, CueDef, CueLayer } from '../../../schema/index.ts';
+import { appear, blast, bossCue, conjure, dash, defeat, glint, howl, later, mark, noise, roar, semi, shatter, swipe, tone, topOf, vanish, withPhase2, type BossVoice } from '../../core/bossKit.ts';
 import { QUEEN_LANTERNS_DEF } from './lanterns.ts';
 import { QUEEN_MOURNING_DEF } from './mourning.ts';
 import { QUEEN_THORNS_DEF } from './thorns.ts';
 import { QUEEN_WOLVES_DEF } from './wolves.ts';
 
-type Wave = CueLayer['wave'];
-const tone = (wave: Wave, freq: number, decay: number, gain: number, o: Partial<CueLayer> = {}): CueLayer => ({ wave, freq, attack: 0.004, decay, gain, ...o });
-const noise = (freq: number, decay: number, gain: number, o: Partial<CueLayer> = {}): CueLayer => ({ wave: 'noise', freq, attack: 0.002, decay, gain, ...o });
-const cue = (id: string, layers: readonly CueLayer[], o: Partial<CueDef> = {}): CueDef => ({ id, bus: 'sfx', layers, jitter: 0.05, ...o });
+/** Q♣ lantern light: A major, a warm triangle. */
+const LANTERNS: BossVoice = { id: 'queen-of-lanterns', root: 110, chord: [0, 4, 7], growl: 'triangle', grit: 0.2, hall: 0.3, air: 3400 };
+/** Q♠ mourning: C minor, a ghostly sine, a wide hall. */
+const MOURNING: BossVoice = { id: 'queen-of-mourning', root: 131, chord: [0, 3, 7], growl: 'sine', grit: 0.15, hall: 0.45, air: 2600 };
+/** Q♦ thorns: E with a prickly minor second, a biting saw. */
+const THORNS: BossVoice = { id: 'queen-of-thorns', root: 165, chord: [0, 1, 7], growl: 'saw', grit: 0.35, hall: 0.25, air: 4200 };
+/** Q♥ wolves: G, an open sus4, a snarling saw. */
+const WOLVES: BossVoice = { id: 'queen-of-wolves', root: 98, chord: [0, 5, 7], growl: 'saw', grit: 0.5, hall: 0.3, air: 2400 };
 
-interface Voice {
-  readonly low: number;
-  readonly bright: number;
-  readonly wave: Wave;
-}
-
-/** A blade drawn: steel ringing up, a breath of air. */
-const draw = (id: string, v: Voice, len: number): CueDef =>
-  cue(id, [
-    tone('triangle', v.bright, len, 0.035, { attack: len * 0.6, freqEnd: v.bright * 1.33, vibrato: [9, 20] }),
-    noise(3200, len, 0.05, { attack: len * 0.7, q: 1.4, freqEnd: 6400 }),
-    tone(v.wave, v.low, len, 0.05, { attack: len * 0.5, freqEnd: v.low * 1.5, cutoff: 900 }),
-  ], { jitter: 0.03 });
-/** A stroke: a fast whoosh and a bright shing. */
-const swish = (id: string, v: Voice, gain = 1): CueDef =>
-  cue(id, [
-    noise(5200, 0.16, 0.14 * gain, { q: 0.8, freqEnd: 900 }),
-    tone('triangle', v.bright * 1.5, 0.18, 0.05 * gain, { at: 0.02, freqEnd: v.bright * 1.2 }),
-    tone('sine', v.low * 2, 0.12, 0.06 * gain, { freqEnd: v.low }),
-  ], { jitter: 0.08 });
-
-function queenCues(id: string, v: Voice): CueDef[] {
-  const b = `boss.${id}`;
-  const out: CueDef[] = [
-    draw(`${b}.dash.tell`, v, 0.5),
-    cue(`${b}.dash.attack`, [noise(2600, 0.3, 0.16, { q: 0.6, freqEnd: 400 }), tone(v.wave, v.low * 2, 0.25, 0.07, { freqEnd: v.low, cutoff: 1400 })], { jitter: 0.06 }),
-    cue(`${b}.flurry.tell`, [noise(4200, 0.12, 0.06, { q: 1.6, freqEnd: 7000, repeat: { times: 2, every: 0.16 } }), tone('triangle', v.bright, 0.4, 0.03, { attack: 0.2, vibrato: [11, 16] })], { jitter: 0.04 }),
-    swish(`${b}.flurry.attack`, v, 0.7),
-    cue(`${b}.shadow.tell`, [tone('sine', v.low, 0.6, 0.08, { attack: 0.3, freqEnd: v.low * 0.7 }), noise(800, 0.6, 0.06, { attack: 0.35, q: 0.7, freqEnd: 300 })], { jitter: 0.03 }),
-    swish(`${b}.shadow.attack`, v),
-    cue(`${b}.sig.tell`, [
-      tone('sine', v.low * 2, 0.9, 0.08, { attack: 0.5, hold: 0.2, freqEnd: v.low * 3, vibrato: [5, 10] }),
-      tone(v.wave, v.low * 3, 0.9, 0.05, { attack: 0.6, cutoff: 1200, cutoffEnd: 2600 }),
-      tone('triangle', v.bright, 0.7, 0.03, { at: 0.3, attack: 0.3, vibrato: [7, 30] }),
-      noise(1200, 0.9, 0.05, { attack: 0.7, q: 0.6, freqEnd: 4000 }),
-    ], { jitter: 0.02 }),
-    cue(`${b}.sig.attack`, [tone('sine', v.low * 1.5, 0.6, 0.14, { freqEnd: v.low * 0.75 }), tone('triangle', v.bright * 0.75, 0.6, 0.04), noise(2000, 0.4, 0.08, { q: 0.7, freqEnd: 500 })], { duck: [3, 0.25] }),
-    swish(`${b}.cut`, v),
-    cue(`${b}.vanish`, [noise(2400, 0.3, 0.09, { q: 0.7, freqEnd: 300 }), tone('sine', v.low * 2, 0.3, 0.05, { freqEnd: v.low })], { jitter: 0.08 }),
-    cue(`${b}.appear`, [noise(400, 0.22, 0.09, { attack: 0.14, q: 0.7, freqEnd: 3600 }), tone('triangle', v.bright, 0.2, 0.04, { at: 0.12 })], { jitter: 0.08 }),
-    cue(`${b}.mark`, [tone('triangle', v.bright * 2, 0.12, 0.04), tone('sine', v.bright, 0.25, 0.03, { at: 0.03 })], { jitter: 0.04 }),
-    cue(`${b}.roar`, [
-      tone(v.wave, v.low * 4, 0.9, 0.09, { attack: 0.08, freqEnd: v.low * 5, cutoff: 2400, vibrato: [7, 30] }),
-      tone('sine', v.low, 1.0, 0.1, { freqEnd: v.low * 0.8 }),
-      noise(1600, 0.8, 0.08, { attack: 0.1, q: 0.6, freqEnd: 600 }),
-    ], { duck: [5, 0.3], jitter: 0.02 }),
-    cue(`${b}.defeat`, [tone(v.wave, v.low * 3, 1.2, 0.08, { freqEnd: v.low, cutoff: 1600 }), tone('triangle', v.bright, 1.4, 0.04, { at: 0.3, freqEnd: v.bright * 0.5 })], { jitter: 0.02 }),
-    cue(`${b}.shatter`, [
-      noise(6000, 0.3, 0.14, { q: 1.2 }),
-      tone('triangle', v.bright * 1.25, 0.9, 0.06, { repeat: { times: 3, every: 0.09 } }),
-      tone('sine', v.low * 2, 0.6, 0.1, { freqEnd: v.low }),
-    ], { duck: [4, 0.3] }),
-  ];
-  // Phase 2's moves sound like phase 1's.
-  for (const c of [...out]) {
-    const m = c.id.match(/^boss\.[^.]+\.(dash|flurry|shadow|sig)\.(tell|attack)$/);
-    if (m) out.push({ ...c, id: `${b}.${m[1]}2.${m[2]}` });
-  }
-  return out;
+function queenCues(v: BossVoice): CueDef[] {
+  const c = (event: string, layers: readonly CueLayer[], o: Partial<Omit<CueDef, 'id' | 'layers'>> = {}, trim = 1): CueDef => bossCue(v, event, layers, o, trim);
+  return withPhase2([
+    // Dash Slash (60 ticks): the blade drawn and glinting (the line locks with `mark`); the streak; `cut` at its end.
+    c('dash.tell', glint(v, 0.5)),
+    c('dash.attack', dash(v, 1.1)),
+    // Blade Flurry (56): a fencer's two flicks; she closes in; three cuts (`cut`).
+    c('flurry.tell', [...glint(v, 0.45), noise(6000, 0.05, 0.05, { at: 0.1, q: 1.6, repeat: { times: 2, every: 0.13 } })]),
+    c('flurry.attack', dash(v, 0.7)),
+    // Shadow Step (72): a breath; she melts (`vanish` at 18 ticks), the mark locks (`mark` at 40); she re-forms at 48
+    // (heard here, 0.4 s in); the cut.
+    c('shadow.tell', [tone('sine', v.root, 0.3, 0.07, { attack: 0.1, freqEnd: v.root * 0.7 }), ...later(appear(v), 0.24)], {}, 1.3),
+    c('shadow.attack', [noise(v.air * 2, 0.08, 0.06, { q: 1, freqEnd: v.air }), tone('triangle', topOf(v, 4), 0.12, 0.02)], {}, 4),
+    // The signature (96): the suit's power gathering; its release (each adds its own sounds below).
+    c('sig.tell', conjure(v, 0.8)),
+    c('sig.attack', blast(v, 0.8)),
+    c('cut', swipe(v)),
+    c('vanish', vanish(v)),
+    c('appear', appear(v)),
+    c('mark', mark(v)),
+    roar(v),
+    defeat(v),
+    shatter(v),
+  ], ['dash', 'flurry', 'shadow', 'sig']);
 }
 
 const CUES: CueDef[] = [
-  ...queenCues('queen-of-lanterns', { low: 110, bright: 1760, wave: 'triangle' }),
-  ...queenCues('queen-of-mourning', { low: 131, bright: 1568, wave: 'sine' }),
-  ...queenCues('queen-of-thorns', { low: 165, bright: 2093, wave: 'triangle' }),
-  ...queenCues('queen-of-wolves', { low: 98, bright: 1319, wave: 'saw' }),
-  // Q♣ Lights Out: the air sucked out of every flame, then a low drone; a lantern flare kindling.
-  cue('boss.queen-of-lanterns.dark', [noise(3000, 0.7, 0.12, { q: 0.6, freqEnd: 150 }), tone('sine', 55, 2.4, 0.08, { attack: 0.4 }), tone('triangle', 880, 1.2, 0.02, { at: 0.3, freqEnd: 440, vibrato: [4, 20] })], { duck: [4, 0.4] }),
-  cue('boss.queen-of-lanterns.flare', [noise(1800, 0.35, 0.07, { attack: 0.05, q: 1.1, freqEnd: 3800 }), tone('sine', 440, 0.4, 0.04, { attack: 0.1, freqEnd: 660 })], { jitter: 0.1 }),
+  ...[LANTERNS, MOURNING, THORNS, WOLVES].flatMap(queenCues),
+  // Q♣ Lights Out: the air sucked out of every flame, a low drone, the world dulled a moment; a lantern flare kindling.
+  bossCue(LANTERNS, 'dark', [
+    noise(3000, 0.7, 0.14, { q: 0.6, freqEnd: 150 }),
+    tone('sine', LANTERNS.root / 2, 2.4, 0.12, { attack: 0.4 }),
+    tone('triangle', LANTERNS.root * 8, 1.2, 0.02, { at: 0.3, freqEnd: LANTERNS.root * 4, vibrato: [4, 20] }),
+    tone('triangle', semi(LANTERNS.root * 4, 4), 1.4, 0.015, { at: 0.35, freqEnd: semi(LANTERNS.root * 2, 4) }),
+  ], { duck: [4, 0.4], muffle: [1200, 0.4, 1.2] }, 1.8),
+  bossCue(LANTERNS, 'flare', [
+    noise(1800, 0.35, 0.08, { attack: 0.05, q: 1.1, freqEnd: 3800 }),
+    tone('sine', LANTERNS.root * 4, 0.4, 0.05, { attack: 0.1, freqEnd: LANTERNS.root * 6 }),
+    tone('triangle', topOf(LANTERNS, 4), 0.3, 0.02, { at: 0.12 }),
+  ], { jitter: 0.1 }, 1.9),
   // Q♠ a crescent of ink: a long heavy swoosh over a hum.
-  cue('boss.queen-of-mourning.crescent', [noise(1800, 0.45, 0.15, { q: 0.7, freqEnd: 320 }), tone('sine', 196, 0.5, 0.08, { freqEnd: 98 }), tone('triangle', 1568, 0.3, 0.03, { at: 0.04 })], { jitter: 0.06 }),
-  // Q♦ the thorns erupt: a burst of many quick cuts.
-  cue('boss.queen-of-thorns.thorns', [noise(5600, 0.07, 0.1, { q: 1.0, repeat: { times: 5, every: 0.035 } }), tone('triangle', 2637, 0.25, 0.04, { freqEnd: 2093 }), tone('sine', 220, 0.2, 0.08, { freqEnd: 110 })], { jitter: 0.06 }),
+  bossCue(MOURNING, 'crescent', [
+    ...swipe(MOURNING, 1.1),
+    noise(1800, 0.45, 0.12, { q: 0.7, freqEnd: 320 }),
+    tone('sine', MOURNING.root * 1.5, 0.5, 0.08, { freqEnd: MOURNING.root * 0.75 }),
+  ], { jitter: 0.06 }),
+  // Q♦ the thorns erupt: a burst of quick cuts and a crunch.
+  bossCue(THORNS, 'thorns', [
+    noise(5600, 0.07, 0.11, { q: 1, repeat: { times: 5, every: 0.035 } }),
+    tone('triangle', semi(THORNS.root * 16, 1), 0.25, 0.035, { freqEnd: THORNS.root * 16 }),
+    tone('sine', THORNS.root * 1.33, 0.2, 0.1, { freqEnd: THORNS.root * 0.66, drive: 0.5 }),
+  ], { jitter: 0.06 }, 1.7),
   // Q♥ the howl rising; the pounce, a snarl and a rush of air.
-  cue('boss.queen-of-wolves.howl', [tone('triangle', 392, 1.1, 0.08, { attack: 0.15, hold: 0.3, freqEnd: 587, vibrato: [6, 16] }), tone('sine', 784, 0.9, 0.03, { attack: 0.2, freqEnd: 1175 }), noise(900, 0.8, 0.03, { attack: 0.4, q: 0.6 })], { jitter: 0.03 }),
-  cue('boss.queen-of-wolves.pounce', [tone('saw', 82, 0.3, 0.07, { freqEnd: 65, cutoff: 700, vibrato: [24, 10] }), noise(3000, 0.3, 0.12, { q: 0.6, freqEnd: 700 })], { jitter: 0.08 }),
+  bossCue(WOLVES, 'howl', howl(WOLVES, 1.1), { jitter: 0.03 }),
+  bossCue(WOLVES, 'pounce', [
+    ...dash(WOLVES, 1.2),
+    tone('saw', WOLVES.root * 0.84, 0.3, 0.07, { freqEnd: WOLVES.root * 0.66, cutoff: 700, vibrato: [24, 10], drive: 0.6 }),
+  ], { jitter: 0.08 }),
 ];
 
 export const QUEEN_CONTENT: { readonly bosses: readonly BossDef<never>[]; readonly cues: readonly CueDef[] } = {

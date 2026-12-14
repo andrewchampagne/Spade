@@ -41,6 +41,7 @@ import { beat } from '../beats.ts';
 import { packTick } from './fxCodes.ts';
 import { base, clampX } from './kingKit.ts';
 import { flyTo, footAt, front, teleport, worldAt } from './queenKit.ts';
+import { blast, bossCue, conjure, dash, defeat, gather, glint, later, mark, nick, noise, roar, semi, shatter, slam, swipe, tone, vanish, withPhase2, type BossVoice } from '../../core/bossKit.ts';
 
 export const SHADE_ID = 'limbo-shade';
 const FX = 'court.shade';
@@ -833,66 +834,67 @@ export const SHADE_ANIMS: Readonly<Record<string, Anim>> = {
 };
 
 // ---------------------------------------------------------------------------------------------------------------
-// His voice: low, hollow and close; a dry whisper of cloth; the void's hum.
+// His voice (P4-SFX, on the boss kit `../../core/bossKit.ts`): Nil's shadow, hollow and close. A square growl, a
+// diminished chord (G, B flat, D flat) and the long hall of limbo; his blade rings high and thin.
 
-type Wave = CueLayer['wave'];
-const tone = (wave: Wave, freq: number, decay: number, gain: number, o: Partial<CueLayer> = {}): CueLayer => ({ wave, freq, attack: 0.004, decay, gain, ...o });
-const noise = (freq: number, decay: number, gain: number, o: Partial<CueLayer> = {}): CueLayer => ({ wave: 'noise', freq, attack: 0.002, decay, gain, ...o });
-const c = (id: string, layers: readonly CueLayer[], o: Partial<CueDef> = {}): CueDef => ({ id: `boss.${SHADE_ID}.${id}`, bus: 'sfx', layers, jitter: 0.05, ...o });
+const VOICE: BossVoice = { id: SHADE_ID, root: 98, chord: [0, 3, 6], growl: 'square', grit: 0.35, hall: 0.4, air: 3000 };
 
 function shadeCues(): CueDef[] {
-  const out: CueDef[] = [
-    // Tells: a breath drawn in through the teeth over a sub drone; the signature, a rising chord of the void.
-    c('rend.tell', [noise(3000, 0.45, 0.06, { attack: 0.3, q: 1.2, freqEnd: 6000 }), tone('sine', 62, 0.5, 0.08, { attack: 0.25, freqEnd: 74 }), tone('triangle', 1245, 0.35, 0.02, { at: 0.2, vibrato: [14, 20] })], { jitter: 0.03 }),
-    c('rend.attack', [noise(1800, 0.25, 0.14, { q: 0.6, freqEnd: 300 }), tone('sine', 98, 0.2, 0.08, { freqEnd: 49 })]),
-    // The guard: a short hiss through the teeth and a blade-thin ring.
-    c('flurry.tell', [noise(4200, 0.3, 0.06, { attack: 0.2, q: 1.4, freqEnd: 7000 }), tone('triangle', 1480, 0.4, 0.025, { attack: 0.25, vibrato: [18, 16] }), tone('sine', 73, 0.4, 0.07, { attack: 0.2, freqEnd: 87 })], { jitter: 0.03 }),
-    c('flurry.attack', [noise(2400, 0.2, 0.12, { q: 0.7, freqEnd: 500 }), tone('sine', 110, 0.18, 0.07, { freqEnd: 55 })]),
-    c('grasp.tell', [tone('sine', 55, 0.6, 0.1, { attack: 0.35, freqEnd: 41 }), noise(500, 0.6, 0.06, { attack: 0.4, q: 0.7, freqEnd: 180 })], { jitter: 0.03 }),
-    c('grasp.attack', [noise(300, 0.3, 0.12, { q: 0.6 }), tone('sine', 41, 0.4, 0.12)]),
-    c('ambush.tell', [tone('sine', 82, 0.7, 0.08, { attack: 0.2, freqEnd: 41 }), noise(2200, 0.5, 0.06, { attack: 0.1, q: 0.8, freqEnd: 200 })], { jitter: 0.03 }),
-    c('ambush.attack', [noise(4200, 0.2, 0.08, { q: 0.8, freqEnd: 1200 }), tone('triangle', 932, 0.3, 0.03, { freqEnd: 466 })]),
-    c('sig.tell', [
-      tone('sine', 55, 1.1, 0.1, { attack: 0.7, hold: 0.2, freqEnd: 110, vibrato: [4, 8] }),
-      tone('triangle', 233, 1.0, 0.04, { attack: 0.8, freqEnd: 466, cutoff: 900, cutoffEnd: 3000 }),
-      tone('triangle', 247, 1.0, 0.035, { attack: 0.8, freqEnd: 494, cutoff: 900, cutoffEnd: 3000 }),
-      noise(900, 1.0, 0.05, { attack: 0.8, q: 0.6, freqEnd: 5000 }),
-    ], { jitter: 0.01 }),
-    // The Black Edge: a long draw of breath and a ringing blade; the cleave, a heavy chop and a hiss along the floor.
-    c('edge.tell', [noise(3400, 0.5, 0.06, { attack: 0.35, q: 1.2, freqEnd: 6400 }), tone('triangle', 1245, 0.6, 0.03, { attack: 0.3, vibrato: [10, 14] }), tone('sine', 58, 0.6, 0.09, { attack: 0.3, freqEnd: 70 })], { jitter: 0.03 }),
-    c('edge.attack', [noise(2000, 0.3, 0.14, { q: 0.6, freqEnd: 260 }), tone('sine', 82, 0.3, 0.1, { freqEnd: 41 })]),
-    c('cleave', [noise(5200, 0.16, 0.14, { q: 0.9, freqEnd: 900 }), noise(300, 0.35, 0.14, { at: 0.03, q: 0.6 }), tone('sine', 55, 0.4, 0.14, { at: 0.03, freqEnd: 36 }), tone('triangle', 1661, 0.3, 0.03, { freqEnd: 1108 })], { duck: [3, 0.25], jitter: 0.06 }),
-    c('sig.attack', [tone('sine', 110, 0.6, 0.12, { freqEnd: 55 }), noise(2400, 0.5, 0.06, { q: 0.6, freqEnd: 600 })], { duck: [3, 0.25] }),
+  const v = VOICE;
+  const c = (event: string, layers: readonly CueLayer[], o: Partial<Omit<CueDef, 'id' | 'layers'>> = {}, trim = 1): CueDef => bossCue(v, event, layers, o, trim);
+  const ring = semi(v.root * 16, 6);
+  /** The machine's `.attack` lands on the same tick as each move's own first sound (the lunge, the plunge, the cleave): a breath out. */
+  const release = (k = 1): CueLayer[] => [noise(v.air, 0.14, 0.13 * k, { q: 0.8, freqEnd: 800 }), tone('sine', v.root, 0.14, 0.19 * k, { freqEnd: v.root / 2 })];
+  return withPhase2([
+    // Tells (the glint at the end): the sprinter's crouch; the guard (two flicks); the arms raised (the plunge lands at 34
+    // ticks); a breath in before he sinks (the vanish at 12); the void gathering as he rises; the Edge hoisted.
+    c('rend.tell', glint(v, 0.45)),
+    c('flurry.tell', [...glint(v, 0.45), noise(6000, 0.05, 0.05, { at: 0.1, q: 1.6, repeat: { times: 2, every: 0.13 } })]),
+    c('grasp.tell', gather(v, 0.3)),
+    c('ambush.tell', [noise(v.air, 0.12, 0.06, { attack: 0.08, q: 1, freqEnd: v.air * 1.6 }), tone('sine', v.root, 0.2, 0.08, { attack: 0.06, freqEnd: v.root / 2 })], {}, 1.8),
+    c('sig.tell', conjure(v, 0.7)),
+    c('edge.tell', [...glint(v, 0.5), tone('saw', v.root, 0.5, 0.04, { attack: 0.35, cutoff: 900, drive: 0.5 })]),
+    ...(['rend', 'flurry', 'grasp', 'ambush', 'edge'] as const).map((m) => c(`${m}.attack`, release())),
+    c('sig.attack', blast(v, 0.7)),
     // Moments.
-    c('lunge', [noise(2600, 0.22, 0.13, { q: 0.6, freqEnd: 500 }), tone('sine', 123, 0.2, 0.06, { freqEnd: 62 })], { jitter: 0.08 }),
-    c('cut', [noise(5200, 0.14, 0.13, { q: 0.9, freqEnd: 1400 }), tone('triangle', 1661, 0.16, 0.035, { at: 0.01, freqEnd: 1245 })], { jitter: 0.08 }),
-    c('thrust', [noise(3800, 0.12, 0.12, { q: 1.1, freqEnd: 2200 }), tone('sine', 220, 0.12, 0.05, { freqEnd: 110 })], { jitter: 0.08 }),
-    c('mark', [tone('triangle', 2489, 0.1, 0.035), tone('sine', 1245, 0.22, 0.03, { at: 0.03 })], { jitter: 0.04 }),
-    c('lift', [noise(700, 0.7, 0.08, { attack: 0.15, q: 0.6, freqEnd: 3600 }), tone('sine', 65, 0.8, 0.08, { attack: 0.2, freqEnd: 130 })], { jitter: 0.03 }),
-    c('touch', [noise(420, 0.25, 0.09, { q: 0.6 }), tone('sine', 62, 0.3, 0.08, { freqEnd: 44 })], { jitter: 0.06 }),
-    c('plunge', [noise(400, 0.4, 0.14, { q: 0.6, freqEnd: 120 }), tone('sine', 49, 0.5, 0.14, { freqEnd: 33 })], { duck: [3, 0.25] }),
-    c('hand', [noise(700, 0.22, 0.12, { q: 0.8, freqEnd: 2400 }), tone('saw', 73, 0.2, 0.05, { cutoff: 600, freqEnd: 110 })], { jitter: 0.1 }),
-    c('vanish', [noise(1600, 0.35, 0.09, { q: 0.7, freqEnd: 120 }), tone('sine', 98, 0.4, 0.07, { freqEnd: 41 })], { jitter: 0.06 }),
-    c('eyes', [tone('sine', 1865, 0.5, 0.025, { attack: 0.2, vibrato: [6, 30] }), tone('sine', 1976, 0.5, 0.02, { attack: 0.2 })], { jitter: 0.02 }),
-    c('drop', [noise(3600, 0.3, 0.1, { attack: 0.05, q: 0.7, freqEnd: 600 }), tone('sine', 196, 0.3, 0.05, { freqEnd: 65 })]),
-    c('land', [noise(260, 0.35, 0.16, { q: 0.6 }), tone('sine', 55, 0.45, 0.16, { freqEnd: 36 }), noise(3200, 0.12, 0.05, { q: 1.0 })], { duck: [3, 0.25] }),
-    c('bar', [tone('saw', 65, 0.9, 0.05, { attack: 0.05, cutoff: 500, cutoffEnd: 200 }), noise(200, 0.8, 0.05, { attack: 0.1, q: 0.6 })], { jitter: 0.04 }),
-    c('barHigh', [tone('saw', 98, 0.9, 0.05, { attack: 0.05, cutoff: 900, cutoffEnd: 300 }), noise(1200, 0.8, 0.04, { attack: 0.1, q: 0.6 })], { jitter: 0.04 }),
-    c('roar', [
-      tone('saw', 55, 1.2, 0.08, { attack: 0.1, cutoff: 1200, cutoffEnd: 300, vibrato: [7, 20] }),
-      tone('sine', 41, 1.3, 0.12, { freqEnd: 33 }),
-      noise(1400, 1.0, 0.08, { attack: 0.15, q: 0.5, freqEnd: 300 }),
-      tone('triangle', 1865, 0.8, 0.03, { at: 0.2, freqEnd: 932 }),
-    ], { duck: [5, 0.3], jitter: 0.02 }),
-    c('defeat', [tone('sine', 110, 1.4, 0.1, { freqEnd: 41 }), noise(2000, 1.2, 0.06, { q: 0.5, freqEnd: 200 })], { jitter: 0.02 }),
-    c('shatter', [noise(6000, 0.3, 0.14, { q: 1.2 }), tone('triangle', 1245, 0.9, 0.05, { repeat: { times: 3, every: 0.09 } }), tone('sine', 82, 0.6, 0.1, { freqEnd: 41 })], { duck: [4, 0.3] }),
-  ];
-  // Phase 2's moves sound like phase 1's.
-  for (const cue of [...out]) {
-    const m = cue.id.match(/^boss\.[^.]+\.(rend|flurry|grasp|ambush|sig|edge)\.(tell|attack)$/);
-    if (m) out.push({ ...cue, id: `boss.${SHADE_ID}.${m[1]}2.${m[2]}` });
-  }
-  return out;
+    c('lunge', dash(v)),
+    c('cut', swipe(v)),
+    c('thrust', nick(v, 1.2)),
+    c('mark', mark(v)),
+    c('lift', [noise(500, 0.7, 0.09, { attack: 0.5, q: 0.6, freqEnd: 3600 }), tone('sine', v.root / 2, 0.8, 0.12, { attack: 0.3, freqEnd: v.root })]),
+    c('touch', slam(v, 0.5)),
+    c('plunge', slam(v, 0.85)),
+    c('hand', [
+      noise(5200, 0.03, 0.12, { q: 1 }),
+      noise(700, 0.2, 0.12, { q: 0.8, freqEnd: 2600 }),
+      tone(v.growl, v.root / 2, 0.2, 0.05, { cutoff: 800, freqEnd: v.root, drive: 0.4 }),
+      tone('sine', v.root, 0.16, 0.14, { freqEnd: v.root / 2 }),
+    ], { jitter: 0.1 }, 1.8),
+    c('vanish', vanish(v)),
+    c('eyes', [
+      tone('sine', ring, 0.5, 0.03, { attack: 0.15, vibrato: [6, 30] }),
+      tone('sine', semi(ring, 1), 0.5, 0.025, { attack: 0.15 }),
+      noise(v.air * 1.5, 0.35, 0.03, { attack: 0.15, q: 2 }),
+    ], { jitter: 0.02 }, 2),
+    c('drop', [noise(3600, 0.3, 0.12, { attack: 0.04, q: 0.7, freqEnd: 600 }), tone('sine', v.root * 2, 0.3, 0.06, { freqEnd: v.root * 0.66 }), tone('triangle', ring, 0.18, 0.02)], {}, 2),
+    c('land', slam(v, 1.1), { duck: [4, 0.25] }),
+    // Limbo Lines: a low slab rumbles (jump it); a high one hisses overhead (stay down).
+    c('bar', [
+      tone(v.growl, v.root / 2, 0.9, 0.06, { attack: 0.05, cutoff: 600, cutoffEnd: 200, drive: 0.4 }),
+      noise(260, 0.8, 0.14, { attack: 0.08, filter: 'lowpass', freqEnd: 120 }),
+      tone('sine', v.root / 2, 0.7, 0.16, { attack: 0.03, freqEnd: v.root / 3 }),
+    ], { jitter: 0.04 }),
+    c('barHigh', [
+      noise(2400, 0.8, 0.09, { attack: 0.08, q: 0.9, freqEnd: 5200 }),
+      tone('triangle', ring, 0.8, 0.025, { attack: 0.1, vibrato: [9, 30] }),
+      tone(v.growl, v.root * 2, 0.8, 0.04, { attack: 0.05, cutoff: 1800, cutoffEnd: 700 }),
+    ], { jitter: 0.04 }, 1.5),
+    // The Black Edge: the chop into the floor, then the crescent hissing away along it.
+    c('cleave', [...swipe(v, 1.1), ...later(slam(v, 0.6), 0.03), noise(1800, 0.5, 0.07, { at: 0.08, q: 1.2, freqEnd: 700 })], { duck: [3, 0.25] }),
+    roar(v),
+    defeat(v),
+    shatter(v),
+  ], MOVES);
 }
 
 export const SHADE_CUES: readonly CueDef[] = shadeCues();

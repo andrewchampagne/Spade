@@ -474,6 +474,15 @@ export const RAGE = {
   /** I-frames after it ends. */
   grace: secs(0.5),
   /**
+   * The rush's heartbeat (P4-SFX, the user 2026-12-12: "sound effects the adreneline rush"): a `rage.heartbeat` cue every
+   * `beat` ticks while it lasts, every `beatFast` in its last `fastLast` (the drain is nearly out), the first `firstBeat`
+   * after the roar.
+   */
+  beat: secs(0.6),
+  beatFast: secs(0.4),
+  fastLast: secs(2),
+  firstBeat: secs(0.5),
+  /**
    * The claws (the attack key): fiery slashes from his hands, alternating, every `cycle` ticks; each tears a disc
    * `radius` tiles round a point `reach` tiles ahead of his chest, `damage` to each target in it (active `active` ticks).
    */

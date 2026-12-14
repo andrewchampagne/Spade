@@ -9,7 +9,7 @@ describe('URL flags (ARCHITECTURE §10)', () => {
     const f = parseFlags('?card=4c&seed=42&skipShuffle&fresh&boons=Iris,%20fujin&weapon=hammer&hearts=3&gold=500&tier=2&void=bishop&god&hitboxes&overview&save=local&debug');
     expect(f).toEqual({
       card: '4C', seed: 42, skipShuffle: true, fresh: true, boons: ['iris', 'fujin'], weapon: 'hammer', hearts: 3, gold: 500,
-      tier: 2, void: 'bishop', god: true, hitboxes: true, overview: true, save: 'local', hair: false, debug: true,
+      tier: 2, void: 'bishop', god: true, hitboxes: true, overview: true, save: 'local', hair: false, debug: true, sounds: false,
     });
   });
 

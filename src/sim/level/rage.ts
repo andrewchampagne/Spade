@@ -72,6 +72,8 @@ export interface RageState {
   beamBuffer: number;
   /** A press of X that landed during hit-stop. */
   pending: boolean;
+  /** Ticks to the next heartbeat cue while unleashed (P4-SFX). */
+  beatIn: number;
   /** Unleashes, claws and beams, this level (tests, debug). */
   unleashes: number;
   claws: number;
@@ -124,7 +126,7 @@ export function createRage(host: RageHost): RageRuntime {
   const { player: p, hits, run } = host;
   const C = RAGE.claw;
   const B = RAGE.beam;
-  const s: RageState = { left: 0, tick: 0, claw: null, buffer: 0, beam: null, beamCd: 0, beamBuffer: 0, pending: false, unleashes: 0, claws: 0, beams: 0 };
+  const s: RageState = { left: 0, tick: 0, claw: null, buffer: 0, beam: null, beamCd: 0, beamBuffer: 0, pending: false, beatIn: 0, unleashes: 0, claws: 0, beams: 0 };
   const found: Hittable[] = [];
   const box: TileBox = { x0: 0, y0: 0, x1: 0, y1: 0 };
   const ev = (e: SimEvent): void => host.event(e);
@@ -164,6 +166,7 @@ export function createRage(host: RageHost): RageRuntime {
 
   const unleash = (): void => {
     s.left = RAGE.ticks;
+    s.beatIn = RAGE.firstBeat;
     s.tick = 0;
     s.unleashes++;
     s.claw = null;
@@ -346,6 +349,11 @@ export function createRage(host: RageHost): RageRuntime {
       if (--s.left <= 0) {
         end();
         return input;
+      }
+      // The heartbeat under the rush, quicker as it drains out.
+      if (--s.beatIn <= 0) {
+        s.beatIn = s.left <= RAGE.fastLast ? RAGE.beatFast : RAGE.beat;
+        ev({ kind: 'cue', id: 'rage.heartbeat', x: nilX(), y: chest() });
       }
       // The claws: a press or a held key keeps them coming.
       if (input.attackPressed || input.attackHeld) s.buffer = COMBAT.bufferTicks;
