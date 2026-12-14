@@ -162,6 +162,8 @@ const PLAYER: CueDef[] = [
   // The hit (P4-SFX, the user 2026-12-12: "a muffling hit (similar to hollow knight) but more apparent that you were
   // hit"): a glassy crack you can't miss, a driven sub-thump and a dull low "bwomp", then the world goes underwater
   // (`muffle` lowpasses the music and every other sound) with a faint ringing in the ears as it comes back.
+  // The user, 2026-12-14: "lasts for about 0.9 seconds before it washes back": the underwater hold 0.18 → 0.9 s (heavy
+  // 0.3 → 1.05 s), the music duck stretched to match.
   cue('player.hurt', [
     noise(5200, 0.03, 0.5, { filter: 'highpass', q: 0.8 }),
     tone('triangle', hz('D7'), 0.09, 0.06, { freqEnd: hz('A6'), attack: 0.001 }),
@@ -171,7 +173,7 @@ const PLAYER: CueDef[] = [
     tone('saw', 110, 0.42, 0.13, { freqEnd: 92, cutoff: 900, cutoffEnd: 180, detune: -12, drive: 0.2 }),
     tone('saw', 155.6, 0.36, 0.07, { freqEnd: 131, cutoff: 700, cutoffEnd: 160, detune: 10 }),
     tone('sine', 3150, 0.7, 0.016, { at: 0.06, attack: 0.05 }),
-  ], { jitter: 0.03, duck: [8, 0.4], muffle: [420, 0.18, 0.55], room: 0.25 }, 0.6),
+  ], { jitter: 0.03, duck: [8, 1.1], muffle: [420, 0.9, 0.55], room: 0.25 }, 0.6),
   // Two or more hearts at once: a second, lower crack, a deeper thump, a longer trip underwater.
   cue('player.hurt.heavy', [
     noise(5200, 0.03, 0.5, { filter: 'highpass', q: 0.8 }),
@@ -183,7 +185,7 @@ const PLAYER: CueDef[] = [
     tone('saw', 82.4, 0.6, 0.15, { freqEnd: 69, cutoff: 800, cutoffEnd: 150, detune: -14, drive: 0.3 }),
     tone('saw', 116.5, 0.5, 0.08, { freqEnd: 98, cutoff: 600, cutoffEnd: 140, detune: 12 }),
     tone('sine', 2960, 1.1, 0.018, { at: 0.08, attack: 0.06 }),
-  ], { jitter: 0.03, duck: [10, 0.6], muffle: [300, 0.3, 0.8], room: 0.35 }, 0.5),
+  ], { jitter: 0.03, duck: [10, 1.4], muffle: [300, 1.05, 0.8], room: 0.35 }, 0.5),
   cue('player.death', [
     noise(2400, 0.05, 0.12, { q: 1, repeat: { times: 14, every: 0.025 } }),
     tone('triangle', 196, 0.9, 0.2, { freqEnd: 98 }),
