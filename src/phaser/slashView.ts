@@ -41,8 +41,8 @@ const BASE: Record<string, Arc> = {
   up: { cx: 0, cy: -32, r: 30, a0: 180, a1: 360, t: 11 },
   down: { cx: 0, cy: -4, r: 30, a0: -10, a1: 190, t: 11 },
 };
-/** The band's extra weight on top of the size (the user, 2026-12-09: "a little thicker"). */
-const THICKER = 1.1;
+/** The band's extra weight on top of the size (the user, 2026-12-09: "a little thicker"; 2026-12-14: "a thicker area", the gap to Nil smaller). */
+const THICKER = 2;
 /** The arcs at the Edge's permanent size (`EDGE_SIZE`, with its hitboxes), the band grown with them and a little more. */
 const ARCS: Record<string, Arc> = Object.fromEntries(
   Object.entries(BASE).map(([c, a]) => [c, { ...scaled(a, EDGE_SIZE), t: a.t * EDGE_SIZE * THICKER }]),
