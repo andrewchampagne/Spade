@@ -23,8 +23,9 @@ const DUCK_OUT = 0.3;
 export const MUFFLE_OPEN = 20000;
 /** Muffle close time (s). */
 const MUFFLE_IN = 0.015;
-/** The room's return level. */
+/** The room's return level, and the highpass (Hz) on its send. */
 const ROOM_RETURN = 1;
+const ROOM_CUT = 250;
 
 export interface Mixer {
   readonly ctx: BaseAudioContext;
@@ -87,7 +88,12 @@ export function createMixer(ctx: BaseAudioContext, v: Volumes = DEFAULT_VOLUMES)
   verb.buffer = buf;
   const ret = ctx.createGain();
   ret.gain.value = ROOM_RETURN;
-  room.connect(verb).connect(ret).connect(sfx);
+  // No sub-bass into the hall: it only muddies the tail (and a sustained boom would swell it).
+  const roomCut = ctx.createBiquadFilter();
+  roomCut.type = 'highpass';
+  roomCut.frequency.value = ROOM_CUT;
+  roomCut.Q.value = 0.7;
+  room.connect(roomCut).connect(verb).connect(ret).connect(sfx);
   const ui = ctx.createGain();
   ui.connect(master);
   const m: Mixer = { ctx, master, music, sfx, sfxClear, sfxVol, room, ui, duckGain, muffles: [musicMuffle, sfxMuffle] };

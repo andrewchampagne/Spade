@@ -97,6 +97,9 @@ function playLayer(ctx: BaseAudioContext, out: AudioNode, l: CueLayer, t: number
   // Driven layers hit the shaper at full scale and take their gain after it, so drive is independent of level.
   const peak = l.drive ? 1 : l.gain;
   const env = ctx.createGain();
+  // A param sits at its default (gain 1) until its first event, and Chrome lets a layer starting later than ~50 ms
+  // through at that gain for its first samples: a full-scale click on highpassed noise. Start silent (P4-SFX).
+  env.gain.value = 0;
   env.gain.setValueAtTime(0, t);
   env.gain.linearRampToValueAtTime(peak, t + a);
   if (h > 0) env.gain.setValueAtTime(peak, t + a + h);
@@ -117,6 +120,7 @@ function playLayer(ctx: BaseAudioContext, out: AudioNode, l: CueLayer, t: number
     const f = ctx.createBiquadFilter();
     f.type = l.filter ?? 'bandpass';
     f.Q.value = l.q ?? 1;
+    f.frequency.value = l.freq * pitch;
     f.frequency.setValueAtTime(l.freq * pitch, t);
     if (l.freqEnd) f.frequency.exponentialRampToValueAtTime(l.freqEnd * pitch, end);
     src.connect(f).connect(env);

@@ -234,6 +234,21 @@ describe('the unleash: 15 s of the demon (the user, 2026-12-11)', () => {
     expect(r.run.rage).toBeCloseTo(RAGE.perHit, 9);
   });
 
+  it('a heartbeat beats under the rush, quicker in its last 2 s (P4-SFX)', () => {
+    const r = rig();
+    unleash(r);
+    const beats = (): number => r.events.filter((e) => e.kind === 'cue' && e.id === 'rage.heartbeat').length;
+    play(r, RAGE.ticks - RAGE.fastLast - 2);
+    const slow = beats();
+    expect(slow).toBe(Math.floor((RAGE.ticks - RAGE.fastLast - 2 - RAGE.firstBeat) / RAGE.beat) + 1);
+    play(r, RAGE.fastLast + 2);
+    expect(beats() - slow).toBeGreaterThanOrEqual(Math.floor(RAGE.fastLast / RAGE.beatFast));
+    expect(r.sim.rage.active()).toBe(false);
+    const after = beats();
+    play(r, RAGE.beat * 2);
+    expect(beats()).toBe(after);
+  });
+
   it('two sims given the same presses hash the same', () => {
     const go = (): number => {
       const r = rig(6);

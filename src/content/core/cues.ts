@@ -58,14 +58,17 @@ const brass = (notes: readonly string[], at: number, hold: number, decay: number
     tone('saw', hz(n), decay, gain * 0.6, { at, attack: 0.02, hold, detune: 9, cutoff: bright * 0.7, cutoffEnd: 400 }),
   ]);
 
-/** The slash-hit stack (BIBLE §16.3): click + thump + metallic ring + noise tail. `k` scales its weight. */
-const hitStack = (k: number): CueLayer[] => [
+/**
+ * The Edge's hit (BIBLE §16.3's slash-hit stack; P4-SFX: stylized, never literal): a click, a driven thump, a ring tuned to A (A6, E7, a soft A7) and a
+ * short tail; `k` scales its weight.
+ */
+const edgeHit = (k: number): CueLayer[] => [
   noise(6500, 0.012, 0.32 * k, { filter: 'highpass', q: 0.7 }),
-  tone('sine', 165, 0.14 * k, 0.6 * k, { freqEnd: 46, attack: 0.002 }),
-  tone('sine', 1870, 0.34 * k, 0.1, { attack: 0.002 }),
-  tone('sine', 2513, 0.27 * k, 0.075, { attack: 0.002 }),
-  tone('triangle', 3417, 0.2 * k, 0.05, { attack: 0.002 }),
-  noise(2200, 0.22 * k, 0.2 * k, { attack: 0.004, q: 0.8, freqEnd: 650 }),
+  tone('sine', 165, 0.15 * k, 0.5 * k, { freqEnd: 46, attack: 0.002, drive: 0.25 }),
+  tone('sine', hz('A6'), 0.34 * k, 0.085, { attack: 0.002 }),
+  tone('triangle', hz('E7'), 0.26 * k, 0.05, { attack: 0.002, at: 0.004 }),
+  tone('sine', hz('A7'), 0.16 * k, 0.02, { attack: 0.002, at: 0.008, vibrato: [9, 14] }),
+  noise(2200, 0.2 * k, 0.18 * k, { attack: 0.004, q: 0.8, freqEnd: 650 }),
 ];
 
 // ── table: the demo's card cues ───────────────────────────────────────────────────────────────────
@@ -100,11 +103,14 @@ const TABLE: CueDef[] = [
 ];
 
 // ── player ────────────────────────────────────────────────────────────────────────────────────────
-const SLASH = cue('player.slash', [
-  noise(5200, 0.11, 0.18, { attack: 0.004, q: 0.9, freqEnd: 1820 }),
-  noise(1200, 0.08, 0.06, { q: 0.7, freqEnd: 500 }),
-], { jitter: 0.08 }, 2.2);
-const HIT = cue('player.hit', hitStack(1), { jitter: 0.06 }, HOT);
+// The Edge's swings (P4-SFX): an airy swish with a faint steel "shing"; the combo climbs (A, D, E), the third is heavier.
+const swish = (hi: number, lo: number, shing: number, k = 1): CueLayer[] => [
+  noise(hi, 0.11, 0.18 * k, { attack: 0.004, q: 0.9, freqEnd: lo }),
+  noise(1200, 0.08, 0.05 * k, { q: 0.7, freqEnd: 500 }),
+  tone('triangle', shing, 0.12, 0.012 * k, { attack: 0.012, freqEnd: shing * 1.06 }),
+];
+const SLASH = cue('player.slash', swish(5200, 1820, hz('A6')), { jitter: 0.08 }, 2.2);
+const HIT = cue('player.hit', edgeHit(1), { jitter: 0.06, room: 0.08 }, HOT * 0.72);
 const DOUBLE_JUMP = cue('player.double-jump', [
   noise(1400, 0.14, 0.1, { q: 0.6, freqEnd: 3400 }),
   tone('triangle', 660, 0.14, 0.06, { freqEnd: 1100 }),
@@ -121,27 +127,37 @@ const PLAYER: CueDef[] = [
     noise(300, 0.2, 0.12, { filter: 'lowpass', attack: 0.01 }),
   ], { jitter: 0.05 }, 1.4),
   SLASH,
-  cue('player.slash.2', [
-    noise(6000, 0.1, 0.18, { attack: 0.004, q: 0.9, freqEnd: 2400 }),
-    noise(1500, 0.07, 0.06, { q: 0.7, freqEnd: 600 }),
-  ], { jitter: 0.08 }, 2.2),
+  cue('player.slash.2', swish(6000, 2400, hz('D7')), { jitter: 0.08 }, 2.2),
   cue('player.slash.3', [
-    noise(4200, 0.16, 0.22, { attack: 0.006, q: 0.8, freqEnd: 1200 }),
-    tone('sine', 220, 0.1, 0.1, { freqEnd: 110 }),
-  ], { jitter: 0.05 }, 1.8),
+    ...swish(4200, 1100, hz('E7'), 1.15),
+    tone('sine', 220, 0.12, 0.1, { freqEnd: 105, drive: 0.15 }),
+  ], { jitter: 0.05 }, 1.28),
+  // Up and down: the swish rises, or falls with a low thrum.
+  cue('player.slash.up', [
+    noise(1700, 0.12, 0.16, { attack: 0.006, q: 0.9, freqEnd: 5600 }),
+    tone('triangle', hz('A6'), 0.12, 0.012, { attack: 0.02, freqEnd: hz('E7') }),
+  ], { jitter: 0.07 }, 3),
+  cue('player.slash.down', [
+    noise(6000, 0.12, 0.18, { attack: 0.004, q: 0.9, freqEnd: 1300 }),
+    tone('sine', 180, 0.1, 0.06, { freqEnd: 90 }),
+    tone('triangle', hz('E7'), 0.1, 0.01, { attack: 0.01, freqEnd: hz('A6') }),
+  ], { jitter: 0.07 }, 1.54),
   HIT,
+  // The kill: a heavier hit, a driven low boom and a two-note "ding" (A6 → E7) that says it's done.
   cue('player.kill', [
-    ...hitStack(1.25),
-    tone('sine', 130, 0.3, 0.5, { freqEnd: 34, attack: 0.002 }),
-    noise(500, 0.3, 0.3, { filter: 'lowpass' }),
-    tone('sine', 1567, 0.6, 0.07, { at: 0.01 }),
-    tone('sine', 2960, 0.45, 0.04, { at: 0.01 }),
-    tone('sine', 1200, 0.25, 0.05, { at: 0.03, freqEnd: 2400 }),
-  ], { jitter: 0.04, duck: [6, 0.25] }, 0.8 * HOT),
+    ...edgeHit(1.25),
+    tone('sine', 130, 0.3, 0.42, { freqEnd: 34, attack: 0.002, drive: 0.3 }),
+    noise(500, 0.3, 0.28, { filter: 'lowpass' }),
+    tone('sine', hz('A6'), 0.55, 0.06, { at: 0.012 }),
+    tone('sine', hz('E7'), 0.5, 0.045, { at: 0.06 }),
+    tone('sine', 1200, 0.25, 0.04, { at: 0.03, freqEnd: 2400 }),
+  ], { jitter: 0.04, duck: [6, 0.25], room: 0.15 }, 0.52 * HOT),
+  // The pogo: a springy chiptune "boing" up off the enemy, over a small knock.
   cue('player.pogo', [
-    tone('sine', 1320, 0.12, 0.12, { freqEnd: 1850 }),
-    noise(4000, 0.05, 0.08, { q: 2 }),
-    tone('sine', 220, 0.06, 0.25, { freqEnd: 130 }),
+    tone('square', hz('A5'), 0.1, 0.03, { freqEnd: hz('A6'), cutoff: 2600 }),
+    tone('sine', 1320, 0.12, 0.1, { freqEnd: 1850 }),
+    noise(4000, 0.04, 0.07, { q: 2 }),
+    tone('sine', 220, 0.06, 0.24, { freqEnd: 130 }),
   ], { jitter: 0.04 }),
   // The hit (P4-SFX, the user 2026-12-12: "a muffling hit (similar to hollow knight) but more apparent that you were
   // hit"): a glassy crack you can't miss, a driven sub-thump and a dull low "bwomp", then the world goes underwater
@@ -155,7 +171,7 @@ const PLAYER: CueDef[] = [
     tone('saw', 110, 0.42, 0.13, { freqEnd: 92, cutoff: 900, cutoffEnd: 180, detune: -12, drive: 0.2 }),
     tone('saw', 155.6, 0.36, 0.07, { freqEnd: 131, cutoff: 700, cutoffEnd: 160, detune: 10 }),
     tone('sine', 3150, 0.7, 0.016, { at: 0.06, attack: 0.05 }),
-  ], { jitter: 0.03, duck: [8, 0.4], muffle: [420, 0.18, 0.55], room: 0.25 }, 0.5),
+  ], { jitter: 0.03, duck: [8, 0.4], muffle: [420, 0.18, 0.55], room: 0.25 }, 0.6),
   // Two or more hearts at once: a second, lower crack, a deeper thump, a longer trip underwater.
   cue('player.hurt.heavy', [
     noise(5200, 0.03, 0.5, { filter: 'highpass', q: 0.8 }),
@@ -192,54 +208,55 @@ const WEAPON: CueDef[] = [
   alias('weapon.edge.swing', SLASH),
   alias('weapon.edge.hit', HIT),
   cue('weapon.edge.clang', [
-    tone('square', 1760, 0.14, 0.05),
-    noise(6000, 0.18, 0.14, { q: 0.8, freqEnd: 2400 }),
-    tone('sine', 2960, 0.3, 0.06),
-  ], { jitter: 0.05 }, 1.6),
-  // The Whirling Blade (the user, 2026-12-08): thrown with a rising whirr and a low thrum, it grinds with short
-  // metallic rasps, bursts with a thump and a shimmer, hangs with a hollow whump, and is caught with a bright ring.
+    tone('square', 1760, 0.12, 0.04, { cutoff: 5200 }),
+    noise(6000, 0.16, 0.13, { q: 0.8, freqEnd: 2400 }),
+    tone('sine', hz('E7'), 0.32, 0.05),
+    tone('triangle', hz('A7'), 0.2, 0.015, { at: 0.006 }),
+  ], { jitter: 0.05, room: 0.12 }, 1.5),
+  // The Whirling Blade: thrown with a rising whirr over a driven thrum; it grinds with short rasps, bursts with a thump
+  // and a shimmer in a room, hangs with a hollow whump, and is caught with a bright A-major ring.
   cue('weapon.edge.whirl.cast', [
-    noise(700, 0.3, 0.3, { attack: 0.02, q: 0.8, freqEnd: 4200 }),
-    tone('saw', 180, 0.28, 0.1, { attack: 0.03, freqEnd: 520, cutoff: 1800 }),
-    tone('sine', 95, 0.2, 0.45, { freqEnd: 50 }),
-    tone('triangle', 1760, 0.22, 0.05, { at: 0.04, freqEnd: 2640 }),
-    noise(6000, 0.08, 0.14, { filter: 'highpass', at: 0.02 }),
-  ], { jitter: 0.05, duck: [3, 0.3] }, 1.1),
+    noise(700, 0.3, 0.28, { attack: 0.02, q: 0.8, freqEnd: 4200 }),
+    tone('saw', 180, 0.28, 0.09, { attack: 0.03, freqEnd: 520, cutoff: 1800, vibrato: [18, 25] }),
+    tone('sine', 95, 0.2, 0.36, { freqEnd: 50, drive: 0.3 }),
+    tone('triangle', hz('A6'), 0.22, 0.045, { at: 0.04, freqEnd: hz('E7') }),
+    noise(6000, 0.08, 0.13, { filter: 'highpass', at: 0.02 }),
+  ], { jitter: 0.05, duck: [3, 0.3] }, 0.61),
   cue('weapon.edge.whirl.hit', [
     noise(6500, 0.015, 0.26, { filter: 'highpass', q: 0.7 }),
     noise(2600, 0.09, 0.2, { q: 1.4, freqEnd: 1200 }),
-    tone('sine', 140, 0.09, 0.4, { freqEnd: 60 }),
-    tone('sine', 2217, 0.16, 0.06),
-    tone('triangle', 3322, 0.1, 0.035),
-  ], { jitter: 0.1 }, HOT),
+    tone('sine', 140, 0.09, 0.36, { freqEnd: 60, drive: 0.2 }),
+    tone('sine', hz('C#7'), 0.16, 0.055),
+    tone('triangle', hz('A7'), 0.1, 0.03),
+  ], { jitter: 0.1 }, HOT * 0.74),
   cue('weapon.edge.whirl.blast', [
     noise(5000, 0.02, 0.3, { filter: 'highpass' }),
-    tone('sine', 150, 0.42, 0.85, { freqEnd: 38 }),
-    noise(500, 0.45, 0.4, { filter: 'lowpass', q: 0.7, freqEnd: 140 }),
-    noise(2400, 0.4, 0.2, { attack: 0.01, q: 0.7, freqEnd: 7200, at: 0.03 }),
-    tone('sine', hz('A5'), 0.6, 0.06, { at: 0.04 }),
-    tone('sine', hz('E6'), 0.55, 0.05, { at: 0.06 }),
-    tone('triangle', hz('A6'), 0.45, 0.035, { at: 0.08 }),
-  ], { jitter: 0.04, duck: [5, 0.5] }, HOT),
+    tone('sine', 150, 0.42, 0.7, { freqEnd: 38, drive: 0.3 }),
+    noise(500, 0.45, 0.38, { filter: 'lowpass', q: 0.7, freqEnd: 140 }),
+    noise(2400, 0.4, 0.18, { attack: 0.01, q: 0.7, freqEnd: 7200, at: 0.03 }),
+    tone('sine', hz('A5'), 0.6, 0.055, { at: 0.04 }),
+    tone('sine', hz('E6'), 0.55, 0.045, { at: 0.06 }),
+    tone('triangle', hz('A6'), 0.45, 0.032, { at: 0.08 }),
+  ], { jitter: 0.04, duck: [5, 0.5], room: 0.25 }, HOT * 0.575),
   cue('weapon.edge.whirl.turn', [
-    tone('sine', 120, 0.22, 0.4, { freqEnd: 60 }),
-    noise(3800, 0.2, 0.14, { attack: 0.01, q: 0.9, freqEnd: 800 }),
-    tone('triangle', 880, 0.18, 0.04, { freqEnd: 440 }),
+    tone('sine', 120, 0.22, 0.38, { freqEnd: 60 }),
+    noise(3800, 0.2, 0.13, { attack: 0.01, q: 0.9, freqEnd: 800 }),
+    tone('triangle', hz('A5'), 0.18, 0.035, { freqEnd: hz('A4') }),
   ], { jitter: 0.04 }),
   cue('weapon.edge.whirl.catch', [
     noise(4500, 0.04, 0.2, { filter: 'highpass', q: 0.8 }),
-    tone('sine', 110, 0.12, 0.45, { freqEnd: 55 }),
-    tone('sine', hz('E6'), 0.5, 0.07, { at: 0.01 }),
-    tone('sine', hz('B6'), 0.45, 0.05, { at: 0.03 }),
-    tone('triangle', hz('E7'), 0.3, 0.03, { at: 0.05 }),
-  ], { jitter: 0.03 }),
+    tone('sine', 110, 0.12, 0.42, { freqEnd: 55 }),
+    tone('sine', hz('A6'), 0.5, 0.06, { at: 0.01 }),
+    tone('sine', hz('C#7'), 0.45, 0.04, { at: 0.03 }),
+    tone('triangle', hz('E7'), 0.3, 0.028, { at: 0.05 }),
+  ], { jitter: 0.03, room: 0.1 }),
   cue('weapon.edge.whirl.ready', [
     tone('sine', hz('A6'), 0.35, 0.05),
-    tone('sine', hz('E7'), 0.3, 0.035, { at: 0.07 }),
+    tone('triangle', hz('E7'), 0.3, 0.035, { at: 0.07 }),
   ], { jitter: 0.02 }),
   cue('weapon.edge.whirl.denied', [
-    tone('triangle', 150, 0.1, 0.22, { freqEnd: 90 }),
-    noise(1200, 0.06, 0.08, { q: 1.2 }),
+    tone('square', 150, 0.11, 0.13, { freqEnd: 93, cutoff: 650, cutoffEnd: 300 }),
+    noise(900, 0.06, 0.07, { filter: 'lowpass' }),
   ], { jitter: 0.03 }),
 ];
 
@@ -375,62 +392,80 @@ const ABILITY: CueDef[] = [
 ];
 
 /**
- * The void bar (the user, 2026-12-11: "the user can press a activatable button (x) to unleash it … unleashing the demon
- * inside"): full, a dark tolling tritone; the unleash, a roar (a growl over a sub-boom and a dark choir); the claws,
- * fiery swipes and heavy tears; the beam, a whine that gathers, then a long boom under the beam's buzz; the end, an
- * exhale.
+ * The void bar, the adrenaline rush (the user, 2026-12-11: "unleashing the demon inside"; P4-SFX, 2026-12-12: "make
+ * sound effects the adreneline rush"). A heart pounds under all of it: full, a lub-dub swell, a rising shimmer and a dark
+ * tritone; the unleash, a driven roar over a heartbeat kick while the world drops away (`muffle`); during the rush a
+ * soft `rage.heartbeat` (the sim beats it every 0.6 s, quicker at the end); the claws, fiery swipes with crackle and heavy
+ * tears; the beam, a whine that gathers, then a long driven boom under the beam's buzz; the end, an exhale.
  */
+/** A heartbeat: "lub" then a softer "dub" `gap` s later; `k` scales it, `at` delays it. */
+const lubDub = (k: number, at = 0, gap = 0.15): CueLayer[] => [
+  tone('sine', 62, 0.11, 0.42 * k, { at, freqEnd: 46, attack: 0.003, drive: 0.15 }),
+  noise(220, 0.1, 0.16 * k, { at, filter: 'lowpass', q: 0.7 }),
+  tone('sine', 56, 0.13, 0.32 * k, { at: at + gap, freqEnd: 43, attack: 0.003, drive: 0.12 }),
+  noise(200, 0.1, 0.1 * k, { at: at + gap, filter: 'lowpass', q: 0.7 }),
+];
 const RAGE: CueDef[] = [
   cue('rage.full', [
-    tone('sine', 55, 0.8, 0.3, { attack: 0.3 }),
-    ...bells(['D4', 'G#4'], 0.1, 0.02, 1.4, 0.05),
-    noise(300, 0.8, 0.08, { attack: 0.3, filter: 'lowpass' }),
-  ], { duck: [3, 0.6] }),
+    ...lubDub(1),
+    ...lubDub(0.8, 0.5),
+    noise(2000, 0.5, 0.05, { attack: 0.35, filter: 'highpass', q: 0.7, freqEnd: 7000 }),
+    ...bells(['D4', 'G#4'], 0.12, 0.02, 1.4, 0.045),
+    tone('sine', 55, 0.8, 0.18, { attack: 0.3 }),
+  ], { duck: [3, 0.6], room: 0.3 }, 0.77),
   cue('rage.unleash', [
-    noise(5200, 0.04, 0.3, { attack: 0.001, q: 0.8 }),
-    tone('sine', 41, 1.6, 0.9, { freqEnd: 24, attack: 0.002 }),
-    tone('saw', 82, 1.2, 0.22, { freqEnd: 46, vibrato: [23, 60], cutoff: 900, cutoffEnd: 260 }),
-    tone('square', 110, 0.9, 0.06, { freqEnd: 55, cutoff: 700 }),
-    noise(320, 1.5, 0.45, { attack: 0.04, filter: 'lowpass' }),
-    noise(1600, 1.1, 0.2, { attack: 0.03, q: 0.5, freqEnd: 260 }),
-    ...choir(['D3', 'G#3', 'D4'], 0.05, 0.25, 0.4, 1.2, 0.05),
-  ], { duck: [10, 1.6] }, 0.85),
+    noise(5200, 0.04, 0.28, { attack: 0.001, q: 0.8 }),
+    tone('sine', 41, 1.6, 0.7, { freqEnd: 24, attack: 0.002, drive: 0.35 }),
+    tone('saw', 82, 1.2, 0.18, { freqEnd: 46, vibrato: [23, 60], cutoff: 900, cutoffEnd: 260, drive: 0.5 }),
+    tone('square', 110, 0.9, 0.05, { freqEnd: 55, cutoff: 700 }),
+    noise(320, 1.5, 0.4, { attack: 0.04, filter: 'lowpass' }),
+    noise(1600, 1.1, 0.18, { attack: 0.03, q: 0.5, freqEnd: 260 }),
+    ...lubDub(1.1, 0.02),
+    ...lubDub(0.9, 0.5),
+    ...choir(['D3', 'G#3', 'D4'], 0.05, 0.25, 0.4, 1.2, 0.045),
+  ], { duck: [10, 1.6], muffle: [900, 0.12, 0.7], room: 0.35 }, 0.52),
+  cue('rage.heartbeat', [...lubDub(1), tone('sine', hz('D3'), 0.25, 0.012, { attack: 0.02 })], { jitter: 0.02 }, 0.385),
   cue('rage.end', [
-    noise(1400, 0.9, 0.14, { attack: 0.05, q: 0.5, freqEnd: 200 }),
-    tone('sine', 220, 0.8, 0.06, { freqEnd: 110 }),
-    tone('sine', 55, 0.6, 0.2, { freqEnd: 40 }),
-  ], { jitter: 0.02 }),
-  cue('rage.denied', [tone('triangle', 120, 0.12, 0.2, { freqEnd: 70 }), noise(500, 0.08, 0.08, { filter: 'lowpass' })], { jitter: 0.03 }),
+    ...lubDub(0.7),
+    noise(1400, 0.9, 0.13, { attack: 0.06, q: 0.5, freqEnd: 200 }),
+    tone('sine', 220, 0.8, 0.05, { freqEnd: 110 }),
+    tone('sine', 55, 0.6, 0.16, { freqEnd: 40 }),
+  ], { jitter: 0.02, room: 0.25 }, 0.69),
+  cue('rage.denied', [
+    tone('square', 110, 0.12, 0.14, { freqEnd: 70, cutoff: 600, cutoffEnd: 260 }),
+    noise(500, 0.08, 0.08, { filter: 'lowpass' }),
+  ], { jitter: 0.03 }),
   cue('rage.claw', [
     noise(2600, 0.12, 0.2, { attack: 0.004, q: 0.7, freqEnd: 700 }),
-    noise(6000, 0.03, 0.06, { filter: 'highpass', at: 0.02, repeat: { times: 3, every: 0.03 } }),
-    tone('saw', 98, 0.12, 0.07, { freqEnd: 70, cutoff: 600 }),
-  ], { jitter: 0.08 }),
+    noise(6000, 0.02, 0.05, { filter: 'highpass', at: 0.02, repeat: { times: 4, every: 0.025 } }),
+    tone('saw', 98, 0.12, 0.06, { freqEnd: 70, cutoff: 700, drive: 0.4 }),
+  ], { jitter: 0.08 }, 0.77),
   cue('rage.claw.hit', [
     noise(6400, 0.015, 0.25, { q: 1.4 }),
-    tone('sine', 110, 0.2, 0.55, { freqEnd: 45, attack: 0.002 }),
-    noise(1800, 0.2, 0.2, { q: 0.7, freqEnd: 400 }),
-    noise(5200, 0.02, 0.06, { filter: 'highpass', at: 0.04, repeat: { times: 3, every: 0.04 } }),
-  ], { jitter: 0.08, duck: [4, 0.2] }, HOT * 1.4),
-  cue('rage.claw.clang', [tone('square', 1760, 0.08, 0.035), noise(5200, 0.1, 0.1, { q: 0.8, freqEnd: 2600 })], { jitter: 0.06 }),
+    tone('sine', 110, 0.2, 0.45, { freqEnd: 45, attack: 0.002, drive: 0.35 }),
+    noise(1800, 0.2, 0.18, { q: 0.7, freqEnd: 400 }),
+    noise(5200, 0.02, 0.05, { filter: 'highpass', at: 0.04, repeat: { times: 3, every: 0.04 } }),
+    tone('saw', hz('D3'), 0.18, 0.03, { cutoff: 900, cutoffEnd: 300, at: 0.01 }),
+  ], { jitter: 0.08, duck: [4, 0.2] }, HOT * 0.7),
+  cue('rage.claw.clang', [tone('square', 1760, 0.08, 0.03, { cutoff: 4000 }), noise(5200, 0.1, 0.1, { q: 0.8, freqEnd: 2600 })], { jitter: 0.06 }),
   cue('rage.beam.charge', [
-    tone('saw', 110, 0.08, 0.1, { attack: 0.34, freqEnd: 440, cutoff: 800, cutoffEnd: 3000 }),
-    noise(600, 0.08, 0.1, { attack: 0.34, q: 0.8, freqEnd: 4800 }),
-    tone('sine', 55, 0.1, 0.25, { attack: 0.3 }),
-  ]),
+    tone('saw', 110, 0.08, 0.09, { attack: 0.34, freqEnd: 440, cutoff: 800, cutoffEnd: 3200, vibrato: [12, 30] }),
+    noise(600, 0.08, 0.09, { attack: 0.34, q: 0.8, freqEnd: 4800 }),
+    tone('sine', 55, 0.1, 0.22, { attack: 0.3, drive: 0.2 }),
+  ], {}, 0.88),
   cue('rage.beam.fire', [
-    noise(4800, 0.03, 0.3, { attack: 0.001, q: 0.8 }),
-    tone('sine', 46, 1.1, 0.85, { freqEnd: 25, attack: 0.002 }),
-    tone('saw', 220, 0.3, 0.12, { attack: 0.01, hold: 0.45, freqEnd: 110, vibrato: [31, 40], cutoff: 2400, cutoffEnd: 500 }),
-    noise(400, 1, 0.4, { attack: 0.01, filter: 'lowpass' }),
-    noise(2400, 0.7, 0.16, { attack: 0.01, q: 0.6, freqEnd: 500 }),
-    noise(6000, 0.02, 0.05, { filter: 'highpass', at: 0.1, repeat: { times: 6, every: 0.08 } }),
-  ], { duck: [8, 0.9] }, 0.85),
+    noise(4800, 0.03, 0.28, { attack: 0.001, q: 0.8 }),
+    tone('sine', 46, 1.1, 0.65, { freqEnd: 25, attack: 0.002, drive: 0.35 }),
+    tone('saw', 220, 0.3, 0.1, { attack: 0.01, hold: 0.45, freqEnd: 110, vibrato: [31, 40], cutoff: 2400, cutoffEnd: 500, drive: 0.4 }),
+    noise(400, 1, 0.36, { attack: 0.01, filter: 'lowpass' }),
+    noise(2400, 0.7, 0.14, { attack: 0.01, q: 0.6, freqEnd: 500 }),
+    noise(6000, 0.02, 0.04, { filter: 'highpass', at: 0.1, repeat: { times: 6, every: 0.08 } }),
+  ], { duck: [8, 0.9], room: 0.3 }, 0.58),
   cue('rage.beam.hit', [
     noise(5200, 0.02, 0.18, { q: 1.2 }),
-    tone('sine', 90, 0.16, 0.4, { freqEnd: 45 }),
-    noise(1200, 0.14, 0.12, { q: 0.8, freqEnd: 400 }),
-  ], { jitter: 0.08 }, HOT * 1.4),
+    tone('sine', 90, 0.16, 0.35, { freqEnd: 45, drive: 0.25 }),
+    noise(1200, 0.14, 0.11, { q: 0.8, freqEnd: 400 }),
+  ], { jitter: 0.08 }, HOT * 0.73),
   cue('rage.beam.ready', [tone('sine', hz('D5'), 0.3, 0.03), tone('sine', hz('G#5'), 0.28, 0.025, { at: 0.07 })], { jitter: 0.02 }),
 ];
 
