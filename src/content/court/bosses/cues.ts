@@ -5,16 +5,7 @@
  * armoured front's clang), `crown` (a pogo on the crown). Pure data.
  */
 import type { CueDef, CueLayer } from '../../../schema/index.ts';
-import { blast, bossCue, chordOf, defeat, gather, glint, later, noise, roar, semi, shatter, slam, swipe, tone, withPhase2, type BossVoice } from '../../core/bossKit.ts';
-
-/** A great bell tolled `at` s in: the strike, the hum, its inharmonic partials, a slow beat. */
-export const toll = (v: BossVoice, at: number, k = 1): CueLayer[] => [
-  noise(3000, 0.04, 0.06 * k, { at, q: 1.2 }),
-  tone('sine', v.root * 2, 1.4, 0.14 * k, { at }),
-  tone('sine', v.root * 2, 1.4, 0.07 * k, { at, detune: 7 }),
-  tone('triangle', v.root * 2 * 2.76, 0.9, 0.04 * k, { at }),
-  tone('sine', v.root * 2 * 5.4, 0.5, 0.02 * k, { at }),
-];
+import { bell, blast, bossCue, chordOf, defeat, gather, glint, later, noise, roar, semi, shatter, slam, swipe, tone, withPhase2, type BossVoice } from '../../core/bossKit.ts';
 
 export function kingCues(v: BossVoice, extras: readonly string[] = []): CueDef[] {
   const c = (event: string, layers: readonly CueLayer[], o: Partial<Omit<CueDef, 'id' | 'layers'>> = {}, trim = 1): CueDef => bossCue(v, event, layers, o, trim);
@@ -26,8 +17,8 @@ export function kingCues(v: BossVoice, extras: readonly string[] = []): CueDef[]
     c('cleave.tell', glint(v, 0.65)),
     c('cleave.attack', [...swipe(v, 1.2), ...later(slam(v, 0.45), 0.07)], { duck: [4, 0.2] }),
     // Royal Decree (96): a great bell tolled twice over his growl; the hall answering.
-    c('decree.tell', [...toll(v, 0), ...toll(v, 0.5, 0.8), tone(v.growl, v.root / 2, 0.9, 0.06, { attack: 0.6, cutoff: 600 })], {}, 0.75),
-    c('decree.attack', [...toll(v, 0, 1.2), ...blast(v, 1.1)], { duck: [6, 0.4] }, 0.6),
+    c('decree.tell', [...bell(v, 0), ...bell(v, 0.5, 0.8), tone(v.growl, v.root / 2, 0.9, 0.06, { attack: 0.6, cutoff: 600 })], {}, 0.75),
+    c('decree.attack', [...bell(v, 0, 1.2), ...blast(v, 1.1)], { duck: [6, 0.4] }, 0.6),
     roar(v),
     defeat(v),
     shatter(v),

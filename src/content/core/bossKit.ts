@@ -51,6 +51,9 @@ export function bossCue(v: BossVoice, event: string, layers: readonly CueLayer[]
   };
 }
 
+/** The cue `k` times as loud (every layer's gain): a level trim for a whole cue. */
+export const trimCue = (cue: CueDef, k: number): CueDef => ({ ...cue, layers: cue.layers.map((l) => ({ ...l, gain: Math.min(1, Math.round(l.gain * k * 10000) / 10000) })) });
+
 /** Phase 2's moves sound like phase 1's: `<move>2.<tell|attack>` copies of the listed moves. */
 export function withPhase2(cues: readonly CueDef[], moves: readonly string[]): CueDef[] {
   const out = [...cues];
@@ -172,6 +175,25 @@ export const appear = (v: BossVoice): CueLayer[] => [
   tone('sine', v.root, 0.22, 0.07, { attack: 0.12, freqEnd: v.root * 2 }),
   tone('triangle', top(v, 3), 0.2, 0.035, { at: 0.14 }),
 ];
+
+/** A great bell struck `at` s in, `oct` octaves over the root: the strike, the hum, its inharmonic partials, a slow beat. */
+export const bell = (v: BossVoice, at = 0, k = 1, oct = 1): CueLayer[] => {
+  const f = v.root * 2 ** oct;
+  return [
+    noise(3000, 0.04, 0.06 * k, { at, q: 1.2 }),
+    tone('sine', f, 1.4, 0.14 * k, { at }),
+    tone('sine', f, 1.4, 0.07 * k, { at, detune: 7 }),
+    tone('triangle', f * 2.76, 0.9, 0.04 * k, { at }),
+    tone('sine', f * 5.4, 0.5, 0.02 * k, { at }),
+  ];
+};
+
+/** A choir holding the chord `oct` octaves up for `len` s: saws through an "ah" formant pair, swelling, wavering. */
+export const choir = (v: BossVoice, len = 1, k = 1, oct = 1): CueLayer[] =>
+  chordOf(v, oct).flatMap((f, i) => [
+    tone('saw', f, len, 0.03 * k, { at: i * 0.03, attack: len * 0.35, hold: len * 0.3, filter: 'bandpass', cutoff: 750, q: 1.6, vibrato: [5 + i * 0.4, 14] }),
+    tone('saw', f, len, 0.02 * k, { at: i * 0.03, attack: len * 0.4, hold: len * 0.3, filter: 'bandpass', cutoff: 1150, q: 2.2, detune: 8, vibrato: [4.6 + i * 0.4, 12] }),
+  ]);
 
 // ── the big three ───────────────────────────────────────────────────────────────────────────────────
 

@@ -22,6 +22,7 @@ import { beat } from './beat.ts';
 import { CHOIR, CHOIR_TOTAL, clampX, FLOOR_Y, TRIAL_GRID } from './chambers.ts';
 import { worldBox } from './hazards.ts';
 import { CEILING } from './spec.ts';
+import { bell, blast, bossCue, choir, chordOf, conjure, defeat, later, noise, shatter, tone, type BossVoice } from '../core/bossKit.ts';
 
 /** The Bishop's numbers (ticks at 120 Hz, tiles, tiles/s, px). The code owns them; progress/P3-VOID.md logs changes. */
 export const BISHOP = {
@@ -294,30 +295,30 @@ export const BISHOP_DEF: BossDef<BishopState> = {
   },
 };
 
-// ---- Cues (`boss.v-bishop.*`): a low choir for the chant, a bell for the marks, a thunder of light for the pillars.
-const tone = (wave: CueLayer['wave'], freq: number, decay: number, gain: number, o: Partial<CueLayer> = {}): CueLayer => ({ wave, freq, attack: 0.004, decay, gain, ...o });
-const noise = (freq: number, decay: number, gain: number, o: Partial<CueLayer> = {}): CueLayer => ({ wave: 'noise', freq, attack: 0.002, decay, gain, ...o });
-/** The choir's root (Hz): a low G. */
-const R = 98;
+// ---- Cues (`boss.v-bishop.*`; P4-SFX, on the boss kit `../core/bossKit.ts`): the Hollow Choir and its bells; a thunder
+// of light for the pillars. G with an open fifth and a minor tenth, a cathedral's hall.
+
+const VOICE: BossVoice = { id: 'v-bishop', root: 98, chord: [0, 7, 15], growl: 'triangle', grit: 0.15, hall: 0.7, air: 2200 };
+const c = (event: string, layers: readonly CueLayer[], o: Partial<Omit<CueDef, 'id' | 'layers'>> = {}, trim = 1): CueDef => bossCue(VOICE, event, layers, o, trim);
 
 export const BISHOP_CUES: readonly CueDef[] = [
-  { id: 'boss.v-bishop.chant.tell', bus: 'sfx', jitter: 0.03, layers: [tone('sine', R * 2, 0.6, 0.05, { attack: 0.3, vibrato: [5, 10] }), tone('sine', R * 3, 0.6, 0.035, { attack: 0.35 })] },
-  { id: 'boss.v-bishop.chant.attack', bus: 'sfx', jitter: 0.03, layers: [tone('triangle', R * 4, 0.9, 0.05), tone('sine', R * 6, 1.1, 0.03, { at: 0.08 })] },
-  { id: 'boss.v-bishop.pillars.tell', bus: 'sfx', jitter: 0.02, layers: [tone('saw', R * 2, 0.9, 0.04, { attack: 0.5, cutoff: 700, cutoffEnd: 2200 }), tone('sine', R * 4, 0.9, 0.04, { attack: 0.6, freqEnd: R * 6 })] },
-  { id: 'boss.v-bishop.mark', bus: 'sfx', jitter: 0.02, layers: [tone('triangle', R * 8, 1.2, 0.06), tone('sine', R * 12, 1.4, 0.03, { at: 0.04, vibrato: [6, 14] })] },
-  { id: 'boss.v-bishop.pillars.attack', bus: 'sfx', jitter: 0.02, duck: [5, 0.5], layers: [noise(3200, 0.7, 0.16, { q: 0.6, freqEnd: 900 }), tone('sine', R, 0.8, 0.16, { freqEnd: R * 0.6 }), tone('triangle', R * 8, 0.5, 0.05, { freqEnd: R * 4 })] },
-  { id: 'boss.v-bishop.ward', bus: 'sfx', jitter: 0.05, layers: [tone('triangle', R * 10, 0.35, 0.05), tone('sine', R * 15, 0.4, 0.025, { at: 0.02 })] },
-  { id: 'boss.v-bishop.begin', bus: 'sfx', jitter: 0.01, duck: [6, 0.5], layers: [
-    tone('saw', R * 2, 1.6, 0.06, { attack: 0.2, cutoff: 800, cutoffEnd: 2000 }),
-    tone('saw', R * 3, 1.5, 0.045, { at: 0.2, attack: 0.15, cutoff: 800, cutoffEnd: 1800 }),
-    tone('sine', R, 1.8, 0.14, { freqEnd: R * 0.9 }),
-    noise(600, 0.9, 0.06, { q: 0.6, freqEnd: 200 }),
-  ] },
-  { id: 'boss.v-bishop.wave', bus: 'sfx', jitter: 0.02, layers: [tone('saw', R * 3, 1.1, 0.045, { attack: 0.1, cutoff: 900, cutoffEnd: 1900 }), tone('sine', R * 1.5, 1.2, 0.1)] },
-  { id: 'boss.v-bishop.won', bus: 'sfx', jitter: 0.01, duck: [6, 0.6], layers: [
-    tone('triangle', R * 4, 1.2, 0.07), tone('triangle', R * 5, 1.2, 0.06, { at: 0.12 }), tone('triangle', R * 6, 1.4, 0.06, { at: 0.24 }),
+  // The chant (54 ticks): a low choir swells, then sings out with a bell (harmless).
+  c('chant.tell', choir(VOICE, 0.5, 1, 0), {}, 2),
+  c('chant.attack', [...choir(VOICE, 0.9, 1.2, 1), ...bell(VOICE, 0, 0.6, 2)]),
+  // Pillars of Judgment (96): the marks ring (`mark`) and the choir climbs; the beams of light fall.
+  c('pillars.tell', [...choir(VOICE, 0.85, 1, 1), ...conjure(VOICE, 0.8)]),
+  c('pillars.attack', [...blast(VOICE, 1.2), noise(3200, 0.7, 0.14, { q: 0.6, freqEnd: 900 }), ...bell(VOICE, 0, 0.8, 3)], { duck: [5, 0.5] }, 0.65),
+  c('mark', bell(VOICE, 0, 0.8, 3)),
+  c('ward', [tone('triangle', VOICE.root * 10, 0.35, 0.05), tone('sine', VOICE.root * 15, 0.4, 0.025, { at: 0.02 })], { jitter: 0.05 }, 2),
+  // The trial: it begins (the choir sings out over a great bell); each new wave (the chord climbing); won (bells
+  // cascading as the ward breaks, the world hushed a moment).
+  c('begin', [...choir(VOICE, 1.6, 1.5, 0), ...later(choir(VOICE, 1.4, 1.2, 1), 0.2), ...bell(VOICE, 0, 1, 1)], { duck: [6, 0.5] }),
+  c('wave', [...choir(VOICE, 1.1, 1.2, 1), ...bell(VOICE, 0, 0.6, 2)]),
+  c('won', [
+    ...chordOf(VOICE, 3).map((f, i) => tone('triangle', f, 1.2, 0.06, { at: i * 0.12 })),
+    ...bell(VOICE, 0.36, 1, 2),
     noise(5200, 0.8, 0.05, { at: 0.24, q: 0.8, freqEnd: 1800 }),
-  ] },
-  { id: 'boss.v-bishop.defeat', bus: 'sfx', jitter: 0.02, duck: [8, 0.7], layers: [tone('sine', R * 8, 1.0, 0.08, { freqEnd: R * 16 }), noise(4800, 0.7, 0.13, { q: 0.7, freqEnd: 1400 }), tone('sine', R * 0.5, 1.0, 0.16, { freqEnd: R * 0.3 })] },
-  { id: 'boss.v-bishop.shatter', bus: 'sfx', jitter: 0.03, layers: [noise(4400, 0.9, 0.17, { q: 0.6, freqEnd: 900 }), tone('triangle', R * 12, 0.8, 0.06, { freqEnd: R * 6 }), tone('sine', R * 6, 1.4, 0.05, { at: 0.1 })] },
+  ], { duck: [6, 0.6], muffle: [1200, 0.1, 0.8] }),
+  defeat(VOICE, choir(VOICE, 1.6, 1, 1)),
+  shatter(VOICE),
 ];

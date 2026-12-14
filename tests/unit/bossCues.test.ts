@@ -15,7 +15,9 @@ import { createLevelSim } from '../../src/sim/level/sim.ts';
 import { NO_INPUT } from '../../src/sim/platformer/controller.ts';
 import { newRun } from '../../src/sim/run.ts';
 
-const FIGHTS = ['7S', 'QC', 'QS', 'QD', 'QH', 'KC', 'KS', 'KD', 'KH'] as const;
+const FIGHTS = ['7S', 'QC', 'QS', 'QD', 'QH', 'KC', 'KS', 'KD', 'KH', 'V-CULTIST', 'V-HORROR', 'V-BISHOP', 'GOD'] as const;
+/** The bosses in scope (the Bishop's trial never starts headless, so his pillars are checked from his `BossDef`). */
+const BOSSES = ['limbo-shade', 'queen-of-lanterns', 'queen-of-mourning', 'queen-of-thorns', 'queen-of-wolves', 'king-beneath', 'king-of-the-pale-throne', 'iron-oak-king', 'heartwood-king', 'v-cultist', 'v-horror', 'v-bishop', 'god'] as const;
 
 /** The cue an id plays (the registry's fallback chain), or null for silence. */
 function resolve(id: string): string | null {
@@ -45,6 +47,14 @@ function fight(card: string): Set<string> {
 }
 
 describe('boss sounds (P4-SFX)', () => {
+  it('every boss has its own tell and blow for each move, its defeat, its shatter and (with phases) its roar', () => {
+    for (const id of BOSSES) {
+      const def = reg.boss(id);
+      expect(def, id).toBeTruthy();
+      const want = [...Object.keys(def!.attacks).flatMap((a) => [`${a}.tell`, `${a}.attack`]), 'defeat', 'shatter', ...(def!.phases.length > 1 ? ['roar'] : [])];
+      for (const w of want) expect(reg.cue(`boss.${id}.${w}`), `boss.${id}.${w}`).toBeTruthy();
+    }
+  });
   for (const card of FIGHTS) {
     it(`${card}: every boss cue has its own sound`, () => {
       const ids = [...fight(card)];

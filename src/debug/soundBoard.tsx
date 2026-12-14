@@ -20,11 +20,11 @@ interface Group {
 const under = (all: readonly string[], ...prefixes: string[]): string[] =>
   all.filter((id) => prefixes.some((p) => id === p || id.startsWith(`${p}.`)));
 
-/** The ids a boss emits from the shared machine (`src/sim/level/boss.ts`, `actors.ts`) plus its registered ones. */
+/** The ids a boss emits from the shared machine (`src/sim/level/boss.ts`, `actors.ts`; a roar only with phases) plus its registered ones. */
 function bossIds(all: readonly string[], id: string, extra: readonly string[] = []): string[] {
   const def = content.boss(id);
   const machine = def
-    ? [...Object.keys(def.attacks).flatMap((a) => [`boss.${id}.${a}.tell`, `boss.${id}.${a}.attack`]), `boss.${id}.roar`, `boss.${id}.defeat`, `boss.${id}.shatter`]
+    ? [...Object.keys(def.attacks).flatMap((a) => [`boss.${id}.${a}.tell`, `boss.${id}.${a}.attack`]), ...(def.phases.length > 1 ? [`boss.${id}.roar`] : []), `boss.${id}.defeat`, `boss.${id}.shatter`]
     : [];
   return [...new Set([...machine, ...under(all, `boss.${id}`, ...extra)])];
 }

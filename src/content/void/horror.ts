@@ -27,6 +27,7 @@ import { beat } from './beat.ts';
 import { clampX, FLOOR_Y, SHORE } from './chambers.ts';
 import { worldBox } from './hazards.ts';
 import { ARENA_X0, ARENA_X1, full } from './spec.ts';
+import { bell, blast, bossCue, defeat, gather, glint, hum, mark, noise, roar, semi, shatter, slam as thud, swipe, tone, trimCue, withPhase2, type BossVoice } from '../core/bossKit.ts';
 
 /** His numbers (ticks at 120 Hz, tiles, tiles/s). The code owns them; progress/P3-VOID.md logs changes. */
 export const HORROR = {
@@ -445,27 +446,60 @@ export const HORROR_DEF: BossDef<HorrorState> = {
   },
 };
 
-// ---- Cues (`boss.v-horror.*`): deep ink and wet stone; a choir of drowned bells for the Gaze.
-const tone = (wave: CueLayer['wave'], freq: number, decay: number, gain: number, o: Partial<CueLayer> = {}): CueLayer => ({ wave, freq, attack: 0.004, decay, gain, ...o });
-const noise = (freq: number, decay: number, gain: number, o: Partial<CueLayer> = {}): CueLayer => ({ wave: 'noise', freq, attack: 0.002, decay, gain, ...o });
-/** The Horror's root (Hz): a low D. */
-const R = 73.4;
-const groan = (f: number): CueDef['layers'] => [tone('saw', R * f, 0.9, 0.05, { attack: 0.3, cutoff: 300, cutoffEnd: 900, vibrato: [3, 8] }), noise(400, 0.8, 0.05, { attack: 0.2, q: 0.6 })];
+// ---- Cues (`boss.v-horror.*`; P4-SFX, on the boss kit `../core/bossKit.ts`): deep ink and wet stone; a choir of drowned
+// bells for the Gaze. D with a cluster and a tritone, a heavily driven saw, a deep wet hall.
 
-export const HORROR_CUES: readonly CueDef[] = [
-  { id: 'boss.v-horror.slam.tell', bus: 'sfx', jitter: 0.02, layers: groan(1) },
-  { id: 'boss.v-horror.slam2.tell', bus: 'sfx', jitter: 0.02, layers: groan(1.06) },
-  { id: 'boss.v-horror.sweep.tell', bus: 'sfx', jitter: 0.02, layers: groan(1.2) },
-  { id: 'boss.v-horror.sweep2.tell', bus: 'sfx', jitter: 0.02, layers: groan(1.26) },
-  { id: 'boss.v-horror.gaze.tell', bus: 'sfx', jitter: 0.01, layers: [tone('sine', R * 4, 1.4, 0.05, { attack: 0.6, vibrato: [4, 18] }), tone('triangle', R * 6, 1.4, 0.03, { attack: 0.8 }), noise(900, 1.2, 0.04, { attack: 0.6, q: 1.5 })] },
-  { id: 'boss.v-horror.gaze2.tell', bus: 'sfx', jitter: 0.01, layers: [tone('sine', R * 4.2, 1.4, 0.05, { attack: 0.6, vibrato: [4, 18] }), tone('triangle', R * 6.3, 1.4, 0.03, { attack: 0.8 }), noise(900, 1.2, 0.04, { attack: 0.6, q: 1.5 })] },
-  { id: 'boss.v-horror.mark', bus: 'sfx', jitter: 0.03, layers: [noise(700, 0.4, 0.06, { q: 1, freqEnd: 300 }), tone('sine', R * 2, 0.5, 0.06, { freqEnd: R * 1.5 })] },
-  { id: 'boss.v-horror.slam', bus: 'sfx', jitter: 0.03, duck: [5, 0.5], layers: [noise(500, 0.7, 0.2, { q: 0.5, freqEnd: 120 }), tone('sine', R, 0.8, 0.2, { freqEnd: R * 0.5 }), noise(2400, 0.3, 0.05, { at: 0.03, q: 1 })] },
-  { id: 'boss.v-horror.sweep', bus: 'sfx', jitter: 0.04, layers: [noise(1200, 0.4, 0.12, { q: 0.8, freqEnd: 400 }), tone('saw', R * 3, 0.35, 0.04, { cutoff: 600, freqEnd: R * 2 })] },
-  { id: 'boss.v-horror.rise', bus: 'sfx', jitter: 0.03, layers: [noise(300, 0.6, 0.12, { q: 0.5, freqEnd: 150 }), tone('sine', R * 0.75, 0.6, 0.1)] },
-  { id: 'boss.v-horror.eye', bus: 'sfx', jitter: 0.01, layers: [tone('sine', R * 8, 1.0, 0.05, { vibrato: [6, 30] }), tone('triangle', R * 12, 0.8, 0.03, { at: 0.05 }), noise(5000, 0.6, 0.03, { q: 3 })] },
-  { id: 'boss.v-horror.block', bus: 'sfx', jitter: 0.06, layers: [noise(900, 0.15, 0.1, { q: 1.2 }), tone('square', R * 4, 0.12, 0.03, { cutoff: 900 })] },
-  { id: 'boss.v-horror.roar', bus: 'sfx', jitter: 0.01, duck: [7, 0.7], layers: [tone('saw', R, 1.6, 0.1, { cutoff: 300, cutoffEnd: 1400, vibrato: [4, 10] }), tone('saw', R * 1.5, 1.5, 0.06, { cutoff: 300, cutoffEnd: 1200 }), noise(500, 1.4, 0.1, { q: 0.5, freqEnd: 150 })] },
-  { id: 'boss.v-horror.defeat', bus: 'sfx', jitter: 0.02, duck: [8, 0.7], layers: [tone('sine', R * 8, 1.2, 0.06, { freqEnd: R * 2 }), noise(700, 1.4, 0.16, { q: 0.5, freqEnd: 100 }), tone('sine', R * 0.5, 1.4, 0.18, { freqEnd: R * 0.3 })] },
-  { id: 'boss.v-horror.shatter', bus: 'sfx', jitter: 0.03, layers: [noise(3000, 1.0, 0.16, { q: 0.6, freqEnd: 600 }), tone('triangle', R * 10, 0.9, 0.05, { freqEnd: R * 5 })] },
+const VOICE: BossVoice = { id: 'v-horror', root: 73.4, chord: [0, 1, 6], growl: 'saw', grit: 0.8, hall: 0.5, air: 1400 };
+const R = VOICE.root;
+const c = (event: string, layers: readonly CueLayer[], o: Partial<Omit<CueDef, 'id' | 'layers'>> = {}, trim = 1): CueDef => bossCue(VOICE, event, layers, o, trim);
+/** Ink: wet gloops (noise through a narrow, rising filter), `n` of them. */
+const ink = (at: number, k = 1, n = 3): CueLayer[] => [noise(300, 0.09, 0.12 * k, { at, q: 8, freqEnd: 1100, repeat: { times: n, every: 0.07 } })];
+/** A groan: the growl rising slowly through a closed filter. */
+const groan = (len: number, f = 1): CueLayer[] => [
+  tone('saw', R * f, len, 0.06, { attack: len * 0.5, cutoff: 300, cutoffEnd: 1100, vibrato: [3, 14], drive: 0.6 }),
+  tone('saw', R * f * 1.5, len, 0.03, { attack: len * 0.6, cutoff: 300, cutoffEnd: 900, detune: 12 }),
+  noise(400, len, 0.05, { attack: len * 0.5, q: 0.6 }),
 ];
+/** The Gaze's beam, `len` s: a searing driven tone, a hiss and a low hum. */
+const beam = (len: number): CueLayer[] => [
+  ...blast(VOICE, 0.6),
+  tone('saw', R * 4, len, 0.05, { attack: 0.05, hold: len * 0.7, cutoff: 2400, vibrato: [7, 18], drive: 0.5 }),
+  tone('square', semi(R * 8, 6), len, 0.015, { attack: 0.08, hold: len * 0.7, cutoff: 3000, vibrato: [6, 24] }),
+  noise(2600, len, 0.08, { attack: 0.05, hold: len * 0.7, q: 1.5 }),
+  tone('sine', R, len, 0.12, { attack: 0.05, hold: len * 0.7 }),
+];
+
+export const HORROR_CUES: readonly CueDef[] = withPhase2([
+  // Claw Slam (84): an arm rears with a groan, the floor humming; the spot locks (`mark` at 60); the arm falls (`.attack`),
+  // lands 8 ticks later (`slam`) and its shockwave runs.
+  c('slam.tell', [...gather(VOICE, 0.7), ...groan(0.7)], {}, 0.75),
+  c('slam.attack', [noise(700, 0.07, 0.14, { attack: 0.03, q: 0.7, freqEnd: 260 }), tone('sine', R * 2, 0.07, 0.08, { freqEnd: R })], {}, 2.8),
+  // Ink Sweep (78): a claw drawn far back (a wet glint); the rake (`sweep`, 4 ticks in).
+  c('sweep.tell', [...glint(VOICE, 0.65), ...groan(0.65, 1.2)], {}, 0.75),
+  c('sweep.attack', [noise(600, 0.06, 0.1, { attack: 0.03, q: 0.7, freqEnd: 1600 })], {}, 4),
+  // The Gaze (96): drowned bells as the pillars rise (`rise`) and the eye opens (`eye` at 72); the beam sweeps the floor
+  // (1 s; phase 2, 1.8 s there and back).
+  c('gaze.tell', [...hum(VOICE, 0.8), ...bell(VOICE, 0, 0.7, 2)], {}, 0.75),
+  c('gaze.attack', beam(1), {}, 0.8),
+  c('gaze2.attack', beam(1.8), {}, 0.8),
+  // Moments.
+  c('mark', [...mark(VOICE), ...ink(0.02, 0.6, 2)]),
+  c('slam', [...thud(VOICE, 1.3), ...ink(0.05, 1, 4)], { duck: [6, 0.4], muffle: [1600, 0.06, 0.4] }, 0.75),
+  c('sweep', [...swipe(VOICE, 1.3), ...ink(0.04, 0.8, 3), noise(500, 0.4, 0.12, { at: 0.02, q: 0.6, freqEnd: 200 })]),
+  c('rise', [
+    noise(260, 0.3, 0.12, { attack: 0.02, filter: 'lowpass', freqEnd: 120 }),
+    tone('sine', R * 0.9, 0.3, 0.14, { freqEnd: R * 0.6, drive: 0.5 }),
+    noise(2200, 0.03, 0.03, { at: 0.04, q: 1.4, repeat: { times: 3, every: 0.05 } }),
+  ], { jitter: 0.06 }),
+  c('eye', [
+    tone('sine', R * 16, 1, 0.04, { vibrato: [6, 30] }),
+    tone('sine', semi(R * 16, 1), 1, 0.035, { attack: 0.05 }),
+    tone('triangle', semi(R * 8, 6), 0.8, 0.03, { at: 0.05 }),
+    noise(5000, 0.6, 0.03, { q: 3 }),
+    ...ink(0, 0.5, 2),
+  ], { jitter: 0.01 }, 1.5),
+  c('block', [noise(900, 0.12, 0.14, { q: 1.2 }), tone('square', R * 4, 0.12, 0.05, { cutoff: 900 }), tone('sine', R, 0.12, 0.14, { freqEnd: R / 2, drive: 0.5 }), ...ink(0.02, 0.5, 1)], { jitter: 0.06 }, 1.6),
+  trimCue(roar(VOICE, [...groan(1.2), ...ink(0.2, 1, 5)]), 0.85),
+  defeat(VOICE, [...bell(VOICE, 0.5, 0.6, 2), ...ink(0.3, 0.8, 6)]),
+  trimCue(shatter(VOICE, ink(0.1, 0.6, 3)), 0.8),
+], ['slam', 'sweep', 'gaze']);
