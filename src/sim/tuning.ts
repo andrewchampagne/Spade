@@ -276,8 +276,9 @@ export const WHIRL = {
   /**
    * Damage of one grind hit (a crit and the bonus bucket apply), and the ticks before the same target is hit again.
    * The user, 2026-12-08: "3 times as much damage, but only tick 2/3ds of the time": 2 → 6 a hit, every 0.12 s → 0.18 s.
+   * 2026-12-14 (the user: "make the projectile do more damage"): 6 → 9 a grind hit, the blast 6 → 9.
    */
-  damage: 6,
+  damage: 9,
   rehit: secs(0.18),
   /** Hit radius (tiles, grown by Size Charms: 0.8 makes the blade about Nil's size, 26 px across) and the knock it deals (tiles/s, away from the blade). */
   radius: 0.8,
@@ -287,7 +288,7 @@ export const WHIRL = {
    * included, bursts in this radius (tiles, grown by Size Charms) for `damage` to everything hittable in it, a
    * shove away from the centre, and cuts light hostile shots. The blade flies on.
    */
-  blast: { radius: 2.6, damage: 6, knockback: 7, hitstop: 5, trauma: 0.36 },
+  blast: { radius: 2.6, damage: 9, knockback: 7, hitstop: 5, trauma: 0.36 },
   /** Out: launch speed, deceleration, and the speed at which it gives up and hangs. */
   speed: 22,
   decel: 30,
